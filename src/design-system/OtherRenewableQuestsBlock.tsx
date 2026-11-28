@@ -57,6 +57,7 @@ export function OtherRenewableQuestsBlock({
   const [winFlashId, setWinFlashId] = useState<string | null>(null);
   const lock = useRef(false);
   const scrolledToHighlight = useRef(false);
+  const sectionHeadHeight = useRef(56);
 
   const reload = useCallback(async () => {
     try {
@@ -142,6 +143,7 @@ export function OtherRenewableQuestsBlock({
         winFlashId={winFlashId}
         highlightInstanceId={highlightInstanceId}
         scrolledToHighlight={scrolledToHighlight}
+        sectionHeadHeight={sectionHeadHeight}
         onHighlightLayout={onHighlightLayout}
         runRenewable={runRenewable}
         runLegend={runLegend}
@@ -154,6 +156,9 @@ export function OtherRenewableQuestsBlock({
       hint="Respiration, chronos, légendes…"
       open={sectionOpen}
       onOpenChange={onSectionOpenChange}
+      onHeadLayout={(h) => {
+        sectionHeadHeight.current = h;
+      }}
     >
       {sectionBody}
     </CollapsibleSection>
@@ -168,6 +173,7 @@ function SectionContent({
   winFlashId,
   highlightInstanceId,
   scrolledToHighlight,
+  sectionHeadHeight,
   onHighlightLayout,
   runRenewable,
   runLegend,
@@ -179,6 +185,7 @@ function SectionContent({
   winFlashId: string | null;
   highlightInstanceId?: string | null;
   scrolledToHighlight: React.MutableRefObject<boolean>;
+  sectionHeadHeight: React.MutableRefObject<number>;
   onHighlightLayout?: (contentOffsetY: number) => void;
   runRenewable: (
     instanceId: string,
@@ -208,7 +215,9 @@ function SectionContent({
             ? (y) => {
                 if (scrolledToHighlight.current) return;
                 scrolledToHighlight.current = true;
-                onHighlightLayout?.(y);
+                requestAnimationFrame(() => {
+                  onHighlightLayout?.(sectionHeadHeight.current + y);
+                });
               }
             : undefined
         }

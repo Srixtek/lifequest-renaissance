@@ -107,11 +107,10 @@ describe('V1-02B — calcul exact des unités (règles pures)', () => {
   });
 
   test('2. préréglages modifiables ; « Autre » ne suppose rien', () => {
-    const byType = Object.fromEntries(ALCOHOL_PRESETS.map((p) => [p.type, p]));
-    expect(byType.beer).toMatchObject({ volumeMl: '250', abvPct: '5' });
-    expect(byType.wine).toMatchObject({ volumeMl: '100', abvPct: '12' });
-    expect(byType.spirit).toMatchObject({ volumeMl: '30', abvPct: '40' });
-    expect(byType.other).toMatchObject({ volumeMl: null, abvPct: null });
+    expect(ALCOHOL_PRESETS.find((p) => p.label === 'Demi 25 cl')).toMatchObject({ type: 'beer', volumeMl: '250', abvPct: '5' });
+    expect(ALCOHOL_PRESETS.find((p) => p.label === 'Vin')).toMatchObject({ volumeMl: '125', abvPct: '12' });
+    expect(ALCOHOL_PRESETS.find((p) => p.label === 'Shooter')).toMatchObject({ volumeMl: '40', abvPct: '40' });
+    expect(ALCOHOL_PRESETS.find((p) => p.label === 'Autre')).toMatchObject({ volumeMl: null, abvPct: null });
     // Un préréglage modifié (bière 33 cl, 6,5 %) est accepté tel quel
     const custom = drink('beer', '330', '6,5', '1', { name: '  IPA  ' });
     expect(custom).toMatchObject({ volumeMlX10: 3300, abvX10: 65, quantityX100: 100, name: 'IPA' });

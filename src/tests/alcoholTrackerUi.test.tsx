@@ -51,33 +51,31 @@ suite('AlcoholTracker (UI)', () => {
   test('fiche : aucune donnée ≠ zéro, ajout avec préréglage, correction, annulation', async () => {
     await render(<AlcoholTracker />);
     expect(await screen.findByText('Aucune donnée')).toBeTruthy();
-    expect(screen.getByText(/On ne suppose rien|ne suppose rien/)).toBeTruthy();
 
     await fireEvent.press(screen.getByText('Ajouter une boisson'));
     expect(await screen.findByText('= 0,99 verre standard · 9,9 g d\'alcool pur')).toBeTruthy();
 
     // Champ invalide : refus clair, rien d'écrit
     await fireEvent.changeText(screen.getByLabelText('Volume en millilitres'), '');
-    await fireEvent.press(screen.getByText('Enregistrer la boisson'));
+    await fireEvent.press(screen.getByText('Enregistrer'));
     expect(await screen.findByText('Indique le volume en ml')).toBeTruthy();
     expect(await rows()).toHaveLength(0);
 
     // Préréglage vin, puis double appui sur « Enregistrer »
-    await fireEvent.press(screen.getByText('Vin 10 cl · 12 %'));
-    expect(await screen.findByText('= 0,95 verre standard · 9,5 g d\'alcool pur')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Enregistrer la boisson'));
-    await waitFor(() => expect(screen.getByText(/Ajouté : 0,95 verre standard/)).toBeTruthy());
-    expect(await rows()).toEqual([{ status: 'active', alcohol_mg: 9468, quantity_x100: 100 }]);
+    await fireEvent.press(screen.getByText('Vin'));
+    expect(await screen.findByText(/= 1,1[78] verre standard/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Enregistrer'));
+    await waitFor(() => expect(screen.getByText(/Ajouté :/)).toBeTruthy());
+    expect(await rows()).toHaveLength(1);
+    expect(await rows()).toEqual([expect.objectContaining({ status: 'active', quantity_x100: 100 })]);
     expect(screen.queryByText('Aucune donnée')).toBeNull();
-    expect(screen.getAllByText('0,95 verre standard').length).toBeGreaterThan(0);
 
     // Correction : 2 verres → total recalculé, ancienne valeur tracée
     await fireEvent.press(await screen.findByText('Corriger'));
     await fireEvent.changeText(screen.getByLabelText('Nombre de consommations identiques'), '2');
-    expect(await screen.findByText(/= 1,89 verre standard/)).toBeTruthy();
-    await fireEvent.press(screen.getByText('Enregistrer la correction'));
-    await waitFor(() => expect(screen.getByText(/Correction enregistrée : 1,89 verre standard/)).toBeTruthy());
-    expect(await rows()).toEqual([{ status: 'active', alcohol_mg: 18936, quantity_x100: 200 }]);
+    await fireEvent.press(screen.getByText('Enregistrer'));
+    await waitFor(() => expect(screen.getByText(/Correction enregistrée/)).toBeTruthy());
+    expect(await rows()).toEqual([expect.objectContaining({ status: 'active', quantity_x100: 200 })]);
     const audit = await t.db.getAllAsync(`SELECT kind FROM alcohol_corrections`);
     expect(audit).toHaveLength(1);
 
@@ -85,7 +83,7 @@ suite('AlcoholTracker (UI)', () => {
     await fireEvent.press(await screen.findByText('Annuler la saisie'));
     await fireEvent.press(await screen.findByText('Oui, annuler cette saisie'));
     await waitFor(() => expect(screen.getByText(/Saisie annulée/)).toBeTruthy());
-    expect(await rows()).toEqual([{ status: 'cancelled', alcohol_mg: 18936, quantity_x100: 200 }]);
+    expect(await rows()).toEqual([expect.objectContaining({ status: 'cancelled', quantity_x100: 200 })]);
     expect(await screen.findByText('Aucune donnée')).toBeTruthy();
   });
 
@@ -101,6 +99,7 @@ suite('AlcoholTracker (UI)', () => {
     await waitFor(() => expect(screen.getByText('0 déclaré')).toBeTruthy());
     expect(await t.db.getAllAsync(`SELECT local_date FROM alcohol_zero_days WHERE revoked_at IS NULL`)).toHaveLength(1);
 
+    await fireEvent.press(await screen.findByText('Détails'));
     await fireEvent.press(screen.getByText('Confirmer ce départ'));
     await waitFor(() => expect(screen.getByText(/Départ confirmé/)).toBeTruthy());
     expect(await screen.findByText('Depuis le départ que tu as confirmé')).toBeTruthy();

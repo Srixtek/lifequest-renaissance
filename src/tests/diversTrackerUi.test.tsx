@@ -38,7 +38,7 @@ suite('DiversTracker (UI)', () => {
     await render(<DiversTracker />);
     expect(await screen.findByText(/Petites activités/)).toBeTruthy();
     expect(await screen.findByText(/Suggestions du jour/)).toBeTruthy();
-    const btns = await screen.findAllByText("Je l'ai fait");
+    const btns = await screen.findAllByText("C'est fait");
     fireEvent.press(btns[0]);
     await waitFor(() => expect(screen.getByText(/^Noté :/)).toBeTruthy());
   });

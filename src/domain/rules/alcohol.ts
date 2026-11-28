@@ -29,9 +29,11 @@ export interface AlcoholPreset {
 }
 
 export const ALCOHOL_PRESETS: readonly AlcoholPreset[] = [
-  { type: 'beer', label: 'Bière 25 cl · 5 %', volumeMl: '250', abvPct: '5' },
-  { type: 'wine', label: 'Vin 10 cl · 12 %', volumeMl: '100', abvPct: '12' },
-  { type: 'spirit', label: 'Spiritueux 3 cl · 40 %', volumeMl: '30', abvPct: '40' },
+  { type: 'beer', label: 'Demi 25 cl', volumeMl: '250', abvPct: '5' },
+  { type: 'beer', label: 'Pinte 50 cl', volumeMl: '500', abvPct: '5' },
+  { type: 'wine', label: 'Vin', volumeMl: '125', abvPct: '12' },
+  { type: 'spirit', label: 'Shooter', volumeMl: '40', abvPct: '40' },
+  { type: 'spirit', label: 'Cocktail', volumeMl: '200', abvPct: '12' },
   { type: 'other', label: 'Autre', volumeMl: null, abvPct: null },
 ];
 

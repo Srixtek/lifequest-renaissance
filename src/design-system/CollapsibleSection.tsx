@@ -9,6 +9,7 @@ export function CollapsibleSection({
   defaultOpen = false,
   open: controlledOpen,
   onOpenChange,
+  onHeadLayout,
   children,
 }: {
   title: string;
@@ -16,6 +17,8 @@ export function CollapsibleSection({
   defaultOpen?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Hauteur de l'en-tête (pour scroll vers contenu enfant). */
+  onHeadLayout?: (height: number) => void;
   children: React.ReactNode;
 }) {
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
@@ -37,6 +40,7 @@ export function CollapsibleSection({
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen(!open)}
+        onLayout={onHeadLayout ? (e) => onHeadLayout(e.nativeEvent.layout.height) : undefined}
         style={({ pressed }) => [styles.head, pressed && { opacity: 0.9 }]}
       >
         <View style={{ flex: 1 }}>

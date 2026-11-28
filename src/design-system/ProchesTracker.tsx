@@ -88,6 +88,7 @@ export function ProchesTracker() {
   const [newContactRelation, setNewContactRelation] = useState<ProchesRelation | ''>('');
   const [renameId, setRenameId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
+  const [callDetailsOpen, setCallDetailsOpen] = useState(false);
   const lock = useRef(false);
   const selectedRef = useRef<string | null>(null);
   selectedRef.current = selectedDate;
@@ -142,6 +143,7 @@ export function ProchesTracker() {
     });
     setRequestId(createId('preq'));
     setFormOpen(true);
+    setCallDetailsOpen(false);
     setMsg(null);
   };
 
@@ -354,9 +356,8 @@ export function ProchesTracker() {
             Semaine précédente : {dash.previousWeekCallCount} appel{dash.previousWeekCallCount !== 1 ? 's' : ''} ({delta >= 0 ? '+' : ''}{delta})
           </Text>
         ) : null}
-        <Text style={styles.small}>Aucun XP ni récompense : ce journal est distinct des habitudes « Appeler un proche ».</Text>
         <View style={styles.rowTop}>
-          <Button label="Enregistrer un appel" onPress={openAdd} disabled={busy} />
+          <Button label="J'ai appelé un proche" onPress={openAdd} disabled={busy} />
         </View>
         {msg ? <Text style={styles.msg}>{msg}</Text> : null}
       </FantasyPanel>
@@ -374,7 +375,7 @@ export function ProchesTracker() {
 
       {formOpen && form ? (
         <FantasyPanel>
-          <Text style={styles.panelTitle}>{editingId ? 'Corriger l\'appel' : 'Enregistrer un appel'}</Text>
+          <Text style={styles.panelTitle}>{editingId ? 'Corriger l\'appel' : 'Appeler un proche'}</Text>
           {!editingId ? (
             <>
               <Text style={styles.fieldLabel}>Proche</Text>
@@ -395,26 +396,50 @@ export function ProchesTracker() {
           ) : (
             <Body muted>Proche : {entries.find((e) => e.id === editingId)?.contactName ?? '—'}</Body>
           )}
-          <Text style={styles.fieldLabel}>Date et heure de l'appel</Text>
-          <View style={styles.chips}>
-            {TIME_SHIFTS.map((s) => (
-              <Chip key={s.label} label={s.label} onPress={() => shiftTime(s.minutes)} />
-            ))}
-          </View>
-          <View style={styles.row}>
-            <View style={{ flex: 1 }}>
-              <Field value={form.date} onChangeText={(v) => patch({ date: v })} placeholder="AAAA-MM-JJ" accessibilityLabel="Date de l'appel" />
-            </View>
-            <View style={{ width: 96, marginLeft: spacing.xs }}>
-              <Field value={form.time} onChangeText={(v) => patch({ time: v })} placeholder="HH:MM" accessibilityLabel="Heure de l'appel" />
-            </View>
-          </View>
-          <Text style={styles.small}>Avant {dash.dayStartHour} h, l'appel compte pour la veille.</Text>
-          <Text style={styles.fieldLabel}>Note (facultatif)</Text>
-          <Field value={form.note} onChangeText={(v) => patch({ note: v })} placeholder="Sujet de l'appel…" accessibilityLabel="Note" />
+          {!editingId ? (
+            <CollapsibleSection
+              title="Modifier les détails"
+              hint="Date, heure, note"
+              open={callDetailsOpen}
+              onOpenChange={setCallDetailsOpen}
+            >
+              <View style={styles.chips}>
+                {TIME_SHIFTS.map((s) => (
+                  <Chip key={s.label} label={s.label} onPress={() => shiftTime(s.minutes)} />
+                ))}
+              </View>
+              <View style={styles.row}>
+                <View style={{ flex: 1 }}>
+                  <Field value={form.date} onChangeText={(v) => patch({ date: v })} placeholder="AAAA-MM-JJ" accessibilityLabel="Date de l'appel" />
+                </View>
+                <View style={{ width: 96, marginLeft: spacing.xs }}>
+                  <Field value={form.time} onChangeText={(v) => patch({ time: v })} placeholder="HH:MM" accessibilityLabel="Heure de l'appel" />
+                </View>
+              </View>
+              <Text style={styles.small}>Avant {dash.dayStartHour} h, l'appel compte pour la veille.</Text>
+              <Field value={form.note} onChangeText={(v) => patch({ note: v })} placeholder="Note (facultatif)" accessibilityLabel="Note" />
+            </CollapsibleSection>
+          ) : (
+            <>
+              <View style={styles.chips}>
+                {TIME_SHIFTS.map((s) => (
+                  <Chip key={s.label} label={s.label} onPress={() => shiftTime(s.minutes)} />
+                ))}
+              </View>
+              <View style={styles.row}>
+                <View style={{ flex: 1 }}>
+                  <Field value={form.date} onChangeText={(v) => patch({ date: v })} placeholder="AAAA-MM-JJ" accessibilityLabel="Date de l'appel" />
+                </View>
+                <View style={{ width: 96, marginLeft: spacing.xs }}>
+                  <Field value={form.time} onChangeText={(v) => patch({ time: v })} placeholder="HH:MM" accessibilityLabel="Heure de l'appel" />
+                </View>
+              </View>
+              <Field value={form.note} onChangeText={(v) => patch({ note: v })} placeholder="Note (facultatif)" accessibilityLabel="Note" />
+            </>
+          )}
           <View style={styles.actions}>
             <View style={styles.actionCell}>
-              <Button label={editingId ? 'Enregistrer la correction' : 'Confirmer l\'appel'} onPress={() => void submitCall()} disabled={busy} />
+              <Button label={editingId ? 'Enregistrer' : 'Valider l\'appel'} onPress={() => void submitCall()} disabled={busy} />
             </View>
             <View style={styles.actionCell}>
               <Button label="Fermer" variant="ghost" onPress={closeForm} disabled={busy} />
