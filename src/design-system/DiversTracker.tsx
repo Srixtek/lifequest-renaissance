@@ -67,7 +67,7 @@ function SuggestionCard({
       <Text style={styles.hint}>{a.confirmHint}</Text>
       <View style={styles.actions}>
         <View style={styles.actionMain}>
-          <Button label="Je l'ai fait" onPress={onConfirm} disabled={busy} />
+          <Button label="C'est fait" onPress={onConfirm} disabled={busy} />
         </View>
         <Button label="Passer" variant="ghost" compact onPress={onPass} disabled={busy} />
         {canReplace ? (
@@ -237,13 +237,8 @@ export function DiversTracker() {
   return (
     <View>
       <FantasyPanel accent>
-        <Text style={styles.kicker}>Petites activités (facultatif)</Text>
-        <Body muted>
-          Deux idées par jour, sans obligation ni pénalité. Confirme seulement ce que tu as vraiment fait.
-        </Body>
-        <Text style={styles.small}>
-          Aucun XP direct. L'or ne vient que des « Trois missions du jour » (Habitudes), après acceptation de la mission puis confirmation ici.
-        </Text>
+        <Text style={styles.kicker}>Petites activités</Text>
+        <Body muted>Deux suggestions par jour — facultatif.</Body>
         {msg ? <Text style={styles.msg}>{msg}</Text> : null}
       </FantasyPanel>
 

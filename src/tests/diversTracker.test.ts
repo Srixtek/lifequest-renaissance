@@ -50,10 +50,10 @@ suite('V1-04A — petites activités Divers', () => {
   const count = (tbl: string) =>
     t.db.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM ${tbl}`).then((r) => Number(r?.n ?? 0));
 
-  test('4. catalogue 10–12 activités typées', () => {
+  test('4. catalogue 16–20 activités typées', () => {
     const n = diversCatalogSize();
-    expect(n).toBeGreaterThanOrEqual(10);
-    expect(n).toBeLessThanOrEqual(12);
+    expect(n).toBeGreaterThanOrEqual(16);
+    expect(n).toBeLessThanOrEqual(20);
     expect(DIVERS_ACTIVITY_IDS.length).toBe(n);
   });
 

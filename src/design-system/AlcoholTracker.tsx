@@ -229,11 +229,11 @@ export function AlcoholTracker() {
 
   const patch = (p: Partial<FormState>) => setForm((f) => (f ? { ...f, ...p } : f));
 
-  const choosePreset = (type: AlcoholDrinkType) => {
-    const preset = ALCOHOL_PRESETS.find((p) => p.type === type)!;
+  const choosePreset = (type: AlcoholDrinkType, label?: string) => {
+    const preset = ALCOHOL_PRESETS.find((p) => (label ? p.label === label : p.type === type))!;
     patch({
-      type,
-      name: type === 'other' ? '' : ALCOHOL_TYPE_LABEL[type],
+      type: preset.type,
+      name: preset.label === 'Autre' ? '' : preset.label,
       volumeMl: preset.volumeMl ?? '',
       abvPct: preset.abvPct ?? '',
     });
@@ -404,6 +404,12 @@ export function AlcoholTracker() {
   const shownDay = dash.last7Days.find((d) => d.localDate === shownDate);
   const activeEntries = entries.filter((c) => c.status === 'active');
 
+  const formPresetLabel = form
+    ? ALCOHOL_PRESETS.find(
+        (p) => p.volumeMl === form.volumeMl && p.abvPct === form.abvPct && p.type === form.type,
+      )?.label
+    : null;
+
   return (
     <View>
       <FantasyPanel accent>
@@ -411,40 +417,6 @@ export function AlcoholTracker() {
         <Text style={styles.big} accessibilityLabel={`Aujourd'hui : ${statusText(dash.todayStatus, dash.todayMg)}`}>
           {dash.todayStatus === 'drinks' ? formatDrinksLabel(dash.todayMg) : dash.todayStatus === 'zero_declared' ? '0 déclaré' : 'Aucune donnée'}
         </Text>
-        {dash.todayStatus === 'no_data' ? (
-          <Body muted>Rien n'est enregistré aujourd'hui. Ce n'est pas un zéro tant que tu ne l'as pas déclaré.</Body>
-        ) : null}
-
-        <View style={styles.statsRow}>
-          <View style={styles.statCell}>
-            <Text style={styles.statLabel}>7 derniers jours</Text>
-            <Text style={styles.statValue}>{formatDrinks(dash.last7Mg)}</Text>
-          </View>
-          <View style={styles.statCell}>
-            <Text style={styles.statLabel}>Semaine en cours</Text>
-            <Text style={styles.statValue}>{formatDrinks(dash.weekMg)}</Text>
-          </View>
-          <View style={styles.statCell}>
-            <Text style={styles.statLabel}>Objectif / sem.</Text>
-            <Text style={styles.statValue}>{goalMg != null ? formatDrinks(goalMg) : '—'}</Text>
-          </View>
-        </View>
-        <Text style={styles.small}>
-          Verres standard (10 g d'alcool pur). Semaine du {shortDate(dash.weekStart)} au {shortDate(dash.weekEnd)} ·{' '}
-          {dash.week.documentedDays}/{dash.week.elapsedDays} jour(s) renseigné(s).
-        </Text>
-        {goalMg != null ? (
-          <ProgressBar
-            progress={progress}
-            label={
-              dash.weekMg <= goalMg
-                ? `${formatDrinks(dash.weekMg)} sur ${formatDrinks(goalMg)} — reste ${formatDrinks(goalMg - dash.weekMg)}`
-                : `${formatDrinks(dash.weekMg)} sur ${formatDrinks(goalMg)} — au-dessus de l'objectif (information, pas un échec)`
-            }
-          />
-        ) : (
-          <Body muted>Pas d'objectif hebdomadaire pour l'instant : tu peux en fixer un plus bas.</Body>
-        )}
 
         <View style={styles.sinceBox}>
           {dash.since ? (
@@ -465,30 +437,8 @@ export function AlcoholTracker() {
             </>
           ) : (
             <>
-              <Text style={styles.kicker}>Chrono sans alcool</Text>
-              <Body muted>
-                Aucune boisson enregistrée : on ne suppose rien sur ton passé. Si tu veux un chrono, confirme toi-même la date et
-                l'heure de départ.
-              </Body>
-              <View style={styles.row}>
-                <View style={{ flex: 1 }}>
-                  <Field
-                    value={startDate || formatClockInput(new Date(nowMs), tz).date}
-                    onChangeText={setStartDate}
-                    placeholder="AAAA-MM-JJ"
-                    accessibilityLabel="Date de départ"
-                  />
-                </View>
-                <View style={{ width: 96, marginLeft: spacing.xs }}>
-                  <Field
-                    value={startTime || formatClockInput(new Date(nowMs), tz).time}
-                    onChangeText={setStartTime}
-                    placeholder="HH:MM"
-                    accessibilityLabel="Heure de départ"
-                  />
-                </View>
-              </View>
-              <Button label="Confirmer ce départ" variant="secondary" onPress={() => void confirmStart()} disabled={busy} />
+              <Text style={styles.kicker}>Sans alcool depuis</Text>
+              <Body muted>Confirme un départ dans « Détails » pour lancer le chrono.</Body>
             </>
           )}
         </View>
@@ -514,13 +464,22 @@ export function AlcoholTracker() {
           <Text style={styles.panelTitle}>{editingId ? 'Corriger la saisie' : 'Ajouter une boisson'}</Text>
           <View style={styles.chips}>
             {ALCOHOL_PRESETS.map((p) => (
-              <Chip key={p.type} label={p.label} selected={form.type === p.type} onPress={() => choosePreset(p.type)} />
+              <Chip
+                key={p.label}
+                label={p.label}
+                selected={
+                  form.type === p.type && form.volumeMl === (p.volumeMl ?? '') && form.abvPct === (p.abvPct ?? '')
+                }
+                onPress={() => choosePreset(p.type, p.label)}
+              />
             ))}
           </View>
           {form.type === 'other' && !editingId ? (
-            <Body muted>« Autre » : indique toi-même le volume et le degré, rien n'est supposé.</Body>
+            <Body muted>Indique volume et degré — rien n'est supposé.</Body>
+          ) : formPresetLabel === 'Cocktail' ? (
+            <Body muted>Estimation cocktail : modifie volume et degré avant d'enregistrer.</Body>
           ) : (
-            <Body muted>Valeurs modifiables : adapte-les à ce que tu as vraiment bu.</Body>
+            <Body muted>Quantité et valeurs modifiables.</Body>
           )}
           <Text style={styles.fieldLabel}>Nom (facultatif)</Text>
           <Field value={form.name} onChangeText={(v) => patch({ name: v })} placeholder="ex. IPA, Bordeaux…" accessibilityLabel="Nom de la boisson" />
@@ -568,7 +527,7 @@ export function AlcoholTracker() {
           </Text>
           <View style={styles.actions}>
             <View style={styles.actionCell}>
-              <Button label={editingId ? 'Enregistrer la correction' : 'Enregistrer la boisson'} onPress={() => void submit()} disabled={busy} />
+              <Button label={editingId ? 'Enregistrer' : 'Enregistrer'} onPress={() => void submit()} disabled={busy} />
             </View>
             <View style={styles.actionCell}>
               <Button label="Fermer" variant="ghost" onPress={closeForm} disabled={busy} />
@@ -577,8 +536,69 @@ export function AlcoholTracker() {
         </FantasyPanel>
       ) : null}
 
-      <FantasyPanel>
-        <Text style={styles.panelTitle}>Historique récent</Text>
+      <CollapsibleSection title="Semaine et objectif" hint="Totaux et progression" defaultOpen={false}>
+        <View style={styles.statsRow}>
+          <View style={styles.statCell}>
+            <Text style={styles.statLabel}>7 jours</Text>
+            <Text style={styles.statValue}>{formatDrinks(dash.last7Mg)}</Text>
+          </View>
+          <View style={styles.statCell}>
+            <Text style={styles.statLabel}>Semaine</Text>
+            <Text style={styles.statValue}>{formatDrinks(dash.weekMg)}</Text>
+          </View>
+          <View style={styles.statCell}>
+            <Text style={styles.statLabel}>Objectif</Text>
+            <Text style={styles.statValue}>{goalMg != null ? formatDrinks(goalMg) : '—'}</Text>
+          </View>
+        </View>
+        {goalMg != null ? (
+          <ProgressBar
+            progress={progress}
+            label={
+              dash.weekMg <= goalMg
+                ? `${formatDrinks(dash.weekMg)} / ${formatDrinks(goalMg)}`
+                : `${formatDrinks(dash.weekMg)} / ${formatDrinks(goalMg)} (au-dessus)`
+            }
+          />
+        ) : null}
+        <GoalSection
+          dash={dash}
+          goalDraft={goalDraft}
+          setGoalDraft={setGoalDraft}
+          busy={busy}
+          onSave={() => void saveGoal(goalDraft)}
+          onAccept={() => void acceptSuggestion()}
+          onDismiss={() => void dismissSuggestion()}
+          onAdjust={() => setGoalDraft(dash.suggestion ? formatDrinks(dash.suggestion.proposedMg) : '')}
+        />
+      </CollapsibleSection>
+
+      {!dash.since ? (
+        <CollapsibleSection title="Détails" hint="Chrono de départ" defaultOpen={false}>
+          <View style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Field
+                value={startDate || formatClockInput(new Date(nowMs), tz).date}
+                onChangeText={setStartDate}
+                placeholder="AAAA-MM-JJ"
+                accessibilityLabel="Date de départ"
+              />
+            </View>
+            <View style={{ width: 96, marginLeft: spacing.xs }}>
+              <Field
+                value={startTime || formatClockInput(new Date(nowMs), tz).time}
+                onChangeText={setStartTime}
+                placeholder="HH:MM"
+                accessibilityLabel="Heure de départ"
+              />
+            </View>
+          </View>
+          <Button label="Confirmer ce départ" variant="secondary" onPress={() => void confirmStart()} disabled={busy} />
+        </CollapsibleSection>
+      ) : null}
+
+      <CollapsibleSection title="Historique et corrections" hint="Jours et saisies" defaultOpen>
+        <Text style={styles.panelTitle}>Jour sélectionné</Text>
         <View style={styles.chips}>
           {dash.last7Days
             .slice()
@@ -646,19 +666,6 @@ export function AlcoholTracker() {
             <Button label="Retirer « aucune boisson »" variant="ghost" compact onPress={() => void undoZero(shownDate)} disabled={busy} />
           </View>
         ) : null}
-      </FantasyPanel>
-
-      <CollapsibleSection title="Objectif et semaines" hint="Objectif hebdomadaire, comparaison entre semaines">
-        <GoalSection
-          dash={dash}
-          goalDraft={goalDraft}
-          setGoalDraft={setGoalDraft}
-          busy={busy}
-          onSave={() => void saveGoal(goalDraft)}
-          onAccept={() => void acceptSuggestion()}
-          onDismiss={() => void dismissSuggestion()}
-          onAdjust={() => setGoalDraft(dash.suggestion ? formatDrinks(dash.suggestion.proposedMg) : '')}
-        />
       </CollapsibleSection>
 
       <CollapsibleSection title="Repères santé" hint="À savoir, en toute discrétion">

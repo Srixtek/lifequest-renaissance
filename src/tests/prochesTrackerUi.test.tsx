@@ -37,9 +37,9 @@ suite('ProchesTracker (UI)', () => {
   test('fiche : objectif défaut, enregistrement appel', async () => {
     await render(<ProchesTracker />);
     expect(await screen.findByText(/Semaine en cours/)).toBeTruthy();
-    await fireEvent.press(screen.getByText('Enregistrer un appel'));
+    await fireEvent.press(screen.getByText('J\'ai appelé un proche'));
     await fireEvent.changeText(screen.getByLabelText('Nom du proche'), 'Maman');
-    await fireEvent.press(screen.getByText('Confirmer l\'appel'));
+    await fireEvent.press(screen.getByText('Valider l\'appel'));
     await waitFor(() => expect(screen.getByText(/Appel avec Maman enregistré/)).toBeTruthy());
     const rows = await t.db.getAllAsync<{ status: string }>(`SELECT status FROM proches_calls`);
     expect(rows).toEqual([{ status: 'active' }]);
@@ -52,9 +52,9 @@ suite('ProchesTracker (UI)', () => {
     `);
     await render(<ProchesTracker />);
     await screen.findByText(/Semaine en cours/);
-    fireEvent.press(screen.getByText('Enregistrer un appel'));
-    await screen.findByText('Confirmer l\'appel');
-    fireEvent.press(screen.getByText('Confirmer l\'appel'));
+    fireEvent.press(screen.getByText('J\'ai appelé un proche'));
+    await screen.findByText('Valider l\'appel');
+    fireEvent.press(screen.getByText('Valider l\'appel'));
     await waitFor(() => expect(screen.getByText(/Choisis un proche/)).toBeTruthy());
   });
 });

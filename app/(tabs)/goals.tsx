@@ -114,6 +114,8 @@ export default function GoalsScreen() {
   useFocusEffect(
     useCallback(() => {
       if (paramInstanceId) {
+        setMode('track');
+        setCategoryId(null);
         setOtherQuestsOpen(true);
         setVisualHighlightId(paramInstanceId);
         const t = setTimeout(() => setVisualHighlightId(null), 5000);

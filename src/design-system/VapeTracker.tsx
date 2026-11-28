@@ -54,7 +54,14 @@ export function VapeTracker() {
   const [busy, setBusy] = useState(false);
   const [confirmSessionId, setConfirmSessionId] = useState<string | null>(null);
   const [cravingChoice, setCravingChoice] = useState(false);
+  const [claimsOpen, setClaimsOpen] = useState(false);
   const lock = useRef(false);
+
+  useEffect(() => {
+    if (dash?.claims.some((c) => c.stepsPending > 0 || c.recordsPending.length > 0 || c.creditableGold > 0)) {
+      setClaimsOpen(true);
+    }
+  }, [dash?.claims]);
 
   const reload = useCallback(async () => {
     try {
@@ -267,204 +274,171 @@ export function VapeTracker() {
             <Text style={styles.timer} accessibilityLabel={`Temps sans vapoter : ${formatDuration(elapsed)}`}>
               {formatChallengeHms(elapsed)}
             </Text>
-            <Body muted>Départ : {formatWhen(active.startedAt)}</Body>
             {activeElapsed?.anomaly ? (
-              <Text style={styles.warn}>
-                L'horloge du téléphone est antérieure au départ du chrono : aucun temps ni or n'est compté. Annule ce chrono
-                (menu « Corriger ») ou remets l'heure à jour.
-              </Text>
-            ) : null}
-            {next ? (
-              <ProgressBar
-                progress={next.progress}
-                label={`Prochain palier : ${next.label} — dans ${formatDuration(next.remainingSec)}`}
-              />
-            ) : null}
+              <Text style={styles.warn}>Horloge incohérente : annule ce chrono ou corrige l'heure du téléphone.</Text>
+            ) : (
+              <Body muted>Enregistrement discret — le chrono continue si tu fermes l'app.</Body>
+            )}
           </>
         ) : (
           <>
-            <Text style={styles.kicker}>Chrono sans vapoter</Text>
-            {dash.lastClosed ? (
-              <>
-                <Text style={styles.idle}>Dernier intervalle : {formatDuration(dash.lastClosed.durationSec)}</Text>
-                <Body muted>Terminé le {formatWhen(dash.lastClosed.endedAt)}. Prêt à repartir ?</Body>
-              </>
-            ) : (
-              <Body muted>
-                Lance le chrono quand tu commences une période sans vapoter. Il continue même app fermée ; les paliers de 30 min
-                se confirment toi-même — rien n'est jugé automatiquement.
-              </Body>
-            )}
+            <Text style={styles.kicker}>Sans vapoter</Text>
+            <Body muted>Pas de chrono actif.</Body>
             <View style={styles.rowTop}>
-              <Button
-                label={dash.lastClosed ? 'Repartir maintenant' : 'Démarrer le chrono'}
-                onPress={() => void start()}
-                disabled={busy}
-              />
+              <Button label="Démarrer" onPress={() => void start()} disabled={busy} />
             </View>
           </>
         )}
 
-        <View style={styles.recordRow}>
-          <Text style={styles.recordLabel}>Record</Text>
-          <Text style={styles.recordValue}>{recordShown > 0 ? formatDuration(recordShown) : '—'}</Text>
-        </View>
-        {active && elapsed > dash.bestClosedSec && dash.bestClosedSec > 0 ? <Text style={styles.recordLive}>Tu es en train de battre ton record !</Text> : null}
-
-        {dash.claims.map((c) => {
-          const texts = claimOfferTexts({
-            stepsPending: c.stepsPending,
-            recordBonusCount: c.recordsPending.length,
-            creditableGold: c.creditableGold,
-            dailyGoldRemaining: dash.dailyGoldRemaining,
-            dailyGoldCap: dash.dailyGoldCap,
-          });
-          const period = c.endedAt
-            ? `du ${formatWhen(c.startedAt)} au ${formatWhen(c.endedAt)}`
-            : `depuis ${formatWhen(c.startedAt)} jusqu'à maintenant`;
-          return (
-            <View key={c.sessionId} style={styles.claimBox}>
-              <Text style={styles.claimPeriod}>
-                {c.endedAt ? 'Intervalle terminé' : 'Chrono en cours'} · {period} · {formatDuration(c.confirmedSec)}
-              </Text>
-              {confirmSessionId === c.sessionId ? (
-                <>
-                  <Body>
-                    Tu confirmes ne pas avoir vapoté {period} ({formatDuration(c.confirmedSec)}) ? Personne ne le vérifie :
-                    c'est ta parole. Si ce n'est pas exact, corrige l'heure avant de valider.
-                  </Body>
-                  <View style={styles.row}>
-                    <Button label={texts.confirmLabel} onPress={() => void claim(c.sessionId)} disabled={busy} />
-                    <Button label="Pas sûr·e" variant="ghost" onPress={() => setConfirmSessionId(null)} disabled={busy} />
-                  </View>
-                </>
-              ) : (
-                <>
-                  <Body muted={texts.zeroGold}>{texts.summary}</Body>
-                  <Button
-                    label={texts.zeroGold ? 'Valider sans or' : 'Confirmer et récupérer'}
-                    onPress={() => setConfirmSessionId(c.sessionId)}
-                    disabled={busy}
-                  />
-                </>
-              )}
-            </View>
-          );
-        })}
+        {msg ? <Text style={styles.msg}>{msg}</Text> : null}
       </FantasyPanel>
 
-      {msg ? <Text style={styles.msg}>{msg}</Text> : null}
-
-      {dash.lastClosed && !active ? (
-        <View style={styles.row}>
-          {dash.lastClosed.canUndo ? (
-            <Button label="Annuler « J'ai vapoté » (erreur)" variant="ghost" compact onPress={() => void undo()} disabled={busy} />
-          ) : null}
-          {PAST_PRESETS.map((p) => (
-            <Chip key={p.minutes} label={`Vapoté ${p.label}`} onPress={() => void amend(p.minutes)} />
-          ))}
+      {active ? (
+        <View style={styles.actions}>
+          <View style={styles.actionCell}>
+            <Button label="Terminer" variant="neutral" onPress={() => void vaped()} disabled={busy} />
+          </View>
+          <View style={styles.actionCell}>
+            <Button label="J'ai raté" variant="ghost" onPress={() => void cancelActive()} disabled={busy} />
+          </View>
         </View>
+      ) : null}
+      {active && !dash.craving ? (
+        <Button label="Repousser une envie" variant="secondary" onPress={() => setCravingChoice(true)} disabled={busy} />
       ) : null}
 
       {dash.craving ? (
         <FantasyPanel>
           <Text style={styles.panelTitle}>
-            {dash.craving.format === 'breathing' ? 'Respire — 3 minutes' : 'Laisse passer l\'envie'}
+            {dash.craving.format === 'breathing' ? 'Respiration' : 'Envie'}
           </Text>
           <Text style={styles.cravingTimer}>
-            {cravingRemaining > 0 ? `Encore ${formatChallengeHms(cravingRemaining)}` : 'Objectif atteint'}
+            {cravingRemaining > 0 ? formatChallengeHms(cravingRemaining) : 'Terminé'}
           </Text>
           <ProgressBar progress={dash.craving.targetSec > 0 ? Math.min(1, cravingElapsed / dash.craving.targetSec) : 0} />
-          <Body muted>
-            Une envie dure en général quelques minutes. Bois de l'eau, bouge un peu. Valide seulement si c'est vrai :
-            ton honnêteté est la seule preuve.
-          </Body>
           <View style={styles.row}>
             <Button label="J'ai tenu" onPress={() => void resolve('held')} disabled={busy || cravingRemaining > 0} />
             <Button label="J'ai cédé" variant="neutral" onPress={() => void resolve('gave_in')} disabled={busy} />
-            <Button label="Ne pas renseigner" variant="ghost" onPress={() => void resolve('skip')} disabled={busy} />
-          </View>
-        </FantasyPanel>
-      ) : cravingChoice ? (
-        <FantasyPanel>
-          <Text style={styles.panelTitle}>Une envie ? Choisis comment la traverser</Text>
-          <Body muted>Déclarer l'envie ne donne pas d'or ; seul un défi réellement tenu peut en rapporter.</Body>
-          <View style={styles.row}>
-            <Button label="Retarder (chrono court)" onPress={() => void craving('delay_craving')} disabled={busy} />
-            <Button label="Respirer 3 min" variant="secondary" onPress={() => void craving('breathing')} disabled={busy} />
-            <Button label="Annuler" variant="ghost" onPress={() => setCravingChoice(false)} disabled={busy} />
           </View>
         </FantasyPanel>
       ) : null}
 
-      <View style={styles.actions}>
-        <View style={styles.actionCell}>
+      {!dash.craving && !active ? (
+        <View style={styles.rowTop}>
           <Button
-            label="J'ai vapoté"
-            variant="neutral"
-            onPress={() => void vaped()}
-            disabled={busy || active == null}
-          />
-        </View>
-        <View style={styles.actionCell}>
-          <Button
-            label="J'ai une envie"
+            label="Repousser une envie"
+            variant="secondary"
             onPress={() => setCravingChoice(true)}
-            disabled={busy || dash.craving != null}
+            disabled={busy}
           />
         </View>
-      </View>
+      ) : null}
+
+      {cravingChoice && !dash.craving ? (
+        <FantasyPanel>
+          <Text style={styles.panelTitle}>Repousser une envie</Text>
+          <View style={styles.row}>
+            <Button label="Chrono court" onPress={() => void craving('delay_craving')} disabled={busy} />
+            <Button label="Respirer 3 min" variant="secondary" onPress={() => void craving('breathing')} disabled={busy} />
+            <Button label="Fermer" variant="ghost" onPress={() => setCravingChoice(false)} disabled={busy} />
+          </View>
+        </FantasyPanel>
+      ) : null}
+
       {dash.legacyTimerRunning && !active ? (
-        <Text style={styles.warn}>Un ancien chrono vape (record / intervalle) est en cours : termine-le avant de démarrer ce chrono.</Text>
+        <Text style={styles.warn}>Un ancien chrono vape est en cours : termine-le dans « Options vape ».</Text>
       ) : null}
 
-      {dash.recentRewards.length > 0 ? (
-        <View style={styles.rewards}>
-          <Text style={styles.panelTitle}>Dernières récompenses</Text>
-          {dash.recentRewards.slice(0, 3).map((r, i) => (
-            <Text key={`${r.createdAt}-${i}`} style={styles.rewardLine}>
-              +{r.amount} or · {r.reason}
-            </Text>
-          ))}
-          <Text style={styles.small}>Solde : {dash.goldBalance} or</Text>
+      {dash.claims.length > 0 ? (
+        <CollapsibleSection title="Paliers à confirmer" hint={`${dash.claims.length}`} open={claimsOpen} onOpenChange={setClaimsOpen}>
+          {dash.claims.map((c) => {
+            const texts = claimOfferTexts({
+              stepsPending: c.stepsPending,
+              recordBonusCount: c.recordsPending.length,
+              creditableGold: c.creditableGold,
+              dailyGoldRemaining: dash.dailyGoldRemaining,
+              dailyGoldCap: dash.dailyGoldCap,
+            });
+            return (
+              <View key={c.sessionId} style={styles.claimBox}>
+                <Text style={styles.claimPeriod}>
+                  {c.endedAt ? 'Intervalle terminé' : 'Chrono en cours'} · {formatDuration(c.confirmedSec)}
+                </Text>
+                {confirmSessionId === c.sessionId ? (
+                  <View style={styles.row}>
+                    <Button label={texts.confirmLabel} onPress={() => void claim(c.sessionId)} disabled={busy} />
+                    <Button label="Annuler" variant="ghost" onPress={() => setConfirmSessionId(null)} disabled={busy} />
+                  </View>
+                ) : (
+                  <>
+                    <Body muted={texts.zeroGold}>{texts.summary}</Body>
+                    <Button
+                      label={texts.zeroGold ? 'Valider sans or' : 'Confirmer et récupérer'}
+                      onPress={() => setConfirmSessionId(c.sessionId)}
+                      disabled={busy}
+                    />
+                  </>
+                )}
+              </View>
+            );
+          })}
+        </CollapsibleSection>
+      ) : null}
+
+      <CollapsibleSection title="Options vape" hint="Record, corrections, historique">
+        <View style={styles.recordRow}>
+          <Text style={styles.recordLabel}>Record</Text>
+          <Text style={styles.recordValue}>{recordShown > 0 ? formatDuration(recordShown) : '—'}</Text>
         </View>
-      ) : null}
-
-      {dash.history.length > 0 ? (
-        <CollapsibleSection title="Intervalles récents" hint={`${dash.history.length} derniers`}>
-          {dash.history.map((h) => (
-            <Text key={h.id} style={[styles.histLine, h.voided && styles.histVoid]}>
-              {formatWhen(h.startedAt)} → {h.endedAt ? formatWhen(h.endedAt) : '…'} ·{' '}
-              {h.voided ? 'annulé' : formatDuration(h.durationSec)}
-              {h.amended ? ' · heure corrigée' : ''}
-            </Text>
-          ))}
-        </CollapsibleSection>
-      ) : null}
-
-      {dash.recentCravings.length > 0 ? (
-        <CollapsibleSection title="Envies récentes" hint={`${dash.recentCravings.length} dernières`}>
-          {dash.recentCravings.map((a) => (
-            <Text key={a.id} style={styles.histLine}>
-              {formatWhen(a.startedAt)} · {a.format === 'breathing' ? 'Respiration' : 'Retarder'} · {outcomeLabel(a.outcome)}
-            </Text>
-          ))}
-        </CollapsibleSection>
-      ) : null}
-
-      {active ? (
-        <CollapsibleSection title="Corriger une erreur" hint="Heure de vape oubliée, mauvais départ">
-          <Body muted>Déclarer une vape passée ferme l'intervalle à cette heure (jamais avant le départ).</Body>
+        {active && next ? (
+          <ProgressBar
+            progress={next.progress}
+            label={`Prochain palier : ${next.label}`}
+          />
+        ) : null}
+        {dash.lastClosed && !active && dash.lastClosed.canUndo ? (
+          <Button label="Annuler la dernière clôture (erreur)" variant="ghost" compact onPress={() => void undo()} disabled={busy} />
+        ) : null}
+        {dash.lastClosed && !active ? (
           <View style={styles.row}>
             {PAST_PRESETS.map((p) => (
-              <Chip key={p.minutes} label={`Vapoté ${p.label}`} onPress={() => void vaped(p.minutes)} />
+              <Chip key={p.minutes} label={`Vapoté ${p.label}`} onPress={() => void amend(p.minutes)} />
             ))}
           </View>
-          <Button label="Annuler ce chrono (lancé par erreur)" variant="ghost" onPress={() => void cancelActive()} disabled={busy} />
-        </CollapsibleSection>
-      ) : null}
-
-      <Button label="Anciens défis vape (record, intervalle…)" variant="ghost" onPress={() => router.push('/tools/vape-adaptive')} />
+        ) : null}
+        {active ? (
+          <>
+            <Body muted>Déclarer une vape à une heure passée :</Body>
+            <View style={styles.row}>
+              {PAST_PRESETS.map((p) => (
+                <Chip key={p.minutes} label={p.label} onPress={() => void vaped(p.minutes)} />
+              ))}
+            </View>
+          </>
+        ) : null}
+        {dash.history.length > 0 ? (
+          <>
+            <Text style={[styles.panelTitle, { marginTop: spacing.sm }]}>Intervalles récents</Text>
+            {dash.history.slice(0, 5).map((h) => (
+              <Text key={h.id} style={[styles.histLine, h.voided && styles.histVoid]}>
+                {formatWhen(h.startedAt)} → {h.endedAt ? formatWhen(h.endedAt) : '…'} ·{' '}
+                {h.voided ? 'annulé' : formatDuration(h.durationSec)}
+              </Text>
+            ))}
+          </>
+        ) : null}
+        {dash.recentCravings.length > 0 ? (
+          <>
+            <Text style={[styles.panelTitle, { marginTop: spacing.sm }]}>Envies récentes</Text>
+            {dash.recentCravings.slice(0, 3).map((a) => (
+              <Text key={a.id} style={styles.histLine}>
+                {formatWhen(a.startedAt)} · {outcomeLabel(a.outcome)}
+              </Text>
+            ))}
+          </>
+        ) : null}
+        <Button label="Anciens défis vape" variant="ghost" onPress={() => router.push('/tools/vape-adaptive')} />
+      </CollapsibleSection>
     </View>
   );
 }
