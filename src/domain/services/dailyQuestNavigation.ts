@@ -4,7 +4,7 @@ export type DailyCategoryTarget = 'sport' | 'proches' | 'divers';
 
 export type DailyOpenRoute =
   | { kind: 'category'; target: DailyCategoryTarget }
-  | { kind: 'adventure'; tab: 'quests'; instanceId?: string };
+  | { kind: 'goals'; instanceId?: string };
 
 /** Où envoyer le joueur depuis « Aller à l'activité » (chrono respiration → carte Aventure ciblée). */
 export function resolveDailyOpenRoute(card: DailyQuestCard): DailyOpenRoute {
@@ -16,8 +16,8 @@ export function resolveDailyOpenRoute(card: DailyQuestCard): DailyOpenRoute {
     case 'divers_activity':
       return { kind: 'category', target: 'divers' };
     case 'breathing_timer':
-      return { kind: 'adventure', tab: 'quests', instanceId: card.instanceId ?? undefined };
+      return { kind: 'goals', instanceId: card.instanceId ?? undefined };
     default:
-      return { kind: 'adventure', tab: 'quests' };
+      return { kind: 'goals', instanceId: card.instanceId ?? undefined };
   }
 }

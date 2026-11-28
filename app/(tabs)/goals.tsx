@@ -363,14 +363,10 @@ export default function GoalsScreen() {
         {mode === 'track' && !inCategory ? (
           <DailyQuestsBlock
             onOpenActivity={(route) => {
-              if (route.kind === 'adventure') {
-                const q = new URLSearchParams();
-                q.set('tab', route.tab);
-                if (route.instanceId) q.set('instanceId', route.instanceId);
-                router.push(`/(tabs)/adventure?${q.toString()}`);
-              } else {
-                setCategoryId(route.target);
+              if (route.kind === 'goals') {
+                return;
               }
+              setCategoryId(route.target);
             }}
           />
         ) : null}

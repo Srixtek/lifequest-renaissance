@@ -192,14 +192,15 @@ suite('V1-05A — Campagne d\'Eloria', () => {
     expect(r2.code).toBe('stale');
   });
 
-  test('12 — rejouer sans double or', async () => {
+  test('12 — rejouer sans or campagne', async () => {
     await winCampaignFight(t.db, 'eloria_forest_01');
     const gold1 = await rpgRepo.getGoldBalance(t.db);
+    expect(gold1).toBe(0);
     const replay = await startCampaignCombat(t.db, 'eloria_forest_01');
     expect(replay.ok).toBe(true);
     await winCampaignFight(t.db, 'eloria_forest_01');
     const gold2 = await rpgRepo.getGoldBalance(t.db);
-    expect(gold2).toBe(gold1);
+    expect(gold2).toBe(0);
   });
 
   test('13 — trophée boss unique', async () => {
@@ -214,14 +215,14 @@ suite('V1-05A — Campagne d\'Eloria', () => {
     expect(rows).toHaveLength(1);
   });
 
-  test('14 — récompenses atomiques (or + palier)', async () => {
+  test('14 — progression palier sans or campagne', async () => {
     await winCampaignFight(t.db, 'eloria_forest_01');
     const key = campaignFirstWinKey('eloria_forest_01');
     const row = await t.db.getFirstAsync<{ amount: number }>(
       `SELECT amount FROM wallet_ledger WHERE idempotency_key = ?`,
       key,
     );
-    expect(Number(row?.amount)).toBe(3);
+    expect(row).toBeFalsy();
     const view = await getKingdomView(t.db);
     expect(view.campaign.stages[0]?.status).toBe('cleared');
   });
@@ -290,13 +291,10 @@ suite('V1-05A — Campagne d\'Eloria', () => {
     expect(xpAfter?.s).toBe(xpBefore?.s);
   });
 
-  test('20 — victoire campagne n\'alimente pas quête renouvelable sans validation', async () => {
+  test('20 — quête combat non proposée après victoire campagne', async () => {
     await winCampaignFight(t.db, 'eloria_forest_01');
     const board = await getRenewableQuestBoard(t.db);
     const offer = board.entries.find((o) => o.template.id === 'rnw_beat_thorn' && o.state === 'offered');
-    expect(offer).toBeTruthy();
-    await acceptRenewableQuest(t.db, offer!.instanceId);
-    const claim = await claimRenewableQuest(t.db, offer!.instanceId);
-    expect(claim.ok).toBe(false);
+    expect(offer).toBeFalsy();
   });
 });

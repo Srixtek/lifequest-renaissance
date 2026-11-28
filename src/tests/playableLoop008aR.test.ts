@@ -163,9 +163,8 @@ suite('008A-R — fiabilisation boucle jouable', () => {
       vapeRunning: false,
     });
     expect(w2.kind).toBe('chrono');
-    expect(w2.route.kind).toBe('adventure');
-    if (w2.route.kind === 'adventure') {
-      expect(w2.route.tab).toBe('quests');
+    expect(w2.route.kind).toBe('goals');
+    if (w2.route.kind === 'goals') {
       expect(w2.route.instanceId).toBe(inst);
     }
   });
@@ -244,7 +243,7 @@ suite('008A-R patch final — verrous', () => {
     expect(r.ok).toBe(false);
   });
 
-  test('combat : claim direct sans refresh + double claim après renouvellement', async () => {
+  test('combat : accept et claim refusés (économie V1-06A)', async () => {
     const victoryId = createId('cbt');
     const foughtAt = new Date().toISOString();
     await t.db.runAsync(
@@ -253,18 +252,13 @@ suite('008A-R patch final — verrous', () => {
       foughtAt,
     );
     const inst1 = await seedOffer(t, 'rnw_beat_thorn');
-    await acceptRenewableQuest(t.db, inst1);
-    const claim1 = await claimRenewableQuest(t.db, inst1);
-    expect(claim1.ok).toBe(true);
-    const claimed = await renewableQuestRepo.getInstance(t.db, inst1);
-    const meta1 = JSON.parse(claimed!.progressJson ?? '{}');
-    expect(meta1.proofCombatVictoryId).toBe(victoryId);
-    expect(meta1.rewardGold).toBeGreaterThan(0);
-
-    const inst2 = await seedOffer(t, 'rnw_beat_thorn');
-    await acceptRenewableQuest(t.db, inst2);
-    const claim2 = await claimRenewableQuest(t.db, inst2);
-    expect(claim2.ok).toBe(false);
+    expect((await acceptRenewableQuest(t.db, inst1)).ok).toBe(false);
+    await t.db.runAsync(
+      `UPDATE renewable_quest_instances SET status = 'ready', accepted_at = ?, progress_json = '{}' WHERE id = ?`,
+      foughtAt,
+      inst1,
+    );
+    expect((await claimRenewableQuest(t.db, inst1)).ok).toBe(false);
   });
 
   test('respiration liée par copingSessionId à l\'instance', async () => {

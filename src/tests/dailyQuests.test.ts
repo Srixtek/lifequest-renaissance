@@ -516,7 +516,7 @@ suite('V1-04B-1 — Trois missions du jour', () => {
     const c = await card(T_ACCEPT, 'rnw_breathe_calm');
     expect(c).toBeTruthy();
     const route = resolveDailyOpenRoute(c!);
-    expect(route).toEqual({ kind: 'adventure', tab: 'quests', instanceId: inst });
+    expect(route).toEqual({ kind: 'goals', instanceId: inst });
   });
 
   test('R2. respiration : durée insuffisante puis chrono validé et réclamation unique', async () => {
