@@ -34,7 +34,7 @@ import {
   validateCreationTarget,
 } from '@/src/domain/rules/trackingStatus';
 import { HELP_LINES, HEALTH_GUARDRAIL } from '@/src/data/content/helpLines';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { challengeTypeForTemplate } from '@/src/domain/models/challengeSession';
 import { presentHabitCard } from '@/src/domain/content/habitPresentation';
 import { VapeTracker } from '@/src/design-system/VapeTracker';
@@ -44,6 +44,8 @@ import { ProchesTracker } from '@/src/design-system/ProchesTracker';
 import { DiversTracker } from '@/src/design-system/DiversTracker';
 import { DailyQuestsBlock } from '@/src/design-system/DailyQuestsBlock';
 import { WeeklyQuestsBlock } from '@/src/design-system/WeeklyQuestsBlock';
+import { OtherRenewableQuestsBlock } from '@/src/design-system/OtherRenewableQuestsBlock';
+import type { DailyOpenRoute } from '@/src/domain/services/dailyQuestNavigation';
 
 const STATUS_FR: Record<TrackingStatus, string> = {
   unknown: 'Non renseigné',
@@ -63,6 +65,13 @@ function displayStatus(goal: GoalDefinition, status: TrackingStatus, hasValue: b
 
 export default function GoalsScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ instanceId?: string | string[] }>();
+  const paramInstanceId = useMemo(() => {
+    const raw = params.instanceId;
+    if (!raw) return null;
+    return Array.isArray(raw) ? raw[0] ?? null : raw;
+  }, [params.instanceId]);
+  const [highlightInstanceId, setHighlightInstanceId] = useState<string | null>(null);
   const goals = useAppStore((s) => s.goals);
   const today = useAppStore((s) => s.today);
   const todayTracking = useAppStore((s) => s.todayTracking);
@@ -98,6 +107,31 @@ export default function GoalsScreen() {
   );
 
   const goalsByCategory = useMemo(() => groupGoalsByCategory(activeGoals), [activeGoals]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (paramInstanceId) {
+        setHighlightInstanceId(paramInstanceId);
+        const t = setTimeout(() => setHighlightInstanceId(null), 5000);
+        return () => clearTimeout(t);
+      }
+      return undefined;
+    }, [paramInstanceId]),
+  );
+
+  const openDailyActivity = useCallback((route: DailyOpenRoute) => {
+    if (route.kind === 'category') {
+      setCategoryId(route.target);
+      setMode('track');
+      return;
+    }
+    if (route.instanceId) {
+      setHighlightInstanceId(route.instanceId);
+      setMode('track');
+      setCategoryId(null);
+      router.setParams({ instanceId: route.instanceId });
+    }
+  }, [router]);
 
   useFocusEffect(
     useCallback(() => {
@@ -361,18 +395,19 @@ export default function GoalsScreen() {
         ) : null}
 
         {mode === 'track' && !inCategory ? (
-          <DailyQuestsBlock
-            onOpenActivity={(route) => {
-              if (route.kind === 'goals') {
-                return;
-              }
-              setCategoryId(route.target);
-            }}
-          />
+          <DailyQuestsBlock onOpenActivity={openDailyActivity} />
         ) : null}
 
         {mode === 'track' && !inCategory ? (
           <WeeklyQuestsBlock onOpenActivity={(target) => setCategoryId(target)} />
+        ) : null}
+
+        {mode === 'track' && !inCategory ? (
+          <OtherRenewableQuestsBlock
+            highlightInstanceId={highlightInstanceId}
+            defaultOpen={!!highlightInstanceId}
+            onHighlightConsumed={() => router.setParams({ instanceId: undefined })}
+          />
         ) : null}
 
         {mode === 'track' && !inCategory ? (
