@@ -3,7 +3,7 @@ name: Android QA APK
 on:
   push:
     branches:
-      - v1/qa-android-build
+      - v1/qa-preview12-release
   workflow_dispatch:
 
 concurrency:
@@ -14,12 +14,16 @@ jobs:
   build-qa-apk:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    permissions:
+      contents: write
     env:
       LIFEQUEST_RELEASE_SIGNING: debug
       QA_PACKAGE: lifequest.renaissance.qa
-      QA_VERSION: 0.2.0-preview.11-qa
-      QA_VERSION_CODE: "12"
+      QA_VERSION: 0.2.0-preview.12-qa
+      QA_VERSION_CODE: "13"
       QA_APP_NAME: LifeQuest Renaissance QA
+      QA_APK_NAME: lifequest-preview12-qa.apk
+      QA_RELEASE_TAG: v0.2.0-preview.12-qa
 
     steps:
       - name: Checkout
@@ -103,17 +107,40 @@ jobs:
           echo "=== apksigner ==="
           "$APKSIGNER" verify --min-sdk-version 24 "$APK"
           "$APKSIGNER" verify --print-certs "$APK" | tee /tmp/apk-certs.txt
-          cp "$APK" lifequest-preview11-qa.apk
-          ls -la lifequest-preview11-qa.apk
+          cp "$APK" "$QA_APK_NAME"
+          ls -la "$QA_APK_NAME"
         env:
           QA_PACKAGE: ${{ env.QA_PACKAGE }}
           QA_VERSION: ${{ env.QA_VERSION }}
           QA_VERSION_CODE: ${{ env.QA_VERSION_CODE }}
+          QA_APK_NAME: ${{ env.QA_APK_NAME }}
 
       - name: Upload QA APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: lifequest-preview11-qa
-          path: lifequest-preview11-qa.apk
+          name: lifequest-preview12-qa
+          path: lifequest-preview12-qa.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish GitHub Release (direct APK)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QA_RELEASE_TAG: ${{ env.QA_RELEASE_TAG }}
+          QA_APK_NAME: ${{ env.QA_APK_NAME }}
+        run: |
+          set -euo pipefail
+          if gh release view "$QA_RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release $QA_RELEASE_TAG already exists; uploading asset only if missing." >&2
+            if gh release view "$QA_RELEASE_TAG" --json assets --jq '.assets[].name' | grep -qx "$QA_APK_NAME"; then
+              echo "Asset $QA_APK_NAME already on release; skipping upload." >&2
+              exit 0
+            fi
+            gh release upload "$QA_RELEASE_TAG" "$QA_APK_NAME" --clobber
+          else
+            gh release create "$QA_RELEASE_TAG" \
+              --title "$QA_RELEASE_TAG" \
+              --notes "QA checkpoint V1-06C — Vape/Alcohol/Sport/Proches/Divers + quests + campaign @ ${{ github.sha }}" \
+              --target "${{ github.sha }}" \
+              "$QA_APK_NAME"
+          fi
