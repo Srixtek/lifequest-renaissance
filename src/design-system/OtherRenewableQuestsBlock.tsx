@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Body } from './ui';
 import { colors, spacing, typography } from './theme';
-import { FantasyPanel } from './FantasyPanel';
 import { CollapsibleSection } from './CollapsibleSection';
 import { QuestBoardCard } from './QuestBoardCard';
 import { RenewableQuestCard } from './RenewableQuestCard';
@@ -39,11 +38,15 @@ import { useAppStore } from '../state/appStore';
 
 export function OtherRenewableQuestsBlock({
   highlightInstanceId,
-  defaultOpen,
+  sectionOpen,
+  onSectionOpenChange,
+  onHighlightLayout,
   onHighlightConsumed,
 }: {
   highlightInstanceId?: string | null;
-  defaultOpen?: boolean;
+  sectionOpen?: boolean;
+  onSectionOpenChange?: (open: boolean) => void;
+  onHighlightLayout?: (contentOffsetY: number) => void;
   onHighlightConsumed?: () => void;
 }) {
   const refresh = useAppStore((s) => s.refresh);
@@ -53,8 +56,7 @@ export function OtherRenewableQuestsBlock({
   const [busy, setBusy] = useState(false);
   const [winFlashId, setWinFlashId] = useState<string | null>(null);
   const lock = useRef(false);
-  const sectionKey = highlightInstanceId ?? 'other-quests';
-  const sectionDefaultOpen = !!highlightInstanceId || (defaultOpen ?? false);
+  const scrolledToHighlight = useRef(false);
 
   const reload = useCallback(async () => {
     try {
@@ -71,6 +73,10 @@ export function OtherRenewableQuestsBlock({
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') void reload(); });
     return () => sub.remove();
   }, [reload]);
+
+  useEffect(() => {
+    scrolledToHighlight.current = false;
+  }, [highlightInstanceId]);
 
   const runRenewable = async (
     instanceId: string,
@@ -124,25 +130,70 @@ export function OtherRenewableQuestsBlock({
     }
   };
 
-  if (!renewableBoard || !legendBoard) {
-    return (
-      <CollapsibleSection
-        key={sectionKey}
-        title="Autres quêtes"
-        hint="Renouvelables et légendes (hors missions du jour)"
-        defaultOpen={sectionDefaultOpen}
-      >
-        <Body muted>Chargement…</Body>
-      </CollapsibleSection>
+  const sectionBody =
+    !renewableBoard || !legendBoard ? (
+      <Body muted>Chargement…</Body>
+    ) : (
+      <SectionContent
+        renewableBoard={renewableBoard}
+        legendBoard={legendBoard}
+        msg={msg}
+        busy={busy}
+        winFlashId={winFlashId}
+        highlightInstanceId={highlightInstanceId}
+        scrolledToHighlight={scrolledToHighlight}
+        onHighlightLayout={onHighlightLayout}
+        runRenewable={runRenewable}
+        runLegend={runLegend}
+      />
     );
-  }
 
+  return (
+    <CollapsibleSection
+      title="Autres quêtes"
+      hint="Respiration, chronos, légendes…"
+      open={sectionOpen}
+      onOpenChange={onSectionOpenChange}
+    >
+      {sectionBody}
+    </CollapsibleSection>
+  );
+}
+
+function SectionContent({
+  renewableBoard,
+  legendBoard,
+  msg,
+  busy,
+  winFlashId,
+  highlightInstanceId,
+  scrolledToHighlight,
+  onHighlightLayout,
+  runRenewable,
+  runLegend,
+}: {
+  renewableBoard: RenewableQuestBoard;
+  legendBoard: QuestBoard;
+  msg: string | null;
+  busy: boolean;
+  winFlashId: string | null;
+  highlightInstanceId?: string | null;
+  scrolledToHighlight: React.MutableRefObject<boolean>;
+  onHighlightLayout?: (contentOffsetY: number) => void;
+  runRenewable: (
+    instanceId: string,
+    action: (db: Awaited<ReturnType<typeof getDb>>) => Promise<{ message: string; ok?: boolean }>,
+    flashWin?: boolean,
+  ) => Promise<void>;
+  runLegend: (action: (db: Awaited<ReturnType<typeof getDb>>) => Promise<{ message: string }>) => Promise<void>;
+}) {
   const renewableVisible = filterOtherRenewableEntries(renewableBoard.entries);
   const inProgress = renewableVisible.filter((e) => e.state === 'ready' || e.state === 'active');
   const offers = renewableVisible.filter((e) => e.state === 'offered');
   const renewFull = renewableBoard.acceptedCount >= renewableBoard.maxAccepted;
   const legendVisible = filterLegendQuestEntries(legendBoard.entries);
   const legendFull = legendBoard.acceptedCount >= legendBoard.maxAccepted;
+  const hasContent = renewableVisible.length > 0 || legendVisible.length > 0;
 
   const renderRenewable = (entries: RenewableBoardEntry[]) =>
     entries.map((e) => (
@@ -152,8 +203,17 @@ export function OtherRenewableQuestsBlock({
         busy={busy}
         winFlash={winFlashId === e.instanceId}
         highlighted={highlightInstanceId === e.instanceId}
+        onHighlightLayout={
+          highlightInstanceId === e.instanceId
+            ? (y) => {
+                if (scrolledToHighlight.current) return;
+                scrolledToHighlight.current = true;
+                onHighlightLayout?.(y);
+              }
+            : undefined
+        }
         acceptDisabledReason={
-          renewFull ? `Carnet renouvelable plein (${renewableBoard.maxAccepted}).` : null
+          renewFull ? `Carnet plein (${renewableBoard.maxAccepted}).` : null
         }
         onAccept={() => runRenewable(e.instanceId, (db) => acceptRenewableQuest(db, e.instanceId))}
         onClaim={() => runRenewable(e.instanceId, (db) => claimRenewableQuest(db, e.instanceId), true)}
@@ -180,30 +240,17 @@ export function OtherRenewableQuestsBlock({
       />
     ));
 
-  const hasContent = renewableVisible.length > 0 || legendVisible.length > 0;
-
   return (
-    <CollapsibleSection
-      key={sectionKey}
-      title="Autres quêtes"
-      hint="Renouvelables (respiration, chrono, vape…) — pas les missions du jour"
-      defaultOpen={sectionDefaultOpen}
-    >
-      <FantasyPanel accent>
-        <Text style={styles.meta}>
-          {renewableBoard.acceptedCount}/{renewableBoard.maxAccepted} acceptées · or quêtes aujourd&apos;hui :{' '}
-          {renewableBoard.dailyGoldRemaining} restants · solde {renewableBoard.goldBalance} or
-        </Text>
-        {msg ? <Text style={styles.msg}>{msg}</Text> : null}
-      </FantasyPanel>
+    <>
+      {msg ? <Text style={styles.msg}>{msg}</Text> : null}
 
       {!hasContent ? (
-        <EmptyState title="Aucune autre quête pour l'instant" hint="Reviens plus tard ou termine tes missions du jour." />
+        <EmptyState title="Aucune autre quête" hint="Les missions du jour sont au-dessus." />
       ) : null}
 
       {inProgress.length > 0 ? (
         <>
-          <Text style={styles.section}>En cours / prêtes</Text>
+          <Text style={styles.section}>En cours</Text>
           {renderRenewable(inProgress)}
         </>
       ) : null}
@@ -217,16 +264,15 @@ export function OtherRenewableQuestsBlock({
 
       {legendVisible.length > 0 ? (
         <>
-          <Text style={styles.section}>Légendes (uniques)</Text>
+          <Text style={styles.section}>Légendes</Text>
           {renderLegend(legendVisible)}
         </>
       ) : null}
-    </CollapsibleSection>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  meta: { ...typography.caption, color: colors.muted },
-  msg: { ...typography.body, color: colors.ember, marginTop: spacing.sm },
-  section: { ...typography.label, color: colors.gold, marginTop: spacing.md, marginBottom: spacing.xs },
+  msg: { ...typography.body, color: colors.ember, marginBottom: spacing.sm },
+  section: { ...typography.label, color: colors.gold, marginTop: spacing.sm, marginBottom: spacing.xs },
 });

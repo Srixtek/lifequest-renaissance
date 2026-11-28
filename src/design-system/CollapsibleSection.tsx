@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { colors, radius, spacing, typography } from './theme';
@@ -7,21 +7,36 @@ export function CollapsibleSection({
   title,
   hint,
   defaultOpen = false,
+  open: controlledOpen,
+  onOpenChange,
   children,
 }: {
   title: string;
   hint?: string;
   defaultOpen?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   children: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [internalOpen, setInternalOpen] = useState(defaultOpen);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setInternalOpen(next);
+    onOpenChange?.(next);
+  };
+
+  useEffect(() => {
+    if (defaultOpen && controlledOpen === undefined) {
+      setInternalOpen(true);
+    }
+  }, [defaultOpen, controlledOpen]);
 
   return (
     <View style={styles.wrap}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        onPress={() => setOpen((v) => !v)}
+        onPress={() => setOpen(!open)}
         style={({ pressed }) => [styles.head, pressed && { opacity: 0.9 }]}
       >
         <View style={{ flex: 1 }}>

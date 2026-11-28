@@ -71,7 +71,10 @@ export default function GoalsScreen() {
     if (!raw) return null;
     return Array.isArray(raw) ? raw[0] ?? null : raw;
   }, [params.instanceId]);
-  const [highlightInstanceId, setHighlightInstanceId] = useState<string | null>(null);
+  const [visualHighlightId, setVisualHighlightId] = useState<string | null>(null);
+  const [otherQuestsOpen, setOtherQuestsOpen] = useState(false);
+  const scrollRef = useRef<{ scrollTo: (options: { y: number; animated?: boolean }) => void } | null>(null);
+  const otherQuestsAnchorY = useRef(0);
   const goals = useAppStore((s) => s.goals);
   const today = useAppStore((s) => s.today);
   const todayTracking = useAppStore((s) => s.todayTracking);
@@ -111,8 +114,9 @@ export default function GoalsScreen() {
   useFocusEffect(
     useCallback(() => {
       if (paramInstanceId) {
-        setHighlightInstanceId(paramInstanceId);
-        const t = setTimeout(() => setHighlightInstanceId(null), 5000);
+        setOtherQuestsOpen(true);
+        setVisualHighlightId(paramInstanceId);
+        const t = setTimeout(() => setVisualHighlightId(null), 5000);
         return () => clearTimeout(t);
       }
       return undefined;
@@ -125,13 +129,28 @@ export default function GoalsScreen() {
       setMode('track');
       return;
     }
+    if (route.kind === 'goals' && route.instanceId) {
+      setOtherQuestsOpen(true);
+      setVisualHighlightId(route.instanceId);
+      setTimeout(() => setVisualHighlightId(null), 5000);
+      setMode('track');
+      setCategoryId(null);
+      router.setParams({ instanceId: route.instanceId });
+      return;
+    }
     if (route.instanceId) {
-      setHighlightInstanceId(route.instanceId);
+      setVisualHighlightId(route.instanceId);
+      setTimeout(() => setVisualHighlightId(null), 5000);
       setMode('track');
       setCategoryId(null);
       router.setParams({ instanceId: route.instanceId });
     }
   }, [router]);
+
+  const scrollToHighlighted = useCallback((cardYInSection: number) => {
+    const y = otherQuestsAnchorY.current + cardYInSection;
+    scrollRef.current?.scrollTo({ y: Math.max(0, y - spacing.lg), animated: true });
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -349,7 +368,7 @@ export default function GoalsScreen() {
     mode === 'challenges' ? challengeGoals : categoryId ? goalsByCategory[categoryId] : [];
 
   return (
-    <TabScrollView>
+    <TabScrollView scrollRef={scrollRef}>
         {inCategory && categoryDef ? (
           <>
             <View style={styles.topRow}>
@@ -371,43 +390,22 @@ export default function GoalsScreen() {
             {categoryId === 'divers' ? <DiversTracker /> : null}
           </>
         ) : (
-          <>
-            <View style={styles.topRow}>
-              <Text style={styles.dateLine}>{today}</Text>
-              <Button label="Paramètres" variant="ghost" compact onPress={() => router.push('/settings')} />
-            </View>
-            <Body muted>
-              Vide ≠ zéro : un jour sans saisie reste « non renseigné » (0 XP). Corrige librement dans la journée.
-            </Body>
-          </>
+          <View style={styles.topRow}>
+            <Text style={styles.screenTitle}>Quêtes & habitudes</Text>
+            <Button label="Paramètres" variant="ghost" compact onPress={() => router.push('/settings')} />
+          </View>
         )}
         {flash ? <Text style={styles.flash}>{flash}</Text> : null}
 
         {inCategory ? null : (
           <View style={styles.modeRow}>
-            <Chip label="Suivre mes habitudes" selected={mode === 'track'} onPress={() => setMode('track')} />
-            <Chip label="Relever des défis" selected={mode === 'challenges'} onPress={() => setMode('challenges')} />
+            <Chip label="Suivre" selected={mode === 'track'} onPress={() => setMode('track')} />
+            <Chip label="Défis chrono" selected={mode === 'challenges'} onPress={() => setMode('challenges')} />
           </View>
         )}
 
         {mode === 'challenges' ? (
           <Text style={styles.sectionHeading}>Défis liés à tes habitudes</Text>
-        ) : null}
-
-        {mode === 'track' && !inCategory ? (
-          <DailyQuestsBlock onOpenActivity={openDailyActivity} />
-        ) : null}
-
-        {mode === 'track' && !inCategory ? (
-          <WeeklyQuestsBlock onOpenActivity={(target) => setCategoryId(target)} />
-        ) : null}
-
-        {mode === 'track' && !inCategory ? (
-          <OtherRenewableQuestsBlock
-            highlightInstanceId={highlightInstanceId}
-            defaultOpen={!!highlightInstanceId}
-            onHighlightConsumed={() => router.setParams({ instanceId: undefined })}
-          />
         ) : null}
 
         {mode === 'track' && !inCategory ? (
@@ -435,6 +433,30 @@ export default function GoalsScreen() {
                 </Pressable>
               );
             })}
+          </View>
+        ) : null}
+
+        {mode === 'track' && !inCategory ? (
+          <DailyQuestsBlock onOpenActivity={openDailyActivity} />
+        ) : null}
+
+        {mode === 'track' && !inCategory ? (
+          <WeeklyQuestsBlock onOpenActivity={(target) => setCategoryId(target)} today={today} />
+        ) : null}
+
+        {mode === 'track' && !inCategory ? (
+          <View
+            onLayout={(e) => {
+              otherQuestsAnchorY.current = e.nativeEvent.layout.y;
+            }}
+          >
+            <OtherRenewableQuestsBlock
+              highlightInstanceId={visualHighlightId}
+              sectionOpen={otherQuestsOpen}
+              onSectionOpenChange={setOtherQuestsOpen}
+              onHighlightLayout={scrollToHighlighted}
+              onHighlightConsumed={() => router.setParams({ instanceId: undefined })}
+            />
           </View>
         ) : null}
 
@@ -677,7 +699,7 @@ export default function GoalsScreen() {
 }
 
 const styles = StyleSheet.create({
-  dateLine: { ...typography.caption, color: colors.gold },
+  screenTitle: { ...typography.subtitle, color: colors.ink },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -686,10 +708,16 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   categoryTitle: { ...typography.title, color: colors.ink, marginBottom: spacing.sm },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: spacing.xs },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
+  },
   tile: {
     width: '48%',
-    minHeight: 104,
+    minHeight: 88,
     marginBottom: spacing.sm,
     padding: spacing.md,
     borderRadius: 14,
@@ -724,5 +752,11 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.bg,
   },
-  modeRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.md, marginBottom: spacing.sm },
+  modeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
+  },
 });

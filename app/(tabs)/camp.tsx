@@ -5,15 +5,12 @@ import { Body, SecondaryLink, TabScrollView } from '@/src/design-system/ui';
 import { CollapsibleSection } from '@/src/design-system/CollapsibleSection';
 import { colors, spacing, typography } from '@/src/design-system/theme';
 import { ForestScene } from '@/src/design-system/ForestScene';
-import { FantasyPanel } from '@/src/design-system/FantasyPanel';
-import { ProgressBar } from '@/src/design-system/ProgressBar';
 import { NextChallengeCard } from '@/src/design-system/NextChallengeCard';
 import { EmptyState, QuestCard } from '@/src/design-system/QuestCard';
 import { CATEGORY_SHORT } from '@/src/design-system/categoryLabels';
 import { GOAL_TEMPLATES } from '@/src/data/content/goalTemplates';
 import { CLASSES } from '@/src/data/content/classes';
 import { useAppStore } from '@/src/state/appStore';
-import { XP_PER_LEVEL } from '@/src/domain/rules/xp';
 import type { GoalDefinition, TrackingStatus } from '@/src/domain/models/types';
 import { publicGoalTitle } from '@/src/domain/content/goalDisplay';
 import { getDb } from '@/src/data/db/client';
@@ -41,7 +38,6 @@ export default function CampScreen() {
   const router = useRouter();
   const profile = useAppStore((s) => s.profile);
   const character = useAppStore((s) => s.character);
-  const goldBalance = useAppStore((s) => s.goldBalance);
   const goals = useAppStore((s) => s.goals);
   const todayTracking = useAppStore((s) => s.todayTracking);
   const refresh = useAppStore((s) => s.refresh);
@@ -127,11 +123,7 @@ export default function CampScreen() {
   }, [whatToDo, router]);
 
   const className = CLASSES.find((c) => c.id === profile?.classId)?.name ?? 'Voyageur';
-  const totalXp = character?.totalXp ?? 0;
   const level = character?.level ?? 1;
-  const inLevelXp = totalXp - (level - 1) * XP_PER_LEVEL;
-  const levelProgress = inLevelXp / XP_PER_LEVEL;
-  const shards = character?.shards ?? 0;
 
   return (
     <TabScrollView safeTop flushHorizontal>
@@ -151,16 +143,6 @@ export default function CampScreen() {
             <Text style={styles.classLine}>
               {className} · Nv. {level}
             </Text>
-            <ProgressBar
-              progress={levelProgress}
-              label={`${Math.round(inLevelXp)} / ${XP_PER_LEVEL} XP`}
-              height={12}
-            />
-            <View style={styles.resourceStrip}>
-              <ResourceChip label="Or" value={String(goldBalance)} />
-              <ResourceChip label="Éclats" value={String(shards)} />
-              <ResourceChip label="XP" value={String(Math.round(totalXp))} />
-            </View>
           </View>
         </View>
 
@@ -205,22 +187,21 @@ export default function CampScreen() {
           })
         )}
 
-        <FantasyPanel style={{ marginTop: spacing.lg }}>
-          <Text style={styles.panelTitle}>Accès rapide</Text>
-          <View style={styles.quickRow}>
-            <SecondaryLink label="Quêtes" onPress={() => router.push('/(tabs)/adventure')} />
-            <SecondaryLink label="Respiration" onPress={() => router.push('/tools/breathing')} />
-            <SecondaryLink label="Bilan" onPress={() => router.push('/(tabs)/stats')} />
-          </View>
-          <View style={styles.quickRow}>
-            <SecondaryLink label="Journal" onPress={() => router.push('/journal')} />
-            {vapeGoal ? (
-              <SecondaryLink label="Défis vape" onPress={() => router.push('/tools/vape-adaptive')} />
-            ) : null}
-          </View>
-        </FantasyPanel>
+        <Text style={styles.sectionTitle}>Raccourcis</Text>
+        <View style={styles.quickRow}>
+          <SecondaryLink label="Quêtes" onPress={() => router.push('/(tabs)/goals')} />
+          <SecondaryLink label="Respiration" onPress={() => router.push('/tools/breathing')} />
+          <SecondaryLink label="Chronos" onPress={() => router.push('/tools/challenges')} />
+          <SecondaryLink label="Bilan" onPress={() => router.push('/(tabs)/stats')} />
+        </View>
+        <View style={styles.quickRow}>
+          <SecondaryLink label="Journal" onPress={() => router.push('/journal')} />
+          {vapeGoal ? (
+            <SecondaryLink label="Défis vape" onPress={() => router.push('/tools/vape-adaptive')} />
+          ) : null}
+        </View>
 
-        <CollapsibleSection title="Autres actions" hint="Envie, camp, chronomètres…">
+        <CollapsibleSection title="Outils & camp" hint="Envie, amélioration du camp…">
           <View style={styles.quickRow}>
             <SecondaryLink label="Gérer une envie" onPress={() => router.push('/tools/urge')} />
             <SecondaryLink label="Défis chronométrés" onPress={() => router.push('/tools/challenges')} />
@@ -246,15 +227,6 @@ export default function CampScreen() {
   );
 }
 
-function ResourceChip({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.chip}>
-      <Text style={styles.chipValue}>{value}</Text>
-      <Text style={styles.chipLabel}>{label}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   settingsBtn: {
     position: 'absolute',
@@ -276,26 +248,6 @@ const styles = StyleSheet.create({
   realm: { ...typography.label, color: colors.gold },
   pseudo: { ...typography.hero, color: colors.ink, marginTop: 4 },
   classLine: { ...typography.caption, color: colors.muted, marginTop: 2, marginBottom: spacing.xs },
-  resourceStrip: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
-  chip: {
-    flex: 1,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    borderRadius: 12,
-    backgroundColor: colors.mist,
-    borderWidth: 1,
-    borderColor: colors.line,
-    alignItems: 'center',
-    minHeight: 48,
-    justifyContent: 'center',
-  },
-  chipValue: { fontSize: 18, fontWeight: '700', color: colors.goldBright },
-  chipLabel: { ...typography.caption, color: colors.muted, marginTop: 2 },
   sectionTitle: { ...typography.title, color: colors.ink, marginTop: spacing.lg, fontSize: 20 },
-  panelTitle: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.sm },
-  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginBottom: spacing.xs },
 });
