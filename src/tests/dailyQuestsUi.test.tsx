@@ -52,12 +52,10 @@ suite('DailyQuestsBlock (UI)', () => {
 
   test('affiche 3 missions, accepte, réclame après un vrai appel, montre l\'or crédité', async () => {
     await render(<DailyQuestsBlock onOpenActivity={jest.fn()} />);
-    expect(await screen.findByText(/Trois missions du jour/)).toBeTruthy();
+    expect(await screen.findByText(/Missions du jour/)).toBeTruthy();
     expect(await screen.findByText('Appeler un proche')).toBeTruthy();
     expect(screen.getByText('Une petite activité Divers')).toBeTruthy();
     expect(screen.getAllByText('Accepter')).toHaveLength(3);
-    expect(screen.getByText(/minuit UTC/)).toBeTruthy();
-
     fireEvent.press(screen.getAllByText('Accepter')[0]);
     await waitFor(() => expect(screen.getByText(/l'action compte à partir de maintenant/)).toBeTruthy());
     expect(await screen.findByText('En cours')).toBeTruthy();
@@ -69,20 +67,19 @@ suite('DailyQuestsBlock (UI)', () => {
     await render(<DailyQuestsBlock onOpenActivity={jest.fn()} />);
     const claimBtn = await screen.findByText(/Réclamer/);
     fireEvent.press(claimBtn);
-    await waitFor(() => expect(screen.getByText(/\+8 or crédités\. Nouveau solde : 8 or/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/\+8 or crédités\. Solde : 8 or/)).toBeTruthy());
   });
 
   test('remplacement : une seule fois par jour, bouton disparaît ensuite', async () => {
     await render(<DailyQuestsBlock onOpenActivity={jest.fn()} />);
     await screen.findByText('Appeler un proche');
-    expect(screen.getAllByText('Remplacer').length).toBe(3);
+    expect(screen.getAllByText('Changer').length).toBe(3);
     await t.db.runAsync(`INSERT OR IGNORE INTO sport_activities (id, label, kind, sort_order) VALUES ('pushups','Pompes','reps',1)`);
     await t.db.runAsync(
       `INSERT INTO sport_goals (id, activity_id, metric, target_value, effective_from, source, created_at) VALUES ('g1','pushups','reps',20,'2026-01-01','manual','2026-01-01T00:00:00.000Z')`,
     );
-    fireEvent.press(screen.getAllByText('Remplacer')[0]);
+    fireEvent.press(screen.getAllByText('Changer')[0]);
     await waitFor(() => expect(screen.getByText(/Mission remplacée par/)).toBeTruthy());
-    expect(screen.queryAllByText('Remplacer')).toHaveLength(0);
-    expect(screen.getByText(/Remplacement du jour déjà utilisé/)).toBeTruthy();
+    expect(screen.queryAllByText('Changer')).toHaveLength(0);
   });
 });

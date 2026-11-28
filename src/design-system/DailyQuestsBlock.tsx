@@ -3,7 +3,6 @@ import { AppState, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Body, Button } from './ui';
 import { colors, spacing, typography } from './theme';
-import { FantasyPanel } from './FantasyPanel';
 import { CollapsibleSection } from './CollapsibleSection';
 import { getDb } from '../data/db/client';
 import {
@@ -67,69 +66,52 @@ function MissionCard({
   return (
     <View style={[styles.card, off && styles.cardOff]}>
       <View style={styles.cardHead}>
-        <View style={styles.headMain}>
-          <Text style={styles.meta}>
-            {t.dailyTag ?? 'Bien-être'} · {t.difficulty} · {t.durationLabel}
-            {card.carriedOver ? ` · acceptée le ${card.localDate}` : ''}
-          </Text>
-          <Text style={styles.cardTitle}>{t.title}</Text>
-        </View>
+        <Text style={styles.cardTitle} numberOfLines={2}>
+          {t.title}
+        </Text>
         <View style={[styles.badge, { borderColor: badge.color }]}>
           <Text style={[styles.badgeText, { color: badge.color }]}>{badge.label}</Text>
         </View>
       </View>
-      <Text style={styles.instruction}>{card.instruction}</Text>
+      <Text style={styles.instruction} numberOfLines={2}>
+        {card.instruction}
+      </Text>
 
-      {card.state === 'offered' ? (
-        <Text style={styles.reward}>Récompense prévue : jusqu'à {t.rewardGold} or (selon le plafond du jour)</Text>
-      ) : null}
       {card.state === 'active' || card.state === 'ready' ? (
-        <>
-          <Text style={[styles.progress, card.state === 'ready' && styles.progressOk]}>
-            {card.progress?.label ?? 'Pas encore commencée'}
-          </Text>
-          <Text style={styles.reward}>Récompense prévue : jusqu'à {t.rewardGold} or</Text>
-        </>
-      ) : null}
-      {card.state === 'claimed' ? (
-        <Text style={styles.reward}>
-          {card.creditedGold && card.creditedGold > 0
-            ? `+${card.creditedGold} or crédités`
-            : '0 or crédité (plafond du jour atteint) — mission terminée'}
+        <Text style={[styles.progress, card.state === 'ready' && styles.progressOk]} numberOfLines={1}>
+          {card.progress?.label ?? 'Pas encore commencée'}
         </Text>
       ) : null}
-      {card.state === 'expired' ? (
-        <Text style={styles.small}>Non acceptée avant la fin de la journée : aucune pénalité.</Text>
+      {card.state !== 'expired' && card.state !== 'failed' ? (
+        <Text style={styles.reward}>
+          {card.state === 'claimed'
+            ? card.creditedGold && card.creditedGold > 0
+              ? `+${card.creditedGold} or`
+              : 'Terminée (plafond or atteint)'
+            : `Jusqu'à ${t.rewardGold} or`}
+        </Text>
       ) : null}
-      {card.state === 'failed' ? <Text style={styles.small}>Retirée du carnet, sans pénalité.</Text> : null}
 
       {card.state === 'offered' ? (
-        <>
-          <View style={styles.actions}>
-            <View style={styles.actionMain}>
-              <Button label="Accepter" onPress={onAccept} disabled={busy || slotsFull} />
-            </View>
-            {card.canReplace ? (
-              <Button label="Remplacer" variant="secondary" compact onPress={onReplace} disabled={busy} />
-            ) : null}
+        <View style={styles.actions}>
+          <View style={styles.actionMain}>
+            <Button label="Accepter" onPress={onAccept} disabled={busy || slotsFull} compact />
           </View>
-          {slotsFull ? (
-            <Text style={styles.small}>
-              Emplacements pleins : termine ou abandonne une quête acceptée (Aventure ou ci-dessous) pour accepter celle-ci.
-            </Text>
+          {card.canReplace ? (
+            <Button label="Changer" variant="secondary" compact onPress={onReplace} disabled={busy} />
           ) : null}
-        </>
+        </View>
       ) : null}
       {card.state === 'active' ? (
         <View style={styles.actions}>
           <View style={styles.actionMain}>
-            <Button label="Aller à l'activité" variant="secondary" onPress={onOpen} disabled={busy} />
+            <Button label="Aller à l'activité" variant="secondary" onPress={onOpen} disabled={busy} compact />
           </View>
           <Button label="Abandonner" variant="ghost" compact onPress={onAbandon} disabled={busy} />
         </View>
       ) : null}
       {card.state === 'ready' ? (
-        <Button label={`Réclamer (jusqu'à ${t.rewardGold} or)`} onPress={onClaim} disabled={busy} />
+        <Button label={`Réclamer · ${t.rewardGold} or`} onPress={onClaim} disabled={busy} compact />
       ) : null}
     </View>
   );
@@ -177,11 +159,7 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
   };
 
   if (!block) {
-    return (
-      <FantasyPanel accent>
-        <Body muted>Chargement des missions du jour…</Body>
-      </FantasyPanel>
-    );
+    return <Text style={styles.loading}>Missions du jour…</Text>;
   }
 
   const accept = (c: DailyQuestCard) =>
@@ -202,8 +180,8 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
       if (!r.ok) return r.message;
       const credited = r.gold ?? 0;
       return credited > 0
-        ? `+${credited} or crédités. Nouveau solde : ${r.balance ?? '—'} or.`
-        : `Mission terminée : 0 or crédité (plafond du jour atteint). Solde : ${r.balance ?? '—'} or.`;
+        ? `+${credited} or crédités. Solde : ${r.balance ?? '—'} or.`
+        : `Terminée : 0 or (plafond du jour). Solde : ${r.balance ?? '—'} or.`;
     });
   const abandon = (c: DailyQuestCard) =>
     run(async () => {
@@ -213,24 +191,12 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
     });
 
   return (
-    <View>
-      <FantasyPanel accent>
-        <Text style={styles.kicker}>Trois missions du jour (facultatif)</Text>
-        <Body muted>
-          Accepte une mission AVANT de faire l'action : seules les actions faites après l'acceptation comptent. Aucune
-          obligation, aucune pénalité.
-        </Body>
-        <Text style={styles.small}>
-          Emplacements de quêtes acceptées : {block.acceptedCount}/{block.maxAccepted}. Or du jour (plafond partagé avec
-          la vape) : encore {block.dailyGoldRemaining}/{block.goldCap}. Solde : {block.goldBalance} or.
-        </Text>
-        <Text style={styles.small}>
-          Les missions changent à ton début de journée ({String(block.dayStartHour).padStart(2, '0')}h
-          {block.timeZone ? `, ${block.timeZone}` : ''}). Le plafond d'or, lui, se remet à zéro à minuit UTC : les deux
-          moments ne coïncident pas.
-        </Text>
-        {msg ? <Text style={styles.msg}>{msg}</Text> : null}
-      </FantasyPanel>
+    <View style={styles.block}>
+      <Text style={styles.heading}>Missions du jour</Text>
+      <Text style={styles.caption}>
+        {block.acceptedCount}/{block.maxAccepted} acceptées · encore {block.dailyGoldRemaining} or aujourd&apos;hui
+      </Text>
+      {msg ? <Text style={styles.msg}>{msg}</Text> : null}
 
       {block.cards.map((c) => (
         <MissionCard
@@ -245,57 +211,55 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
           onOpen={() => onOpenActivity(resolveDailyOpenRoute(c))}
         />
       ))}
-      <Text style={styles.small}>
-        {block.replacementsRemaining > 0
-          ? 'Tu peux remplacer UNE mission non acceptée aujourd\'hui.'
-          : 'Remplacement du jour déjà utilisé.'}
-      </Text>
 
-      <CollapsibleSection title="Historique des missions" defaultOpen={false}>
-        <FantasyPanel>
-          {history.length === 0 ? <Body muted>Rien pour l'instant.</Body> : null}
-          {history.map((h) => (
-            <View key={h.offerId} style={styles.histRow}>
-              <Text style={styles.histTitle}>
-                {h.localDate} · {h.categoryLabel} · {h.title}
-              </Text>
-              <Text style={styles.small}>
-                {OUTCOME_LABEL[h.outcome]}
-                {h.outcome === 'claimed' ? ` — ${h.creditedGold ?? 0} or crédité${h.evidenceKey ? ` (preuve ${h.evidenceKey})` : ''}` : ''}
-              </Text>
-            </View>
-          ))}
-        </FantasyPanel>
+      <CollapsibleSection title="Infos missions du jour" hint="Règles et historique" defaultOpen={false}>
+        <Body muted>
+          Facultatif : accepte avant l&apos;action. Aucune pénalité si tu passes. Remplacement : une fois par jour.
+        </Body>
+        {block.replacementsRemaining > 0 ? (
+          <Text style={styles.small}>Tu peux changer une mission non acceptée aujourd&apos;hui.</Text>
+        ) : (
+          <Text style={styles.small}>Remplacement du jour déjà utilisé.</Text>
+        )}
+        {history.length === 0 ? <Body muted>Aucun historique récent.</Body> : null}
+        {history.map((h) => (
+          <View key={h.offerId} style={styles.histRow}>
+            <Text style={styles.histTitle} numberOfLines={1}>
+              {h.title} · {OUTCOME_LABEL[h.outcome]}
+            </Text>
+          </View>
+        ))}
       </CollapsibleSection>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  kicker: { ...typography.label, color: colors.muted, textAlign: 'center' },
+  block: { marginTop: spacing.sm },
+  heading: { ...typography.subtitle, color: colors.ink },
+  caption: { ...typography.caption, color: colors.muted, marginTop: 2, marginBottom: spacing.xs },
+  loading: { ...typography.caption, color: colors.muted, marginTop: spacing.sm },
   small: { ...typography.caption, color: colors.muted, marginTop: 4 },
-  msg: { ...typography.body, color: colors.ember, marginTop: spacing.sm },
+  msg: { ...typography.body, color: colors.ember, marginTop: spacing.xs },
   card: {
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
     padding: spacing.sm,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.line,
     backgroundColor: colors.cardHighlight,
   },
-  cardOff: { opacity: 0.6 },
+  cardOff: { opacity: 0.55 },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  headMain: { flex: 1, minWidth: 0 },
-  meta: { ...typography.caption, color: colors.muted },
-  cardTitle: { ...typography.subtitle, color: colors.ink },
+  cardTitle: { ...typography.subtitle, color: colors.ink, flex: 1, minWidth: 0 },
   badge: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
   badgeText: { fontSize: 11, fontWeight: '600' },
-  instruction: { ...typography.caption, color: colors.ink, marginTop: spacing.xs },
-  progress: { ...typography.caption, color: colors.muted, marginTop: spacing.xs },
+  instruction: { ...typography.caption, color: colors.ink, marginTop: 4 },
+  progress: { ...typography.caption, color: colors.muted, marginTop: 4 },
   progressOk: { color: colors.success, fontWeight: '600' },
-  reward: { ...typography.caption, color: colors.gold, fontWeight: '700', marginTop: spacing.xs },
+  reward: { ...typography.caption, color: colors.gold, fontWeight: '700', marginTop: 4 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
-  actionMain: { flex: 1, minWidth: 140 },
+  actionMain: { flex: 1, minWidth: 120 },
   histRow: { marginTop: spacing.xs },
-  histTitle: { ...typography.body, color: colors.ink },
+  histTitle: { ...typography.caption, color: colors.ink },
 });

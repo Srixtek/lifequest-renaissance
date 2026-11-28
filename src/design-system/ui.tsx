@@ -18,15 +18,7 @@ export function Screen({ children, style }: { children: React.ReactNode; style?:
   return <View style={[styles.screen, style]}>{children}</View>;
 }
 
-/** Onglets : inset haut fixe hors scroll (barre d’état) + marge bas pour la tab bar. */
-export function TabScrollView({
-  children,
-  safeTop = false,
-  flushHorizontal = false,
-  contentContainerStyle,
-  style,
-  ...scrollProps
-}: {
+type TabScrollViewProps = {
   children: React.ReactNode;
   /** À true quand l’écran n’a pas de header natif (ex. Accueil). */
   safeTop?: boolean;
@@ -34,7 +26,19 @@ export function TabScrollView({
   flushHorizontal?: boolean;
   contentContainerStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
-} & Omit<ScrollViewProps, 'children' | 'contentContainerStyle' | 'style'>) {
+  scrollRef?: React.RefObject<{ scrollTo: (options: { y: number; animated?: boolean }) => void } | null>;
+} & Omit<ScrollViewProps, 'children' | 'contentContainerStyle' | 'style'>;
+
+/** Onglets : inset haut fixe hors scroll (barre d’état) + marge bas pour la tab bar. */
+export function TabScrollView({
+  children,
+  safeTop = false,
+  flushHorizontal = false,
+  contentContainerStyle,
+  style,
+  scrollRef,
+  ...scrollProps
+}: TabScrollViewProps) {
   const insets = useSafeAreaInsets();
   const bottomPad = insets.bottom + spacing.xxl;
 
@@ -47,6 +51,7 @@ export function TabScrollView({
   return (
     <Screen style={screenPad}>
       <ScrollView
+        ref={scrollRef as never}
         style={[{ flex: 1 }, style]}
         contentContainerStyle={[
           {
