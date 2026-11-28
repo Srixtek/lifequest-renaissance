@@ -12,6 +12,7 @@ import {
   type RenewableQuestCategory,
   type RenewableQuestTemplate,
 } from '../../data/content/renewableQuestTemplates';
+import { templateEligibleForNewRenewableOffer } from './otherRenewableQuestFilter';
 import * as renewableQuestRepo from '../../data/db/repositories/renewableQuestRepo';
 import * as goalRepo from '../../data/db/repositories/goalRepo';
 import * as kingdomRepo from '../../data/db/repositories/kingdomRepo';
@@ -87,7 +88,9 @@ async function pickTemplateForCategory(
   excludeTemplateId?: string,
 ): Promise<RenewableQuestTemplate | null> {
   const recent = await renewableQuestRepo.lastCompletedTemplateIds(db, category, 2);
-  const pool = PLAYABLE_RENEWABLE_TEMPLATES.filter((t) => t.category === category);
+  const pool = PLAYABLE_RENEWABLE_TEMPLATES.filter(
+    (t) => t.category === category && templateEligibleForNewRenewableOffer(t.id, t.proof),
+  );
   const eligible: RenewableQuestTemplate[] = [];
   for (const t of pool) {
     if (excludeTemplateId && t.id === excludeTemplateId) continue;
@@ -132,8 +135,23 @@ async function purgeInternalEconomyOffers(db: Conn): Promise<void> {
   }
 }
 
+async function purgeIneligibleRenewableOffers(db: Conn): Promise<void> {
+  const rows = await renewableQuestRepo.listInstances(db);
+  for (const r of rows) {
+    if (r.status !== 'offered') continue;
+    const template = RENEWABLE_BY_ID[r.templateId];
+    if (
+      template &&
+      !templateEligibleForNewRenewableOffer(template.id, template.proof)
+    ) {
+      await db.runAsync(`DELETE FROM renewable_quest_instances WHERE id = ? AND status = 'offered'`, r.id);
+    }
+  }
+}
+
 async function ensureOffers(db: Conn): Promise<void> {
   await purgeInternalEconomyOffers(db);
+  await purgeIneligibleRenewableOffers(db);
   await dedupeOfferedInstances(db);
   const rows = await renewableQuestRepo.listInstances(db);
   const occupied = occupiedTemplateIds(rows);

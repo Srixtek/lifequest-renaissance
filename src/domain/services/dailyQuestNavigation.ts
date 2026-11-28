@@ -6,7 +6,7 @@ export type DailyOpenRoute =
   | { kind: 'category'; target: DailyCategoryTarget }
   | { kind: 'goals'; instanceId?: string };
 
-/** Où envoyer le joueur depuis « Aller à l'activité » (chrono respiration → carte Aventure ciblée). */
+/** Où envoyer le joueur depuis « Aller à l'activité » (chrono respiration → onglet Quêtes, carte ciblée). */
 export function resolveDailyOpenRoute(card: DailyQuestCard): DailyOpenRoute {
   switch (card.template.proof) {
     case 'sport_session':
