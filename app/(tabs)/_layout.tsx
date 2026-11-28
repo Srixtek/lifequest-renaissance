@@ -46,7 +46,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="goals"
         options={{
-          title: 'Habitudes',
+          title: 'Quêtes',
           tabBarIcon: ({ focused }) => <TabGoalsIcon focused={focused} />,
         }}
       />

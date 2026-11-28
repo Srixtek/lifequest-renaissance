@@ -23,6 +23,13 @@ export function isDailyEvidenceProof(p: RenewableProofKind): boolean {
   return DAILY_EVIDENCE_PROOFS.includes(p);
 }
 
+/** Preuves liées au RPG seul (combat, forge…) : plus d’offres ni de paiement nouveau. */
+export const INTERNAL_ECONOMY_PROOFS: readonly RenewableProofKind[] = ['combat_victory', 'forge_upgrade'];
+
+export function isInternalEconomyProof(proof: RenewableProofKind): boolean {
+  return (INTERNAL_ECONOMY_PROOFS as readonly string[]).includes(proof);
+}
+
 export interface RenewableQuestTemplate {
   id: string;
   category: Exclude<RenewableQuestCategory, 'legendes'>;
@@ -210,6 +217,11 @@ export const RENEWABLE_TEMPLATES: RenewableQuestTemplate[] = [
     nextStep: 'Lancer le chrono sans écran.',
   },
 ];
+
+/** Gabarits du carnet renouvelable encore proposables au joueur (hors combat / forge RPG). */
+export const PLAYABLE_RENEWABLE_TEMPLATES: RenewableQuestTemplate[] = RENEWABLE_TEMPLATES.filter(
+  (t) => !isInternalEconomyProof(t.proof),
+);
 
 /** Modèles réservés aux « Trois missions du jour » : jamais proposés par le carnet générique. */
 export const DAILY_ONLY_TEMPLATES: RenewableQuestTemplate[] = [

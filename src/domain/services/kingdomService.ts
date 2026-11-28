@@ -16,7 +16,6 @@ import {
 import {
   CAMPAIGN_TROPHY_ITEM_ID,
   ELORIA_CAMPAIGN_ZONE,
-  campaignFirstWinKey,
   stageById,
 } from '../../data/content/eloriaCampaign';
 import * as campaignRepo from '../../data/db/repositories/campaignRepo';
@@ -277,25 +276,20 @@ async function applyCampaignVictory(
   tx: SqlRunner,
   stageId: string,
   now: string,
-): Promise<{ goldLine: string; trophyLine: string }> {
+): Promise<{ trophyLine: string }> {
   const stage = stageById(stageId);
-  if (!stage) return { goldLine: '', trophyLine: '' };
+  if (!stage) return { trophyLine: '' };
 
   const progress = await campaignRepo.getCampaignProgress(tx);
   const nextProgress = campaignRepo.recordStageOutcome(progress, stageId, 'victory', now);
   await campaignRepo.saveCampaignProgress(tx, nextProgress);
-
-  const key = campaignFirstWinKey(stageId);
-  const goldResult = await rpgRepo.addGold(tx, stage.firstWinGold, `campagne ${stage.name}`, key);
-  const goldLine =
-    goldResult === 'inserted' ? `+${stage.firstWinGold} or (première victoire).` : 'Or déjà réclamé pour cette étape.';
 
   let trophyLine = '';
   if (stage.number === 10) {
     const tr = await rpgRepo.grantItemOnce(tx, CAMPAIGN_TROPHY_ITEM_ID);
     if (tr === 'granted') trophyLine = ' Emblème de la Forêt des Brumes obtenu !';
   }
-  return { goldLine, trophyLine };
+  return { trophyLine };
 }
 
 async function applyCampaignDefeat(tx: SqlRunner, stageId: string, now: string): Promise<void> {
@@ -355,8 +349,8 @@ export async function performCombatAction(
     }
 
     if (updated.outcome === 'victory' && stored.combatMode === 'campaign' && stored.campaignStageId) {
-      const { goldLine, trophyLine } = await applyCampaignVictory(tx, stored.campaignStageId, now);
-      rewardExtra = ` ${goldLine}${trophyLine}`;
+      const { trophyLine } = await applyCampaignVictory(tx, stored.campaignStageId, now);
+      rewardExtra = trophyLine ? ` ${trophyLine}` : ' Progression enregistrée.';
     } else if (updated.outcome === 'defeat' && stored.combatMode === 'campaign' && stored.campaignStageId) {
       await applyCampaignDefeat(tx, stored.campaignStageId, now);
     }

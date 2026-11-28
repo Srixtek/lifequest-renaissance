@@ -107,10 +107,9 @@ export default function CampScreen() {
     const r = whatToDo.route;
     if (r.kind === 'adventure') {
       const q = new URLSearchParams();
-      if (r.tab) q.set('tab', r.tab);
       if (r.instanceId) q.set('instanceId', r.instanceId);
-      if (r.tab === 'royaume' && whatToDo.kind === 'combat') q.set('openCombat', '1');
-      if (r.tab === 'royaume' && whatToDo.kind === 'forge') q.set('openForge', '1');
+      if (whatToDo.kind === 'combat') q.set('openCombat', '1');
+      if (whatToDo.kind === 'forge') q.set('openForge', '1');
       const qs = q.toString();
       router.push(qs ? `/(tabs)/adventure?${qs}` : '/(tabs)/adventure');
     } else if (r.kind === 'vape-adaptive') {
@@ -118,7 +117,10 @@ export default function CampScreen() {
     } else if (r.kind === 'challenges') {
       router.push(`/tools/challenges?type=${r.challengeType}`);
     } else if (r.kind === 'goals') {
-      router.push('/(tabs)/goals');
+      const q = new URLSearchParams();
+      if (r.instanceId) q.set('instanceId', r.instanceId);
+      const qs = q.toString();
+      router.push(qs ? `/(tabs)/goals?${qs}` : '/(tabs)/goals');
     } else {
       router.push('/(tabs)/camp');
     }

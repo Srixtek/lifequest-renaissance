@@ -6,8 +6,9 @@ import {
   MAX_RECOMMENDED_OFFERS,
   RENEWABLE_BY_ID,
   RENEWABLE_GOLD_DAILY_CAP,
-  RENEWABLE_TEMPLATES,
+  PLAYABLE_RENEWABLE_TEMPLATES,
   isDailyEvidenceProof,
+  isInternalEconomyProof,
   type RenewableQuestCategory,
   type RenewableQuestTemplate,
 } from '../../data/content/renewableQuestTemplates';
@@ -86,7 +87,7 @@ async function pickTemplateForCategory(
   excludeTemplateId?: string,
 ): Promise<RenewableQuestTemplate | null> {
   const recent = await renewableQuestRepo.lastCompletedTemplateIds(db, category, 2);
-  const pool = RENEWABLE_TEMPLATES.filter((t) => t.category === category);
+  const pool = PLAYABLE_RENEWABLE_TEMPLATES.filter((t) => t.category === category);
   const eligible: RenewableQuestTemplate[] = [];
   for (const t of pool) {
     if (excludeTemplateId && t.id === excludeTemplateId) continue;
@@ -120,7 +121,19 @@ async function dedupeOfferedInstances(db: Conn): Promise<void> {
   }
 }
 
+async function purgeInternalEconomyOffers(db: Conn): Promise<void> {
+  const rows = await renewableQuestRepo.listInstances(db);
+  for (const r of rows) {
+    if (r.status !== 'offered') continue;
+    const template = RENEWABLE_BY_ID[r.templateId];
+    if (template && isInternalEconomyProof(template.proof)) {
+      await db.runAsync(`DELETE FROM renewable_quest_instances WHERE id = ? AND status = 'offered'`, r.id);
+    }
+  }
+}
+
 async function ensureOffers(db: Conn): Promise<void> {
+  await purgeInternalEconomyOffers(db);
   await dedupeOfferedInstances(db);
   const rows = await renewableQuestRepo.listInstances(db);
   const occupied = occupiedTemplateIds(rows);
@@ -222,6 +235,10 @@ export async function acceptRenewableQuest(db: Db, instanceId: string, now = new
     const template = RENEWABLE_BY_ID[row.templateId];
     if (!template || !(await templateEligible(tx, template))) {
       result = { ok: false, message: 'Quête non adaptée à ton état actuel.' };
+      return;
+    }
+    if (isInternalEconomyProof(template.proof)) {
+      result = { ok: false, message: 'Cette quête RPG ne récompense plus — vois l\'onglet Quêtes pour les missions réelles.' };
       return;
     }
     const at = now.toISOString();
@@ -539,6 +556,10 @@ export async function claimRenewableQuest(db: Db, instanceId: string, now = new 
     }
     const template = RENEWABLE_BY_ID[row.templateId];
     if (!template) return;
+    if (isInternalEconomyProof(template.proof)) {
+      result = { ok: false, message: 'Les récompenses liées au combat ou à la forge ne sont plus disponibles.' };
+      return;
+    }
     const at = now.toISOString();
     let progressJson = row.progressJson;
     let status = row.status;

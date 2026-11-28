@@ -7,12 +7,13 @@ import {
 import { getQuestBoard } from './questService';
 import { getKingdomView } from './kingdomService';
 import { buildCampNextChallenge } from './campNextChallenge';
+import { isInternalEconomyProof } from '../../data/content/renewableQuestTemplates';
 import type { GoalDefinition, TrackingEvent } from '../models/types';
 
 export type WhatToDoRoute =
-  | { kind: 'adventure'; tab: 'quests' | 'royaume'; instanceId?: string }
+  | { kind: 'adventure'; tab: 'royaume'; instanceId?: string }
   | { kind: 'camp' }
-  | { kind: 'goals' }
+  | { kind: 'goals'; instanceId?: string }
   | { kind: 'vape-adaptive' }
   | { kind: 'challenges'; challengeType: string };
 
@@ -26,6 +27,10 @@ export interface WhatToDoNow {
 
 function entryHasRunningTimer(e: RenewableBoardEntry): boolean {
   return e.timerRunning;
+}
+
+function isRealLifeOffer(e: RenewableBoardEntry): boolean {
+  return !isInternalEconomyProof(e.template.proof);
 }
 
 export async function buildWhatToDoNow(
@@ -44,7 +49,7 @@ export async function buildWhatToDoNow(
       title: `Chrono : ${running.template.title}`,
       subtitle: running.progress.label,
       cta: 'Reprendre la quête',
-      route: { kind: 'adventure', tab: 'quests', instanceId: running.instanceId },
+      route: { kind: 'goals', instanceId: running.instanceId },
       kind: 'chrono',
     };
   }
@@ -62,13 +67,13 @@ export async function buildWhatToDoNow(
     }
   }
 
-  const renewableReady = renewable.entries.find((e) => e.state === 'ready');
+  const renewableReady = renewable.entries.find((e) => e.state === 'ready' && isRealLifeOffer(e));
   if (renewableReady) {
     return {
       title: `Réclamer : ${renewableReady.template.title}`,
       subtitle: `+${renewableReady.template.rewardGold} or t'attendent`,
       cta: 'Réclamer la récompense',
-      route: { kind: 'adventure', tab: 'quests', instanceId: renewableReady.instanceId },
+      route: { kind: 'goals', instanceId: renewableReady.instanceId },
       kind: 'claim',
     };
   }
@@ -78,7 +83,7 @@ export async function buildWhatToDoNow(
       title: `Réclamer : ${legacyReady.def.title}`,
       subtitle: 'Quête des Légendes prête',
       cta: 'Aller aux quêtes',
-      route: { kind: 'adventure', tab: 'quests' },
+      route: { kind: 'goals' },
       kind: 'claim',
     };
   }
@@ -90,6 +95,35 @@ export async function buildWhatToDoNow(
       cta: 'Ouvrir le défi vape',
       route: { kind: 'vape-adaptive' },
       kind: 'adaptive',
+    };
+  }
+
+  const offered = renewable.recommended.find(
+    (e) => isRealLifeOffer(e) && (e.state === 'offered' || e.state === 'active'),
+  );
+  if (offered) {
+    return {
+      title: offered.template.title,
+      subtitle: offered.template.nextStep,
+      cta: offered.state === 'active' ? 'Continuer la quête' : 'Accepter la quête',
+      route: { kind: 'goals', instanceId: offered.instanceId },
+      kind: 'quest',
+    };
+  }
+
+  const camp = buildCampNextChallenge(input);
+  if (!camp.empty) {
+    return {
+      title: camp.title,
+      subtitle: camp.subtitle,
+      cta: camp.cta,
+      route:
+        camp.route.kind === 'vape-adaptive'
+          ? { kind: 'vape-adaptive' }
+          : camp.route.kind === 'challenges'
+            ? { kind: 'challenges', challengeType: camp.route.challengeType }
+            : { kind: 'goals' },
+      kind: 'habit',
     };
   }
 
@@ -114,28 +148,11 @@ export async function buildWhatToDoNow(
     };
   }
 
-  const offered = renewable.recommended.find((e) => e.state === 'offered' || e.state === 'active');
-  if (offered) {
-    return {
-      title: offered.template.title,
-      subtitle: offered.template.nextStep,
-      cta: offered.state === 'active' ? 'Continuer la quête' : 'Accepter la quête',
-      route: { kind: 'adventure', tab: 'quests', instanceId: offered.instanceId },
-      kind: 'quest',
-    };
-  }
-
-  const camp = buildCampNextChallenge(input);
   return {
     title: camp.title,
     subtitle: camp.subtitle,
     cta: camp.cta,
-    route:
-      camp.route.kind === 'vape-adaptive'
-        ? { kind: 'vape-adaptive' }
-        : camp.route.kind === 'challenges'
-          ? { kind: 'challenges', challengeType: camp.route.challengeType }
-          : { kind: 'goals' },
-    kind: camp.empty ? 'idle' : 'habit',
+    route: { kind: 'camp' },
+    kind: 'idle',
   };
 }
