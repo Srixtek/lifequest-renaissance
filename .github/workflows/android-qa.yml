@@ -114,7 +114,7 @@ jobs:
           echo "=== apksigner ==="
           "$APKSIGNER" verify --min-sdk-version 24 "$APK"
           "$APKSIGNER" verify --print-certs "$APK" | tee /tmp/apk-certs.txt
-          CERT_SHA="$(grep -i 'SHA-256 digest:' /tmp/apk-certs.txt | head -1 | awk '{print tolower($3)}')"
+          CERT_SHA="$(grep -i 'SHA-256 digest:' /tmp/apk-certs.txt | head -1 | sed -E 's/.*SHA-256 digest: *([a-fA-F0-9]+).*/\1/' | tr '[:upper:]' '[:lower:]')"
           if [[ -z "$CERT_SHA" ]]; then
             echo "Could not read APK certificate SHA-256" >&2
             exit 1
