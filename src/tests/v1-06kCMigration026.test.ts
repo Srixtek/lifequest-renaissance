@@ -48,7 +48,18 @@ suite('V1-06K-C — migration 026 (voluntary main close)', () => {
   });
 
   test('FK vape_main_claims → vape_main_sessions après migration 026', async () => {
+    const goldBefore = await t.db.getFirstAsync<{ gold: number }>(
+      `SELECT COALESCE(SUM(amount), 0) AS gold FROM wallet_ledger WHERE resource = 'gold'`,
+    );
     await migrate(t.db, 26);
+    const fk = await t.db.getAllAsync<{ table: string; rowid: number; parent: string; fkid: number }>(
+      `PRAGMA foreign_key_check`,
+    );
+    expect(fk).toEqual([]);
+    const goldAfter = await t.db.getFirstAsync<{ gold: number }>(
+      `SELECT COALESCE(SUM(amount), 0) AS gold FROM wallet_ledger WHERE resource = 'gold'`,
+    );
+    expect(Number(goldAfter?.gold)).toBe(Number(goldBefore?.gold));
     await expect(
       t.db.runAsync(
         `INSERT INTO vape_main_claims (id, kind, session_id, step, requested_gold, granted_gold, ledger_key, claimed_at)

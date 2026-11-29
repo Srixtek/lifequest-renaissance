@@ -179,7 +179,17 @@ export function WalkChronoPanel({
           <View style={styles.row}>
             <Button
               label="Valider"
-              onPress={() => void finish(parseKm(kmText))}
+              onPress={() => {
+                const trimmed = kmText.trim();
+                if (trimmed !== '') {
+                  const d = parseKm(kmText);
+                  if (d === null) {
+                    setFeedback({ actionLabel: 'Distance invalide', info: 'Saisis un nombre de km positif (ex. 1,5).' });
+                    return;
+                  }
+                  void finish(d);
+                } else void finish(null);
+              }}
               disabled={busy || elapsed <= 0}
             />
             <Button
