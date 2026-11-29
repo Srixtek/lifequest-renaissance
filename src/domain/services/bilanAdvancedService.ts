@@ -4,6 +4,7 @@ import { HABIT_CATEGORY_BY_ID } from '../../data/content/habitCategories';
 import { DIVERS_ACTIVITY_BY_ID } from '../../data/content/diversActivities';
 import * as vapeMainRepo from '../../data/db/repositories/vapeMainRepo';
 import * as pornMainRepo from '../../data/db/repositories/pornMainRepo';
+import * as alcoholAbstinenceRepo from '../../data/db/repositories/alcoholAbstinenceRepo';
 import * as challengeSessionRepo from '../../data/db/repositories/challengeSessionRepo';
 import {
   type BilanKpiLine,
@@ -144,8 +145,33 @@ export async function getBilanRecords(
     const hist = await challengeSessionRepo.bestValidatedMinutes(db, 'no_screen');
     out.push({ label: 'Meilleure session sans écran', value: hist != null ? `${hist} min` : '—', scope: 'historique' });
   }
+  if (category == null || category === 'alcool') {
+    const hist = await alcoholAbstinenceRepo.bestClosedDurationSec(db, null);
+    out.push({
+      label: 'Record abstinence alcool (chrono)',
+      value: hist > 0 ? formatDuration(hist) : '—',
+      scope: 'historique',
+    });
+    const periodBest = await bestAlcoholAbstinenceBetween(db, from, to);
+    out.push({
+      label: 'Meilleure période abstinence alcool',
+      value: periodBest > 0 ? formatDuration(periodBest) : '—',
+      scope: 'periode',
+    });
+  }
 
   return out;
+}
+
+async function bestAlcoholAbstinenceBetween(db: Db, from: string, to: string): Promise<number> {
+  const r = await db.getFirstAsync<{ m: number }>(
+    `SELECT MAX(duration_sec) AS m FROM alcohol_abstinence_sessions
+     WHERE status = 'closed' AND duration_sec IS NOT NULL
+       AND substr(started_at, 1, 10) >= ? AND substr(COALESCE(ended_at, started_at), 1, 10) <= ?`,
+    from,
+    to,
+  );
+  return Number(r?.m ?? 0);
 }
 
 async function bestVapeDurationBetween(db: Db, from: string, to: string): Promise<number> {
@@ -273,6 +299,15 @@ async function bucketMetricForCategory(
       return min > 0 ? min : null;
     }
     case 'alcool': {
+      const abst = await db.getFirstAsync<{ m: number }>(
+        `SELECT MAX(duration_sec) AS m FROM alcohol_abstinence_sessions
+         WHERE status = 'closed' AND duration_sec IS NOT NULL
+           AND substr(started_at, 1, 10) >= ? AND substr(COALESCE(ended_at, started_at), 1, 10) <= ?`,
+        from,
+        to,
+      );
+      const min = Math.round(Number(abst?.m ?? 0) / 60);
+      if (min > 0) return min;
       const r = await db.getFirstAsync<{ mg: number }>(
         `SELECT COALESCE(SUM(alcohol_mg), 0) AS mg FROM alcohol_consumptions
          WHERE status = 'active' AND local_date BETWEEN ? AND ?`,

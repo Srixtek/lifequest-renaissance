@@ -4,7 +4,7 @@ import Svg, { Circle, Line } from 'react-native-svg';
 import type { MilestoneRailNode } from '../domain/rules/abstinenceMilestone';
 import { spacing, typography, useColors, useThemedStyles } from './theme';
 
-const NODE = 28;
+const NODE = 32;
 const GAP = 10;
 
 function nodeCenterX(index: number): number {
@@ -116,7 +116,12 @@ export function AbstinenceMilestoneRail({
                   }}
                 >
                   {tappable ? (
-                    <Pressable onPress={() => onStepPress!(n.step, n.state)} accessibilityRole="button">
+                    <Pressable
+                      onPress={() => onStepPress!(n.step, n.state)}
+                      accessibilityRole="button"
+                      hitSlop={12}
+                      style={{ minWidth: NODE + GAP, minHeight: 44, justifyContent: 'center', alignItems: 'center' }}
+                    >
                       {body}
                     </Pressable>
                   ) : (

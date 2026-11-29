@@ -103,6 +103,8 @@ export interface VapeTrackerDashboard {
   dailyGoldRemaining: number;
   dailyGoldCap: number;
   goldBalance: number;
+  /** Paliers déjà confirmés pour le chrono actif (frise UI). */
+  activeClaimedSteps: Record<number, number>;
 }
 
 function sessionDurationSec(s: VapeMainSession, nowMs: number): { sec: number; anomaly: boolean } {
@@ -187,6 +189,14 @@ export async function getVapeTrackerDashboard(db: Db, now: Date = new Date()): P
   const recordSec = Math.max(bestClosed, activeSec);
   const currentIsRecord = active != null && !active.clockAnomaly && activeSec > 0 && activeSec > priorBestForActive;
 
+  let activeClaimedSteps: Record<number, number> = {};
+  if (activeRow) {
+    const paid = await vapeMainRepo.listClaims(db, activeRow.id);
+    for (const c of paid) {
+      if (c.kind === 'step') activeClaimedSteps[c.step] = c.grantedGold;
+    }
+  }
+
   const claims: ClaimPreview[] = [];
   const earnedToday = await sharedGoldEarnedNow(db, now);
   const claimSessions: VapeMainSession[] = [];
@@ -250,6 +260,7 @@ export async function getVapeTrackerDashboard(db: Db, now: Date = new Date()): P
     dailyGoldRemaining: await sharedGoldRemainingToday(db, now),
     dailyGoldCap: SHARED_DAILY_GOLD_CAP,
     goldBalance: await rpgRepo.getGoldBalance(db),
+    activeClaimedSteps,
   };
 }
 

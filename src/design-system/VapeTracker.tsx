@@ -373,6 +373,14 @@ export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boole
         onStart={() => void start()}
         busy={busy}
         msg={msg}
+        claimedByStep={new Map(
+          Object.entries(dash.activeClaimedSteps).map(([k, v]) => [Number(k), Number(v)]),
+        )}
+        onClaimAll={
+          activeClaim && activeClaim.stepsPending > 0
+            ? () => void claim(activeClaim.sessionId)
+            : undefined
+        }
         onMilestonePress={(step) => {
           if (!activeClaim) return;
           void run(async () => {
@@ -403,11 +411,14 @@ export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boole
               disabled={busy}
             />
           </View>
-          {!abstinenceMode ? (
-            <View style={styles.actionCell}>
-              <Button label="J'ai raté" variant="ghost" onPress={() => void cancelActive()} disabled={busy} />
-            </View>
-          ) : null}
+          <View style={styles.actionCell}>
+            <Button
+              label="J'ai raté"
+              variant="ghost"
+              onPress={() => void cancelActive()}
+              disabled={busy}
+            />
+          </View>
         </View>
       ) : null}
       {active && !dash.craving ? (

@@ -1,6 +1,10 @@
 /** Règles pures du chrono d'abstinence alcool volontaire (aucune I/O). */
 
-import type { MilestoneVisualState } from './abstinenceMilestone';
+import {
+  milestoneRailNodesFromClaimedSteps,
+  type MilestoneRailNode,
+  type MilestoneVisualState,
+} from './abstinenceMilestone';
 
 const H = 3600;
 const DAY = 24 * H;
@@ -180,6 +184,19 @@ export interface AlcoholMilestoneRailNode {
   step: number;
   label: string;
   state: MilestoneVisualState;
+}
+
+export function milestoneRailNodesForAlcoholFromClaims(
+  durationSec: number,
+  claimedByStep: ReadonlyMap<number, number>,
+  maxNodes = 9,
+): MilestoneRailNode[] {
+  const safe = Math.max(0, Math.floor(durationSec));
+  const reached = tiersReached(safe);
+  return milestoneRailNodesFromClaimedSteps(reached, claimedByStep, {
+    maxNodes,
+    label: stepLabel,
+  });
 }
 
 export function milestoneRailNodesForAlcohol(

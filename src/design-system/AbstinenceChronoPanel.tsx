@@ -5,9 +5,24 @@ import { FantasyPanel } from './FantasyPanel';
 import { ProgressBar } from './ProgressBar';
 import { AbstinenceMilestoneRail } from './AbstinenceMilestoneRail';
 import { AbstinenceTierRing } from './AbstinenceTierRing';
-import { milestoneRailNodes, chipsToFallbackRail, type MilestoneRailNode } from '../domain/rules/abstinenceMilestone';
-import { compactTierTimeline, formatDuration as formatVapeDuration } from '../domain/rules/vapeMain';
-import { formatDuration as formatAlcoholDuration, milestoneRailNodesForAlcohol } from '../domain/rules/alcoholMain';
+import {
+  milestoneRailNodes,
+  milestoneRailNodesFromClaimedSteps,
+  chipsToFallbackRail,
+  type MilestoneRailNode,
+} from '../domain/rules/abstinenceMilestone';
+import {
+  compactTierTimeline,
+  formatDuration as formatVapeDuration,
+  stepLabel as vapeStepLabel,
+  stepsReached,
+} from '../domain/rules/vapeMain';
+import {
+  formatDuration as formatAlcoholDuration,
+  milestoneRailNodesForAlcoholFromClaims,
+  stepLabel as alcoholStepLabel,
+  tiersReached,
+} from '../domain/rules/alcoholMain';
 
 export type AbstinenceChronoKind = 'vape' | 'porn' | 'alcohol';
 
@@ -49,6 +64,8 @@ export function AbstinenceChronoPanel({
   msg,
   startLabel = 'Démarrer',
   onMilestonePress,
+  claimedByStep,
+  onClaimAll,
 }: {
   kind: AbstinenceChronoKind;
   active: boolean;
@@ -66,6 +83,9 @@ export function AbstinenceChronoPanel({
   msg: string | null;
   startLabel?: string;
   onMilestonePress?: (step: number) => void;
+  /** Paliers déjà validés en base (`granted_gold` par step). */
+  claimedByStep?: ReadonlyMap<number, number>;
+  onClaimAll?: () => void;
 }) {
   const colors = useColors();
   const styles = useThemedStyles((c) => ({
@@ -87,23 +107,29 @@ export function AbstinenceChronoPanel({
     nextMeta: { flex: 1 },
     warn: { ...typography.caption, color: colors.warn, marginTop: spacing.sm },
     msg: { ...typography.body, color: colors.ember, marginTop: spacing.sm },
-    rowTop: { marginTop: spacing.sm },
+    rowTop: { marginTop: spacing.sm, gap: spacing.sm },
+    claimAll: { marginTop: spacing.sm },
   }));
 
   const labels = COPY[kind];
   const formatDuration = kind === 'alcohol' ? formatAlcoholDuration : formatVapeDuration;
   let railNodes: MilestoneRailNode[] = [];
   if (active && !clockAnomaly) {
-    if (kind === 'alcohol') {
-      railNodes =
-        stepsPending > 0
-          ? milestoneRailNodesForAlcohol(elapsedSec, stepsPending)
-          : milestoneRailNodesForAlcohol(elapsedSec, 0);
+    if (claimedByStep && claimedByStep.size > 0) {
+      if (kind === 'alcohol') {
+        railNodes = milestoneRailNodesForAlcoholFromClaims(elapsedSec, claimedByStep);
+      } else {
+        railNodes = milestoneRailNodesFromClaimedSteps(stepsReached(elapsedSec), claimedByStep, {
+          label: vapeStepLabel,
+        });
+      }
+    } else if (kind === 'alcohol') {
+      const reached = tiersReached(elapsedSec);
+      railNodes = milestoneRailNodesFromClaimedSteps(reached, new Map(), { label: alcoholStepLabel });
+    } else if (stepsPending > 0) {
+      railNodes = milestoneRailNodes(elapsedSec, stepsPending);
     } else {
-      railNodes =
-        stepsPending > 0
-          ? milestoneRailNodes(elapsedSec, stepsPending)
-          : chipsToFallbackRail(compactTierTimeline(elapsedSec));
+      railNodes = chipsToFallbackRail(compactTierTimeline(elapsedSec));
     }
   }
 
@@ -148,6 +174,16 @@ export function AbstinenceChronoPanel({
                   : undefined
               }
             />
+          ) : null}
+          {stepsPending > 0 && onClaimAll ? (
+            <View style={styles.claimAll}>
+              <Button
+                label="Tout récupérer"
+                variant="secondary"
+                onPress={onClaimAll}
+                disabled={busy}
+              />
+            </View>
           ) : null}
           {clockAnomaly ? (
             <Text style={styles.warn}>Horloge incohérente : annule ce chrono ou corrige l'heure du téléphone.</Text>

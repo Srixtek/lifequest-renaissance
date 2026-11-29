@@ -63,6 +63,7 @@ export interface AlcoholAbstinenceDashboard {
   dailyGoldRemaining: number;
   dailyGoldCap: number;
   goldBalance: number;
+  activeClaimedSteps: Record<number, number>;
 }
 
 function sessionDurationSec(s: AlcoholAbstinenceSession, nowMs: number): { sec: number; anomaly: boolean } {
@@ -143,6 +144,14 @@ export async function getAlcoholAbstinenceDashboard(db: Db, now: Date = new Date
   const recordSec = Math.max(bestClosed, activeSec);
   const currentIsRecord = active != null && !active.clockAnomaly && activeSec > 0 && activeSec > priorBestForActive;
 
+  let activeClaimedSteps: Record<number, number> = {};
+  if (activeRow) {
+    const paid = await alcoholAbstinenceRepo.listClaims(db, activeRow.id);
+    for (const c of paid) {
+      if (c.kind === 'step') activeClaimedSteps[c.step] = c.grantedGold;
+    }
+  }
+
   const claims: ClaimPreview[] = [];
   const earnedToday = await sharedGoldEarnedNow(db, now);
   const claimSessions: AlcoholAbstinenceSession[] = [];
@@ -176,6 +185,7 @@ export async function getAlcoholAbstinenceDashboard(db: Db, now: Date = new Date
     dailyGoldRemaining: await sharedGoldRemainingToday(db, now),
     dailyGoldCap: SHARED_DAILY_GOLD_CAP,
     goldBalance: await rpgRepo.getGoldBalance(db),
+    activeClaimedSteps,
   };
 }
 
