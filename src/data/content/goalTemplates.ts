@@ -43,6 +43,20 @@ export const GOAL_TEMPLATES: GoalTemplate[] = [
     category: 'B',
   },
   {
+    id: 'porn_abstinence',
+    title: 'Pornographie — temps sans consommation',
+    kind: 'abstinence',
+    unit: null,
+    defaultTier: 'normal',
+    targetValue: null,
+    scheduleKind: 'daily',
+    weeklyTargetCount: null,
+    sensitive: true,
+    neutralNote:
+      'Chrono facultatif : mesure le temps sans consommation déclarée. Distinct de la régulation masturbation. Un jour non renseigné n\'est ni réussite ni échec.',
+    category: 'C',
+  },
+  {
     id: 'freq_regulation',
     title: 'Masturbation / sexualité personnelle',
     kind: 'reduce',

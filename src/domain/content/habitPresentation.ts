@@ -145,6 +145,10 @@ function dailyQuestionFor(goal: GoalDefinition, ver: ActiveHabitVersion | undefi
     return "Combien de verres standard as-tu bu aujourd'hui ? (0 = aucun verre)";
   }
 
+  if (goal.templateId === 'porn_abstinence') {
+    return 'Objectif chrono : temps sans consommation déclarée (distinct de la régulation masturbation).';
+  }
+
   if (goal.templateId === 'freq_regulation') {
     if (goal.kind === 'abstinence') return 'Objectif : journée sans acte déclaré (choix personnel).';
     if (goal.followWithoutXp || goal.kind === 'quantity') {
@@ -246,6 +250,10 @@ function inputPlaceholderFor(goal: GoalDefinition): string {
   if (goal.templateId === 'alcohol_limit') {
     return "Verres standard aujourd'hui (0 = aucun verre)";
   }
+  if (goal.templateId === 'porn_abstinence') {
+    return 'Objectif chrono : temps sans consommation déclarée (distinct de la régulation masturbation).';
+  }
+
   if (goal.templateId === 'freq_regulation') {
     return "Nombre aujourd'hui";
   }

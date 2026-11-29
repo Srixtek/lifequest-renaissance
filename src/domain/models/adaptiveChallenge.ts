@@ -1,4 +1,4 @@
-export type AdaptiveHabitCategory = 'A';
+export type AdaptiveHabitCategory = 'A' | 'C';
 
 export type VapeChallengeFormat = 'delay_craving' | 'breathing' | 'interval' | 'record';
 
@@ -42,3 +42,4 @@ export interface AdaptiveChallengeRecord {
 }
 
 export const VAPE_HABIT_CATEGORY: AdaptiveHabitCategory = 'A';
+export const PORN_HABIT_CATEGORY: AdaptiveHabitCategory = 'C';

@@ -62,21 +62,25 @@ export default function ChallengesScreen() {
   const [msg, setMsg] = useState<string | null>(null);
   const [active, setActive] = useState<Record<ChallengeType, ChallengeSession | null>>({
     no_vape: null,
+    no_porn: null,
     no_screen: null,
     sport: null,
   });
   const [history, setHistory] = useState<Record<ChallengeType, ChallengeSession[]>>({
     no_vape: [],
+    no_porn: [],
     no_screen: [],
     sport: [],
   });
   const [targetMin, setTargetMin] = useState<Record<ChallengeType, number>>({
     no_vape: 0,
+    no_porn: 0,
     no_screen: 30,
     sport: 30,
   });
   const [customMin, setCustomMin] = useState<Record<ChallengeType, string>>({
     no_vape: '',
+    no_porn: '',
     no_screen: '',
     sport: '',
   });
@@ -84,15 +88,16 @@ export default function ChallengesScreen() {
   const [screenClosePending, setScreenClosePending] = useState(false);
   const [recordMinutes, setRecordMinutes] = useState<Record<ChallengeType, number>>({
     no_vape: 0,
+    no_porn: 0,
     no_screen: 0,
     sport: 0,
   });
 
   const reload = useCallback(async () => {
     const db = await getDb();
-    const nextActive: typeof active = { no_vape: null, no_screen: null, sport: null };
-    const nextHist: typeof history = { no_vape: [], no_screen: [], sport: [] };
-    const nextRecords: typeof recordMinutes = { no_vape: 0, no_screen: 0, sport: 0 };
+    const nextActive: typeof active = { no_vape: null, no_porn: null, no_screen: null, sport: null };
+    const nextHist: typeof history = { no_vape: [], no_porn: [], no_screen: [], sport: [] };
+    const nextRecords: typeof recordMinutes = { no_vape: 0, no_porn: 0, no_screen: 0, sport: 0 };
     for (const t of TYPES) {
       nextActive[t] = await getActiveChallenge(db, t);
       nextHist[t] = await listChallengeHistory(db, t, 5);

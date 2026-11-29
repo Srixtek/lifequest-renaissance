@@ -3,7 +3,7 @@ import type { TrackingStatus } from '../models/types';
 /** Marqueur dans `tracking_events.note` pour distinguer déclarations manuelles et projections tracker. */
 export const HABIT_PROJ_PREFIX = '@habit-proj:';
 
-export type HabitProjectionSource = 'proches' | 'sport' | 'vape' | 'alcohol' | 'screen';
+export type HabitProjectionSource = 'proches' | 'sport' | 'vape' | 'porn' | 'alcohol' | 'screen';
 
 export function habitProjectionNote(source: HabitProjectionSource, version = 1): string {
   return `${HABIT_PROJ_PREFIX}${source}:v${version}`;

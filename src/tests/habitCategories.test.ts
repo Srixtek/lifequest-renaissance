@@ -36,6 +36,7 @@ describe('catalogue des catégories', () => {
       sport_minutes: 'sport',
       call_family: 'proches',
       freq_regulation: 'personnel',
+      porn_abstinence: 'personnel',
       screen_free: 'sans_ecran',
       breathing5: 'divers',
     });
@@ -128,7 +129,7 @@ suite('catégories — SQLite réel (node:sqlite)', () => {
     expect(after).toEqual(before);
 
     const applied = await t.db.getAllAsync<{ version: number }>(`SELECT version FROM schema_migrations ORDER BY version`);
-    expect(applied.map((r) => r.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]);
+    expect(applied.map((r) => r.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]);
 
     const goals = await goalRepo.listGoals(t.db, true);
     const byId = Object.fromEntries(goals.map((g) => [g.id, g]));

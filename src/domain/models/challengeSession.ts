@@ -1,4 +1,4 @@
-export type ChallengeType = 'no_vape' | 'no_screen' | 'sport';
+export type ChallengeType = 'no_vape' | 'no_screen' | 'sport' | 'no_porn';
 
 export type ChallengeState = 'running' | 'completed' | 'interrupted';
 
@@ -20,6 +20,7 @@ export interface ChallengeSession {
 
 export const CHALLENGE_TYPE_LABELS: Record<ChallengeType, string> = {
   no_vape: 'Sans vapoter',
+  no_porn: 'Sans pornographie',
   no_screen: 'Sans écran',
   sport: 'Activité physique',
 };
@@ -29,6 +30,7 @@ export const SPORT_TARGET_MINUTES = [5, 15, 30, 45, 60] as const;
 
 export function challengeTypeForTemplate(templateId: string | null | undefined): ChallengeType | null {
   if (templateId === 'vape_sessions') return 'no_vape';
+  if (templateId === 'porn_abstinence') return 'no_porn';
   if (templateId === 'screen_free') return 'no_screen';
   if (templateId === 'sport_minutes') return 'sport';
   return null;

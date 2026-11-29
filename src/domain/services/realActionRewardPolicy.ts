@@ -15,7 +15,10 @@ export type RealActionKind =
   | 'screen_session'
   | 'vape_step'
   | 'vape_record'
+  | 'porn_step'
+  | 'porn_record'
   | 'adaptive_vape_success'
+  | 'adaptive_porn_success'
   | 'craving_success'
   | 'alcohol_day_respected';
 
@@ -29,7 +32,10 @@ export const REAL_ACTION_BASE_GOLD: Record<RealActionKind, number> = {
   screen_session: 6,
   vape_step: 2,
   vape_record: 4,
+  porn_step: 2,
+  porn_record: 4,
   adaptive_vape_success: 3,
+  adaptive_porn_success: 3,
   craving_success: 3,
   alcohol_day_respected: 6,
 };

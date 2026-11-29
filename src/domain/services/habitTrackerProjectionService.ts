@@ -336,6 +336,46 @@ export async function reconcileVapeDays(
   for (const d of unique) await reconcileVapeDay(db, d, ctx);
 }
 
+// ───────────────────────── Pornographie → porn_abstinence ─────────────────────────
+
+async function countPornRelapsesOnDay(db: SqlRunner, localDate: string, ctx: ProjectionCtx): Promise<number> {
+  const rows = await db.getAllAsync<{ ended_at: string }>(
+    `SELECT ended_at FROM porn_main_sessions WHERE status = 'closed' AND end_reason = 'relapsed' AND ended_at IS NOT NULL`,
+  );
+  let n = 0;
+  for (const r of rows) {
+    const d = alcoholLogicalDate(new Date(r.ended_at), ctx.timeZone, ctx.dayStartHour);
+    if (d === localDate) n += 1;
+  }
+  return n;
+}
+
+async function reconcilePornDay(db: Db, localDate: string, ctx: ProjectionCtx): Promise<void> {
+  const goals = await activeGoals(db);
+  const goal = goals.find((g) => g.templateId === 'porn_abstinence');
+  if (!goal) return;
+
+  const relapses = await countPornRelapsesOnDay(db, localDate, ctx);
+  if (relapses === 0) {
+    await applyProjection(db, goal, localDate, 'clear', 'porn');
+    return;
+  }
+
+  if (goal.kind === 'abstinence') {
+    await applyProjection(db, goal, localDate, { status: 'miss', value: relapses }, 'porn');
+  }
+}
+
+export async function reconcilePornDays(
+  db: Db,
+  localDates: string[],
+  ctxOverrides?: Partial<ProjectionCtx>,
+): Promise<void> {
+  const ctx = await resolveProjectionCtx(db, ctxOverrides);
+  const unique = [...new Set(localDates.filter(Boolean))];
+  for (const d of unique) await reconcilePornDay(db, d, ctx);
+}
+
 // ───────────────────────── Alcool → alcohol_limit ─────────────────────────
 
 async function reconcileAlcoholDay(db: Db, localDate: string): Promise<void> {
@@ -388,6 +428,7 @@ export async function reconcileHabitProjectionsForDates(
   await reconcileSportDays(db, unique, ctxOverrides);
   await reconcileScreenFreeDays(db, unique, ctxOverrides);
   await reconcileVapeDays(db, unique, ctxOverrides);
+  await reconcilePornDays(db, unique, ctxOverrides);
   await reconcileAlcoholDays(db, unique);
 }
 
@@ -414,6 +455,12 @@ export async function collectTrackerProjectionDates(
     `SELECT ended_at FROM vape_main_sessions WHERE status = 'closed' AND end_reason = 'vaped' AND ended_at IS NOT NULL`,
   );
   for (const r of vapeEnds) {
+    set.add(alcoholLogicalDate(new Date(r.ended_at), ctx.timeZone, ctx.dayStartHour));
+  }
+  const pornEnds = await db.getAllAsync<{ ended_at: string }>(
+    `SELECT ended_at FROM porn_main_sessions WHERE status = 'closed' AND end_reason = 'relapsed' AND ended_at IS NOT NULL`,
+  );
+  for (const r of pornEnds) {
     set.add(alcoholLogicalDate(new Date(r.ended_at), ctx.timeZone, ctx.dayStartHour));
   }
   const challenges = await db.getAllAsync<{ ended_utc: string | null; started_utc: string }>(

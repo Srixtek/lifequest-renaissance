@@ -34,6 +34,7 @@ export const TEMPLATE_CATEGORY: Record<string, HabitCategoryId> = {
   sport_minutes: 'sport',
   call_family: 'proches',
   freq_regulation: 'personnel',
+  porn_abstinence: 'personnel',
   screen_free: 'sans_ecran',
   breathing5: 'divers',
 };

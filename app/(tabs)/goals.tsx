@@ -38,6 +38,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { challengeTypeForTemplate } from '@/src/domain/models/challengeSession';
 import { presentHabitCard } from '@/src/domain/content/habitPresentation';
 import { VapeTracker } from '@/src/design-system/VapeTracker';
+import { PornTracker } from '@/src/design-system/PornTracker';
 import { AlcoholTracker } from '@/src/design-system/AlcoholTracker';
 import { SportTracker } from '@/src/design-system/SportTracker';
 import { ProchesTracker } from '@/src/design-system/ProchesTracker';
@@ -402,7 +403,12 @@ export default function GoalsScreen() {
             {categoryId === 'sport' ? <SportTracker intent={activityIntent?.target === 'sport' ? activityIntent : null} /> : null}
             {categoryId === 'proches' ? <ProchesTracker intent={activityIntent?.target === 'proches' ? activityIntent : null} /> : null}
             {categoryId === 'sans_ecran' ? <ScreenFreeTracker /> : null}
-            {categoryId === 'personnel' ? <PersonnelCategoryIntro /> : null}
+            {categoryId === 'personnel' ? (
+              <>
+                <PersonnelCategoryIntro />
+                <PornTracker />
+              </>
+            ) : null}
             {categoryId === 'divers' ? <DiversTracker intent={activityIntent?.target === 'divers' ? activityIntent : null} /> : null}
           </>
         ) : (
