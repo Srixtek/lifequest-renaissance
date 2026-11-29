@@ -11,11 +11,17 @@ import { addCall, addContact, cancelCall } from '../domain/services/prochesTrack
 import { addSession, editSession } from '../domain/services/sportTrackerService';
 import { addConsumption, declareZeroDay } from '../domain/services/alcoholTrackerService';
 import { declareVape, startVapeMainSession } from '../domain/services/vapeTrackerService';
-import { reconcileHabitProjectionsForDates, reconcileVapeDays } from '../domain/services/habitTrackerProjectionService';
+import {
+  reconcileAllHabitProjectionsFromTrackers,
+  reconcileHabitProjectionsForDates,
+  reconcileVapeDays,
+} from '../domain/services/habitTrackerProjectionService';
+import { startChallengeSession, closeChallengeSession } from '../domain/services/challengeService';
 import { isHabitProjectionNote } from '../domain/rules/habitProjection';
 import { validateDrinkForm } from '../domain/rules/alcohol';
 import { validateSessionForm } from '../domain/rules/sport';
 import { exportBackupPayload, importBackupPayload } from '../domain/services/backupService';
+import * as sportRepo from '../data/db/repositories/sportRepo';
 import { nodeSqliteAvailable, openNodeSqliteDb, type TestDb } from './helpers/nodeSqliteDb';
 
 const suite = nodeSqliteAvailable() ? describe : describe.skip;
@@ -264,5 +270,102 @@ suite('V1-06D — projection habitudes / trackers', () => {
     );
     expect(tr?.status).toBe('success');
     t2.close();
+  });
+
+  test('13. deux appels le même jour → objectif appels/jour = 2', async () => {
+    await t.db.execAsync(`
+      INSERT INTO goal_definitions (id, title, kind, unit, weight, status, template_id, sensitive, follow_without_xp, created_at, category_id)
+        VALUES ('g_calls_n', 'Nombre d''appels', 'quantity', 'appels', 1, 'active', NULL, 0, 0, '2026-01-01T00:00:00.000Z', 'proches');
+      INSERT INTO goal_versions (id, goal_id, version, tier, target_value, schedule_kind, weekly_target_count, notes, effective_from, effective_to)
+        VALUES ('gv_calls_n', 'g_calls_n', 1, 'normal', 2, 'daily', NULL, NULL, '2026-01-01', NULL);
+    `);
+    const c = await addContact(t.db, { name: 'A' }, opts(NOW));
+    if (!c.ok) throw new Error('contact');
+    const cId = c.contact.id;
+    await addCall(t.db, { contactId: cId, calledAt: at('2026-03-11T09:00:00Z') }, opts(NOW));
+    await addCall(t.db, { contactId: cId, calledAt: at('2026-03-11T11:00:00Z') }, opts(NOW));
+    const tr = await t.db.getFirstAsync<{ value: number }>(
+      `SELECT value FROM tracking_events WHERE goal_id = 'g_calls_n' AND local_date = '2026-03-11'`,
+    );
+    expect(tr?.value).toBe(2);
+  });
+
+  test('14. saisie manuelle : séance sport ne remplace pas la valeur manuelle', async () => {
+    await insertGoal(t, { id: 'g_sp', templateId: 'sport_minutes', kind: 'duration', unit: 'min', target: 30 });
+    await confirmGoalDay(t.db, 'g_sp', '2026-03-11', 'success', 5, 'manuel');
+    const v = validateSessionForm({
+      activityId: 'walking',
+      reps: '',
+      durationMin: '20',
+      distanceKm: '',
+      freeMetric: 'duration',
+      disciplineName: '',
+      note: '',
+    });
+    if (!v.ok) throw new Error('session');
+    await addSession(t.db, { session: v.value, performedAt: at('2026-03-11T10:00:00Z') }, opts(NOW));
+    const tr = await t.db.getFirstAsync<{ value: number; note: string | null }>(
+      `SELECT value, note FROM tracking_events WHERE goal_id = 'g_sp' AND local_date = '2026-03-11'`,
+    );
+    expect(tr?.value).toBe(5);
+    expect(tr?.note).toBe('manuel');
+  });
+
+  test('15. journée zéro alcool → plafond à 0 verres', async () => {
+    await insertGoal(t, { id: 'g_a', templateId: 'alcohol_limit', kind: 'limit', unit: 'verres', target: 2 });
+    const declared = await declareZeroDay(t.db, '2026-03-11', opts(NOW));
+    expect(declared.ok).toBe(true);
+    const tr = await t.db.getFirstAsync<{ status: string; value: number }>(
+      `SELECT status, value FROM tracking_events WHERE goal_id = 'g_a' AND local_date = '2026-03-11'`,
+    );
+    expect(tr?.status).toBe('success');
+    expect(tr?.value).toBe(0);
+  });
+
+  test('16. défi chrono sport n’alimente pas sport_minutes', async () => {
+    await insertGoal(t, { id: 'g_sp', templateId: 'sport_minutes', kind: 'duration', unit: 'min', target: 20 });
+    const start = await startChallengeSession(t.db, 'sport', 1200);
+    expect(start.ok).toBe(true);
+    if (!start.ok) return;
+    await t.db.runAsync(`UPDATE challenge_sessions SET started_utc = ? WHERE id = ?`, '2026-03-11T10:00:00.000Z', start.session.id);
+    await closeChallengeSession(t.db, start.session.id, 'completed');
+    const tr = await t.db.getFirstAsync(`SELECT id FROM tracking_events WHERE goal_id = 'g_sp' AND local_date = '2026-03-11'`);
+    expect(tr).toBeNull();
+  });
+
+  test('17. replay après coupure : séance seule puis reconcileAll', async () => {
+    await insertGoal(t, { id: 'g_sp', templateId: 'sport_minutes', kind: 'duration', unit: 'min', target: 15 });
+    const v = validateSessionForm({
+      activityId: 'walking',
+      reps: '',
+      durationMin: '18',
+      distanceKm: '',
+      freeMetric: 'duration',
+      disciplineName: '',
+      note: '',
+    });
+    if (!v.ok) throw new Error('session');
+    await sportRepo.insertSession(t.db, {
+      id: 'spt_orphan',
+      clientRequestId: null,
+      activityId: 'walking',
+      disciplineName: null,
+      performedAt: '2026-03-11T10:00:00.000Z',
+      localDate: '2026-03-11',
+      reps: null,
+      durationSec: 18 * 60,
+      distanceM: null,
+      outcome: 'free',
+      goalId: null,
+      goalMetric: null,
+      goalTarget: null,
+      note: null,
+      createdAt: '2026-03-11T10:00:00.000Z',
+    });
+    await reconcileAllHabitProjectionsFromTrackers(t.db, { timeZone: TZ, dayStartHour: 4 });
+    const tr = await t.db.getFirstAsync<{ value: number }>(
+      `SELECT value FROM tracking_events WHERE goal_id = 'g_sp' AND local_date = '2026-03-11'`,
+    );
+    expect(tr?.value).toBe(18);
   });
 });
