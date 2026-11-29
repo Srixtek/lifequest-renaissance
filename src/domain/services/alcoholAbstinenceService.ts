@@ -268,10 +268,12 @@ export async function closeAlcoholAbstinenceVoluntary(
   return result;
 }
 
-export async function closeAlcoholAbstinenceOnConsumption(db: Db, now: Date = new Date()): Promise<CloseSessionResult> {
+/** Clôture sur `endedAt` (heure de la consommation), pas « maintenant » — trace événement à l'enregistrement. */
+export async function closeAlcoholAbstinenceOnConsumption(db: Db, endedAt: Date = new Date()): Promise<CloseSessionResult> {
   let result: CloseSessionResult = { ok: false, code: 'no_active' };
+  const recordAt = new Date();
   await db.withExclusiveTransactionAsync(async (tx) => {
-    result = await closeActiveSession(tx, now, 'drank');
+    result = await closeActiveSession(tx, recordAt, 'drank', endedAt);
   });
   return result;
 }

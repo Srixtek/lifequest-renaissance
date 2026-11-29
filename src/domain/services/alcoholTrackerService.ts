@@ -164,7 +164,7 @@ export async function addConsumption(
   });
   if (syncDate) {
     await reconcileAlcoholDays(db, [syncDate]);
-    await closeAlcoholAbstinenceOnConsumption(db, opts.now ?? new Date());
+    await closeAlcoholAbstinenceOnConsumption(db, input.consumedAt);
   }
   return result;
 }
@@ -203,6 +203,7 @@ export async function editConsumption(
   let priorLocalDate: string | null = null;
   let nextLocalDate: string | null = null;
   let didChange = false;
+  let consumedAtForAbstinence: Date | null = null;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
     const cur = await alcoholRepo.getConsumption(tx, id);
@@ -258,11 +259,13 @@ export async function editConsumption(
     });
     result = { ok: true, consumption: (await alcoholRepo.getConsumption(tx, id))!, changed: true };
     nextLocalDate = row.localDate;
+    consumedAtForAbstinence = next.consumedAt;
     didChange = true;
   });
   if (didChange && nextLocalDate) {
     const dates = priorLocalDate && priorLocalDate !== nextLocalDate ? [priorLocalDate, nextLocalDate] : [nextLocalDate];
     await reconcileAlcoholDays(db, dates);
+    if (consumedAtForAbstinence) await closeAlcoholAbstinenceOnConsumption(db, consumedAtForAbstinence);
   }
   return result;
 }
