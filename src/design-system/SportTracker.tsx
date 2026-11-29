@@ -30,6 +30,7 @@ import {
   type SportMetric,
   type SportOutcome,
 } from '../domain/rules/sport';
+import { formatRealActionToast } from '../domain/services/realActionRewardPolicy';
 import {
   acceptSportSuggestion,
   addSession,
@@ -352,14 +353,21 @@ export function SportTracker() {
           setFormErrors({ date: ERROR_TEXT[r.code] ?? 'Enregistrement impossible.' });
           return;
         }
-        setMsg(
+        const core =
           r.duplicate
             ? 'Déjà enregistrée : rien n\'a été ajouté une seconde fois.'
             : successMessage(
                 r.session,
                 r.newRecords.map((n) => metricText(n.metric, n.value)),
-              ),
-        );
+              );
+        const reward =
+          !r.duplicate && r.realAction?.baseGold
+            ? formatRealActionToast(
+                activityId === 'walking' ? 'Marche enregistrée' : 'Séance enregistrée',
+                r.realAction,
+              )
+            : null;
+        setMsg(reward ? `${core} ${reward}` : core);
         setRequestId(createId('sreq'));
       }
       closeForm();

@@ -14,7 +14,9 @@ import {
 } from '../rules/proches';
 import { addDays } from '../rules/dates';
 import { createId } from '../../utils/id';
-import { isEvidencePaid } from './questEvidenceClaims';
+import { isEvidenceEconomicallyLocked } from './questEvidenceClaims';
+import { creditRealActionBase } from './realActionRewardService';
+import type { RealActionFeedback } from './realActionRewardPolicy';
 import { reconcileProchesDays } from './habitTrackerProjectionService';
 
 /**
@@ -136,7 +138,18 @@ export async function addContactAndCall(
       localDate,
       occurredAt: at,
     });
-    result = { ok: true, call: (await prochesRepo.getCall(tx, callId))!, duplicate: false };
+    const realAction = await creditRealActionBase(
+      tx,
+      {
+        evidenceKey: `proches_call:${callId}`,
+        evidenceGroup: `proches_call:${callId}`,
+        source: 'proches',
+        actionKind: 'proches_call',
+        occurredAt: input.calledAt.toISOString(),
+      },
+      ctx.now,
+    );
+    result = { ok: true, call: (await prochesRepo.getCall(tx, callId))!, duplicate: false, realAction };
     syncDate = localDate;
   });
   if (syncDate) await syncProchesProjection(db, [syncDate], opts);
@@ -208,7 +221,7 @@ export interface AddCallInput {
 }
 
 export type AddCallResult =
-  | { ok: true; call: ProchesCall; duplicate: boolean }
+  | { ok: true; call: ProchesCall; duplicate: boolean; realAction?: RealActionFeedback | null }
   | { ok: false; code: 'not_found' | 'invalid_time' | 'future_time' };
 
 async function syncProchesProjection(
@@ -259,7 +272,18 @@ export async function addCall(db: Db, input: AddCallInput, opts: ProchesOpts = {
       localDate,
       occurredAt: at,
     });
-    result = { ok: true, call: (await prochesRepo.getCall(tx, id))!, duplicate: false };
+    const realAction = await creditRealActionBase(
+      tx,
+      {
+        evidenceKey: `proches_call:${id}`,
+        evidenceGroup: `proches_call:${id}`,
+        source: 'proches',
+        actionKind: 'proches_call',
+        occurredAt: input.calledAt.toISOString(),
+      },
+      ctx.now,
+    );
+    result = { ok: true, call: (await prochesRepo.getCall(tx, id))!, duplicate: false, realAction };
     syncDate = localDate;
   });
   if (syncDate) await syncProchesProjection(db, [syncDate], opts);
@@ -307,7 +331,7 @@ export async function editCall(
       result = { ok: true, call: cur, changed: false };
       return;
     }
-    if (cur.calledAt !== row.calledAt && (await isEvidencePaid(tx, `proches_call:${id}`))) {
+    if (cur.calledAt !== row.calledAt && (await isEvidenceEconomicallyLocked(tx, `proches_call:${id}`))) {
       result = { ok: false, code: 'rewarded' };
       return;
     }
@@ -351,7 +375,7 @@ export async function cancelCall(db: Db, id: string, opts: ProchesOpts = {}): Pr
       result = { ok: false, code: 'already_cancelled' };
       return;
     }
-    if (await isEvidencePaid(tx, `proches_call:${id}`)) {
+    if (await isEvidenceEconomicallyLocked(tx, `proches_call:${id}`)) {
       result = { ok: false, code: 'rewarded' };
       return;
     }

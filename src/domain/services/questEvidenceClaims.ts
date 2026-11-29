@@ -1,5 +1,6 @@
 import type { Db } from '../../data/db/client';
 import type { SqlRunner } from '../../data/db/sqlRunner';
+import { hasBaseReward } from './realActionRewardService';
 
 type Conn = Db | SqlRunner;
 
@@ -10,6 +11,12 @@ type Conn = Db | SqlRunner;
  * sont lues ensemble : une preuve consommée par l'une ne sert plus à l'autre.
  * Les services Sport / Proches / Divers refusent d'annuler ou de réécrire une preuve consommée.
  */
+/** Quête ou bonus ayant consommé la preuve (modification / annulation bloquées). */
+export async function isEvidenceEconomicallyLocked(db: Conn, evidenceKey: string): Promise<boolean> {
+  if (await isEvidencePaid(db, evidenceKey)) return true;
+  return hasBaseReward(db, evidenceKey);
+}
+
 export async function isEvidencePaid(db: Conn, evidenceKey: string): Promise<boolean> {
   const r = await db.getFirstAsync<{ c: number }>(
     `SELECT (SELECT COUNT(*) FROM quest_evidence_claims WHERE evidence_key = ?)

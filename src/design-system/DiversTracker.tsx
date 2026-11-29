@@ -8,6 +8,7 @@ import { CollapsibleSection } from './CollapsibleSection';
 import { getDb } from '../data/db/client';
 import type { DiversCompletionRow } from '../data/db/repositories/diversRepo';
 import { DIVERS_ACTIVITY_BY_ID, DIVERS_THEME_LABEL } from '../data/content/diversActivities';
+import { formatRealActionToast } from '../domain/services/realActionRewardPolicy';
 import {
   cancelDiversCompletion,
   confirmDiversActivity,
@@ -171,7 +172,11 @@ export function DiversTracker() {
         await reload();
         return;
       }
-      setMsg(r.message);
+      if (r.duplicate) setMsg(r.message);
+      else {
+        const reward = formatRealActionToast('Activité notée', r.realAction);
+        setMsg(reward ? `${r.message} ${reward}` : r.message);
+      }
       if (!r.duplicate) confirmIds.current[activityId] = createId('dreq');
       await reload();
     });

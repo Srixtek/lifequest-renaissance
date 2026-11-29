@@ -13,12 +13,13 @@ import {
 import { alcoholLogicalDate } from '../rules/alcohol';
 import { addDays } from '../rules/dates';
 import { createId } from '../../utils/id';
-import { isEvidencePaid } from './questEvidenceClaims';
+import { isEvidenceEconomicallyLocked } from './questEvidenceClaims';
+import { creditRealActionBase } from './realActionRewardService';
+import type { RealActionFeedback } from './realActionRewardPolicy';
 
 /**
  * Journal Divers V1-04A — petites activités facultatives.
- * Ce service n'écrit aucun XP / or. Les récompenses passent uniquement par les missions du jour
- * (moteur de quêtes renouvelables), qui lisent ces confirmations comme preuves.
+ * Or : récompense de base via `realActionRewardService` ; bonus de mission via les quêtes.
  * « Passer » masque la suggestion du jour (sans en créer une autre) ; « Remplacer » (1/jour) est la seule
  * action qui donne une nouvelle proposition.
  */
@@ -295,7 +296,7 @@ export async function replaceDiversSuggestion(
 }
 
 export type ConfirmActivityResult =
-  | { ok: true; completion: DiversCompletionRow; duplicate: boolean; message: string }
+  | { ok: true; completion: DiversCompletionRow; duplicate: boolean; message: string; realAction?: RealActionFeedback | null }
   | { ok: false; code: 'invalid_activity' | 'not_suggested' | 'passed' };
 
 export async function confirmDiversActivity(
@@ -362,11 +363,24 @@ export async function confirmDiversActivity(
     });
     const completion = (await diversRepo.getCompletion(tx, id))!;
     const title = DIVERS_ACTIVITY_BY_ID[activityId]?.title ?? 'Activité';
+    const evidenceGroup = `divers:${ctx.today}:${activityId}`;
+    const realAction = await creditRealActionBase(
+      tx,
+      {
+        evidenceKey: `divers_activity:${id}`,
+        evidenceGroup,
+        source: 'divers',
+        actionKind: 'divers_activity',
+        occurredAt: at,
+      },
+      ctx.now,
+    );
     result = {
       ok: true,
       completion,
       duplicate: false,
       message: `Noté : ${title}.`,
+      realAction,
     };
   });
   return result;
@@ -384,7 +398,7 @@ export async function cancelDiversCompletion(db: Db, id: string, opts: DiversOpt
       result = { ok: false, code: 'already_cancelled' };
       return;
     }
-    if (await isEvidencePaid(tx, `divers_activity:${id}`)) {
+    if (await isEvidenceEconomicallyLocked(tx, `divers_activity:${id}`)) {
       result = { ok: false, code: 'rewarded' };
       return;
     }

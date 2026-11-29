@@ -52,6 +52,9 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "setupFilesAfterEnv": [
+      "<rootDir>/src/tests/jestPolicySetup.ts"
+    ],
     "testMatch": [
       "**/src/tests/**/*.test.{ts,tsx}"
     ],

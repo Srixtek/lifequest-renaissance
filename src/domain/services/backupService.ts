@@ -64,11 +64,13 @@ const TABLES = [
   'weekly_quest_sets',
   'weekly_quest_offers',
   'quest_evidence_allocations',
+  'real_action_base_rewards',
 ] as const;
 
 /** Ordre enfants → parents (FK) pour un vidage sans orphelins. */
 const WIPE_ORDER: readonly string[] = [
   'quest_evidence_allocations',
+  'real_action_base_rewards',
   'weekly_quest_offers',
   'weekly_quest_sets',
   'quest_evidence_claims',
