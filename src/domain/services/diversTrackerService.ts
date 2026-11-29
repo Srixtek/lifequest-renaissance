@@ -13,7 +13,7 @@ import {
 import { alcoholLogicalDate } from '../rules/alcohol';
 import { addDays } from '../rules/dates';
 import { createId } from '../../utils/id';
-import { isEvidenceEconomicallyLocked } from './questEvidenceClaims';
+import { compensateAndReleaseEvidence } from './economyCompensationService';
 import { creditRealActionBase } from './realActionRewardService';
 import type { RealActionFeedback } from './realActionRewardPolicy';
 
@@ -420,7 +420,9 @@ export async function confirmDiversActivity(
   return result;
 }
 
-export type CancelCompletionResult = { ok: true } | { ok: false; code: 'not_found' | 'already_cancelled' | 'rewarded' };
+export type CancelCompletionResult =
+  | { ok: true; compensation?: { reversedGold: number; debtGold: number } }
+  | { ok: false; code: 'not_found' | 'already_cancelled' };
 
 export async function cancelDiversCompletion(db: Db, id: string, opts: DiversOpts = {}): Promise<CancelCompletionResult> {
   let result: CancelCompletionResult = { ok: false, code: 'not_found' };
@@ -432,10 +434,12 @@ export async function cancelDiversCompletion(db: Db, id: string, opts: DiversOpt
       result = { ok: false, code: 'already_cancelled' };
       return;
     }
-    if (await isEvidenceEconomicallyLocked(tx, `divers_activity:${id}`)) {
-      result = { ok: false, code: 'rewarded' };
-      return;
-    }
+    const compensation = await compensateAndReleaseEvidence(
+      tx,
+      `divers_activity:${id}`,
+      'Annulation activité Divers',
+      ctx.now,
+    );
     const at = ctx.now.toISOString();
     await diversRepo.cancelCompletion(tx, id, at, at);
     await diversRepo.insertEvent(tx, {
@@ -446,7 +450,7 @@ export async function cancelDiversCompletion(db: Db, id: string, opts: DiversOpt
       completionId: id,
       occurredAt: at,
     });
-    result = { ok: true };
+    result = { ok: true, compensation };
   });
   return result;
 }

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { AppState, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Body, Button } from './ui';
-import { colors, spacing, typography } from './theme';
+import { spacing, typography, useColors, useThemedStyles } from './theme';
 import { CollapsibleSection } from './CollapsibleSection';
 import { getDb } from '../data/db/client';
 import {
@@ -23,14 +23,14 @@ import { friendlyDbError } from '../utils/dbErrors';
 export type { DailyCategoryTarget, DailyOpenRoute } from '../domain/services/dailyQuestNavigation';
 export { resolveDailyOpenRoute } from '../domain/services/dailyQuestNavigation';
 
-const BADGE: Record<DailyCardState, { label: string; color: string }> = {
-  offered: { label: 'Disponible', color: colors.muted },
-  active: { label: 'En cours', color: colors.ember },
-  ready: { label: 'Prête', color: colors.gold },
-  claimed: { label: 'Terminée', color: colors.success },
-  failed: { label: 'Abandonnée', color: colors.warn },
-  expired: { label: 'Expirée', color: colors.muted },
-};
+const badgeTone = (c: ReturnType<typeof useColors>): Record<DailyCardState, { label: string; color: string }> => ({
+  offered: { label: 'Disponible', color: c.muted },
+  active: { label: 'En cours', color: c.ember },
+  ready: { label: 'Prête', color: c.gold },
+  claimed: { label: 'Terminée', color: c.success },
+  failed: { label: 'Abandonnée', color: c.warn },
+  expired: { label: 'Expirée', color: c.muted },
+});
 
 const OUTCOME_LABEL: Record<DailyHistoryEntry['outcome'], string> = {
   claimed: 'Réclamée',
@@ -61,8 +61,10 @@ function MissionCard({
   onAbandon: () => void;
   onOpen: () => void;
 }) {
+  const palette = useColors();
+  const styles = useCardStyles();
   const t = card.template;
-  const badge = BADGE[card.state];
+  const badge = badgeTone(palette)[card.state];
   const off = card.state === 'expired' || card.state === 'failed';
   return (
     <View style={[styles.card, off && styles.cardOff]}>
@@ -125,7 +127,45 @@ function MissionCard({
   );
 }
 
+function useCardStyles() {
+  return useThemedStyles((colors) => ({
+    card: {
+      marginTop: spacing.xs,
+      padding: spacing.sm,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: colors.line,
+      backgroundColor: colors.cardHighlight,
+    },
+    cardOff: { opacity: 0.55 },
+    cardHead: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: spacing.sm },
+    cardTitle: { ...typography.subtitle, color: colors.ink, flex: 1, minWidth: 0 },
+    badge: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+    badgeText: { fontSize: 11, fontWeight: '600' as const },
+    instruction: { ...typography.caption, color: colors.ink, marginTop: 4 },
+    progress: { ...typography.caption, color: colors.muted, marginTop: 4 },
+    progressOk: { color: colors.success, fontWeight: '600' as const },
+    reward: { ...typography.caption, color: colors.gold, fontWeight: '700' as const, marginTop: 4 },
+    actions: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, gap: spacing.xs, marginTop: spacing.sm },
+    actionMain: { flex: 1, minWidth: 120 },
+  }));
+}
+
+function useBlockStyles() {
+  return useThemedStyles((colors) => ({
+    block: { marginTop: spacing.sm },
+    heading: { ...typography.subtitle, color: colors.ink },
+    caption: { ...typography.caption, color: colors.muted, marginTop: 2, marginBottom: spacing.xs },
+    loading: { ...typography.caption, color: colors.muted, marginTop: spacing.sm },
+    small: { ...typography.caption, color: colors.muted, marginTop: 4 },
+    msg: { ...typography.body, color: colors.ember, marginTop: spacing.xs },
+    histRow: { marginTop: spacing.xs },
+    histTitle: { ...typography.caption, color: colors.ink },
+  }));
+}
+
 export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: DailyOpenRoute) => void }) {
+  const styles = useBlockStyles();
   const [block, setBlock] = useState<DailyQuestBlock | null>(null);
   const [history, setHistory] = useState<DailyHistoryEntry[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
@@ -241,33 +281,3 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  block: { marginTop: spacing.sm },
-  heading: { ...typography.subtitle, color: colors.ink },
-  caption: { ...typography.caption, color: colors.muted, marginTop: 2, marginBottom: spacing.xs },
-  loading: { ...typography.caption, color: colors.muted, marginTop: spacing.sm },
-  small: { ...typography.caption, color: colors.muted, marginTop: 4 },
-  msg: { ...typography.body, color: colors.ember, marginTop: spacing.xs },
-  card: {
-    marginTop: spacing.xs,
-    padding: spacing.sm,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.cardHighlight,
-  },
-  cardOff: { opacity: 0.55 },
-  cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  cardTitle: { ...typography.subtitle, color: colors.ink, flex: 1, minWidth: 0 },
-  badge: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
-  badgeText: { fontSize: 11, fontWeight: '600' },
-  instruction: { ...typography.caption, color: colors.ink, marginTop: 4 },
-  progress: { ...typography.caption, color: colors.muted, marginTop: 4 },
-  progressOk: { color: colors.success, fontWeight: '600' },
-  reward: { ...typography.caption, color: colors.gold, fontWeight: '700', marginTop: 4 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
-  actionMain: { flex: 1, minWidth: 120 },
-  histRow: { marginTop: spacing.xs },
-  histTitle: { ...typography.caption, color: colors.ink },
-});

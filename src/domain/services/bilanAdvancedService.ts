@@ -74,7 +74,7 @@ export async function countQuestsClaimedInPeriod(db: Db, from: string, to: strin
 /** Preuves d'actions réelles enregistrées (une ligne par evidence_key, pas de double compte tracker). */
 export async function countRealActionProofsInPeriod(db: Db, from: string, to: string): Promise<number> {
   const r = await db.getFirstAsync<{ c: number }>(
-    `SELECT COUNT(*) AS c FROM real_action_base_rewards
+    `SELECT COUNT(DISTINCT evidence_group) AS c FROM real_action_base_rewards
      WHERE substr(occurred_at, 1, 10) >= ? AND substr(occurred_at, 1, 10) <= ?`,
     from,
     to,

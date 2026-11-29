@@ -311,8 +311,13 @@ export async function evaluateRenewableProof(
     }
     case 'adaptive_vape_complete': {
       const attempts = await adaptiveChallengeRepo.listAttemptsSince(db, acceptedAt);
-      const ok = attempts.some((a) => a.outcome === 'success');
+      const ok = attempts.some((a) => a.habitCategory === 'vape' && a.outcome === 'success');
       return { current: ok ? 1 : 0, target: 1, label: ok ? '1 / 1 défi vape' : '0 / 1 défi vape' };
+    }
+    case 'adaptive_porn_complete': {
+      const attempts = await adaptiveChallengeRepo.listAttemptsSince(db, acceptedAt);
+      const ok = attempts.some((a) => a.habitCategory === 'porn' && a.outcome === 'success');
+      return { current: ok ? 1 : 0, target: 1, label: ok ? '1 / 1 défi pornographie' : '0 / 1 défi pornographie' };
     }
     default:
       return { current: 0, target: 1, label: '0 / 1' };

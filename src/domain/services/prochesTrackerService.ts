@@ -14,7 +14,7 @@ import {
 } from '../rules/proches';
 import { addDays } from '../rules/dates';
 import { createId } from '../../utils/id';
-import { isEvidenceEconomicallyLocked } from './questEvidenceClaims';
+import { compensateAndReleaseEvidence } from './economyCompensationService';
 import { creditRealActionBase } from './realActionRewardService';
 import type { RealActionFeedback } from './realActionRewardPolicy';
 import { reconcileProchesDays } from './habitTrackerProjectionService';
@@ -292,7 +292,7 @@ export async function addCall(db: Db, input: AddCallInput, opts: ProchesOpts = {
 
 export type EditCallResult =
   | { ok: true; call: ProchesCall; changed: boolean }
-  | { ok: false; code: 'not_found' | 'cancelled' | 'rewarded' | 'invalid_time' | 'future_time' };
+  | { ok: false; code: 'not_found' | 'cancelled' | 'invalid_time' | 'future_time' };
 
 export async function editCall(
   db: Db,
@@ -331,9 +331,8 @@ export async function editCall(
       result = { ok: true, call: cur, changed: false };
       return;
     }
-    if (cur.calledAt !== row.calledAt && (await isEvidenceEconomicallyLocked(tx, `proches_call:${id}`))) {
-      result = { ok: false, code: 'rewarded' };
-      return;
+    if (cur.calledAt !== row.calledAt) {
+      await compensateAndReleaseEvidence(tx, `proches_call:${id}`, 'Correction appel proche', ctx.now);
     }
     await prochesRepo.insertCorrection(tx, {
       id: createId('pcr'),
@@ -362,7 +361,9 @@ export async function editCall(
   return result;
 }
 
-export type CancelCallResult = { ok: true } | { ok: false; code: 'not_found' | 'already_cancelled' | 'rewarded' };
+export type CancelCallResult =
+  | { ok: true; compensation?: { reversedGold: number; debtGold: number } }
+  | { ok: false; code: 'not_found' | 'already_cancelled' };
 
 export async function cancelCall(db: Db, id: string, opts: ProchesOpts = {}): Promise<CancelCallResult> {
   let result: CancelCallResult = { ok: false, code: 'not_found' };
@@ -375,10 +376,7 @@ export async function cancelCall(db: Db, id: string, opts: ProchesOpts = {}): Pr
       result = { ok: false, code: 'already_cancelled' };
       return;
     }
-    if (await isEvidenceEconomicallyLocked(tx, `proches_call:${id}`)) {
-      result = { ok: false, code: 'rewarded' };
-      return;
-    }
+    const compensation = await compensateAndReleaseEvidence(tx, `proches_call:${id}`, 'Annulation appel proche', ctx.now);
     const at = ctx.now.toISOString();
     await prochesRepo.insertCorrection(tx, {
       id: createId('pcr'),
@@ -398,7 +396,7 @@ export async function cancelCall(db: Db, id: string, opts: ProchesOpts = {}): Pr
       occurredAt: at,
     });
     cancelledDate = cur.localDate;
-    result = { ok: true };
+    result = { ok: true, compensation };
   });
   if (result.ok && cancelledDate) {
     await syncProchesProjection(db, [cancelledDate], opts);

@@ -278,9 +278,16 @@ export async function getCategoryKpis(
     }
     case 'sans_ecran': {
       const best = await challengeSessionRepo.bestValidatedMinutes(db, 'no_screen');
+      const periodCount = await db.getFirstAsync<{ c: number }>(
+        `SELECT COUNT(*) AS c FROM challenge_sessions
+         WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1
+           AND substr(COALESCE(ended_utc, started_utc), 1, 10) BETWEEN ? AND ?`,
+        from,
+        to,
+      );
       return [
         { label: 'Meilleure session', value: best != null ? `${best} min` : '—' },
-        { label: 'Catégorie', value: 'Chronos validés' },
+        { label: 'Sessions validées', value: String(Number(periodCount?.c ?? 0)) },
       ];
     }
     case 'divers': {

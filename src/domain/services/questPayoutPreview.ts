@@ -6,7 +6,7 @@ import { getBaseRewardRow } from './realActionRewardService';
 import { sharedGoldGrantForConfigured } from './goldDailyCap';
 
 type Conn = Db | SqlRunner;
-type Source = 'sport' | 'proches' | 'divers';
+type Source = 'sport' | 'proches' | 'divers' | 'screen' | 'alcohol';
 
 /**
  * Montants AFFICHÉS sur les cartes de missions : ils reprennent exactement les règles de paiement

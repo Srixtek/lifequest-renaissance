@@ -15,10 +15,19 @@ export type RenewableProofKind =
   | 'divers_activity'
   | 'weekly_walks'
   | 'weekly_calls'
-  | 'weekly_divers';
+  | 'weekly_divers'
+  | 'alcohol_zero_day'
+  | 'adaptive_porn_complete'
+  | 'screen_session';
 
 /** Preuves lues dans les journaux Sport / Proches / Divers (missions du jour). */
-export const DAILY_EVIDENCE_PROOFS: readonly RenewableProofKind[] = ['sport_session', 'proches_call', 'divers_activity'];
+export const DAILY_EVIDENCE_PROOFS: readonly RenewableProofKind[] = [
+  'sport_session',
+  'proches_call',
+  'divers_activity',
+  'alcohol_zero_day',
+  'screen_session',
+];
 export function isDailyEvidenceProof(p: RenewableProofKind): boolean {
   return DAILY_EVIDENCE_PROOFS.includes(p);
 }
@@ -267,6 +276,65 @@ export const DAILY_ONLY_TEMPLATES: RenewableQuestTemplate[] = [
     nextStep: 'Habitudes → Proches → enregistrer l\'appel (un contact seul ne compte pas).',
   },
   {
+    id: 'dq_vape_adaptive',
+    category: 'habitudes',
+    title: 'Défi vape adaptatif',
+    description: 'Un défi court du tracker vape, adapté à ton palier.',
+    objective: 'Réussir un défi vape adaptatif dans Habitudes → Vape, après avoir accepté.',
+    rewardGold: 10,
+    proof: 'adaptive_vape_complete',
+    requiresGoalTemplateId: 'vape_sessions',
+    dailyTag: 'Vape',
+    sensitive: true,
+    difficulty: 'normal',
+    durationLabel: 'variable',
+    nextStep: 'Habitudes → Vape → lancer un défi adaptatif et le réussir.',
+  },
+  {
+    id: 'dq_porn_adaptive',
+    category: 'habitudes',
+    title: 'Défi pornographie adaptatif',
+    description: 'Un défi du chrono pornographie, sans mission d\'abstinence imposée.',
+    objective: 'Réussir un défi adaptatif pornographie dans le tracker dédié, après acceptation.',
+    rewardGold: 10,
+    proof: 'adaptive_porn_complete',
+    requiresGoalTemplateId: 'porn_abstinence',
+    dailyTag: 'Pornographie',
+    sensitive: true,
+    difficulty: 'normal',
+    durationLabel: 'variable',
+    nextStep: 'Tracker pornographie → défi adaptatif → réussite.',
+  },
+  {
+    id: 'dq_alcohol_zero',
+    category: 'habitudes',
+    title: 'Journée sans alcool',
+    description: 'Confirme une journée passée sans consommation.',
+    objective: 'Déclarer un jour sans alcool dans Habitudes → Alcool, après avoir accepté.',
+    rewardGold: 10,
+    proof: 'alcohol_zero_day',
+    requiresGoalTemplateId: 'alcohol_limit',
+    dailyTag: 'Alcool',
+    difficulty: 'facile',
+    durationLabel: '~2 min',
+    nextStep: 'Habitudes → Alcool → valider un jour passé sans alcool.',
+  },
+  {
+    id: 'dq_screen_session',
+    category: 'habitudes',
+    title: 'Sans écran',
+    description: 'Tient une session sans écran validée dans le tracker.',
+    objective: 'Terminer et confirmer une session sans écran dans Habitudes → Sans écran, après acceptation.',
+    rewardGold: 10,
+    proof: 'screen_session',
+    challengeType: 'no_screen',
+    targetDurationSec: 1800,
+    dailyTag: 'Sans écran',
+    difficulty: 'normal',
+    durationLabel: '~30 min',
+    nextStep: 'Habitudes → Sans écran → lancer et valider le chrono.',
+  },
+  {
     id: 'dq_divers_activity',
     category: 'habitudes',
     title: 'Une petite activité Divers',
@@ -282,11 +350,16 @@ export const DAILY_ONLY_TEMPLATES: RenewableQuestTemplate[] = [
 ];
 
 /** Ordre de la réserve du jour (rotation déterministe par date). `rnw_breathe_calm` : modèle existant, chrono sur la carte. */
+/** Réserve élargie : le tirage effectif est filtré par `adaptiveDailyQuestService` selon les habitudes actives. */
 export const DAILY_POOL_IDS: readonly string[] = [
   'dq_sport_pushups',
   'dq_sport_walking',
   'dq_proches_call',
   'dq_divers_activity',
+  'dq_vape_adaptive',
+  'dq_porn_adaptive',
+  'dq_alcohol_zero',
+  'dq_screen_session',
   'rnw_breathe_calm',
 ];
 

@@ -30,7 +30,7 @@ export function utcDayStart(now: Date = new Date()): string {
 export async function getSharedGoldEarnedToday(db: Conn, dayStartIso: string): Promise<number> {
   const r = await db.getFirstAsync<{ s: number }>(
     `SELECT COALESCE(SUM(amount), 0) AS s FROM wallet_ledger
-     WHERE resource = 'gold' AND amount > 0
+     WHERE resource = 'gold'
        AND (
          idempotency_key LIKE 'renewable:%'
          OR idempotency_key LIKE 'vape:%'
@@ -38,6 +38,7 @@ export async function getSharedGoldEarnedToday(db: Conn, dayStartIso: string): P
          OR idempotency_key LIKE 'porn:%'
          OR idempotency_key LIKE 'adaptive:porn:%'
          OR idempotency_key LIKE 'real-action:%'
+         OR idempotency_key LIKE 'compensation:%'
        )
        AND created_at >= ?`,
     dayStartIso,

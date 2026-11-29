@@ -11,13 +11,17 @@ export interface DailyParams {
   goalId?: string;
   goalMetric?: string;
   goalTarget?: number;
+  /** Durée minimale pour preuve écran (secondes), figée à l'offre. */
+  targetDurationSec?: number;
+  /** Méta d'affichage (non utilisée pour la preuve). */
+  _adaptiveBias?: -1 | 0 | 1;
 }
 
 export interface DailyEvidence {
   evidenceKey: string;
   /** Unité de consommation : une preuve (ou une même activité Divers le même jour) ne finance qu'une récompense. */
   evidenceGroup: string;
-  source: 'sport' | 'proches' | 'divers';
+  source: 'sport' | 'proches' | 'divers' | 'screen' | 'alcohol';
 }
 
 /** Les formulaires Sport / Proches saisissent l'heure à la minute : tolérance « minute d'acceptation ». */
@@ -87,6 +91,37 @@ export async function findDailyEvidence(
         const evidenceKey = `proches_call:${r.id}`;
         if (await isEvidencePaid(db, evidenceKey)) continue;
         return { evidenceKey, evidenceGroup: evidenceKey, source: 'proches' };
+      }
+      return null;
+    }
+    case 'alcohol_zero_day': {
+      const rows = await db.getAllAsync<{ local_date: string }>(
+        `SELECT local_date FROM alcohol_zero_days
+         WHERE revoked_at IS NULL AND declared_at >= ?
+         ORDER BY declared_at ASC, rowid ASC`,
+        acceptedAt,
+      );
+      for (const r of rows) {
+        const evidenceKey = `alcohol_zero:${r.local_date}`;
+        if (await isEvidencePaid(db, evidenceKey)) continue;
+        return { evidenceKey, evidenceGroup: evidenceKey, source: 'alcohol' };
+      }
+      return null;
+    }
+    case 'screen_session': {
+      const minSec = params?.targetDurationSec ?? template.targetDurationSec ?? 600;
+      const rows = await db.getAllAsync<{ id: string; duration_sec: number }>(
+        `SELECT id, duration_sec FROM challenge_sessions
+         WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1
+           AND duration_sec >= ? AND created_at >= ?
+         ORDER BY ended_utc ASC, rowid ASC`,
+        minSec,
+        acceptedAt,
+      );
+      for (const r of rows) {
+        const evidenceKey = `screen_session:${r.id}`;
+        if (await isEvidencePaid(db, evidenceKey)) continue;
+        return { evidenceKey, evidenceGroup: evidenceKey, source: 'screen' };
       }
       return null;
     }

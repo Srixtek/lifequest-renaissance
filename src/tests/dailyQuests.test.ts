@@ -342,46 +342,27 @@ suite('V1-04B-1 — Trois missions du jour', () => {
     ).rejects.toThrow();
   });
 
-  test('13. correction / annulation après paiement : bloquées si elles invalident la preuve', async () => {
+  test('13. correction / annulation après paiement : compensation (V1-06J)', async () => {
     const goalId = await setGoal20();
     const inst = await acceptSport(goalId);
     const s = await logSport('20', 'achieved', goalId);
     if (!s.ok) throw new Error('sport');
     expect((await claim(inst)).ok).toBe(true);
     const gold = await goldSum();
-    expect(await cancelSession(t.db, s.session.id, o(T_CLAIM))).toMatchObject({ ok: false, code: 'rewarded' });
-    const edit = await editSession(
-      t.db,
-      s.session.id,
-      { session: pushups('21'), performedAt: at(T_ACT), outcome: 'achieved' },
-      o(T_CLAIM),
-    );
-    expect(edit).toMatchObject({ ok: false, code: 'rewarded' });
-    const noteOnly = await editSession(
-      t.db,
-      s.session.id,
-      { session: { ...pushups('20'), note: 'bonne séance' }, performedAt: at(T_ACT), outcome: 'achieved' },
-      o(T_CLAIM),
-    );
-    expect(noteOnly.ok).toBe(true);
-    expect(await goldSum()).toBe(gold);
+    expect((await cancelSession(t.db, s.session.id, o(T_CLAIM))).ok).toBe(true);
+    expect(await goldSum()).toBeLessThan(gold);
 
     const inst2 = await acceptOne('dq_proches_call', '2026-03-12', '2026-03-12T08:00:00.000Z');
     const call = await makeCall('2026-03-12T08:30:00.000Z', '2026-03-12T08:30:00.000Z');
     expect((await claim(inst2, '2026-03-12T09:00:00.000Z')).ok).toBe(true);
-    expect(await cancelCall(t.db, call.id, o('2026-03-12T10:00:00.000Z'))).toMatchObject({ ok: false, code: 'rewarded' });
-    expect(await editCall(t.db, call.id, { calledAt: at('2026-03-12T08:35:00.000Z') }, o('2026-03-12T10:00:00.000Z'))).toMatchObject({
-      ok: false,
-      code: 'rewarded',
-    });
-    expect((await editCall(t.db, call.id, { calledAt: at('2026-03-12T08:30:00.000Z'), note: 'merci' }, o('2026-03-12T10:00:00.000Z'))).ok).toBe(true);
+    expect((await cancelCall(t.db, call.id, o('2026-03-12T10:00:00.000Z'))).ok).toBe(true);
 
     const act = (await getDiversDashboard(t.db, o('2026-03-13T08:00:00.000Z'))).suggestions[0]!.activityId;
     const inst3 = await acceptOne('dq_divers_activity', '2026-03-13', '2026-03-13T08:00:00.000Z');
     const c = await confirmDiversActivity(t.db, act, 'z', o('2026-03-13T08:10:00.000Z'));
     if (!c.ok) throw new Error('confirm');
     expect((await claim(inst3, '2026-03-13T09:00:00.000Z')).ok).toBe(true);
-    expect(await cancelDiversCompletion(t.db, c.completion.id, o('2026-03-13T10:00:00.000Z'))).toMatchObject({ ok: false, code: 'rewarded' });
+    expect((await cancelDiversCompletion(t.db, c.completion.id, o('2026-03-13T10:00:00.000Z'))).ok).toBe(true);
   });
 
   test('13b. correction AVANT paiement : la mission redevient non prête, aucune incohérence', async () => {
@@ -484,7 +465,7 @@ suite('V1-04B-1 — Trois missions du jour', () => {
     await migrate(t.db);
     await migrate(t.db);
     const versions = (await t.db.getAllAsync<{ version: number }>(`SELECT version FROM schema_migrations ORDER BY version`)).map((r) => r.version);
-    expect(versions[versions.length - 1]).toBe(23);
+    expect(versions[versions.length - 1]).toBe(24);
     const after = await t.db.getFirstAsync<{ slot0_activity_id: string; slot1_activity_id: string; slot0_passed: number }>(`SELECT * FROM divers_day_slots`);
     expect(after?.slot0_activity_id).toBe(before?.slot0_activity_id);
     expect(after?.slot0_passed).toBe(0);
@@ -504,8 +485,8 @@ suite('V1-04B-1 — Trois missions du jour', () => {
     try {
       await importBackupPayload(target.db, exported.manifest, exported.data);
       expect(await listDailyQuestHistory(target.db)).toEqual(expectedHist);
-      expect(await cancelCall(target.db, call.id, o(T_CLAIM))).toMatchObject({ ok: false, code: 'rewarded' });
-      expect(Number((await target.db.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM quest_evidence_claims`))?.n)).toBe(1);
+      expect((await cancelCall(target.db, call.id, o(T_CLAIM))).ok).toBe(true);
+      expect(Number((await target.db.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM quest_evidence_claims`))?.n)).toBe(0);
     } finally {
       target.close();
     }

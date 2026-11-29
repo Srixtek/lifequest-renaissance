@@ -571,7 +571,7 @@ suite('V1-06D — projection habitudes / trackers', () => {
     const journal = await sportRepo.getActiveSessionByChallengeId(t.db, start.session.id);
     expect(journal).not.toBeNull();
     if (!journal) return;
-    expect(await cancelSession(t.db, journal.id, opts(NOW))).toEqual({ ok: true });
+    expect(await cancelSession(t.db, journal.id, opts(NOW))).toMatchObject({ ok: true });
     await reconcileHabitProjectionsForDates(t.db, ['2026-03-11'], { timeZone: TZ, dayStartHour: 4 });
     const tr = await t.db.getFirstAsync<{ value: number | null }>(
       `SELECT value FROM tracking_events WHERE goal_id = 'g_sp' AND local_date = '2026-03-11'`,

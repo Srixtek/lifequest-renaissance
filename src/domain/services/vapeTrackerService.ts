@@ -27,6 +27,7 @@ import {
   allocateSharedGoldClaim,
   sharedGoldEarnedNow,
   sharedGoldGrantForConfigured,
+  sharedGoldRemainingToday,
   SHARED_DAILY_GOLD_CAP,
   SHARED_DAILY_GOLD_SOFT_CAP,
 } from './goldDailyCap';
@@ -161,7 +162,7 @@ async function buildClaimPreview(
     recordsPending: alloc.records,
     creditableGold: alloc.granted,
     stepsWithoutGold: alloc.zeroGoldSteps.length,
-    capReached: earnedToday >= SHARED_DAILY_GOLD_SOFT_CAP && alloc.zeroGoldSteps.length > 0,
+    capReached: earnedToday >= SHARED_DAILY_GOLD_SOFT_CAP,
   };
 }
 
@@ -246,7 +247,7 @@ export async function getVapeTrackerDashboard(db: Db, now: Date = new Date()): P
     recentCravings,
     craving,
     legacyTimerRunning: await vapeMainRepo.hasLegacyVapeTimerRunning(db),
-    dailyGoldRemaining: remaining,
+    dailyGoldRemaining: await sharedGoldRemainingToday(db, now),
     dailyGoldCap: SHARED_DAILY_GOLD_CAP,
     goldBalance: await rpgRepo.getGoldBalance(db),
   };
@@ -582,6 +583,7 @@ export async function claimVapeRewards(
     }
     const plan = await computeClaimPlan(tx, session, d.sec);
     const earnedBefore = await sharedGoldEarnedNow(tx, now);
+    const remainingBefore = Math.max(0, SHARED_DAILY_GOLD_SOFT_CAP - earnedBefore);
     const alloc = allocateSharedGoldClaim(plan.records, plan.steps, VAPE_STEP_GOLD, earnedBefore);
     if (plan.steps.length + alloc.records.length === 0) return;
 

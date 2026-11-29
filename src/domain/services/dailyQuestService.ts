@@ -19,6 +19,12 @@ import { getSharedGoldEarnedToday, utcDayStart } from './goldDailyCap';
 import { evaluateRenewableProof, parseProgressJson } from './renewableQuestEvidence';
 import { isDailyEvidenceProof } from '../../data/content/renewableQuestTemplates';
 import { findDailyEvidence, type DailyParams } from './dailyQuestEvidence';
+import {
+  buildAdaptiveEligibleTemplates,
+  habitKindOf,
+  pickAdaptiveInstruction,
+  sortAdaptiveCandidates,
+} from './adaptiveDailyQuestService';
 import { previewSingleEvidenceQuest, type QuestPayoutPreview } from './questPayoutPreview';
 import type { QuestProgress } from './questEvidence';
 
@@ -95,10 +101,12 @@ function hash(s: string): number {
   return h >>> 0;
 }
 
-const kindOf = (templateId: string) => (templateId.startsWith('dq_sport_') ? 'sport' : templateId);
+const kindOf = (templateId: string) => habitKindOf(templateId);
 
-/** Modèles réellement faisables maintenant : jamais d'offre bloquée par un prérequis manquant. */
-async function eligibleTemplates(db: Conn): Promise<Array<{ id: string; params: DailyParams }>> {
+/** Modèles faisables selon habitudes actives et performances récentes (V1-06J Lot C). */
+async function eligibleTemplates(db: Conn, ctx: Ctx): Promise<Array<{ id: string; params: DailyParams; bias?: number }>> {
+  const adaptive = await buildAdaptiveEligibleTemplates(db, ctx);
+  if (adaptive.length > 0) return adaptive;
   const out: Array<{ id: string; params: DailyParams }> = [];
   for (const id of DAILY_POOL_IDS) {
     const tmpl = RENEWABLE_BY_ID[id];
@@ -155,14 +163,9 @@ async function ensureTodaySet(tx: Conn, ctx: Ctx): Promise<void> {
     ctx.today,
   );
   if (existing) return;
-  const eligible = await eligibleTemplates(tx);
+  const eligible = await eligibleTemplates(tx, ctx);
   const yesterday = await previousDayTemplateIds(tx, ctx.today);
-  const ordered = [...eligible].sort((a, b) => {
-    const ya = yesterday.has(a.id) ? 1 : 0;
-    const yb = yesterday.has(b.id) ? 1 : 0;
-    if (ya !== yb) return ya - yb;
-    return hash(`${ctx.today}:${a.id}`) - hash(`${ctx.today}:${b.id}`);
-  });
+  const ordered = sortAdaptiveCandidates(eligible, yesterday, ctx.today, (s) => hash(s));
   const picked: Array<{ id: string; params: DailyParams }> = [];
   const kinds = new Set<string>();
   for (const c of ordered) {
@@ -225,17 +228,8 @@ export interface DailyQuestBlock {
   goldCap: number;
 }
 
-function instruction(template: RenewableQuestTemplate, params: DailyParams): string {
-  if (template.proof === 'sport_session' && params.goalTarget != null && params.goalMetric) {
-    const unit =
-      params.goalMetric === 'reps'
-        ? `${params.goalTarget} répétitions`
-        : params.goalMetric === 'duration_sec'
-          ? `${Math.round(params.goalTarget / 60)} min`
-          : `${(params.goalTarget / 1000).toLocaleString('fr-FR')} km`;
-    return `${template.objective} Objectif actuel : ${unit}.`;
-  }
-  return template.objective;
+function instruction(template: RenewableQuestTemplate, params: DailyParams, bias = 0 as -1 | 0 | 1): string {
+  return pickAdaptiveInstruction(template, params, bias);
 }
 
 async function buildCard(tx: Conn, offer: OfferRow, today: string, now: Date): Promise<DailyQuestCard | null> {
@@ -247,7 +241,15 @@ async function buildCard(tx: Conn, offer: OfferRow, today: string, now: Date): P
   let creditedGold: number | null = null;
   let payout: QuestPayoutPreview | null = null;
   const previewSource =
-    template.proof === 'sport_session' ? 'sport' : template.proof === 'proches_call' ? 'proches' : 'divers';
+    template.proof === 'proches_call'
+      ? 'proches'
+      : template.proof === 'divers_activity'
+        ? 'divers'
+        : template.proof === 'screen_session'
+          ? 'screen'
+          : template.proof === 'alcohol_zero_day'
+            ? 'alcohol'
+            : 'sport';
   if (offer.state === 'accepted' && offer.instanceId) {
     const row = await renewableQuestRepo.getInstance(tx, offer.instanceId);
     if (row) {
@@ -296,7 +298,7 @@ async function buildCard(tx: Conn, offer: OfferRow, today: string, now: Date): P
     carriedOver: offer.localDate !== today,
     creditedGold,
     payout,
-    instruction: instruction(template, offer.params),
+    instruction: instruction(template, offer.params, offer.params._adaptiveBias ?? 0),
     activityId: template.proof === 'sport_session' ? offer.params.activityId ?? template.activityId ?? null : null,
     canReplace: false,
   };
@@ -444,7 +446,7 @@ export async function replaceDailyQuest(db: Db, offerId: string, opts: DailyOpts
     const keptKinds = new Set(
       todayAll.filter((o) => o.state !== 'replaced' && o.id !== offer.id).map((o) => kindOf(o.templateId)),
     );
-    const candidates = (await eligibleTemplates(tx))
+    const candidates = (await eligibleTemplates(tx, ctx))
       .filter((c) => !usedToday.has(c.id))
       .sort((a, b) => {
         const ka = keptKinds.has(kindOf(a.id)) ? 1 : 0;

@@ -210,8 +210,8 @@ suite('V1-06I-A — récompenses actions réelles', () => {
     );
     const r = await walk('15', T_ACT);
     expect(r.ok).toBe(true);
-    if (r.ok) expect(r.realAction?.baseGold ?? 0).toBe(0);
-    expect(await gold()).toBe(SHARED_DAILY_GOLD_CAP);
+    if (r.ok) expect(r.realAction?.baseGold ?? 0).toBeGreaterThanOrEqual(1);
+    expect(await gold()).toBeGreaterThan(SHARED_DAILY_GOLD_CAP);
   });
 
   test('10 — double paiement quête : un seul bonus', async () => {
@@ -238,12 +238,14 @@ suite('V1-06I-A — récompenses actions réelles', () => {
     if (r.ok) expect(r.realAction?.baseGold).toBe(REAL_ACTION_BASE_GOLD.sport_walk_free);
   });
 
-  test('12 — annulation bloquée après base', async () => {
+  test('12 — annulation après base : compensation et cancel OK', async () => {
     const r = await walk('15', T_ACT);
     if (!r.ok) throw new Error('walk');
+    const before = await gold();
     const c = await cancelSession(t.db, r.session.id, o(T_ACT));
-    expect(c.ok).toBe(false);
-    if (!c.ok) expect(c.code).toBe('rewarded');
+    expect(c.ok).toBe(true);
+    expect(c.ok && (c.compensation?.reversedGold ?? 0)).toBeGreaterThan(0);
+    expect(await gold()).toBeLessThan(before);
   });
 
   test('13 — restore wallet : clés real-action', async () => {

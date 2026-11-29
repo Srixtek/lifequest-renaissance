@@ -80,7 +80,7 @@ export function screenSessionEligible(durationSec: number | null | undefined): b
   return (durationSec ?? 0) >= SCREEN_SESSION_MIN_SEC;
 }
 
-export function baseGoldForSource(source: 'sport' | 'proches' | 'divers'): number {
+export function baseGoldForSource(source: 'sport' | 'proches' | 'divers' | 'screen' | 'alcohol'): number {
   switch (source) {
     case 'sport':
       return REAL_ACTION_BASE_GOLD.sport_achieved;
@@ -88,6 +88,10 @@ export function baseGoldForSource(source: 'sport' | 'proches' | 'divers'): numbe
       return REAL_ACTION_BASE_GOLD.proches_call;
     case 'divers':
       return REAL_ACTION_BASE_GOLD.divers_activity;
+    case 'screen':
+      return REAL_ACTION_BASE_GOLD.screen_session;
+    case 'alcohol':
+      return REAL_ACTION_BASE_GOLD.alcohol_day_respected;
     default:
       return 0;
   }

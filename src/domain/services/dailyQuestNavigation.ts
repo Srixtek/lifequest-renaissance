@@ -1,6 +1,6 @@
 import type { DailyQuestCard } from './dailyQuestService';
 
-export type DailyCategoryTarget = 'sport' | 'proches' | 'divers';
+export type DailyCategoryTarget = 'sport' | 'proches' | 'divers' | 'vape' | 'alcool' | 'sans_ecran' | 'personnel';
 
 /** Geste précis à proposer à l'arrivée : formulaire d'appel, activité Sport (chrono/saisie), liste Divers. */
 export type ActivityAction = 'call' | 'session' | 'pick';
@@ -35,6 +35,14 @@ export function resolveDailyOpenRoute(card: DailyQuestCard): DailyOpenRoute {
       return { kind: 'category', target: 'proches', action: 'call' };
     case 'divers_activity':
       return { kind: 'category', target: 'divers', action: 'pick' };
+    case 'adaptive_vape_complete':
+      return { kind: 'category', target: 'vape' };
+    case 'adaptive_porn_complete':
+      return { kind: 'category', target: 'personnel' };
+    case 'alcohol_zero_day':
+      return { kind: 'category', target: 'alcool' };
+    case 'screen_session':
+      return { kind: 'category', target: 'sans_ecran' };
     case 'breathing_timer':
       return { kind: 'goals', instanceId: card.instanceId ?? undefined };
     default:
@@ -51,6 +59,14 @@ export function dailyActionLabel(card: Pick<DailyQuestCard, 'template'>): string
       return card.template.activityId === 'walking' ? 'Démarrer ma marche' : 'Enregistrer ma séance';
     case 'divers_activity':
       return 'Choisir une activité';
+    case 'adaptive_vape_complete':
+      return 'Lancer un défi vape';
+    case 'adaptive_porn_complete':
+      return 'Lancer un défi adaptatif';
+    case 'alcohol_zero_day':
+      return 'Déclarer jour sans alcool';
+    case 'screen_session':
+      return 'Démarrer sans écran';
     default:
       return 'Continuer';
   }
