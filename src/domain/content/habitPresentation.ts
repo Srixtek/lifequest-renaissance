@@ -296,7 +296,12 @@ export function presentHabitCard(
     covered &&
     (goal.templateId === 'call_family' ||
       (goal.kind === 'abstinence' && goal.templateId === 'vape_sessions'));
-  const suppressNumeric = covered && goal.templateId === 'sport_minutes';
+  const suppressNumeric =
+    covered &&
+    (goal.templateId === 'sport_minutes' ||
+      goal.templateId === 'alcohol_limit' ||
+      (goal.templateId === 'vape_sessions' && goal.kind === 'abstinence') ||
+      (goal.templateId === 'vape_sessions' && usesNumericLog(goal.kind)));
 
   return {
     title: publicGoalTitle(goal),

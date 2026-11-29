@@ -4,6 +4,7 @@ import type { Db } from '../../data/db/client';
 import { migrate } from '../../data/db/client';
 import * as kingdomRepo from '../../data/db/repositories/kingdomRepo';
 import * as sportRepo from '../../data/db/repositories/sportRepo';
+import { reconcileAllHabitProjectionsFromTrackers } from './habitTrackerProjectionService';
 
 const TABLES = [
   'profiles',
@@ -300,6 +301,7 @@ export async function importBackupPayload(
   await migrate(db);
   await sportRepo.ensureActivities(db);
   await kingdomRepo.ensureKingdomDefaults(db);
+  await reconcileAllHabitProjectionsFromTrackers(db);
 }
 
 /** Full replace import. Caller should export a safety backup first. */

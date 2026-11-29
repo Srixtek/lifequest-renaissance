@@ -828,8 +828,8 @@ suite('V1-03A — journal Sport (SQLite réel, node:sqlite)', () => {
     const tr = await t.db.getFirstAsync<{ value: number; note: string | null }>(
       `SELECT value, note FROM tracking_events WHERE goal_id = 'g_sp' AND local_date = '2026-03-11'`,
     );
-    expect(String(tr?.note ?? '')).toContain('@habit-proj:');
-    expect((tr?.value ?? 0) >= 75).toBe(true);
+    expect(tr?.note).toBeNull();
+    expect(tr?.value).toBe(35);
     expect(await t.db.getAllAsync(`SELECT * FROM challenge_sessions`)).toEqual(allBefore.challenges);
     expect(await t.db.getAllAsync(`SELECT * FROM wallet_ledger WHERE resource = 'gold'`)).toEqual(
       (allBefore.wallet as Array<{ resource: string }>).filter((w) => w.resource === 'gold'),

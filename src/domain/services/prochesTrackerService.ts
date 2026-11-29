@@ -139,7 +139,7 @@ export async function addContactAndCall(
     result = { ok: true, call: (await prochesRepo.getCall(tx, callId))!, duplicate: false };
     syncDate = localDate;
   });
-  if (syncDate) await afterProchesCallChange(db, [syncDate], opts);
+  if (syncDate) await syncProchesProjection(db, [syncDate], opts);
   return result;
 }
 
@@ -211,7 +211,11 @@ export type AddCallResult =
   | { ok: true; call: ProchesCall; duplicate: boolean }
   | { ok: false; code: 'not_found' | 'invalid_time' | 'future_time' };
 
-async function afterProchesCallChange(db: Db, dates: string[], opts: ProchesOpts): Promise<void> {
+async function syncProchesProjection(
+  db: Db,
+  dates: string[],
+  opts: ProchesOpts,
+): Promise<void> {
   const ctx = await resolveCtx(db, opts);
   await reconcileProchesDays(db, dates, { timeZone: ctx.timeZone, dayStartHour: ctx.dayStartHour });
 }
@@ -258,7 +262,7 @@ export async function addCall(db: Db, input: AddCallInput, opts: ProchesOpts = {
     result = { ok: true, call: (await prochesRepo.getCall(tx, id))!, duplicate: false };
     syncDate = localDate;
   });
-  if (syncDate) await afterProchesCallChange(db, [syncDate], opts);
+  if (syncDate) await syncProchesProjection(db, [syncDate], opts);
   return result;
 }
 
@@ -329,7 +333,7 @@ export async function editCall(
     didChange = true;
   });
   if (didChange && priorLocalDate && nextLocalDate) {
-    await afterProchesCallChange(db, [priorLocalDate, nextLocalDate], opts);
+    await syncProchesProjection(db, [...new Set([priorLocalDate, nextLocalDate])], opts);
   }
   return result;
 }
@@ -373,7 +377,7 @@ export async function cancelCall(db: Db, id: string, opts: ProchesOpts = {}): Pr
     result = { ok: true };
   });
   if (result.ok && cancelledDate) {
-    await afterProchesCallChange(db, [cancelledDate], opts);
+    await syncProchesProjection(db, [cancelledDate], opts);
   }
   return result;
 }

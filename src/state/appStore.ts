@@ -6,6 +6,7 @@ import * as rpgRepo from '../data/db/repositories/rpgRepo';
 import * as xpRepo from '../data/db/repositories/xpRepo';
 import type { CharacterProgress, GoalDefinition, Profile, TrackingEvent } from '../domain/models/types';
 import { localDateWithDayStart } from '../domain/rules/dates';
+import { reconcileAllHabitProjectionsFromTrackers } from '../domain/services/habitTrackerProjectionService';
 
 interface AppState {
   ready: boolean;
@@ -28,7 +29,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   today: localDateWithDayStart(new Date(), 4),
   todayTracking: {},
   bootstrap: async () => {
-    await getDb();
+    const db = await getDb();
+    await reconcileAllHabitProjectionsFromTrackers(db);
     await get().refresh();
     set({ ready: true });
   },

@@ -577,7 +577,7 @@ suite('V1-02B — journal alcool (SQLite réel)', () => {
     expect(await snap()).toEqual(before);
   });
 
-  test('11. ancien suivi alcohol_limit : jamais compté ni modifié par le journal', async () => {
+  test('11. ancien suivi alcohol_limit : journal ne remplace pas une saisie manuelle', async () => {
     await t.db.execAsync(`
       INSERT INTO goal_definitions (id, title, kind, unit, weight, status, template_id, sensitive, follow_without_xp, created_at, category_id)
         VALUES ('g_alc', 'Alcool — verres déclarés', 'limit', 'verres', 1, 'active', 'alcohol_limit', 0, 0, '2026-01-01T00:00:00.000Z', 'alcool');
@@ -593,8 +593,8 @@ suite('V1-02B — journal alcool (SQLite réel)', () => {
     const tr = await t.db.getFirstAsync<{ status: string; note: string | null; value: number }>(
       `SELECT status, note, value FROM tracking_events WHERE goal_id = 'g_alc' AND local_date = '2026-03-11'`,
     );
-    expect(tr?.note).toContain('@habit-proj:');
-    expect((tr?.value ?? 0) > 0).toBe(true);
+    expect(tr?.note).toBeNull();
+    expect(tr?.value).toBe(3);
   });
 
   test('12. migration 012 → 013 : additive, sans perte, idempotente', async () => {

@@ -54,13 +54,9 @@ async function applyProjection(
     return;
   }
 
+  /** V1-06D-R : une déclaration manuelle (hors projection) n'est jamais écrasée silencieusement par le journal. */
   if (prior && !isHabitProjectionNote(prior.note) && prior.status !== 'unknown') {
-    const trackerAuthoritative =
-      source === 'proches' ||
-      source === 'sport' ||
-      source === 'alcohol' ||
-      (source === 'vape' && (goal.kind === 'abstinence' || usesNumericLog(goal.kind)));
-    if (!trackerAuthoritative) return;
+    return;
   }
 
   if (
@@ -79,23 +75,43 @@ async function applyProjection(
   await confirmGoalDay(db, goal.id, localDate, payload.status, payload.value, note);
 }
 
-// ───────────────────────── Proches → call_family ─────────────────────────
+function isProchesCallCountGoal(goal: GoalDefinition): boolean {
+  if (goal.categoryId !== 'proches' || goal.templateId != null) return false;
+  if (!usesNumericLog(goal.kind)) return false;
+  const u = (goal.unit ?? '').toLowerCase();
+  if (u.includes('appel')) return true;
+  const t = goal.title.toLowerCase();
+  return t.includes('appel');
+}
+
+// ───────────────────────── Proches → call_family + compteur journalier ─────────────────────────
 
 async function reconcileCallFamilyDay(
   db: Db,
   localDate: string,
-  ctx: ProjectionCtx,
+  _ctx: ProjectionCtx,
 ): Promise<void> {
   const goals = await activeGoals(db);
   const goal = goals.find((g) => g.templateId === 'call_family');
-  if (!goal) return;
-
   const calls = await prochesRepo.listCallsForDay(db, localDate, false);
-  if (calls.length > 0) {
-    await applyProjection(db, goal, localDate, { status: 'success', value: null }, 'proches');
-    return;
+  const callCount = calls.length;
+
+  if (goal) {
+    if (callCount > 0) {
+      await applyProjection(db, goal, localDate, { status: 'success', value: null }, 'proches');
+    } else {
+      await applyProjection(db, goal, localDate, 'clear', 'proches');
+    }
   }
-  await applyProjection(db, goal, localDate, 'clear', 'proches');
+
+  for (const g of goals) {
+    if (!isProchesCallCountGoal(g)) continue;
+    if (callCount > 0) {
+      await applyProjection(db, g, localDate, { status: 'success', value: callCount }, 'proches');
+    } else {
+      await applyProjection(db, g, localDate, 'clear', 'proches');
+    }
+  }
 }
 
 export async function reconcileProchesDays(
@@ -250,9 +266,15 @@ async function reconcileAlcoholDay(db: Db, localDate: string): Promise<void> {
     return;
   }
 
-  if (zeroDay && goal.kind === 'abstinence') {
-    await applyProjection(db, goal, localDate, { status: 'success', value: 0 }, 'alcohol');
-    return;
+  if (zeroDay) {
+    if (goal.kind === 'abstinence') {
+      await applyProjection(db, goal, localDate, { status: 'success', value: 0 }, 'alcohol');
+      return;
+    }
+    if (goal.kind === 'limit' || goal.kind === 'reduce') {
+      await applyProjection(db, goal, localDate, { status: 'success', value: 0 }, 'alcohol');
+      return;
+    }
   }
 
   await applyProjection(db, goal, localDate, 'clear', 'alcohol');
@@ -274,4 +296,40 @@ export async function reconcileHabitProjectionsForDates(
   await reconcileSportDays(db, unique);
   await reconcileVapeDays(db, unique, ctxOverrides);
   await reconcileAlcoholDays(db, unique);
+}
+
+/** Dates ayant au moins une ligne tracker active (rejoue les projections après crash ou import). */
+export async function collectTrackerProjectionDates(
+  db: SqlRunner,
+  ctx: ProjectionCtx,
+): Promise<string[]> {
+  const set = new Set<string>();
+  const addDistinct = async (sql: string) => {
+    const rows = await db.getAllAsync<{ local_date: string }>(sql);
+    for (const r of rows) {
+      if (r.local_date) set.add(String(r.local_date));
+    }
+  };
+  await addDistinct(`SELECT DISTINCT local_date FROM proches_calls WHERE status = 'active'`);
+  await addDistinct(`SELECT DISTINCT local_date FROM sport_sessions WHERE status = 'active'`);
+  await addDistinct(`SELECT DISTINCT local_date FROM alcohol_consumptions WHERE status = 'active'`);
+  await addDistinct(`SELECT DISTINCT local_date FROM alcohol_zero_days WHERE revoked_at IS NULL`);
+  const vapeEnds = await db.getAllAsync<{ ended_at: string }>(
+    `SELECT ended_at FROM vape_main_sessions WHERE status = 'closed' AND end_reason = 'vaped' AND ended_at IS NOT NULL`,
+  );
+  for (const r of vapeEnds) {
+    set.add(alcoholLogicalDate(new Date(r.ended_at), ctx.timeZone, ctx.dayStartHour));
+  }
+  return [...set].sort();
+}
+
+/** Rejoue toutes les projections depuis les journaux (bootstrap, restauration sauvegarde). */
+export async function reconcileAllHabitProjectionsFromTrackers(
+  db: Db,
+  ctxOverrides?: Partial<ProjectionCtx>,
+): Promise<void> {
+  const ctx = await resolveProjectionCtx(db, ctxOverrides);
+  const dates = await collectTrackerProjectionDates(db, ctx);
+  if (!dates.length) return;
+  await reconcileHabitProjectionsForDates(db, dates, ctxOverrides);
 }
