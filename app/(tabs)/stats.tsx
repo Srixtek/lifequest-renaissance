@@ -12,6 +12,7 @@ import { publicGoalTitle } from '@/src/domain/content/goalDisplay';
 import { HABIT_CATEGORIES, HABIT_CATEGORY_BY_ID, categoryForGoal } from '@/src/data/content/habitCategories';
 import type { HabitCategoryId } from '@/src/domain/models/types';
 import {
+  bilanPeriodAnchor,
   bucketedMeasureSeries,
   getCategoryKpis,
   getDayActions,
@@ -48,6 +49,11 @@ export default function StatsScreen() {
 
   const accent = categoryId ? HABIT_CATEGORY_BY_ID[categoryId].color : colors.ember;
 
+  const periodAnchor = useMemo(
+    () => bilanPeriodAnchor(period, monthYear, month, selectedDate),
+    [period, monthYear, month, selectedDate],
+  );
+
   useFocusEffect(
     useCallback(() => {
       (async () => {
@@ -55,7 +61,7 @@ export default function StatsScreen() {
         const visuals = await getMonthDayVisuals(db, monthYear, month, categoryId);
         setMonthDays(visuals);
         if (categoryId) {
-          setKpis(await getCategoryKpis(db, categoryId, period, selectedDate));
+          setKpis(await getCategoryKpis(db, categoryId, period, periodAnchor));
         } else {
           setKpis([]);
         }
@@ -67,13 +73,13 @@ export default function StatsScreen() {
         setStats(all);
         const measureGoal = scopedGoals.find((g) => g.followWithoutXp);
         if (measureGoal) {
-          const buckets = await bucketedMeasureSeries(db, measureGoal.id, period, selectedDate);
+          const buckets = await bucketedMeasureSeries(db, measureGoal.id, period, periodAnchor);
           setMeasureSeries(buckets.map((b) => ({ label: b.label, value: b.value })));
         } else {
           setMeasureSeries([]);
         }
       })();
-    }, [scopedGoals, today, window, categoryId, monthYear, month, selectedDate, period]),
+    }, [scopedGoals, today, window, categoryId, monthYear, month, selectedDate, period, periodAnchor]),
   );
 
   return (
