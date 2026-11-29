@@ -8,7 +8,7 @@ jest.mock('expo-file-system/legacy', () => ({
 
 import { confirmGoalDay } from '../domain/services/trackingService';
 import { addCall, addContact, cancelCall } from '../domain/services/prochesTrackerService';
-import { addSession, editSession } from '../domain/services/sportTrackerService';
+import { addSession, cancelSession, editSession } from '../domain/services/sportTrackerService';
 import { addConsumption, declareZeroDay } from '../domain/services/alcoholTrackerService';
 import { declareVape, startVapeMainSession } from '../domain/services/vapeTrackerService';
 import {
@@ -555,6 +555,53 @@ suite('V1-06D — projection habitudes / trackers', () => {
       `SELECT value FROM tracking_events WHERE goal_id = 'g_sp' AND local_date = '2026-03-11'`,
     );
     expect(tr2?.value).toBe(50);
+  });
+
+  test('26. journal lié annulé : défi sport ne ressuscite pas les minutes', async () => {
+    await insertGoal(t, { id: 'g_sp', templateId: 'sport_minutes', kind: 'duration', unit: 'min', target: 20 });
+    const start = await startChallengeSession(t.db, 'sport', 1200);
+    expect(start.ok).toBe(true);
+    if (!start.ok) return;
+    await t.db.runAsync(`UPDATE challenge_sessions SET started_utc = ? WHERE id = ?`, '2026-03-11T10:00:00.000Z', start.session.id);
+    const done = await completeSportChallenge(t.db, start.session.id, 18, {
+      endedUtc: '2026-03-11T10:25:00.000Z',
+    });
+    expect(done.ok).toBe(true);
+    await reconcileHabitProjectionsForDates(t.db, ['2026-03-11'], { timeZone: TZ, dayStartHour: 4 });
+    const journal = await sportRepo.getActiveSessionByChallengeId(t.db, start.session.id);
+    expect(journal).not.toBeNull();
+    if (!journal) return;
+    expect(await cancelSession(t.db, journal.id, opts(NOW))).toEqual({ ok: true });
+    await reconcileHabitProjectionsForDates(t.db, ['2026-03-11'], { timeZone: TZ, dayStartHour: 4 });
+    const tr = await t.db.getFirstAsync<{ value: number | null }>(
+      `SELECT value FROM tracking_events WHERE goal_id = 'g_sp' AND local_date = '2026-03-11'`,
+    );
+    expect(tr?.value ?? 0).toBe(0);
+  });
+
+  test('27. sauvegarde mig 020 : source_challenge_id conservé', async () => {
+    await insertGoal(t, { id: 'g_sp_bk', templateId: 'sport_minutes', kind: 'duration', unit: 'min', target: 20 });
+    const start = await startChallengeSession(t.db, 'sport', 900);
+    expect(start.ok).toBe(true);
+    if (!start.ok) return;
+    await t.db.runAsync(`UPDATE challenge_sessions SET started_utc = ? WHERE id = ?`, '2026-03-11T10:00:00.000Z', start.session.id);
+    const done = await completeSportChallenge(t.db, start.session.id, 12, { endedUtc: '2026-03-11T10:15:00.000Z' });
+    expect(done.ok).toBe(true);
+    const row = await t.db.getFirstAsync<{ source_challenge_id: string | null }>(
+      `SELECT source_challenge_id FROM sport_sessions WHERE source_challenge_id = ? LIMIT 1`,
+      start.session.id,
+    );
+    expect(row?.source_challenge_id).toBe(start.session.id);
+    const exported = await exportBackupPayload(t.db);
+    const t2 = await openNodeSqliteDb();
+    await seedProfile(t2);
+    await importBackupPayload(t2.db, exported.manifest, exported.data);
+    const row2 = await t2.db.getFirstAsync<{ source_challenge_id: string | null }>(
+      `SELECT source_challenge_id FROM sport_sessions WHERE source_challenge_id = ? LIMIT 1`,
+      start.session.id,
+    );
+    expect(row2?.source_challenge_id).toBe(start.session.id);
+    t2.close();
   });
 
   test('25. chrono sport legacy sans journal : minutes conservées', async () => {
