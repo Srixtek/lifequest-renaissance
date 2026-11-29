@@ -280,6 +280,9 @@ function trackerHintFor(goal: GoalDefinition): string | null {
   if (goal.templateId === 'vape_sessions') {
     return 'Séances synchronisées depuis le chrono Vape.';
   }
+  if (goal.templateId === 'screen_free') {
+    return 'Minutes comptées depuis tes défis sans écran respectés — inutile de resaisir si le chrono a tourné.';
+  }
   return 'Compté depuis ton journal — une seule saisie pour la journée.';
 }
 
@@ -299,6 +302,7 @@ export function presentHabitCard(
   const suppressNumeric =
     covered &&
     (goal.templateId === 'sport_minutes' ||
+      goal.templateId === 'screen_free' ||
       goal.templateId === 'alcohol_limit' ||
       (goal.templateId === 'vape_sessions' && goal.kind === 'abstinence') ||
       (goal.templateId === 'vape_sessions' && usesNumericLog(goal.kind)));

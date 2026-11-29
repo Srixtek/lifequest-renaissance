@@ -39,6 +39,7 @@ import {
 } from './challengeService';
 import { recordBreathingSessionOnConn } from './vapeBreathingSession';
 import * as challengeSessionRepo from '../../data/db/repositories/challengeSessionRepo';
+import { ensureSportJournalFromChallenge } from './sportTrackerService';
 
 type Conn = Db | SqlRunner;
 
@@ -459,6 +460,7 @@ export async function succeedRenewableTimer(db: Db, instanceId: string, now = ne
           result = { ok: false, message: 'Impossible de valider le défi sport.' };
           return;
         }
+        await ensureSportJournalFromChallenge(tx, done.session);
       } else if (session.type === 'no_screen') {
         const done = await completeScreenChallengeOnConn(tx, session.id, true);
         if (!done.ok) {

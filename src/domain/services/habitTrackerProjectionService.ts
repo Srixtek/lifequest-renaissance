@@ -177,10 +177,14 @@ async function confirmedSportChallengeMinutesOnDay(
     ended_utc: string | null;
     started_utc: string;
   }>(
-    `SELECT user_confirmed_duration_sec, ended_utc, started_utc
-     FROM challenge_sessions
-     WHERE type = 'sport' AND state = 'completed' AND user_confirmed = 1
-       AND user_confirmed_duration_sec IS NOT NULL AND user_confirmed_duration_sec > 0`,
+    `SELECT cs.user_confirmed_duration_sec, cs.ended_utc, cs.started_utc
+     FROM challenge_sessions cs
+     WHERE cs.type = 'sport' AND cs.state = 'completed' AND cs.user_confirmed = 1
+       AND cs.user_confirmed_duration_sec IS NOT NULL AND cs.user_confirmed_duration_sec > 0
+       AND NOT EXISTS (
+         SELECT 1 FROM sport_sessions ss
+         WHERE ss.source_challenge_id = cs.id AND ss.status = 'active'
+       )`,
   );
   let sec = 0;
   for (const r of rows) {
