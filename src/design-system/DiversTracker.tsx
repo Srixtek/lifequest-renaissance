@@ -99,9 +99,9 @@ function SuggestionCard({
       </Text>
       <View style={styles.actions}>
         <View style={styles.actionMain}>
-          <Button label="C'est fait" onPress={onConfirm} disabled={busy} />
+          <Button label="Valider" onPress={onConfirm} disabled={busy} />
         </View>
-        <Button label="Autre idée" variant="ghost" compact onPress={onPass} disabled={busy} />
+        <Button label="Passer" variant="ghost" compact onPress={onPass} disabled={busy} />
         <Button label="Catalogue" variant="secondary" compact onPress={onOther} disabled={busy} />
       </View>
     </View>
