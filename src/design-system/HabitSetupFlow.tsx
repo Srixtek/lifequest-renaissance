@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Pressable, View, Text, StyleSheet } from 'react-native';
 import { Body, Button, Chip, Field } from './ui';
-import { colors, spacing, typography } from './theme';
+import { spacing, typography, useThemedStyles } from './theme';
 import { CATEGORY_LABELS } from './categoryLabels';
 import {
   DEFAULT_WEEKLY_CALL_TARGET,
@@ -41,6 +41,19 @@ export function HabitSetupFlow({
   disabled: boolean;
   initialCategory?: HabitCategory | null;
 }) {
+  const styles = useThemedStyles((colors) => ({
+  grid: { gap: spacing.sm, marginTop: spacing.sm },
+  card: {
+    padding: spacing.md,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
+  },
+  cat: { ...typography.label, color: colors.gold },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.sm },
+}));
+
   const [step, setStep] = useState<Step>(initialCategory ? 'intention' : 'category');
   const [category, setCategory] = useState<HabitCategory | null>(initialCategory ?? null);
   const [intention, setIntention] = useState<HabitIntentionChoice | null>(null);
@@ -259,16 +272,3 @@ export function HabitSetupFlow({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  grid: { gap: spacing.sm, marginTop: spacing.sm },
-  card: {
-    padding: spacing.md,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.card,
-  },
-  cat: { ...typography.label, color: colors.gold },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.sm },
-});

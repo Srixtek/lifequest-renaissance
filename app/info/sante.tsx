@@ -1,9 +1,14 @@
 import { Text, StyleSheet } from 'react-native';
 import { Body, TabScrollView } from '@/src/design-system/ui';
-import { colors, spacing, typography } from '@/src/design-system/theme';
+import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
 import { HEALTH_GUARDRAIL, HELP_LINES } from '@/src/data/content/helpLines';
 
 export default function SanteInfoScreen() {
+  const styles = useThemedStyles((colors) => ({
+  title: { ...typography.title, color: colors.ink, marginBottom: spacing.sm },
+  section: { ...typography.subtitle, color: colors.ember, marginTop: spacing.lg, marginBottom: spacing.xs },
+}));
+
   return (
     <TabScrollView>
       <Text style={styles.title}>Infos santé</Text>
@@ -26,8 +31,3 @@ export default function SanteInfoScreen() {
     </TabScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  title: { ...typography.title, color: colors.ink, marginBottom: spacing.sm },
-  section: { ...typography.subtitle, color: colors.ember, marginTop: spacing.lg, marginBottom: spacing.xs },
-});

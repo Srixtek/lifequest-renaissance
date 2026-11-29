@@ -8,11 +8,12 @@ import {
   TabHomeIcon,
   TabStatsIcon,
 } from '@/src/design-system/icons';
-import { colors, spacing } from '@/src/design-system/theme';
+import { spacing, useColors } from '@/src/design-system/theme';
 
 const TAB_BASE_HEIGHT = 56;
 
 export default function TabsLayout() {
+  const colors = useColors();
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, Platform.OS === 'android' ? spacing.sm : 0);
 

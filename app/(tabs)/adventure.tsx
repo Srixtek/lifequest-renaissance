@@ -6,7 +6,7 @@ import { FantasyPanel } from '@/src/design-system/FantasyPanel';
 import { KingdomScene, type KingdomZone } from '@/src/design-system/KingdomScene';
 import { CombatPanel } from '@/src/design-system/CombatPanel';
 import { EloriaCampaignPanel } from '@/src/design-system/EloriaCampaignPanel';
-import { colors, spacing, typography } from '@/src/design-system/theme';
+import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
 import { FORGE_LEVEL_LABELS } from '@/src/data/content/kingdom';
 import { getDb } from '@/src/data/db/client';
 import { friendlyDbError } from '@/src/utils/dbErrors';
@@ -24,6 +24,18 @@ import { MIST_WOLF_ID, THORN_GUARDIAN_ID, type ArenaEnemyId } from '@/src/data/c
 import { useAppStore } from '@/src/state/appStore';
 
 export default function AdventureScreen() {
+  const styles = useThemedStyles((colors) => ({
+  section: { ...typography.label, color: colors.gold, marginTop: spacing.lg },
+  goldValue: { ...typography.title, color: colors.gold, marginBottom: spacing.xs },
+  enemyRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.sm, gap: spacing.xs },
+  forgePanel: { marginTop: spacing.sm },
+  forgeTitle: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.xs },
+  forgeMeta: { ...typography.caption, color: colors.muted, marginBottom: spacing.sm, lineHeight: 18 },
+  forgeActions: { gap: spacing.xs },
+  forgeConfirm: { ...typography.caption, color: colors.ink, marginBottom: spacing.xs },
+  contextHint: { marginTop: spacing.sm, gap: spacing.sm },
+}));
+
   const params = useLocalSearchParams<{ openCombat?: string; openForge?: string }>();
   const refresh = useAppStore((s) => s.refresh);
   const [kingdom, setKingdom] = useState<Awaited<ReturnType<typeof getKingdomView>> | null>(null);
@@ -338,15 +350,3 @@ export default function AdventureScreen() {
     </TabScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  section: { ...typography.label, color: colors.gold, marginTop: spacing.lg },
-  goldValue: { ...typography.title, color: colors.gold, marginBottom: spacing.xs },
-  enemyRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.sm, gap: spacing.xs },
-  forgePanel: { marginTop: spacing.sm },
-  forgeTitle: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.xs },
-  forgeMeta: { ...typography.caption, color: colors.muted, marginBottom: spacing.sm, lineHeight: 18 },
-  forgeActions: { gap: spacing.xs },
-  forgeConfirm: { ...typography.caption, color: colors.ink, marginBottom: spacing.xs },
-  contextHint: { marginTop: spacing.sm, gap: spacing.sm },
-});

@@ -4,7 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { Body, Chip, TabScrollView } from '@/src/design-system/ui';
 import { MonthlyCalendar } from '@/src/design-system/MonthlyCalendar';
 import { BilanBarChart, BilanLineChart, BilanPieChart, BilanViewTabs } from '@/src/design-system/BilanCharts';
-import { colors, spacing } from '@/src/design-system/theme';
+import { spacing, useColors, useThemedStyles } from '@/src/design-system/theme';
 import { useAppStore } from '@/src/state/appStore';
 import { getDb } from '@/src/data/db/client';
 import { HABIT_CATEGORIES, HABIT_CATEGORY_BY_ID } from '@/src/data/content/habitCategories';
@@ -39,6 +39,27 @@ import type { ChartBucket } from '@/src/domain/services/bilanAnalyticsService';
 type BilanViewTab = 'overview' | 'calendar' | 'category';
 
 export default function StatsScreen() {
+  const styles = useThemedStyles((colors) => ({
+  pageTitle: { color: colors.ink, fontWeight: '700', fontSize: 22, marginBottom: spacing.xs },
+  section: { color: colors.ember, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.sm },
+  card: {
+    marginTop: spacing.sm,
+    padding: spacing.md,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.bgElevated,
+  },
+  cardTitle: { color: colors.ink, fontWeight: '700', marginBottom: 4 },
+  kpiRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
+  kpiVal: { color: colors.ink, fontWeight: '700' },
+  actionRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm, alignItems: 'flex-start' },
+  actionSym: { fontSize: 18 },
+  actionTitle: { color: colors.ink, fontWeight: '600' },
+}));
+
+  const palette = useColors();
   const goals = useAppStore((s) => s.goals);
   const today = useAppStore((s) => s.today);
   const initialYm = parseYearMonth(today);
@@ -63,8 +84,8 @@ export default function StatsScreen() {
   const accent = useMemo(() => {
     if (categoryFilter === 'porn') return BILAN_EXTRA_CATEGORIES.porn.color;
     if (habitCategoryId) return HABIT_CATEGORY_BY_ID[habitCategoryId].color;
-    return colors.ember;
-  }, [categoryFilter, habitCategoryId]);
+    return palette.ember;
+  }, [categoryFilter, habitCategoryId, palette.ember]);
 
   const periodAnchor = useMemo(
     () => bilanPeriodAnchor(period, monthYear, month, selectedDate),
@@ -73,26 +94,40 @@ export default function StatsScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      let alive = true;
+      const snap = `${categoryFilter}:${period}:${periodAnchor}:${monthYear}-${month}:${selectedDate}`;
       (async () => {
         const db = await getDb();
-        if (categoryFilter === 'porn') {
-          setMonthDays(await getPornMonthDayVisuals(db, monthYear, month));
-          setKpis(await getPornCategoryKpis(db, period, periodAnchor));
-          setDayActions(await getPornDayActions(db, selectedDate));
-        } else {
-          setMonthDays(await getMonthDayVisuals(db, monthYear, month, habitCategoryId));
-          if (habitCategoryId) {
-            setKpis(await getCategoryKpis(db, habitCategoryId, period, periodAnchor));
-          } else {
-            setKpis([]);
-          }
-          setDayActions(await getDayActions(db, selectedDate, habitCategoryId));
-        }
-        setOverview(await getBilanOverview(db, period, periodAnchor));
-        setRecords(await getBilanRecords(db, categoryFilter, period, periodAnchor));
-        setDistribution(await getCategoryDistribution(db, period, periodAnchor));
-        setEvolution(await getEvolutionSeries(db, categoryFilter, period, periodAnchor));
+        const monthDaysNext =
+          categoryFilter === 'porn'
+            ? await getPornMonthDayVisuals(db, monthYear, month)
+            : await getMonthDayVisuals(db, monthYear, month, habitCategoryId);
+        const kpisNext =
+          categoryFilter === 'porn'
+            ? await getPornCategoryKpis(db, period, periodAnchor)
+            : habitCategoryId
+              ? await getCategoryKpis(db, habitCategoryId, period, periodAnchor)
+              : [];
+        const dayActionsNext =
+          categoryFilter === 'porn'
+            ? await getPornDayActions(db, selectedDate)
+            : await getDayActions(db, selectedDate, habitCategoryId);
+        const overviewNext = await getBilanOverview(db, period, periodAnchor);
+        const recordsNext = await getBilanRecords(db, categoryFilter, period, periodAnchor);
+        const distributionNext = await getCategoryDistribution(db, period, periodAnchor);
+        const evolutionNext = await getEvolutionSeries(db, categoryFilter, period, periodAnchor);
+        if (!alive || snap !== `${categoryFilter}:${period}:${periodAnchor}:${monthYear}-${month}:${selectedDate}`) return;
+        setMonthDays(monthDaysNext);
+        setKpis(kpisNext);
+        setDayActions(dayActionsNext);
+        setOverview(overviewNext);
+        setRecords(recordsNext);
+        setDistribution(distributionNext);
+        setEvolution(evolutionNext);
       })();
+      return () => {
+        alive = false;
+      };
     }, [habitCategoryId, categoryFilter, monthYear, month, selectedDate, period, periodAnchor]),
   );
 
@@ -107,7 +142,7 @@ export default function StatsScreen() {
   return (
     <TabScrollView>
       <Text style={styles.pageTitle}>Bilan</Text>
-      <Body muted>Lecture seule — pas de gain d&apos;or ou d&apos;XP ici. Détails : onglet Héros.</Body>
+      <Body muted>Consultation uniquement — détails RPG : onglet Héros.</Body>
 
       <BilanViewTabs value={viewTab} onChange={setViewTab} />
 
@@ -261,23 +296,3 @@ export default function StatsScreen() {
     </TabScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  pageTitle: { color: colors.ink, fontWeight: '700', fontSize: 22, marginBottom: spacing.xs },
-  section: { color: colors.ember, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.sm },
-  card: {
-    marginTop: spacing.sm,
-    padding: spacing.md,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.bgElevated,
-  },
-  cardTitle: { color: colors.ink, fontWeight: '700', marginBottom: 4 },
-  kpiRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
-  kpiVal: { color: colors.ink, fontWeight: '700' },
-  actionRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm, alignItems: 'flex-start' },
-  actionSym: { fontSize: 18 },
-  actionTitle: { color: colors.ink, fontWeight: '600' },
-});

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { BastionSceneArt } from './art/BastionSceneArt';
 import { computeKingdomSceneLayout, computeKingdomSceneLayoutFromWidth } from './kingdomSceneLayout';
-import { colors, spacing, typography } from './theme';
+import { spacing, typography, useThemedStyles } from './theme';
 
 export type KingdomZone = 'forge' | 'combat' | 'forest';
 
@@ -13,6 +13,36 @@ type Props = {
 };
 
 export function KingdomScene({ forgeLevel, onZone, height = 276 }: Props) {
+  const styles = useThemedStyles((colors) => ({
+  wrap: {
+    width: '100%',
+    borderRadius: 16,
+    overflow: 'hidden',
+    marginBottom: spacing.md,
+    position: 'relative',
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.lineBright,
+  },
+  forestSlot: {
+    position: 'absolute',
+    left: 6,
+    top: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: 'rgba(7,15,14,0.72)',
+  },
+  forestTag: { ...typography.caption, color: colors.emerald, fontSize: 11 },
+  hit: {
+    position: 'absolute',
+    minHeight: 48,
+    minWidth: 48,
+  },
+}));
+
   const { width: screenWidth } = useWindowDimensions();
   const [measuredSceneWidth, setMeasuredSceneWidth] = useState<number | null>(null);
   const layout = useMemo(
@@ -74,33 +104,3 @@ export function KingdomScene({ forgeLevel, onZone, height = 276 }: Props) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: {
-    width: '100%',
-    borderRadius: 16,
-    overflow: 'hidden',
-    marginBottom: spacing.md,
-    position: 'relative',
-    backgroundColor: colors.bg,
-    borderWidth: 1,
-    borderColor: colors.lineBright,
-  },
-  forestSlot: {
-    position: 'absolute',
-    left: 6,
-    top: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: 'rgba(7,15,14,0.72)',
-  },
-  forestTag: { ...typography.caption, color: colors.emerald, fontSize: 11 },
-  hit: {
-    position: 'absolute',
-    minHeight: 48,
-    minWidth: 48,
-  },
-});

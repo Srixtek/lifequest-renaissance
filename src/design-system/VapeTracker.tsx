@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Body, Button, Chip } from './ui';
-import { colors, spacing, typography } from './theme';
+import { spacing, typography, useThemedStyles } from './theme';
 import { FantasyPanel } from './FantasyPanel';
 import { ProgressBar } from './ProgressBar';
 import { CollapsibleSection } from './CollapsibleSection';
@@ -54,6 +54,59 @@ const PAST_PRESETS: Array<{ label: string; minutes: number }> = [
 ];
 
 export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boolean } = {}) {
+  const styles = useThemedStyles((colors) => ({
+  kicker: { ...typography.label, color: colors.muted, textAlign: 'center' },
+  timer: { ...typography.timer, color: colors.ember, textAlign: 'center', marginVertical: spacing.sm },
+  idle: { ...typography.subtitle, color: colors.goldBright, textAlign: 'center', marginTop: spacing.sm },
+  rowTop: { marginTop: spacing.sm },
+  row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.sm, gap: spacing.xs },
+  recordRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: spacing.md,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  recordLabel: { ...typography.caption, color: colors.muted },
+  recordValue: { ...typography.subtitle, color: colors.gold },
+  recordLive: { ...typography.caption, color: colors.success, marginTop: 2 },
+  claimPeriod: { ...typography.caption, color: colors.muted, marginBottom: 4 },
+  claimBox: {
+    marginTop: spacing.md,
+    padding: spacing.sm,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.goldDim,
+    backgroundColor: colors.cardHighlight,
+  },
+  gold: { color: colors.goldBright, fontWeight: '700' },
+  msg: { ...typography.body, color: colors.ember, marginTop: spacing.sm },
+  warn: { ...typography.caption, color: colors.warn, marginTop: spacing.sm },
+  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
+  actionCell: { flex: 1 },
+  panelTitle: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.xs },
+  cravingTimer: { ...typography.title, color: colors.ember, textAlign: 'center', marginVertical: spacing.xs },
+  rewards: { marginTop: spacing.md },
+  rewardLine: { ...typography.caption, color: colors.ink, marginTop: 2 },
+  small: { ...typography.caption, color: colors.muted, marginTop: 4 },
+  histLine: { ...typography.caption, color: colors.ink, marginTop: 4 },
+  histVoid: { color: colors.muted, textDecorationLine: 'line-through' },
+  tierRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.sm, justifyContent: 'center' },
+  tierChip: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
+  },
+  tierReached: { borderColor: colors.success, backgroundColor: colors.cardHighlight },
+  tierNext: { borderColor: colors.gold, backgroundColor: colors.cardHighlight },
+  tierChipText: { ...typography.caption, color: colors.ink },
+}));
+
   const router = useRouter();
   const [dash, setDash] = useState<VapeTrackerDashboard | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -473,56 +526,3 @@ export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boole
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  kicker: { ...typography.label, color: colors.muted, textAlign: 'center' },
-  timer: { ...typography.timer, color: colors.ember, textAlign: 'center', marginVertical: spacing.sm },
-  idle: { ...typography.subtitle, color: colors.goldBright, textAlign: 'center', marginTop: spacing.sm },
-  rowTop: { marginTop: spacing.sm },
-  row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.sm, gap: spacing.xs },
-  recordRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: spacing.md,
-    paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-  },
-  recordLabel: { ...typography.caption, color: colors.muted },
-  recordValue: { ...typography.subtitle, color: colors.gold },
-  recordLive: { ...typography.caption, color: colors.success, marginTop: 2 },
-  claimPeriod: { ...typography.caption, color: colors.muted, marginBottom: 4 },
-  claimBox: {
-    marginTop: spacing.md,
-    padding: spacing.sm,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.goldDim,
-    backgroundColor: colors.cardHighlight,
-  },
-  gold: { color: colors.goldBright, fontWeight: '700' },
-  msg: { ...typography.body, color: colors.ember, marginTop: spacing.sm },
-  warn: { ...typography.caption, color: colors.warn, marginTop: spacing.sm },
-  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
-  actionCell: { flex: 1 },
-  panelTitle: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.xs },
-  cravingTimer: { ...typography.title, color: colors.ember, textAlign: 'center', marginVertical: spacing.xs },
-  rewards: { marginTop: spacing.md },
-  rewardLine: { ...typography.caption, color: colors.ink, marginTop: 2 },
-  small: { ...typography.caption, color: colors.muted, marginTop: 4 },
-  histLine: { ...typography.caption, color: colors.ink, marginTop: 4 },
-  histVoid: { color: colors.muted, textDecorationLine: 'line-through' },
-  tierRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.sm, justifyContent: 'center' },
-  tierChip: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.card,
-  },
-  tierReached: { borderColor: colors.success, backgroundColor: colors.cardHighlight },
-  tierNext: { borderColor: colors.gold, backgroundColor: colors.cardHighlight },
-  tierChipText: { ...typography.caption, color: colors.ink },
-});

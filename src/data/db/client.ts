@@ -91,18 +91,21 @@ export async function migrate(db: Db, maxVersion = Number.POSITIVE_INFINITY): Pr
     if (applied.has(m.version)) continue;
     if (m.version === 23) {
       await db.execAsync('PRAGMA foreign_keys = OFF;');
-      await db.withTransactionAsync(async () => {
-        await db.execAsync(migration023PornTablesSql);
-        if (!(await challengeSessionsSupportsNoPorn(db))) {
-          await db.execAsync(migration023ChallengeRebuildSql);
-        }
-        await db.runAsync(
-          'INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)',
-          m.version,
-          new Date().toISOString(),
-        );
-      });
-      await db.execAsync('PRAGMA foreign_keys = ON;');
+      try {
+        await db.withTransactionAsync(async () => {
+          await db.execAsync(migration023PornTablesSql);
+          if (!(await challengeSessionsSupportsNoPorn(db))) {
+            await db.execAsync(migration023ChallengeRebuildSql);
+          }
+          await db.runAsync(
+            'INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)',
+            m.version,
+            new Date().toISOString(),
+          );
+        });
+      } finally {
+        await db.execAsync('PRAGMA foreign_keys = ON;');
+      }
       continue;
     }
     await db.withTransactionAsync(async () => {

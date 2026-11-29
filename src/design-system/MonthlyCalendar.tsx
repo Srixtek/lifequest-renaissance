@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, Text, View, StyleSheet } from 'react-native';
 import {
   buildMonthGrid,
@@ -8,18 +8,7 @@ import {
   parseYearMonth,
 } from '@/src/domain/rules/bilanCalendar';
 import type { BilanDayVisual, BilanMonthDay } from '@/src/domain/services/bilanAnalyticsService';
-import { colors, spacing } from './theme';
-
-const VISUAL_FILL: Record<BilanDayVisual, string> = {
-  future: colors.line,
-  unknown: colors.line,
-  success: colors.success,
-  partial: colors.warn,
-  fail: colors.danger,
-  paused: colors.muted,
-  neutral: colors.bgElevated,
-  observation: '#5A8F7B',
-};
+import { colors, spacing, useColors } from './theme';
 
 type Props = {
   year: number;
@@ -42,6 +31,20 @@ export function MonthlyCalendar({
   onSelectDate,
   onMonthChange,
 }: Props) {
+  const palette = useColors();
+  const visualFill = useMemo<Record<BilanDayVisual, string>>(
+    () => ({
+      future: palette.line,
+      unknown: palette.line,
+      success: palette.success,
+      partial: palette.warn,
+      fail: palette.danger,
+      paused: palette.muted,
+      neutral: palette.bgElevated,
+      observation: palette.emeraldBright,
+    }),
+    [palette],
+  );
   const grid = buildMonthGrid(year, month);
   const byDate = new Map(days.map((d) => [d.localDate, d.visual]));
   const { year: ty, month: tm } = parseYearMonth(today);
@@ -108,7 +111,7 @@ export function MonthlyCalendar({
               style={[
                 styles.cell,
                 styles.dayCell,
-                { backgroundColor: VISUAL_FILL[visual] },
+                { backgroundColor: visualFill[visual] },
                 isToday ? styles.todayRing : null,
                 isSelected ? [styles.selectedRing, accentColor ? { borderColor: accentColor } : null] : null,
               ]}

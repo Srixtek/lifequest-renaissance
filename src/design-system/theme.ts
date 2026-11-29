@@ -1,33 +1,38 @@
-/**
- * Eloria — dark fantasy illustré : forêt nocturne, émeraude, cuivre, or vieilli, lueurs magiques.
- */
-export const colors = {
-  bg: '#070F0E',
-  bgElevated: '#0F2420',
-  mist: '#163A34',
-  card: '#0D1F1C',
-  cardHighlight: '#132A26',
-  ink: '#E8F4EF',
-  muted: '#8FA89F',
-  forest: '#0A1E1B',
-  emerald: '#3D8B72',
-  emeraldBright: '#4DAF8C',
-  emeraldDim: '#2A6352',
-  copper: '#C17F4A',
-  copperDim: '#8F5A32',
-  gold: '#D4B56A',
-  goldBright: '#E8CD82',
-  goldDim: '#9A7D3E',
-  glow: '#5EB89A',
-  glowSoft: 'rgba(94, 184, 154, 0.18)',
-  ember: '#E0A45A',
-  emberDim: '#B8792E',
-  success: '#5FAF7A',
-  warn: '#D4A017',
-  danger: '#C75C5C',
-  line: '#243D38',
-  lineBright: '#3A5A52',
-};
+import { useMemo } from 'react';
+import { StyleSheet, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
+import { DEFAULT_THEME_ID, getThemeColors, THEME_PALETTES, type ThemeColors, type ThemeId } from './themePalettes';
+import { useThemeStore } from '../state/themeStore';
+
+export {
+  DEFAULT_THEME_ID,
+  getThemeColors,
+  isThemeId,
+  THEME_CATALOG,
+  THEME_PALETTES,
+  type ThemeColors,
+  type ThemeId,
+} from './themePalettes';
+
+export const colors: ThemeColors = { ...THEME_PALETTES[DEFAULT_THEME_ID] };
+
+export function syncLegacyColors(palette: ThemeColors): void {
+  Object.assign(colors, palette);
+}
+
+export function useColors(): ThemeColors {
+  return useThemeStore((s) => s.colors);
+}
+
+export function useThemeId(): ThemeId {
+  return useThemeStore((s) => s.themeId);
+}
+
+type NamedStyles<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle };
+
+export function useThemedStyles<T extends NamedStyles<T>>(factory: (c: ThemeColors) => T): T {
+  const themeId = useThemeStore((s) => s.themeId);
+  return useMemo(() => StyleSheet.create(factory(getThemeColors(themeId))), [themeId, factory]);
+}
 
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 };
 

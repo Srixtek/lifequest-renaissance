@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { BrandTitle, Body, Button, Chip, Field, Screen, Title } from '@/src/design-system/ui';
-import { colors, spacing, typography } from '@/src/design-system/theme';
+import { spacing, typography, useColors, useThemedStyles } from '@/src/design-system/theme';
 import { ClassSymbol } from '@/src/design-system/icons';
 import { CLASSES } from '@/src/data/content/classes';
 import { GOAL_TEMPLATES } from '@/src/data/content/goalTemplates';
@@ -30,6 +30,31 @@ function onboardingLabelForTemplate(t: (typeof GOAL_TEMPLATES)[0]): string {
 }
 
 export default function OnboardingScreen() {
+  const palette = useColors();
+  const styles = useThemedStyles((colors) => ({
+  row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.sm },
+  classGrid: { marginTop: spacing.sm, gap: spacing.sm },
+  classCard: {
+    padding: spacing.md,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
+  },
+  classCardSelected: { borderColor: colors.gold, backgroundColor: colors.mist },
+  className: { ...typography.subtitle, color: colors.ink, marginTop: spacing.sm },
+  classTheme: { ...typography.label, color: colors.gold, marginTop: 4 },
+  classBlurb: { ...typography.caption, color: colors.muted, marginTop: spacing.xs },
+  note: {
+    marginTop: spacing.md,
+    padding: spacing.md,
+    backgroundColor: colors.bgElevated,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+}));
+
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const refresh = useAppStore((s) => s.refresh);
@@ -227,33 +252,9 @@ export default function OnboardingScreen() {
           <Body muted>{HEALTH_GUARDRAIL}</Body>
         </View>
 
-        {error ? <Text style={{ color: colors.danger, marginTop: 8 }}>{error}</Text> : null}
+        {error ? <Text style={{ color: palette.danger, marginTop: 8 }}>{error}</Text> : null}
         <Button label={busy ? 'Création…' : 'Entrer dans Eloria'} onPress={onFinish} disabled={busy || !pseudo.trim()} />
       </ScrollView>
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.sm },
-  classGrid: { marginTop: spacing.sm, gap: spacing.sm },
-  classCard: {
-    padding: spacing.md,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.card,
-  },
-  classCardSelected: { borderColor: colors.gold, backgroundColor: colors.mist },
-  className: { ...typography.subtitle, color: colors.ink, marginTop: spacing.sm },
-  classTheme: { ...typography.label, color: colors.gold, marginTop: 4 },
-  classBlurb: { ...typography.caption, color: colors.muted, marginTop: spacing.xs },
-  note: {
-    marginTop: spacing.md,
-    padding: spacing.md,
-    backgroundColor: colors.bgElevated,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
-});

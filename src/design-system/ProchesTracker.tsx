@@ -6,6 +6,10 @@ import { colors, spacing, typography } from './theme';
 import { FantasyPanel } from './FantasyPanel';
 import { ProgressBar } from './ProgressBar';
 import { CollapsibleSection } from './CollapsibleSection';
+import { MonthlyCalendar } from './MonthlyCalendar';
+import * as prochesRepo from '../data/db/repositories/prochesRepo';
+import { datesInMonth } from '@/src/domain/rules/bilanCalendar';
+import type { BilanMonthDay } from '../domain/services/bilanAnalyticsService';
 import { getDb } from '../data/db/client';
 import type { ProchesCall, ProchesContact } from '../data/db/repositories/prochesRepo';
 import { formatClockInput, wallClockToInstant } from '../domain/rules/alcohol';
@@ -76,6 +80,9 @@ export function ProchesTracker({ intent }: { intent?: ActivityIntent | null } = 
   const [dash, setDash] = useState<ProchesDashboard | null>(null);
   const [contacts, setContacts] = useState<ProchesContact[]>([]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [calYear, setCalYear] = useState(new Date().getFullYear());
+  const [calMonth, setCalMonth] = useState(new Date().getMonth() + 1);
+  const [calMonthDays, setCalMonthDays] = useState<Array<{ localDate: string; count: number }>>([]);
   const [entries, setEntries] = useState<ProchesCall[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -327,11 +334,41 @@ export function ProchesTracker({ intent }: { intent?: ActivityIntent | null } = 
       await reload();
     });
 
-  const monthMap = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const d of dash?.monthDays ?? []) m.set(d.localDate, d.count);
-    return m;
-  }, [dash?.monthDays]);
+  useEffect(() => {
+    if (!dash) return;
+    setCalYear(Number(dash.monthStart.slice(0, 4)));
+    setCalMonth(Number(dash.monthStart.slice(5, 7)));
+    setCalMonthDays(dash.monthDays);
+  }, [dash]);
+
+  const bilanMonthDays = useMemo((): BilanMonthDay[] => {
+    if (!dash) return [];
+    const countMap = new Map(calMonthDays.map((d) => [d.localDate, d.count]));
+    return datesInMonth(calYear, calMonth).map((localDate) => {
+      if (localDate > dash.today) return { localDate, visual: 'future' as const };
+      const n = countMap.get(localDate) ?? 0;
+      if (n > 0) return { localDate, visual: 'observation' as const };
+      return { localDate, visual: 'unknown' as const };
+    });
+  }, [dash, calYear, calMonth, calMonthDays]);
+
+  const onCalMonthChange = useCallback(
+    (year: number, month: number) => {
+      if (!dash) return;
+      void (async () => {
+        setCalYear(year);
+        setCalMonth(month);
+        const monthStart = `${year}-${String(month).padStart(2, '0')}-01`;
+        const monthEndDate = new Date(Date.parse(`${monthStart}T12:00:00.000Z`));
+        monthEndDate.setUTCMonth(monthEndDate.getUTCMonth() + 1);
+        monthEndDate.setUTCDate(0);
+        const monthEnd = monthEndDate.toISOString().slice(0, 10);
+        const db = await getDb();
+        setCalMonthDays(await prochesRepo.countByDayBetween(db, monthStart, monthEnd));
+      })();
+    },
+    [dash],
+  );
 
   if (!dash) {
     return (
@@ -465,21 +502,15 @@ export function ProchesTracker({ intent }: { intent?: ActivityIntent | null } = 
 
       <FantasyPanel>
         <Text style={styles.panelTitle}>Calendrier du mois</Text>
-        <View style={styles.chips}>
-          {Array.from({ length: new Date(dash.monthEnd + 'T12:00:00Z').getUTCDate() }, (_, i) => {
-            const d = `${dash.monthStart.slice(0, 8)}${String(i + 1).padStart(2, '0')}`;
-            if (d > dash.today) return null;
-            const n = monthMap.get(d) ?? 0;
-            return (
-              <Chip
-                key={d}
-                label={`${shortDate(d)}${n > 0 ? ` · ${n}` : ''}`}
-                selected={d === shownDate}
-                onPress={() => setSelectedDate(d === dash.today ? null : d)}
-              />
-            );
-          })}
-        </View>
+        <MonthlyCalendar
+          year={calYear}
+          month={calMonth}
+          today={dash.today}
+          selectedDate={shownDate}
+          days={bilanMonthDays}
+          onSelectDate={(d) => setSelectedDate(d === dash.today ? null : d)}
+          onMonthChange={onCalMonthChange}
+        />
         <View style={styles.dayNav}>
           <Button label="←" variant="secondary" compact onPress={() => setSelectedDate(addDays(shownDate, -1))} disabled={busy} />
           <Text style={styles.dayTitle}>

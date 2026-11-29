@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { Text, View, StyleSheet } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Body, TabScrollView } from '@/src/design-system/ui';
-import { colors, spacing, typography } from '@/src/design-system/theme';
+import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
 import { FantasyPanel } from '@/src/design-system/FantasyPanel';
 import { ProgressBar } from '@/src/design-system/ProgressBar';
 import { HeroPortraitArt } from '@/src/design-system/art/HeroPortraitArt';
@@ -21,6 +21,29 @@ const SLOT_LABELS: Record<string, string> = {
 };
 
 export default function CharacterScreen() {
+  const styles = useThemedStyles((colors) => ({
+  heroRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
+  heroMeta: { flex: 1, minWidth: 0 },
+  pseudo: { ...typography.title, color: colors.ink },
+  classLine: { ...typography.caption, color: colors.muted, marginBottom: spacing.xs },
+  themeLine: { ...typography.caption, color: colors.gold, marginTop: spacing.xs },
+  resourceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
+  resourceCard: { flex: 1, minWidth: 128, marginTop: 0 },
+  resourceKicker: { ...typography.label, color: colors.gold, marginBottom: spacing.xs },
+  shardKicker: { color: colors.emeraldBright },
+  goldValue: { ...typography.hero, color: colors.goldBright, fontSize: 22 },
+  shardValue: { ...typography.hero, color: colors.emeraldBright, fontSize: 22 },
+  section: { ...typography.label, color: colors.gold, marginTop: spacing.md, marginBottom: spacing.sm },
+  sectionMuted: { color: colors.muted },
+  slotCard: { marginBottom: spacing.sm },
+  slotLabel: { ...typography.caption, color: colors.copper, fontWeight: '700', marginBottom: 4 },
+  itemName: { ...typography.subtitle, color: colors.ink },
+  invCard: { marginBottom: spacing.sm },
+  invHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  qty: { ...typography.subtitle, color: colors.gold },
+  hint: { ...typography.caption, color: colors.muted, lineHeight: 18 },
+}));
+
   const profile = useAppStore((s) => s.profile);
   const character = useAppStore((s) => s.character);
   const goldBalance = useAppStore((s) => s.goldBalance);
@@ -133,26 +156,3 @@ export default function CharacterScreen() {
     </TabScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  heroRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  heroMeta: { flex: 1, minWidth: 0 },
-  pseudo: { ...typography.title, color: colors.ink },
-  classLine: { ...typography.caption, color: colors.muted, marginBottom: spacing.xs },
-  themeLine: { ...typography.caption, color: colors.gold, marginTop: spacing.xs },
-  resourceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
-  resourceCard: { flex: 1, minWidth: 128, marginTop: 0 },
-  resourceKicker: { ...typography.label, color: colors.gold, marginBottom: spacing.xs },
-  shardKicker: { color: colors.emeraldBright },
-  goldValue: { ...typography.hero, color: colors.goldBright, fontSize: 22 },
-  shardValue: { ...typography.hero, color: colors.emeraldBright, fontSize: 22 },
-  section: { ...typography.label, color: colors.gold, marginTop: spacing.md, marginBottom: spacing.sm },
-  sectionMuted: { color: colors.muted },
-  slotCard: { marginBottom: spacing.sm },
-  slotLabel: { ...typography.caption, color: colors.copper, fontWeight: '700', marginBottom: 4 },
-  itemName: { ...typography.subtitle, color: colors.ink },
-  invCard: { marginBottom: spacing.sm },
-  invHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
-  qty: { ...typography.subtitle, color: colors.gold },
-  hint: { ...typography.caption, color: colors.muted, lineHeight: 18 },
-});

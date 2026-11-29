@@ -7,6 +7,7 @@ import * as xpRepo from '../data/db/repositories/xpRepo';
 import type { CharacterProgress, GoalDefinition, Profile, TrackingEvent } from '../domain/models/types';
 import { localDateWithDayStart } from '../domain/rules/dates';
 import { reconcileAllHabitProjectionsFromTrackers } from '../domain/services/habitTrackerProjectionService';
+import { useThemeStore } from './themeStore';
 
 interface AppState {
   ready: boolean;
@@ -30,6 +31,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   todayTracking: {},
   bootstrap: async () => {
     const db = await getDb();
+    await useThemeStore.getState().hydrate();
     await reconcileAllHabitProjectionsFromTrackers(db);
     await get().refresh();
     set({ ready: true });

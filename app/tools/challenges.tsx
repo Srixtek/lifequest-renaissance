@@ -3,7 +3,7 @@ import { ScrollView, Text, View, StyleSheet } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Body, Button, Chip, Field, Screen, Title } from '@/src/design-system/ui';
-import { colors, spacing, typography } from '@/src/design-system/theme';
+import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
 import { FantasyPanel } from '@/src/design-system/FantasyPanel';
 import { ProgressBar } from '@/src/design-system/ProgressBar';
 import { getDb } from '@/src/data/db/client';
@@ -51,6 +51,24 @@ function formatHistoryLine(s: ChallengeSession): string {
 }
 
 export default function ChallengesScreen() {
+  const styles = useThemedStyles((colors) => ({
+  panelTitle: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.sm },
+  row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.sm },
+  timerCard: { marginTop: spacing.md, padding: spacing.md, borderRadius: 12, backgroundColor: colors.mist },
+  timer: {
+    fontSize: 48,
+    fontWeight: '700',
+    color: colors.ember,
+    textAlign: 'center',
+    marginVertical: spacing.md,
+  },
+  history: { marginTop: spacing.md },
+  historyTitle: { ...typography.caption, color: colors.muted, marginBottom: spacing.xs },
+  historyLine: { ...typography.caption, color: colors.ink, marginTop: 4 },
+  msg: { color: colors.ember, marginTop: spacing.sm },
+  bestLine: { ...typography.caption, color: colors.muted, textAlign: 'center', marginBottom: spacing.xs },
+}));
+
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ type?: string }>();
   const focusType = TYPES.includes(params.type as ChallengeType) ? (params.type as ChallengeType) : null;
@@ -483,21 +501,3 @@ export default function ChallengesScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  panelTitle: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.sm },
-  row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.sm },
-  timerCard: { marginTop: spacing.md, padding: spacing.md, borderRadius: 12, backgroundColor: colors.mist },
-  timer: {
-    fontSize: 48,
-    fontWeight: '700',
-    color: colors.ember,
-    textAlign: 'center',
-    marginVertical: spacing.md,
-  },
-  history: { marginTop: spacing.md },
-  historyTitle: { ...typography.caption, color: colors.muted, marginBottom: spacing.xs },
-  historyLine: { ...typography.caption, color: colors.ink, marginTop: 4 },
-  msg: { color: colors.ember, marginTop: spacing.sm },
-  bestLine: { ...typography.caption, color: colors.muted, textAlign: 'center', marginBottom: spacing.xs },
-});

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Body, Button, Chip, Field } from './ui';
-import { colors, spacing, typography } from './theme';
+import { spacing, typography, useThemedStyles } from './theme';
 import { FantasyPanel } from './FantasyPanel';
 import { ProgressBar } from './ProgressBar';
 import { CollapsibleSection } from './CollapsibleSection';
@@ -159,6 +159,59 @@ function formFromSession(s: SportSession, timeZone?: string): FormState {
 }
 
 export function SportTracker({ intent }: { intent?: ActivityIntent | null } = {}) {
+  const styles = useThemedStyles((colors) => ({
+  kicker: { ...typography.label, color: colors.muted, textAlign: 'center' },
+  big: { ...typography.title, color: colors.goldBright, textAlign: 'center', marginVertical: spacing.xs },
+  statsRow: { flexDirection: 'row', marginTop: spacing.sm },
+  statCell: { flex: 1, alignItems: 'center', paddingHorizontal: 2 },
+  statLabel: { ...typography.caption, color: colors.muted, textAlign: 'center' },
+  statValue: { ...typography.subtitle, color: colors.gold, textAlign: 'center' },
+  goalLine: { ...typography.body, color: colors.ink, marginTop: spacing.md },
+  rowTop: { marginTop: spacing.sm },
+  row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.sm, gap: spacing.xs },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.xs },
+  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
+  actionCell: { flex: 1 },
+  msg: { ...typography.body, color: colors.ember, marginTop: spacing.sm },
+  err: { ...typography.caption, color: colors.danger, marginTop: 2 },
+  small: { ...typography.caption, color: colors.muted, marginTop: 4 },
+  panelTitle: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.xs },
+  fieldLabel: { ...typography.caption, color: colors.ink, marginTop: spacing.sm },
+  entry: {
+    marginTop: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.cardHighlight,
+  },
+  entryTitle: { ...typography.body, color: colors.ink },
+  dayChip: {
+    minWidth: 62,
+    marginRight: spacing.xs,
+    marginBottom: spacing.xs,
+    padding: spacing.xs,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.line,
+    alignItems: 'center',
+  },
+  dayChipDate: { ...typography.caption, color: colors.muted },
+  dayChipValue: { ...typography.caption, color: colors.ink },
+  suggestion: {
+    marginTop: spacing.md,
+    padding: spacing.sm,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.goldDim,
+    backgroundColor: colors.cardHighlight,
+  },
+  suggestionText: { ...typography.body, color: colors.ink },
+  recordBlock: { marginBottom: spacing.xs },
+  recordLine: { ...typography.caption, color: colors.ink, marginTop: 4 },
+  habitRow: { marginTop: spacing.xs },
+}));
+
   const router = useRouter();
   const [dash, setDash] = useState<SportDashboard | null>(null);
   const [activityId, setActivityId] = useState<SportActivityId | null>(null);
@@ -870,56 +923,3 @@ export function SportTracker({ intent }: { intent?: ActivityIntent | null } = {}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  kicker: { ...typography.label, color: colors.muted, textAlign: 'center' },
-  big: { ...typography.title, color: colors.goldBright, textAlign: 'center', marginVertical: spacing.xs },
-  statsRow: { flexDirection: 'row', marginTop: spacing.sm },
-  statCell: { flex: 1, alignItems: 'center', paddingHorizontal: 2 },
-  statLabel: { ...typography.caption, color: colors.muted, textAlign: 'center' },
-  statValue: { ...typography.subtitle, color: colors.gold, textAlign: 'center' },
-  goalLine: { ...typography.body, color: colors.ink, marginTop: spacing.md },
-  rowTop: { marginTop: spacing.sm },
-  row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.sm, gap: spacing.xs },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.xs },
-  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
-  actionCell: { flex: 1 },
-  msg: { ...typography.body, color: colors.ember, marginTop: spacing.sm },
-  err: { ...typography.caption, color: colors.danger, marginTop: 2 },
-  small: { ...typography.caption, color: colors.muted, marginTop: 4 },
-  panelTitle: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.xs },
-  fieldLabel: { ...typography.caption, color: colors.ink, marginTop: spacing.sm },
-  entry: {
-    marginTop: spacing.sm,
-    padding: spacing.sm,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.cardHighlight,
-  },
-  entryTitle: { ...typography.body, color: colors.ink },
-  dayChip: {
-    minWidth: 62,
-    marginRight: spacing.xs,
-    marginBottom: spacing.xs,
-    padding: spacing.xs,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.line,
-    alignItems: 'center',
-  },
-  dayChipDate: { ...typography.caption, color: colors.muted },
-  dayChipValue: { ...typography.caption, color: colors.ink },
-  suggestion: {
-    marginTop: spacing.md,
-    padding: spacing.sm,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.goldDim,
-    backgroundColor: colors.cardHighlight,
-  },
-  suggestionText: { ...typography.body, color: colors.ink },
-  recordBlock: { marginBottom: spacing.xs },
-  recordLine: { ...typography.caption, color: colors.ink, marginTop: 4 },
-  habitRow: { marginTop: spacing.xs },
-});

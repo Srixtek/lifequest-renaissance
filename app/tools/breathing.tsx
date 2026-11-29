@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Text, View, StyleSheet } from 'react-native';
 import { Body, Button, Chip, Screen, Title } from '@/src/design-system/ui';
-import { colors, spacing } from '@/src/design-system/theme';
+import { spacing, useThemedStyles } from '@/src/design-system/theme';
 import { getDb } from '@/src/data/db/client';
 import { recordBreathingSession } from '@/src/domain/services/toolsService';
 import { useAppStore } from '@/src/state/appStore';
@@ -9,6 +9,12 @@ import { useAppStore } from '@/src/state/appStore';
 const DURATIONS = [1, 3, 5, 10];
 
 export default function BreathingScreen() {
+  const styles = useThemedStyles((colors) => ({
+  row: { flexDirection: 'row', flexWrap: 'wrap', marginVertical: spacing.md },
+  timer: { fontSize: 48, color: colors.ember, fontWeight: '700', textAlign: 'center', marginTop: spacing.lg },
+  phase: { color: colors.ink, textAlign: 'center', marginBottom: spacing.lg, fontSize: 18 },
+}));
+
   const refresh = useAppStore((s) => s.refresh);
   const [minutes, setMinutes] = useState(5);
   const [remaining, setRemaining] = useState(5 * 60);
@@ -117,9 +123,3 @@ export default function BreathingScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', marginVertical: spacing.md },
-  timer: { fontSize: 48, color: colors.ember, fontWeight: '700', textAlign: 'center', marginTop: spacing.lg },
-  phase: { color: colors.ink, textAlign: 'center', marginBottom: spacing.lg, fontSize: 18 },
-});

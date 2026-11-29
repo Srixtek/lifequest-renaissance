@@ -1,16 +1,13 @@
 import React from 'react';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { colors } from './theme';
+import { useColors } from './theme';
 import type { GoalTemplate } from '@/src/data/content/goalTemplates';
 
 const S = 24;
 
-function strokeColor(focused: boolean) {
-  return focused ? colors.gold : colors.muted;
-}
-
 export function TabHomeIcon({ focused }: { focused: boolean }) {
-  const c = strokeColor(focused);
+  const colors = useColors();
+  const c = focused ? colors.gold : colors.muted;
   return (
     <Svg width={S} height={S} viewBox="0 0 24 24">
       <Path
@@ -25,7 +22,8 @@ export function TabHomeIcon({ focused }: { focused: boolean }) {
 }
 
 export function TabGoalsIcon({ focused }: { focused: boolean }) {
-  const c = strokeColor(focused);
+  const colors = useColors();
+  const c = focused ? colors.gold : colors.muted;
   return (
     <Svg width={S} height={S} viewBox="0 0 24 24">
       <Circle cx="12" cy="12" r="8" stroke={c} strokeWidth={1.5} fill={focused ? colors.mist : 'none'} />
@@ -35,7 +33,8 @@ export function TabGoalsIcon({ focused }: { focused: boolean }) {
 }
 
 export function TabAdventureIcon({ focused }: { focused: boolean }) {
-  const c = strokeColor(focused);
+  const colors = useColors();
+  const c = focused ? colors.gold : colors.muted;
   return (
     <Svg width={S} height={S} viewBox="0 0 24 24">
       <Path
@@ -51,7 +50,8 @@ export function TabAdventureIcon({ focused }: { focused: boolean }) {
 }
 
 export function TabHeroIcon({ focused }: { focused: boolean }) {
-  const c = strokeColor(focused);
+  const colors = useColors();
+  const c = focused ? colors.gold : colors.muted;
   return (
     <Svg width={S} height={S} viewBox="0 0 24 24">
       <Circle cx="12" cy="8" r="4" stroke={c} strokeWidth={1.5} fill={focused ? colors.mist : 'none'} />
@@ -61,7 +61,8 @@ export function TabHeroIcon({ focused }: { focused: boolean }) {
 }
 
 export function TabStatsIcon({ focused }: { focused: boolean }) {
-  const c = strokeColor(focused);
+  const colors = useColors();
+  const c = focused ? colors.gold : colors.muted;
   return (
     <Svg width={S} height={S} viewBox="0 0 24 24">
       <Rect x="4" y="14" width="4" height="6" rx="1" fill={focused ? colors.gold : c} />
@@ -72,6 +73,7 @@ export function TabStatsIcon({ focused }: { focused: boolean }) {
 }
 
 export function CategoryIcon({ category, size = 28 }: { category: GoalTemplate['category']; size?: number }) {
+  const colors = useColors();
   const c = colors.emerald;
   switch (category) {
     case 'A':
@@ -122,6 +124,7 @@ export function CategoryIcon({ category, size = 28 }: { category: GoalTemplate['
 }
 
 export function ClassSymbol({ classId, size = 32 }: { classId: string; size?: number }) {
+  const colors = useColors();
   const c = colors.gold;
   switch (classId) {
     case 'rodeur':

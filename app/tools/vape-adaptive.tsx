@@ -3,7 +3,7 @@ import { ScrollView, Text, View, StyleSheet } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Body, Button, Chip, Screen, Title } from '@/src/design-system/ui';
-import { colors, spacing, typography } from '@/src/design-system/theme';
+import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
 import { FantasyPanel } from '@/src/design-system/FantasyPanel';
 import { ProgressBar } from '@/src/design-system/ProgressBar';
 import { BreathingRing } from '@/src/design-system/BreathingRing';
@@ -56,6 +56,28 @@ function nextRecordMilestoneSec(bestSec: number): number | null {
 }
 
 export default function VapeAdaptiveScreen() {
+  const styles = useThemedStyles((colors) => ({
+  panelTitle: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.sm },
+  row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.sm, gap: spacing.xs },
+  heroCard: {
+    marginTop: spacing.md,
+    padding: spacing.lg,
+    borderRadius: 20,
+    backgroundColor: colors.cardHighlight,
+    borderWidth: 1,
+    borderColor: colors.goldDim,
+  },
+  heroTitle: { ...typography.subtitle, color: colors.goldBright, textAlign: 'center' },
+  timer: {
+    ...typography.timer,
+    color: colors.ember,
+    textAlign: 'center',
+    marginVertical: spacing.md,
+  },
+  histLine: { ...typography.caption, color: colors.ink, marginTop: 4 },
+  msg: { color: colors.ember, marginTop: spacing.sm },
+}));
+
   const insets = useSafeAreaInsets();
   const [dash, setDash] = useState<VapeAdaptiveDashboard | null>(null);
   const [busy, setBusy] = useState(false);
@@ -373,25 +395,3 @@ export default function VapeAdaptiveScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  panelTitle: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.sm },
-  row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.sm, gap: spacing.xs },
-  heroCard: {
-    marginTop: spacing.md,
-    padding: spacing.lg,
-    borderRadius: 20,
-    backgroundColor: colors.cardHighlight,
-    borderWidth: 1,
-    borderColor: colors.goldDim,
-  },
-  heroTitle: { ...typography.subtitle, color: colors.goldBright, textAlign: 'center' },
-  timer: {
-    ...typography.timer,
-    color: colors.ember,
-    textAlign: 'center',
-    marginVertical: spacing.md,
-  },
-  histLine: { ...typography.caption, color: colors.ink, marginTop: 4 },
-  msg: { color: colors.ember, marginTop: spacing.sm },
-});

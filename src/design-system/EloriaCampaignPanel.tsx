@@ -4,7 +4,7 @@ import type { getKingdomView } from '../domain/services/kingdomService';
 import { enemyDisplayName } from '../domain/combat/combatEngine';
 import { Button, Body } from './ui';
 import { FantasyPanel } from './FantasyPanel';
-import { colors, spacing, typography } from './theme';
+import { spacing, typography, useThemedStyles } from './theme';
 import type { EnemyId } from '../data/content/kingdom';
 
 type CampaignView = NonNullable<Awaited<ReturnType<typeof getKingdomView>>['campaign']>;
@@ -29,6 +29,28 @@ function statusLabel(status: string): string {
 }
 
 export function EloriaCampaignPanel({ campaign, busy, combatOpen, onStartStage, onResume }: Props) {
+  const styles = useThemedStyles((colors) => ({
+  panel: { gap: spacing.sm },
+  title: { ...typography.title, color: colors.gold },
+  trophy: { color: colors.emerald, fontSize: 13 },
+  nextFoe: { color: colors.mist, fontSize: 13, marginBottom: spacing.xs },
+  steps: { gap: spacing.xs, marginTop: spacing.sm },
+  step: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
+  },
+  stepDone: { opacity: 0.85 },
+  stepOpen: { backgroundColor: 'rgba(46, 90, 78, 0.15)' },
+  stepBoss: { borderLeftWidth: 2, borderLeftColor: colors.warn, paddingLeft: spacing.xs },
+  stepNum: { width: 36, color: colors.muted, fontWeight: '600' },
+  stepName: { flex: 1, color: colors.ink, fontSize: 13 },
+  lockedHint: { color: colors.muted, fontSize: 12, width: 72, textAlign: 'right' },
+}));
+
   const nextStage = campaign.stages.find((s) => s.status === 'unlocked') ?? campaign.stages.find((s) => s.status === 'cleared' && s.number === campaign.highestUnlocked);
 
   return (
@@ -80,25 +102,3 @@ export function EloriaCampaignPanel({ campaign, busy, combatOpen, onStartStage, 
     </FantasyPanel>
   );
 }
-
-const styles = StyleSheet.create({
-  panel: { gap: spacing.sm },
-  title: { ...typography.title, color: colors.gold },
-  trophy: { color: colors.emerald, fontSize: 13 },
-  nextFoe: { color: colors.mist, fontSize: 13, marginBottom: spacing.xs },
-  steps: { gap: spacing.xs, marginTop: spacing.sm },
-  step: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.xs,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.line,
-  },
-  stepDone: { opacity: 0.85 },
-  stepOpen: { backgroundColor: 'rgba(46, 90, 78, 0.15)' },
-  stepBoss: { borderLeftWidth: 2, borderLeftColor: colors.warn, paddingLeft: spacing.xs },
-  stepNum: { width: 36, color: colors.muted, fontWeight: '600' },
-  stepName: { flex: 1, color: colors.ink, fontSize: 13 },
-  lockedHint: { color: colors.muted, fontSize: 12, width: 72, textAlign: 'right' },
-});

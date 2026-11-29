@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Body, Button, Chip, Field } from './ui';
-import { colors, spacing, typography } from './theme';
+import { spacing, typography, useThemedStyles } from './theme';
 import { FantasyPanel } from './FantasyPanel';
 import { ProgressBar } from './ProgressBar';
 import { getDb } from '../data/db/client';
@@ -23,6 +23,15 @@ import { friendlyDbError } from '../utils/dbErrors';
 import { formatRealActionToast } from '../domain/services/realActionRewardPolicy';
 
 export function ScreenFreeTracker() {
+  const styles = useThemedStyles((colors) => ({
+  title: { ...typography.subtitle, color: colors.ink, marginBottom: spacing.xs },
+  msg: { ...typography.caption, color: colors.gold, marginTop: spacing.sm },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
+  timerCard: { marginTop: spacing.md, gap: spacing.sm },
+  timer: { ...typography.timer, color: colors.ink, textAlign: 'center' },
+  recordLine: { ...typography.caption, color: colors.muted, textAlign: 'center' },
+}));
+
   const [tick, setTick] = useState(0);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -197,12 +206,3 @@ export function ScreenFreeTracker() {
     </FantasyPanel>
   );
 }
-
-const styles = StyleSheet.create({
-  title: { ...typography.subtitle, color: colors.ink, marginBottom: spacing.xs },
-  msg: { ...typography.caption, color: colors.gold, marginTop: spacing.sm },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
-  timerCard: { marginTop: spacing.md, gap: spacing.sm },
-  timer: { ...typography.timer, color: colors.ink, textAlign: 'center' },
-  recordLine: { ...typography.caption, color: colors.muted, textAlign: 'center' },
-});

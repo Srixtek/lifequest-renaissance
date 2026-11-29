@@ -1,10 +1,15 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Body } from './ui';
-import { colors, spacing, typography } from './theme';
+import { spacing, typography, useThemedStyles } from './theme';
 import { FantasyPanel } from './FantasyPanel';
 
 /** Rappel neutre en tête de la catégorie Personnel (chrono pornographie / régulation masturbation). */
 export function PersonnelCategoryIntro() {
+  const styles = useThemedStyles((colors) => ({
+  title: { ...typography.subtitle, color: colors.ink, marginBottom: spacing.xs },
+  secondary: { marginTop: spacing.sm },
+}));
+
   return (
     <FantasyPanel>
       <Text style={styles.title}>Régulation personnelle</Text>
@@ -20,8 +25,3 @@ export function PersonnelCategoryIntro() {
     </FantasyPanel>
   );
 }
-
-const styles = StyleSheet.create({
-  title: { ...typography.subtitle, color: colors.ink, marginBottom: spacing.xs },
-  secondary: { marginTop: spacing.sm },
-});

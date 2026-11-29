@@ -5,11 +5,76 @@ import { ActivityIndicator, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAppStore } from '@/src/state/appStore';
-import { colors } from '@/src/design-system/theme';
+import { useColors } from '@/src/design-system/theme';
+import { ThemeProvider } from '@/src/design-system/ThemeProvider';
 
 export { ErrorBoundary } from 'expo-router';
 
 SplashScreen.preventAutoHideAsync();
+
+function RootStack() {
+  const colors = useColors();
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack.Screen name="onboarding/index" />
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen
+        name="tools/breathing"
+        options={{
+          headerShown: true,
+          title: 'Respiration',
+          headerStyle: { backgroundColor: colors.bgElevated },
+          headerTintColor: colors.ink,
+        }}
+      />
+      <Stack.Screen
+        name="tools/urge"
+        options={{
+          headerShown: true,
+          title: 'Envie',
+          headerStyle: { backgroundColor: colors.bgElevated },
+          headerTintColor: colors.ink,
+        }}
+      />
+      <Stack.Screen
+        name="tools/challenges"
+        options={{
+          headerShown: true,
+          title: 'Défis chronométrés',
+          headerStyle: { backgroundColor: colors.bgElevated },
+          headerTintColor: colors.ink,
+        }}
+      />
+      <Stack.Screen
+        name="tools/vape-adaptive"
+        options={{
+          headerShown: true,
+          title: 'Vape — Mes défis',
+          headerStyle: { backgroundColor: colors.bgElevated },
+          headerTintColor: colors.ink,
+        }}
+      />
+      <Stack.Screen
+        name="journal/index"
+        options={{
+          headerShown: true,
+          title: 'Journal',
+          headerStyle: { backgroundColor: colors.bgElevated },
+          headerTintColor: colors.ink,
+        }}
+      />
+      <Stack.Screen
+        name="settings/index"
+        options={{
+          headerShown: true,
+          title: 'Paramètres',
+          headerStyle: { backgroundColor: colors.bgElevated },
+          headerTintColor: colors.ink,
+        }}
+      />
+    </Stack>
+  );
+}
 
 export default function RootLayout() {
   const ready = useAppStore((s) => s.ready);
@@ -17,6 +82,7 @@ export default function RootLayout() {
   const bootstrap = useAppStore((s) => s.bootstrap);
   const router = useRouter();
   const segments = useSegments();
+  const colors = useColors();
 
   useEffect(() => {
     bootstrap().finally(() => {
@@ -46,65 +112,10 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-        <Stack.Screen name="onboarding/index" />
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen
-          name="tools/breathing"
-          options={{
-            headerShown: true,
-            title: 'Respiration',
-            headerStyle: { backgroundColor: colors.bgElevated },
-            headerTintColor: colors.ink,
-          }}
-        />
-        <Stack.Screen
-          name="tools/urge"
-          options={{
-            headerShown: true,
-            title: 'Envie',
-            headerStyle: { backgroundColor: colors.bgElevated },
-            headerTintColor: colors.ink,
-          }}
-        />
-        <Stack.Screen
-          name="tools/challenges"
-          options={{
-            headerShown: true,
-            title: 'Défis chronométrés',
-            headerStyle: { backgroundColor: colors.bgElevated },
-            headerTintColor: colors.ink,
-          }}
-        />
-        <Stack.Screen
-          name="tools/vape-adaptive"
-          options={{
-            headerShown: true,
-            title: 'Vape — Mes défis',
-            headerStyle: { backgroundColor: colors.bgElevated },
-            headerTintColor: colors.ink,
-          }}
-        />
-        <Stack.Screen
-          name="journal/index"
-          options={{
-            headerShown: true,
-            title: 'Journal',
-            headerStyle: { backgroundColor: colors.bgElevated },
-            headerTintColor: colors.ink,
-          }}
-        />
-        <Stack.Screen
-          name="settings/index"
-          options={{
-            headerShown: true,
-            title: 'Paramètres',
-            headerStyle: { backgroundColor: colors.bgElevated },
-            headerTintColor: colors.ink,
-          }}
-        />
-      </Stack>
+      <ThemeProvider>
+        <StatusBar style="light" />
+        <RootStack />
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

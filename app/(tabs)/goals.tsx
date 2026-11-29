@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Pressable, View, Text, StyleSheet } from 'react-native';
 import { Body, Button, Chip, Field, TabScrollView } from '@/src/design-system/ui';
 import { CollapsibleSection } from '@/src/design-system/CollapsibleSection';
-import { colors, spacing, typography } from '@/src/design-system/theme';
+import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
 import { EmptyState, QuestCard } from '@/src/design-system/QuestCard';
 import { completionRatio } from '@/src/domain/rules/xp';
 import { useAppStore } from '@/src/state/appStore';
@@ -67,6 +67,71 @@ function displayStatus(goal: GoalDefinition, status: TrackingStatus, hasValue: b
 }
 
 export default function GoalsScreen() {
+  const styles = useThemedStyles((colors) => ({
+  screenTitle: { ...typography.subtitle, color: colors.ink },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  categoryTitle: { ...typography.title, color: colors.ink, marginBottom: spacing.sm },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
+  },
+  tile: {
+    width: '48%',
+    minHeight: 88,
+    marginBottom: spacing.sm,
+    padding: spacing.md,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    backgroundColor: colors.card,
+    justifyContent: 'center',
+  },
+  tileEmpty: { opacity: 0.6 },
+  tileSymbol: { fontSize: 28, marginBottom: 2 },
+  tileName: { ...typography.subtitle },
+  tileCount: { ...typography.caption, color: colors.muted, marginTop: 2 },
+  sectionHeading: {
+    ...typography.subtitle,
+    color: colors.ink,
+    marginTop: spacing.lg,
+    marginBottom: spacing.sm,
+  },
+  row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.sm },
+  manageRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.md, opacity: 0.9 },
+  flash: { color: colors.ember, marginTop: spacing.sm },
+  questionLine: {
+    ...typography.body,
+    color: colors.ink,
+    marginTop: spacing.sm,
+    marginBottom: spacing.xs,
+  },
+  note: {
+    marginTop: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.bg,
+  },
+  topRowChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    flexShrink: 1,
+    justifyContent: 'flex-end',
+  },
+}));
+
   const router = useRouter();
   const params = useLocalSearchParams<{ instanceId?: string | string[] }>();
   const paramInstanceId = useMemo(() => {
@@ -717,68 +782,3 @@ export default function GoalsScreen() {
     </TabScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  screenTitle: { ...typography.subtitle, color: colors.ink },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  categoryTitle: { ...typography.title, color: colors.ink, marginBottom: spacing.sm },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    marginTop: spacing.xs,
-    marginBottom: spacing.sm,
-  },
-  tile: {
-    width: '48%',
-    minHeight: 88,
-    marginBottom: spacing.sm,
-    padding: spacing.md,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    backgroundColor: colors.card,
-    justifyContent: 'center',
-  },
-  tileEmpty: { opacity: 0.6 },
-  tileSymbol: { fontSize: 28, marginBottom: 2 },
-  tileName: { ...typography.subtitle },
-  tileCount: { ...typography.caption, color: colors.muted, marginTop: 2 },
-  sectionHeading: {
-    ...typography.subtitle,
-    color: colors.ink,
-    marginTop: spacing.lg,
-    marginBottom: spacing.sm,
-  },
-  row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.sm },
-  manageRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.md, opacity: 0.9 },
-  flash: { color: colors.ember, marginTop: spacing.sm },
-  questionLine: {
-    ...typography.body,
-    color: colors.ink,
-    marginTop: spacing.sm,
-    marginBottom: spacing.xs,
-  },
-  note: {
-    marginTop: spacing.sm,
-    padding: spacing.sm,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.bg,
-  },
-  topRowChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-    flexShrink: 1,
-    justifyContent: 'flex-end',
-  },
-});

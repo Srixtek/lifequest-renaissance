@@ -2,7 +2,6 @@ import React from 'react';
 import {
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -12,9 +11,112 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing, typography } from './theme';
+import { spacing, typography, useColors, useThemedStyles } from './theme';
+
+
+function useUiStyles() {
+  return useThemedStyles((colors) => ({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.bg,
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.lg,
+    },
+    brand: { ...typography.brand, color: colors.ember },
+    brandSub: { ...typography.caption, color: colors.muted, marginTop: 2 },
+    title: { ...typography.title, color: colors.ink, marginBottom: spacing.sm },
+    sectionTitle: {
+      ...typography.title,
+      color: colors.ink,
+      marginTop: spacing.lg,
+      marginBottom: spacing.sm,
+      fontSize: 20,
+    },
+    sectionTitleAccent: { color: colors.gold },
+    body: { ...typography.body, color: colors.ink },
+    muted: { color: colors.muted },
+    btn: {
+      backgroundColor: colors.copper,
+      paddingVertical: 15,
+      paddingHorizontal: 20,
+      borderRadius: 12,
+      alignItems: 'center',
+      marginTop: spacing.sm,
+      minHeight: 48,
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: colors.goldDim,
+    },
+    btnCompact: {
+      paddingVertical: 10,
+      paddingHorizontal: 14,
+      minHeight: 44,
+      marginTop: 0,
+    },
+    btnSecondary: {
+      backgroundColor: colors.cardHighlight,
+      borderColor: colors.emeraldDim,
+    },
+    btnGhost: {
+      backgroundColor: 'transparent',
+      borderColor: colors.line,
+    },
+    btnDanger: { backgroundColor: colors.danger, borderColor: colors.danger },
+    btnNeutral: {
+      backgroundColor: colors.mist,
+      borderColor: colors.line,
+    },
+    btnDisabled: {
+      opacity: 0.45,
+      backgroundColor: colors.mist,
+      borderColor: colors.line,
+    },
+    btnText: { color: '#1A1208', fontWeight: '700', fontSize: 16 },
+    btnTextSecondary: { color: colors.ink },
+    btnTextGhost: { color: colors.muted },
+    btnTextDanger: { color: colors.ink },
+    btnTextNeutral: { color: colors.muted },
+    link: {
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.xs,
+      minHeight: 44,
+      justifyContent: 'center',
+    },
+    linkText: { ...typography.body, color: colors.gold, fontWeight: '600', fontSize: 15 },
+    input: {
+      borderWidth: 1,
+      borderColor: colors.lineBright,
+      backgroundColor: colors.bgElevated,
+      color: colors.ink,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      marginTop: spacing.sm,
+      fontSize: 16,
+      minHeight: 48,
+    },
+    chip: {
+      borderWidth: 1,
+      borderColor: colors.line,
+      paddingVertical: 11,
+      paddingHorizontal: 14,
+      borderRadius: 12,
+      marginRight: 8,
+      marginBottom: 8,
+      minHeight: 44,
+      justifyContent: 'center',
+      flexGrow: 0,
+      flexShrink: 1,
+      maxWidth: '100%',
+    },
+    chipSelected: { backgroundColor: colors.mist, borderColor: colors.goldDim },
+    chipText: { color: colors.muted },
+    chipTextSelected: { color: colors.ink, fontWeight: '600' },
+  }));
+}
 
 export function Screen({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+  const styles = useUiStyles();
   return <View style={[styles.screen, style]}>{children}</View>;
 }
 
@@ -72,6 +174,7 @@ export function TabScrollView({
 }
 
 export function BrandTitle({ subtitle }: { subtitle?: string }) {
+  const styles = useUiStyles();
   return (
     <View style={{ marginBottom: spacing.md }}>
       <Text style={styles.brand}>LifeQuest</Text>
@@ -82,14 +185,17 @@ export function BrandTitle({ subtitle }: { subtitle?: string }) {
 }
 
 export function Title({ children }: { children: React.ReactNode }) {
+  const styles = useUiStyles();
   return <Text style={styles.title}>{children}</Text>;
 }
 
 export function Body({ children, muted }: { children: React.ReactNode; muted?: boolean }) {
+  const styles = useUiStyles();
   return <Text style={[styles.body, muted && styles.muted]}>{children}</Text>;
 }
 
 export function SectionTitle({ children, accent }: { children: React.ReactNode; accent?: boolean }) {
+  const styles = useUiStyles();
   return <Text style={[styles.sectionTitle, accent && styles.sectionTitleAccent]}>{children}</Text>;
 }
 
@@ -106,6 +212,7 @@ export function Button({
   disabled?: boolean;
   compact?: boolean;
 }) {
+  const styles = useUiStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -147,6 +254,7 @@ export function SecondaryLink({
   label: string;
   onPress: () => void;
 }) {
+  const styles = useUiStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -159,6 +267,8 @@ export function SecondaryLink({
 }
 
 export function Field(props: TextInputProps) {
+  const styles = useUiStyles();
+  const colors = useColors();
   return (
     <TextInput
       placeholderTextColor={colors.muted}
@@ -177,6 +287,7 @@ export function Chip({
   selected?: boolean;
   onPress: () => void;
 }) {
+  const styles = useUiStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -196,101 +307,3 @@ export function Chip({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
-  },
-  brand: { ...typography.brand, color: colors.ember },
-  brandSub: { ...typography.caption, color: colors.muted, marginTop: 2 },
-  title: { ...typography.title, color: colors.ink, marginBottom: spacing.sm },
-  sectionTitle: {
-    ...typography.title,
-    color: colors.ink,
-    marginTop: spacing.lg,
-    marginBottom: spacing.sm,
-    fontSize: 20,
-  },
-  sectionTitleAccent: { color: colors.gold },
-  body: { ...typography.body, color: colors.ink },
-  muted: { color: colors.muted },
-  btn: {
-    backgroundColor: colors.copper,
-    paddingVertical: 15,
-    paddingHorizontal: 20,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: spacing.sm,
-    minHeight: 48,
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.goldDim,
-  },
-  btnCompact: {
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    minHeight: 44,
-    marginTop: 0,
-  },
-  btnSecondary: {
-    backgroundColor: colors.cardHighlight,
-    borderColor: colors.emeraldDim,
-  },
-  btnGhost: {
-    backgroundColor: 'transparent',
-    borderColor: colors.line,
-  },
-  btnDanger: { backgroundColor: colors.danger, borderColor: colors.danger },
-  btnNeutral: {
-    backgroundColor: colors.mist,
-    borderColor: colors.line,
-  },
-  btnDisabled: {
-    opacity: 0.45,
-    backgroundColor: colors.mist,
-    borderColor: colors.line,
-  },
-  btnText: { color: '#1A1208', fontWeight: '700', fontSize: 16 },
-  btnTextSecondary: { color: colors.ink },
-  btnTextGhost: { color: colors.muted },
-  btnTextDanger: { color: colors.ink },
-  btnTextNeutral: { color: colors.muted },
-  link: {
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.xs,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  linkText: { ...typography.body, color: colors.gold, fontWeight: '600', fontSize: 15 },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.lineBright,
-    backgroundColor: colors.bgElevated,
-    color: colors.ink,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    marginTop: spacing.sm,
-    fontSize: 16,
-    minHeight: 48,
-  },
-  chip: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    paddingVertical: 11,
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    marginRight: 8,
-    marginBottom: 8,
-    minHeight: 44,
-    justifyContent: 'center',
-    flexGrow: 0,
-    flexShrink: 1,
-    maxWidth: '100%',
-  },
-  chipSelected: { backgroundColor: colors.mist, borderColor: colors.goldDim },
-  chipText: { color: colors.muted },
-  chipTextSelected: { color: colors.ink, fontWeight: '600' },
-});

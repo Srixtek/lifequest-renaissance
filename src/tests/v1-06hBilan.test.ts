@@ -34,6 +34,6 @@ describe('V1-06H — Bilan calendrier & analytics', () => {
     const src = fs.readFileSync(path.join(__dirname, '../design-system/MonthlyCalendar.tsx'), 'utf8');
     expect(src).toMatch(/unknown/);
     expect(src).toMatch(/fail/);
-    expect(src).toContain('VISUAL_FILL');
+    expect(src).toMatch(/visualFill/);
   });
 });

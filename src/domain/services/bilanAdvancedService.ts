@@ -133,7 +133,8 @@ export async function getBilanRecords(
   }
   if (category == null || category === 'sport') {
     const hist = await db.getFirstAsync<{ reps: number }>(
-      `SELECT MAX(reps) AS reps FROM sport_sessions WHERE status = 'active' AND reps IS NOT NULL`,
+      `SELECT MAX(reps) AS reps FROM sport_sessions
+       WHERE status = 'active' AND activity_id = 'pushups' AND reps IS NOT NULL`,
     );
     out.push({ label: 'Record pompes (séance)', value: hist?.reps ? String(hist.reps) : '—', scope: 'historique' });
     const periodMin = await sumSportMinutesDeduped(db, from, to);
@@ -220,19 +221,6 @@ export async function getCategoryDistribution(
     to,
   );
   counts.push({ id: 'porn', n: Number(porn?.c ?? 0) });
-  const realActions = await db.getAllAsync<{ source: string; c: number }>(
-    `SELECT source, COUNT(*) AS c FROM real_action_base_rewards
-     WHERE substr(occurred_at, 1, 10) >= ? AND substr(occurred_at, 1, 10) <= ?
-     GROUP BY source`,
-    from,
-    to,
-  );
-  for (const row of realActions) {
-    if (['sport', 'proches', 'divers', 'vape', 'porn', 'alcohol', 'screen'].includes(row.source)) {
-      const existing = counts.find((x) => x.id === (row.source === 'screen' ? 'sans_ecran' : row.source === 'alcohol' ? 'alcool' : row.source));
-      if (existing) existing.n += Number(row.c);
-    }
-  }
   const total = counts.reduce((s, x) => s + x.n, 0) || 1;
   return counts
     .filter((x) => x.n > 0)
@@ -316,14 +304,15 @@ async function bucketMetricForCategory(
     case 'vape':
     case 'porn': {
       const table = category === 'vape' ? 'vape_main_sessions' : 'porn_main_sessions';
-      const r = await db.getFirstAsync<{ c: number }>(
-        `SELECT COUNT(*) AS c FROM ${table} WHERE status = 'closed'
+      const r = await db.getFirstAsync<{ m: number }>(
+        `SELECT MAX(duration_sec) AS m FROM ${table}
+         WHERE status = 'closed' AND duration_sec IS NOT NULL
            AND substr(started_at, 1, 10) >= ? AND substr(COALESCE(ended_at, started_at), 1, 10) <= ?`,
         from,
         to,
       );
-      const c = Number(r?.c ?? 0);
-      return c > 0 ? c : null;
+      const min = Math.round(Number(r?.m ?? 0) / 60);
+      return min > 0 ? min : null;
     }
   case 'sans_ecran': {
       const r = await db.getFirstAsync<{ sec: number }>(

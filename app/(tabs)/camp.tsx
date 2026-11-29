@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Body, SecondaryLink, TabScrollView } from '@/src/design-system/ui';
 import { CollapsibleSection } from '@/src/design-system/CollapsibleSection';
-import { colors, spacing, typography } from '@/src/design-system/theme';
+import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
 import { ForestScene } from '@/src/design-system/ForestScene';
 import { NextChallengeCard } from '@/src/design-system/NextChallengeCard';
 import { EmptyState, QuestCard } from '@/src/design-system/QuestCard';
@@ -35,6 +35,31 @@ function todayStatusLabel(
 }
 
 export default function CampScreen() {
+  const styles = useThemedStyles((colors) => ({
+  settingsBtn: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.lg,
+    minHeight: 44,
+    paddingHorizontal: spacing.md,
+    justifyContent: 'center',
+    borderRadius: 22,
+    backgroundColor: 'rgba(7, 15, 14, 0.75)',
+    borderWidth: 1,
+    borderColor: colors.lineBright,
+  },
+  settingsBtnText: { ...typography.caption, color: colors.ink, fontWeight: '700' },
+  heroOverlay: {
+    marginTop: -spacing.sm,
+    paddingTop: 0,
+  },
+  realm: { ...typography.label, color: colors.gold },
+  pseudo: { ...typography.hero, color: colors.ink, marginTop: 4 },
+  classLine: { ...typography.caption, color: colors.muted, marginTop: 2, marginBottom: spacing.xs },
+  sectionTitle: { ...typography.title, color: colors.ink, marginTop: spacing.lg, fontSize: 20 },
+  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginBottom: spacing.xs },
+}));
+
   const router = useRouter();
   const profile = useAppStore((s) => s.profile);
   const character = useAppStore((s) => s.character);
@@ -237,28 +262,3 @@ export default function CampScreen() {
     </TabScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  settingsBtn: {
-    position: 'absolute',
-    top: spacing.sm,
-    right: spacing.lg,
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-    justifyContent: 'center',
-    borderRadius: 22,
-    backgroundColor: 'rgba(7, 15, 14, 0.75)',
-    borderWidth: 1,
-    borderColor: colors.lineBright,
-  },
-  settingsBtnText: { ...typography.caption, color: colors.ink, fontWeight: '700' },
-  heroOverlay: {
-    marginTop: -spacing.sm,
-    paddingTop: 0,
-  },
-  realm: { ...typography.label, color: colors.gold },
-  pseudo: { ...typography.hero, color: colors.ink, marginTop: 4 },
-  classLine: { ...typography.caption, color: colors.muted, marginTop: 2, marginBottom: spacing.xs },
-  sectionTitle: { ...typography.title, color: colors.ink, marginTop: spacing.lg, fontSize: 20 },
-  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginBottom: spacing.xs },
-});

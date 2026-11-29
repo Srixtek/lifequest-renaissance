@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Body, Button, Chip } from './ui';
-import { colors, spacing, typography } from './theme';
+import { spacing, typography, useThemedStyles } from './theme';
 import { FantasyPanel } from './FantasyPanel';
 import { ProgressBar } from './ProgressBar';
 import { getDb } from '../data/db/client';
@@ -28,6 +28,15 @@ export function WalkChronoPanel({
   goal: { metric: SportMetric; target: number } | null;
   onMessage: (msg: string | null) => void;
 }) {
+  const styles = useThemedStyles((colors) => ({
+  title: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.xs },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.sm },
+  small: { ...typography.caption, color: colors.muted, marginTop: 4 },
+  timerBox: { marginTop: spacing.sm, gap: spacing.sm },
+  timer: { ...typography.timer, color: colors.ink, textAlign: 'center' },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+}));
+
   const [running, setRunning] = useState<ChallengeSession | null>(null);
   const [tick, setTick] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -146,12 +155,3 @@ export function WalkChronoPanel({
     </FantasyPanel>
   );
 }
-
-const styles = StyleSheet.create({
-  title: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.xs },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.sm },
-  small: { ...typography.caption, color: colors.muted, marginTop: 4 },
-  timerBox: { marginTop: spacing.sm, gap: spacing.sm },
-  timer: { ...typography.timer, color: colors.ink, textAlign: 'center' },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-});
