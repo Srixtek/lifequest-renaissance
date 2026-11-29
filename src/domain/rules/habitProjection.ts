@@ -23,7 +23,7 @@ export function trackerCoversDailyAction(
   if (templateId === 'sport_minutes' || templateId === 'screen_free') {
     return tracking.value != null && tracking.value > 0;
   }
-  if (templateId === 'alcohol_limit' || templateId === 'vape_sessions') {
+  if (templateId === 'alcohol_limit' || templateId === 'vape_sessions' || templateId === 'porn_abstinence') {
     return tracking.status !== 'unknown';
   }
   return false;

@@ -122,6 +122,8 @@ export function Screen({ children, style }: { children: React.ReactNode; style?:
 
 type TabScrollViewProps = {
   children: React.ReactNode;
+  /** Bloc fixe au-dessus du scroll (ex. en-tête de catégorie). */
+  header?: React.ReactNode;
   /** À true quand l’écran n’a pas de header natif (ex. Accueil). */
   safeTop?: boolean;
   /** Le contenu gère son propre padding horizontal (ex. illustration pleine largeur). */
@@ -134,6 +136,7 @@ type TabScrollViewProps = {
 /** Onglets : inset haut fixe hors scroll (barre d’état) + marge bas pour la tab bar. */
 export function TabScrollView({
   children,
+  header,
   safeTop = false,
   flushHorizontal = false,
   contentContainerStyle,
@@ -152,6 +155,7 @@ export function TabScrollView({
 
   return (
     <Screen style={screenPad}>
+      {header}
       <ScrollView
         ref={scrollRef as never}
         style={[{ flex: 1 }, style]}

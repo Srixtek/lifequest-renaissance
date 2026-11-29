@@ -1,0 +1,49 @@
+import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button } from './ui';
+import { spacing, typography, useThemedStyles } from './theme';
+
+export function CategoryHeader({
+  title,
+  symbol,
+  onBack,
+  onSettings,
+}: {
+  title: string;
+  symbol?: string;
+  onBack: () => void;
+  onSettings: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const styles = useThemedStyles((colors) => ({
+    wrap: {
+      paddingTop: insets.top + spacing.xs,
+      paddingBottom: spacing.sm,
+      paddingHorizontal: spacing.lg,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.line,
+      backgroundColor: colors.bg,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+    },
+    title: { ...typography.title, color: colors.ink, marginTop: spacing.xs, flexShrink: 1 },
+  }));
+
+  const heading = symbol ? `${symbol} ${title}` : title;
+
+  return (
+    <View style={styles.wrap} accessibilityRole="header">
+      <View style={styles.row}>
+        <Button label="← Habitudes" variant="secondary" compact onPress={onBack} />
+        <Button label="Paramètres" variant="ghost" compact onPress={onSettings} />
+      </View>
+      <Text style={styles.title} numberOfLines={2}>
+        {heading}
+      </Text>
+    </View>
+  );
+}

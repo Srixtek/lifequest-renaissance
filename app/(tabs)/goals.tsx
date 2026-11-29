@@ -45,6 +45,7 @@ import { ProchesTracker } from '@/src/design-system/ProchesTracker';
 import { DiversTracker } from '@/src/design-system/DiversTracker';
 import { ScreenFreeTracker } from '@/src/design-system/ScreenFreeTracker';
 import { PersonnelCategoryIntro } from '@/src/design-system/PersonnelCategoryIntro';
+import { CategoryHeader } from '@/src/design-system/CategoryHeader';
 import { DailyQuestsBlock } from '@/src/design-system/DailyQuestsBlock';
 import { WeeklyQuestsBlock } from '@/src/design-system/WeeklyQuestsBlock';
 import { OtherRenewableQuestsBlock } from '@/src/design-system/OtherRenewableQuestsBlock';
@@ -456,22 +457,20 @@ export default function GoalsScreen() {
   const goalsToRender =
     mode === 'challenges' ? challengeGoals : categoryId ? goalsByCategory[categoryId] : [];
 
+  const categoryHeader =
+    inCategory && categoryDef ? (
+      <CategoryHeader
+        title={categoryDef.label}
+        symbol={categoryDef.symbol}
+        onBack={() => setCategoryId(null)}
+        onSettings={() => router.push('/settings')}
+      />
+    ) : null;
+
   return (
-    <TabScrollView scrollRef={scrollRef}>
+    <TabScrollView scrollRef={scrollRef} header={categoryHeader}>
         {inCategory && categoryDef ? (
           <>
-            <View style={styles.topRow}>
-              <Button
-                label="← Habitudes"
-                variant="secondary"
-                compact
-                onPress={() => setCategoryId(null)}
-              />
-              <Button label="Paramètres" variant="ghost" compact onPress={() => router.push('/settings')} />
-            </View>
-            <Text style={styles.categoryTitle}>
-              {categoryDef.symbol} {categoryDef.label}
-            </Text>
             {categoryId === 'vape' ? <VapeTracker abstinenceMode={vapeAbstinenceMode} /> : null}
             {categoryId === 'alcool' ? <AlcoholTracker /> : null}
             {categoryId === 'sport' ? <SportTracker intent={activityIntent?.target === 'sport' ? activityIntent : null} /> : null}
@@ -647,7 +646,9 @@ export default function GoalsScreen() {
 
               {!showTrackControls ? null : (
                 <>
-              <Text style={styles.questionLine}>{presentation.dailyQuestion}</Text>
+              {!presentation.suppressDailyQuestion ? (
+                <Text style={styles.questionLine}>{presentation.dailyQuestion}</Text>
+              ) : null}
               {presentation.breathingManualNote ? (
                 <View style={styles.note}>
                   <Body muted>{presentation.breathingManualNote}</Body>

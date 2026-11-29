@@ -1,0 +1,144 @@
+import { Text, View } from 'react-native';
+import { Body, Button } from './ui';
+import { spacing, typography, useColors, useThemedStyles } from './theme';
+import { FantasyPanel } from './FantasyPanel';
+import { ProgressBar } from './ProgressBar';
+import { AbstinenceMilestoneRail } from './AbstinenceMilestoneRail';
+import { AbstinenceTierRing } from './AbstinenceTierRing';
+import { milestoneRailNodes, chipsToFallbackRail, type MilestoneRailNode } from '../domain/rules/abstinenceMilestone';
+import { compactTierTimeline, formatDuration } from '../domain/rules/vapeMain';
+
+export type AbstinenceChronoKind = 'vape' | 'porn';
+
+const COPY: Record<
+  AbstinenceChronoKind,
+  { activeKicker: string; idleKicker: string; elapsedA11y: string }
+> = {
+  vape: {
+    activeKicker: 'Sans vapoter depuis',
+    idleKicker: 'Sans vapoter',
+    elapsedA11y: 'Temps sans vapoter',
+  },
+  porn: {
+    activeKicker: 'Sans pornographie depuis',
+    idleKicker: 'Sans pornographie',
+    elapsedA11y: 'Temps sans consommation',
+  },
+};
+
+export function AbstinenceChronoPanel({
+  kind,
+  active,
+  timerHms,
+  elapsedSec,
+  recordShown,
+  recordDefinitive,
+  clockAnomaly,
+  next,
+  stepGold,
+  stepsPending,
+  creditableNow,
+  onStart,
+  busy,
+  msg,
+  startLabel = 'Démarrer',
+}: {
+  kind: AbstinenceChronoKind;
+  active: boolean;
+  timerHms: string;
+  elapsedSec: number;
+  recordShown: number;
+  recordDefinitive: number;
+  clockAnomaly: boolean;
+  next: { label: string; remainingSec: number; progress: number } | null;
+  stepGold: number;
+  stepsPending: number;
+  creditableNow: number;
+  onStart: () => void;
+  busy: boolean;
+  msg: string | null;
+  startLabel?: string;
+}) {
+  const colors = useColors();
+  const styles = useThemedStyles((c) => ({
+    kicker: { ...typography.label, color: colors.muted, textAlign: 'center' },
+    timer: { ...typography.timer, color: colors.ember, textAlign: 'center', marginVertical: spacing.sm },
+    recordRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: spacing.md,
+      paddingTop: spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: colors.line,
+    },
+    recordLabel: { ...typography.caption, color: colors.muted },
+    recordValue: { ...typography.subtitle, color: colors.gold },
+    recordLive: { ...typography.caption, color: colors.success, marginTop: 2 },
+    nextRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.sm },
+    nextMeta: { flex: 1 },
+    warn: { ...typography.caption, color: colors.warn, marginTop: spacing.sm },
+    msg: { ...typography.body, color: colors.ember, marginTop: spacing.sm },
+    rowTop: { marginTop: spacing.sm },
+  }));
+
+  const labels = COPY[kind];
+  let railNodes: MilestoneRailNode[] = [];
+  if (active && !clockAnomaly) {
+    railNodes =
+      stepsPending > 0
+        ? milestoneRailNodes(elapsedSec, stepsPending)
+        : chipsToFallbackRail(compactTierTimeline(elapsedSec));
+  }
+
+  return (
+    <FantasyPanel accent>
+      {active ? (
+        <>
+          <Text style={styles.kicker}>{labels.activeKicker}</Text>
+          <Text style={styles.timer} accessibilityLabel={`${labels.elapsedA11y} : ${formatDuration(elapsedSec)}`}>
+            {timerHms}
+          </Text>
+          <View style={styles.recordRow}>
+            <Text style={styles.recordLabel}>Record</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap' }}>
+              <Text style={styles.recordValue}>{recordShown > 0 ? formatDuration(recordShown) : '—'}</Text>
+              {recordShown > recordDefinitive && recordDefinitive > 0 ? (
+                <Text style={styles.recordLive}> · en cours</Text>
+              ) : null}
+            </View>
+          </View>
+          {next && !clockAnomaly ? (
+            <View style={styles.nextRow}>
+              <AbstinenceTierRing progress={next.progress} label={`Palier ${next.label}`} />
+              <View style={styles.nextMeta}>
+                <ProgressBar progress={next.progress} label={`Prochain : ${next.label}`} />
+                <Text style={{ ...typography.caption, color: colors.muted }} numberOfLines={2}>
+                  {formatDuration(next.remainingSec)} restantes
+                  {creditableNow > 0 ? ` · +${creditableNow} or dispo` : ' · plafond or atteint'}
+                </Text>
+              </View>
+            </View>
+          ) : null}
+          {railNodes.length > 0 ? (
+            <AbstinenceMilestoneRail nodes={railNodes} stepGold={stepGold} />
+          ) : null}
+          {clockAnomaly ? (
+            <Text style={styles.warn}>Horloge incohérente : annule ce chrono ou corrige l'heure du téléphone.</Text>
+          ) : (
+            <Body muted>Le chrono continue en arrière-plan.</Body>
+          )}
+        </>
+      ) : (
+        <>
+          <Text style={styles.kicker}>{labels.idleKicker}</Text>
+          <Body muted>Pas de chrono actif.</Body>
+          <View style={styles.rowTop}>
+            <Button label={startLabel} onPress={onStart} disabled={busy} />
+          </View>
+        </>
+      )}
+      {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+    </FantasyPanel>
+  );
+}

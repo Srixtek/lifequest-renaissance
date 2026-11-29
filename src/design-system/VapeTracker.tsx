@@ -5,6 +5,7 @@ import { Body, Button, Chip } from './ui';
 import { spacing, typography, useThemedStyles } from './theme';
 import { FantasyPanel } from './FantasyPanel';
 import { ProgressBar } from './ProgressBar';
+import { AbstinenceChronoPanel } from './AbstinenceChronoPanel';
 import { CollapsibleSection } from './CollapsibleSection';
 import { getDb } from '../data/db/client';
 import {
@@ -23,7 +24,6 @@ import {
 import { formatChallengeHms } from '../domain/rules/challengeDuration';
 import {
   claimOfferTexts,
-  compactTierTimeline,
   formatDuration,
   safeElapsedSec,
   stepsReached,
@@ -323,69 +323,27 @@ export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boole
   const recordShown = active ? Math.max(dash.bestClosedSec, elapsed) : dash.bestClosedSec;
   const recordDefinitive = dash.bestClosedSec;
   const activeClaim = dash.claims.find((c) => c.sessionActive) ?? dash.claims[0] ?? null;
-  const tierChips = active && !activeElapsed?.anomaly ? compactTierTimeline(elapsed) : [];
   const cravingRemaining = dash.craving ? Math.max(0, dash.craving.targetSec - safeElapsedSec(dash.craving.startedAt, nowMs).sec) : 0;
   const cravingElapsed = dash.craving ? safeElapsedSec(dash.craving.startedAt, nowMs).sec : 0;
 
   return (
     <View>
-      <FantasyPanel accent>
-        {active ? (
-          <>
-            <Text style={styles.kicker}>Sans vapoter depuis</Text>
-            <Text style={styles.timer} accessibilityLabel={`Temps sans vapoter : ${formatDuration(elapsed)}`}>
-              {formatChallengeHms(elapsed)}
-            </Text>
-            <View style={styles.recordRow}>
-              <Text style={styles.recordLabel}>Record</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap' }}>
-                <Text style={styles.recordValue}>{recordShown > 0 ? formatDuration(recordShown) : '—'}</Text>
-                {active && recordShown > recordDefinitive && recordDefinitive > 0 ? (
-                  <Text style={styles.recordLive}> · potentiel</Text>
-                ) : null}
-              </View>
-            </View>
-            {dash.next && !activeElapsed?.anomaly ? (
-              <>
-                <ProgressBar progress={dash.next.progress} label={`Prochain palier : ${dash.next.label}`} />
-                <Body muted>
-                  Encore {formatDuration(dash.next.remainingSec)} · jusqu'à +{VAPE_STEP_GOLD} or si le plafond du jour le permet
-                  {activeClaim ? ` (${activeClaim.creditableGold > 0 ? `+${activeClaim.creditableGold} or récupérable maintenant` : '0 or — plafond atteint'})` : ''}
-                </Body>
-                <View style={styles.tierRow}>
-                  {tierChips.map((chip) => (
-                    <View
-                      key={chip.step}
-                      style={[
-                        styles.tierChip,
-                        chip.status === 'reached' && styles.tierReached,
-                        chip.status === 'next' && styles.tierNext,
-                      ]}
-                    >
-                      <Text style={styles.tierChipText}>{chip.label}</Text>
-                    </View>
-                  ))}
-                </View>
-              </>
-            ) : null}
-            {activeElapsed?.anomaly ? (
-              <Text style={styles.warn}>Horloge incohérente : annule ce chrono ou corrige l'heure du téléphone.</Text>
-            ) : (
-              <Body muted>Enregistrement discret — le chrono continue si tu fermes l'app.</Body>
-            )}
-          </>
-        ) : (
-          <>
-            <Text style={styles.kicker}>Sans vapoter</Text>
-            <Body muted>Pas de chrono actif.</Body>
-            <View style={styles.rowTop}>
-              <Button label="Démarrer" onPress={() => void start()} disabled={busy} />
-            </View>
-          </>
-        )}
-
-        {msg ? <Text style={styles.msg}>{msg}</Text> : null}
-      </FantasyPanel>
+      <AbstinenceChronoPanel
+        kind="vape"
+        active={!!active}
+        timerHms={formatChallengeHms(elapsed)}
+        elapsedSec={elapsed}
+        recordShown={recordShown}
+        recordDefinitive={recordDefinitive}
+        clockAnomaly={!!activeElapsed?.anomaly}
+        next={dash.next}
+        stepGold={VAPE_STEP_GOLD}
+        stepsPending={activeClaim?.stepsPending ?? 0}
+        creditableNow={activeClaim?.creditableGold ?? 0}
+        onStart={() => void start()}
+        busy={busy}
+        msg={msg}
+      />
 
       {active ? (
         <View style={styles.actions}>
@@ -443,7 +401,7 @@ export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boole
         <Text style={styles.warn}>Un ancien chrono vape est en cours : termine-le dans « Options vape ».</Text>
       ) : null}
 
-      {!abstinenceMode && dash.claims.length > 0 ? (
+      {dash.claims.length > 0 ? (
         <CollapsibleSection title="Paliers à confirmer" hint={`${dash.claims.length}`} open={claimsOpen} onOpenChange={setClaimsOpen}>
           {dash.claims.map((c) => {
             const texts = claimOfferTexts({

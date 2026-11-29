@@ -36,6 +36,7 @@ export interface HabitCardPresentation {
   trackerRecordedHint: string | null;
   suppressBinaryConfirmation: boolean;
   suppressNumericLog: boolean;
+  suppressDailyQuestion: boolean;
 }
 
 export interface HabitSetupTargetCopy {
@@ -130,7 +131,7 @@ function dailyQuestionFor(goal: GoalDefinition, ver: ActiveHabitVersion | undefi
   const tpl = templateFor(goal);
 
   if (goal.templateId === 'vape_sessions') {
-    if (goal.kind === 'abstinence') return 'Objectif : une journée sans séance de vape déclarée.';
+    if (goal.kind === 'abstinence') return 'Suivi via le chrono vape — pas de double saisie quotidienne.';
     if (goal.followWithoutXp || goal.kind === 'quantity') {
       return "Combien de séances de vape aujourd'hui ? (suivi informatif, sans XP auto)";
     }
@@ -146,7 +147,7 @@ function dailyQuestionFor(goal: GoalDefinition, ver: ActiveHabitVersion | undefi
   }
 
   if (goal.templateId === 'porn_abstinence') {
-    return 'Objectif chrono : temps sans consommation déclarée (distinct de la régulation masturbation).';
+    return 'Suivi via le chrono Sans pornographie — masturbation historisée à part.';
   }
 
   if (goal.templateId === 'freq_regulation') {
@@ -250,7 +251,7 @@ function inputPlaceholderFor(goal: GoalDefinition): string {
     return "Verres standard aujourd'hui (0 = aucun verre)";
   }
   if (goal.templateId === 'porn_abstinence') {
-    return 'Objectif chrono : temps sans consommation déclarée (distinct de la régulation masturbation).';
+    return 'Suivi via le chrono Sans pornographie — masturbation historisée à part.';
   }
 
   if (goal.templateId === 'freq_regulation') {
@@ -305,7 +306,8 @@ export function presentHabitCard(
   const suppressBinary =
     covered &&
     (goal.templateId === 'call_family' ||
-      (goal.kind === 'abstinence' && goal.templateId === 'vape_sessions'));
+      (goal.kind === 'abstinence' && goal.templateId === 'vape_sessions') ||
+      (goal.kind === 'abstinence' && goal.templateId === 'porn_abstinence'));
   const suppressNumeric =
     covered &&
     (goal.templateId === 'sport_minutes' ||
@@ -353,6 +355,9 @@ export function presentHabitCard(
     trackerRecordedHint: covered ? trackerHintFor(goal) : null,
     suppressBinaryConfirmation: suppressBinary,
     suppressNumericLog: suppressNumeric,
+    suppressDailyQuestion:
+      suppressBinary &&
+      (goal.templateId === 'vape_sessions' || goal.templateId === 'porn_abstinence'),
   };
 }
 

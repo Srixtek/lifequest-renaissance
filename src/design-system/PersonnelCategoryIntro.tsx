@@ -12,10 +12,10 @@ export function PersonnelCategoryIntro() {
 
   return (
     <FantasyPanel>
-      <Text style={styles.title}>Régulation personnelle</Text>
+      <Text style={styles.title}>Sans pornographie</Text>
       <Body muted>
-        Chrono pornographie et objectifs masturbation sont distincts et facultatifs. Formulation neutre, hors jugement.
-        Un jour non renseigné n'est ni réussite ni échec : déclare seulement quand tu le souhaites.
+        Chrono d'abstinence pornographique, distinct de l'historique masturbation (objectifs séparés, facultatifs).
+        Formulation neutre, hors jugement.
       </Body>
       <View style={styles.secondary}>
         <Body muted>
