@@ -1,10 +1,13 @@
 import type { Db } from '../../data/db/client';
 import type { SqlRunner } from '../../data/db/sqlRunner';
+import * as profileRepo from '../../data/db/repositories/profileRepo';
 import * as repo from '../../data/db/repositories/challengeSessionRepo';
 import type { ChallengeSession, ChallengeState, ChallengeType } from '../models/challengeSession';
+import { alcoholLogicalDate } from '../rules/alcohol';
 import { elapsedSecondsFromUtc } from '../rules/challengeDuration';
 import { nowIso } from '../rules/dates';
 import { createId } from '../../utils/id';
+import { reconcileHabitProjectionsForDates } from './habitTrackerProjectionService';
 
 export type StartChallengeResult =
   | { ok: true; session: ChallengeSession }
@@ -15,6 +18,17 @@ export type CloseChallengeResult =
   | { ok: false; code: 'not_running' | 'not_found' | 'sport_needs_confirm' | 'invalid_end_time' };
 
 type Conn = Db | SqlRunner;
+
+async function syncHabitProjectionAfterChallengeClose(db: Db, session: ChallengeSession): Promise<void> {
+  if (!session.endedUtc) return;
+  /** Mocks transactionnels des tests unitaires (pas de SQLite profil). */
+  if (typeof db.getFirstAsync !== 'function') return;
+  const profile = await profileRepo.getProfile(db);
+  const timeZone = profile?.timezone ?? undefined;
+  const dayStartHour = profile?.dayStartHour ?? 4;
+  const localDate = alcoholLogicalDate(new Date(session.endedUtc), timeZone, dayStartHour);
+  await reconcileHabitProjectionsForDates(db, [localDate], { timeZone, dayStartHour });
+}
 
 function buildRunning(
   type: ChallengeType,
@@ -182,10 +196,12 @@ export async function completeScreenChallenge(
   sessionId: string,
   respected: boolean,
 ): Promise<CloseChallengeResult> {
-  let result: CloseChallengeResult = { ok: false, code: 'not_found' };
+  let result!: CloseChallengeResult;
   await db.withExclusiveTransactionAsync(async (tx) => {
     result = await completeScreenChallengeOnConn(tx, sessionId, respected);
   });
+  if (!result.ok) return result;
+  await syncHabitProjectionAfterChallengeClose(db, result.session);
   return result;
 }
 
@@ -194,10 +210,12 @@ export async function completeSportChallenge(
   sessionId: string,
   confirmedMinutes: number,
 ): Promise<CloseChallengeResult> {
-  let result: CloseChallengeResult = { ok: false, code: 'not_found' };
+  let result!: CloseChallengeResult;
   await db.withExclusiveTransactionAsync(async (tx) => {
     result = await completeSportChallengeOnConn(tx, sessionId, confirmedMinutes);
   });
+  if (!result.ok) return result;
+  await syncHabitProjectionAfterChallengeClose(db, result.session);
   return result;
 }
 

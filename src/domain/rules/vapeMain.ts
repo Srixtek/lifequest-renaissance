@@ -146,6 +146,31 @@ export interface ClaimOfferTexts {
 }
 
 /** Textes de l'offre de validation : jamais de promesse d'or ou de bonus que le plafond du jour interdit. */
+export type TierTimelineChip = {
+  step: number;
+  label: string;
+  status: 'reached' | 'next' | 'ahead';
+};
+
+/** Paliers 30 min autour du palier courant — évite des centaines de pastilles sur de longues sessions. */
+export function compactTierTimeline(durationSec: number, maxChips = 7): TierTimelineChip[] {
+  const safe = Math.max(0, Math.floor(durationSec));
+  const reached = stepsReached(safe);
+  const focus = Math.max(1, reached + 1);
+  const half = Math.floor(maxChips / 2);
+  const from = Math.max(1, focus - half);
+  const to = from + maxChips - 1;
+  const out: TierTimelineChip[] = [];
+  for (let step = from; step <= to; step++) {
+    out.push({
+      step,
+      label: stepLabel(step),
+      status: step <= reached ? 'reached' : step === focus ? 'next' : 'ahead',
+    });
+  }
+  return out;
+}
+
 export function claimOfferTexts(o: {
   stepsPending: number;
   recordBonusCount: number;
