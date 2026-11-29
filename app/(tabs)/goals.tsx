@@ -257,6 +257,15 @@ export default function GoalsScreen() {
     [activeGoals],
   );
 
+  const vapeAbstinenceMode = useMemo(
+    () => activeGoals.some((g) => g.templateId === 'vape_sessions' && g.kind === 'abstinence'),
+    [activeGoals],
+  );
+  const pornAbstinenceMode = useMemo(
+    () => activeGoals.some((g) => g.templateId === 'porn_abstinence' && g.kind === 'abstinence'),
+    [activeGoals],
+  );
+
   const showFeedback = (msg: string) => {
     setFlash(msg);
   };
@@ -463,7 +472,7 @@ export default function GoalsScreen() {
             <Text style={styles.categoryTitle}>
               {categoryDef.symbol} {categoryDef.label}
             </Text>
-            {categoryId === 'vape' ? <VapeTracker /> : null}
+            {categoryId === 'vape' ? <VapeTracker abstinenceMode={vapeAbstinenceMode} /> : null}
             {categoryId === 'alcool' ? <AlcoholTracker /> : null}
             {categoryId === 'sport' ? <SportTracker intent={activityIntent?.target === 'sport' ? activityIntent : null} /> : null}
             {categoryId === 'proches' ? <ProchesTracker intent={activityIntent?.target === 'proches' ? activityIntent : null} /> : null}
@@ -471,7 +480,7 @@ export default function GoalsScreen() {
             {categoryId === 'personnel' ? (
               <>
                 <PersonnelCategoryIntro />
-                <PornTracker />
+                <PornTracker abstinenceMode={pornAbstinenceMode} />
               </>
             ) : null}
             {categoryId === 'divers' ? <DiversTracker intent={activityIntent?.target === 'divers' ? activityIntent : null} /> : null}

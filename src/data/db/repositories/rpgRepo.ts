@@ -1,6 +1,7 @@
 import type { SqlRunner } from '../sqlRunner';
 import type { Db } from '../client';
 import { createId } from '../../../utils/id';
+import { settleGoldDebtsFromCredit } from '../../../domain/services/goldCompensationDebtService';
 import type { CharacterProgress, EquipmentSlot, InventoryItem } from '../../../domain/models/types';
 
 type Conn = Db | SqlRunner;
@@ -193,15 +194,27 @@ export async function addGold(
   );
   if (existing) return 'duplicate';
   try {
-    await db.runAsync(
-      `INSERT INTO wallet_ledger (id, resource, amount, reason, idempotency_key, created_at)
-       VALUES (?, 'gold', ?, ?, ?, ?)`,
-      createId('wal'),
-      amount,
-      reason,
-      idempotencyKey,
-      createdAt,
-    );
+    const { netCredited } = await settleGoldDebtsFromCredit(db, amount, idempotencyKey, reason, createdAt);
+    if (netCredited > 0) {
+      await db.runAsync(
+        `INSERT INTO wallet_ledger (id, resource, amount, reason, idempotency_key, created_at)
+         VALUES (?, 'gold', ?, ?, ?, ?)`,
+        createId('wal'),
+        netCredited,
+        reason,
+        idempotencyKey,
+        createdAt,
+      );
+    } else {
+      await db.runAsync(
+        `INSERT INTO wallet_ledger (id, resource, amount, reason, idempotency_key, created_at)
+         VALUES (?, 'gold', 0, ?, ?, ?)`,
+        createId('wal'),
+        `${reason} (dette compensée)`,
+        idempotencyKey,
+        createdAt,
+      );
+    }
     return 'inserted';
   } catch (err: unknown) {
     if (String((err as Error)?.message ?? err).toLowerCase().includes('unique')) return 'duplicate';

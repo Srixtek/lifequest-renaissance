@@ -5,7 +5,6 @@ import { syncLegacyColors } from './theme';
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const hydrate = useThemeStore((s) => s.hydrate);
   const colors = useThemeStore((s) => s.colors);
-  const themeId = useThemeStore((s) => s.themeId);
 
   useEffect(() => {
     void hydrate();
@@ -15,5 +14,5 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     syncLegacyColors(colors);
   }, [colors]);
 
-  return <React.Fragment key={themeId}>{children}</React.Fragment>;
+  return <>{children}</>;
 }

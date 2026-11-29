@@ -69,10 +69,12 @@ const TABLES = [
   'quest_evidence_allocations',
   'real_action_base_rewards',
   'real_action_policy_versions',
+  'gold_compensation_debt',
 ] as const;
 
 /** Ordre enfants → parents (FK) pour un vidage sans orphelins. */
 const WIPE_ORDER: readonly string[] = [
+  'gold_compensation_debt',
   'real_action_policy_versions',
   'quest_evidence_allocations',
   'real_action_base_rewards',

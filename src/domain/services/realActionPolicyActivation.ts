@@ -29,6 +29,12 @@ async function ensureActivationRow(conn: Conn): Promise<void> {
     now,
     now,
   );
+  await conn.runAsync(
+    `INSERT OR IGNORE INTO real_action_policy_versions (version, activated_at, created_at)
+     SELECT 2, ?, ? WHERE (SELECT COUNT(*) FROM real_action_policy_versions WHERE version = 2) = 0`,
+    now,
+    now,
+  );
 }
 
 export async function getPolicyActivations(conn: Conn): Promise<PolicyActivation[]> {

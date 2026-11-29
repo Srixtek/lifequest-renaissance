@@ -9,7 +9,7 @@ import {
   type RealActionKind,
 } from './realActionRewardPolicy';
 import { policyVersionAt } from './realActionPolicyActivation';
-import { sharedGoldGrantForConfigured } from './goldDailyCap';
+import { computeSharedGoldGrant, getSharedGoldEarnedToday, sharedGoldGrantForConfigured, utcDayStart } from './goldDailyCap';
 
 type Conn = Db | SqlRunner;
 
@@ -74,7 +74,10 @@ export async function creditRealActionBase(tx: Conn, input: BaseRewardInput, now
   if (version == null) return null;
 
   const existing = await getBaseRewardRow(tx, input.evidenceKey);
-  if (existing && existing.baseGold > 0) return null;
+  if (existing) {
+    if (existing.baseGold > 0) return null;
+    return input.skipWalletCredit ? null : { baseGold: 0, capReached: true };
+  }
 
   const configured = input.existingGold ?? REAL_ACTION_BASE_GOLD[input.actionKind];
   if (configured <= 0 && !input.skipWalletCredit) return null;
@@ -89,12 +92,7 @@ export async function creditRealActionBase(tx: Conn, input: BaseRewardInput, now
     if (ins === 'duplicate') return null;
   }
 
-  if (existing) {
-    if (grant > 0) {
-      await tx.runAsync(`UPDATE real_action_base_rewards SET base_gold = ? WHERE evidence_key = ?`, grant, input.evidenceKey);
-    }
-  } else {
-    await tx.runAsync(
+  await tx.runAsync(
       `INSERT INTO real_action_base_rewards
          (id, evidence_key, evidence_group, source, action_kind, base_gold, ledger_key, occurred_at, created_at, policy_version)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -109,7 +107,6 @@ export async function creditRealActionBase(tx: Conn, input: BaseRewardInput, now
       at,
       version,
     );
-  }
 
   if (grant > 0) return { baseGold: grant };
   return skip ? null : { baseGold: 0, capReached: true };
@@ -134,7 +131,8 @@ export async function creditQuestBonus(
   const bonus = Math.max(0, Math.floor(base * QUEST_BONUS_MULTIPLIER));
   if (bonus <= 0) return 0;
 
-  const grant = await sharedGoldGrantForConfigured(tx, opts.now, bonus);
+  const earned = await getSharedGoldEarnedToday(tx, utcDayStart(opts.now));
+  const grant = Math.max(0, computeSharedGoldGrant(base + bonus, Math.max(0, earned - base)) - base);
   if (grant <= 0) return 0;
 
   const key = realActionBonusLedgerKey(opts.instanceId);

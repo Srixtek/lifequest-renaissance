@@ -3,7 +3,7 @@ name: Android QA APK
 on:
   push:
     branches:
-      - v1/qa-preview13-release
+      - v1/qa-preview14-release
   workflow_dispatch:
 
 concurrency:
@@ -19,11 +19,11 @@ jobs:
     env:
       LIFEQUEST_RELEASE_SIGNING: debug
       QA_PACKAGE: lifequest.renaissance.qa
-      QA_VERSION: 0.2.0-preview.13-qa
-      QA_VERSION_CODE: "14"
+      QA_VERSION: 0.2.0-preview.14-qa
+      QA_VERSION_CODE: "15"
       QA_APP_NAME: LifeQuest Renaissance QA
-      QA_APK_NAME: lifequest-preview13-qa.apk
-      QA_RELEASE_TAG: v0.2.0-preview.13-qa
+      QA_APK_NAME: lifequest-preview14-qa.apk
+      QA_RELEASE_TAG: v0.2.0-preview.14-qa
       QA_EXPECTED_CERT_SHA256: fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c
 
     steps:
@@ -137,8 +137,8 @@ jobs:
       - name: Upload QA APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: lifequest-preview13-qa
-          path: lifequest-preview13-qa.apk
+          name: lifequest-preview14-qa
+          path: lifequest-preview14-qa.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -159,7 +159,7 @@ jobs:
           else
             gh release create "$QA_RELEASE_TAG" \
               --title "$QA_RELEASE_TAG" \
-              --notes "QA checkpoint V1-06H — Bilan calendrier, category analytics, sport dedup @ ${{ github.sha }}" \
+              --notes "QA checkpoint V1-06J — économie, compensations, quêtes adaptatives @ ${{ github.sha }}" \
               --target "${{ github.sha }}" \
               "$QA_APK_NAME"
           fi

@@ -3,7 +3,7 @@ import type { SqlRunner } from '../../data/db/sqlRunner';
 import { baseGoldForSource, QUEST_BONUS_MULTIPLIER } from './realActionRewardPolicy';
 import { isLegacyQuestAcceptance } from './realActionPolicyActivation';
 import { getBaseRewardRow } from './realActionRewardService';
-import { sharedGoldGrantForConfigured } from './goldDailyCap';
+import { computeSharedGoldGrant, getSharedGoldEarnedToday, sharedGoldGrantForConfigured, utcDayStart } from './goldDailyCap';
 
 type Conn = Db | SqlRunner;
 type Source = 'sport' | 'proches' | 'divers' | 'screen' | 'alcohol';
@@ -41,12 +41,16 @@ export async function previewSingleEvidenceQuest(
   if (input.evidenceKey) {
     const row = await getBaseRewardRow(tx, input.evidenceKey);
     const base = row?.baseGold ?? 0;
-    const bonus = await sharedGoldGrantForConfigured(tx, input.now, Math.floor(base * QUEST_BONUS_MULTIPLIER));
+    const bonusNominal = Math.floor(base * QUEST_BONUS_MULTIPLIER);
+    const earned = await getSharedGoldEarnedToday(tx, utcDayStart(input.now));
+    const bonus = Math.max(0, computeSharedGoldGrant(base + bonusNominal, Math.max(0, earned - base)) - base);
     return { legacy: false, baseGold: base, baseEarned: true, bonusGold: bonus, totalGold: bonus };
   }
   const nominal = baseGoldForSource(input.source);
   const base = await sharedGoldGrantForConfigured(tx, input.now, nominal);
-  const bonus = await sharedGoldGrantForConfigured(tx, input.now, Math.floor(base * QUEST_BONUS_MULTIPLIER));
+  const bonusNominal = Math.floor(base * QUEST_BONUS_MULTIPLIER);
+  const earned = await getSharedGoldEarnedToday(tx, utcDayStart(input.now));
+  const bonus = Math.max(0, computeSharedGoldGrant(base + bonusNominal, Math.max(0, earned - base)) - base);
   return { legacy: false, baseGold: base, baseEarned: false, bonusGold: bonus, totalGold: base + bonus };
 }
 

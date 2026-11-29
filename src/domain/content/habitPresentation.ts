@@ -243,9 +243,8 @@ function objectiveLineFor(
 
 function inputPlaceholderFor(goal: GoalDefinition): string {
   if (goal.templateId === 'vape_sessions') {
-    return goal.followWithoutXp
-      ? 'Nombre de séances'
-      : "Séances aujourd'hui";
+    if (goal.kind === 'abstinence') return 'Journée sans vape déclarée (oui/non)';
+    return goal.followWithoutXp ? 'Nombre de séances' : "Séances aujourd'hui";
   }
   if (goal.templateId === 'alcohol_limit') {
     return "Verres standard aujourd'hui (0 = aucun verre)";

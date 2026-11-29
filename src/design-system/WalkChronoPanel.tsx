@@ -98,7 +98,7 @@ export function WalkChronoPanel({
     run(async () => {
       if (!running) return;
       const db = await getDb();
-      const minutes = Math.max(1, Math.round(elapsed / 60));
+      const minutes = Math.max(0, elapsed / 60);
       const r = await completeSportChallenge(db, running.id, minutes);
       if (!r.ok) {
         onMessage('Impossible de terminer le chrono.');
@@ -122,10 +122,7 @@ export function WalkChronoPanel({
   return (
     <FantasyPanel>
       <Text style={styles.title}>Chrono Marche</Text>
-      <Body muted>
-        Démarre, puis termine pour enregistrer une séance (récompense selon la politique en vigueur). L&apos;objectif du
-        jour s&apos;affiche si tu en as un.
-      </Body>
+      <Body muted>Chrono marche : durée réelle enregistrée à la fin (secondes incluses).</Body>
       {!running ? (
         <>
           <View style={styles.chips}>
