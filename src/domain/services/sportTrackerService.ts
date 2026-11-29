@@ -6,7 +6,9 @@ import * as goalRepo from '../../data/db/repositories/goalRepo';
 import * as profileRepo from '../../data/db/repositories/profileRepo';
 import { categoryForGoal } from '../../data/content/habitCategories';
 import { createId } from '../../utils/id';
-import { isEvidencePaid } from './questEvidenceClaims';
+import { isEvidenceEconomicallyLocked } from './questEvidenceClaims';
+import { creditRealActionBase } from './realActionRewardService';
+import { type RealActionFeedback, walkingFreeEligible } from './realActionRewardPolicy';
 import { reconcileSportDays } from './habitTrackerProjectionService';
 import type { ChallengeSession } from '../models/challengeSession';
 import { alcoholLogicalDate, weekBounds } from '../rules/alcohol';
@@ -114,7 +116,7 @@ export interface NewRecord {
 }
 
 export type AddSessionResult =
-  | { ok: true; session: SportSession; duplicate: boolean; newRecords: NewRecord[] }
+  | { ok: true; session: SportSession; duplicate: boolean; newRecords: NewRecord[]; realAction?: RealActionFeedback | null }
   | { ok: false; code: SessionErrorCode };
 
 export interface AddSessionInput {
@@ -233,7 +235,38 @@ export async function addSession(db: Db, input: AddSessionInput, opts: SportOpts
         payload: r,
       });
     }
-    result = { ok: true, session: (await sportRepo.getSession(tx, id))!, duplicate: false, newRecords };
+    let realAction: RealActionFeedback | null = null;
+    const sessionRow = (await sportRepo.getSession(tx, id))!;
+    if (outcome === 'achieved') {
+      realAction = await creditRealActionBase(
+        tx,
+        {
+          evidenceKey: `sport_session:${id}`,
+          evidenceGroup: `sport_session:${id}`,
+          source: 'sport',
+          actionKind: 'sport_achieved',
+          occurredAt: input.performedAt.toISOString(),
+        },
+        ctx.now,
+      );
+    } else if (
+      outcome === 'free' &&
+      input.session.activityId === 'walking' &&
+      walkingFreeEligible(input.session.durationSec)
+    ) {
+      realAction = await creditRealActionBase(
+        tx,
+        {
+          evidenceKey: `sport_session:${id}`,
+          evidenceGroup: `sport_session:${id}`,
+          source: 'sport',
+          actionKind: 'sport_walk_free',
+          occurredAt: input.performedAt.toISOString(),
+        },
+        ctx.now,
+      );
+    }
+    result = { ok: true, session: sessionRow, duplicate: false, newRecords, realAction };
     syncDate = localDate;
   });
   if (syncDate) await reconcileSportDays(db, [syncDate]);
@@ -317,7 +350,7 @@ export async function editSession(
       cur.durationSec !== row.durationSec ||
       cur.distanceM !== row.distanceM ||
       cur.outcome !== row.outcome;
-    if (proofChanged && (await isEvidencePaid(tx, `sport_session:${id}`))) {
+    if (proofChanged && (await isEvidenceEconomicallyLocked(tx, `sport_session:${id}`))) {
       result = { ok: false, code: 'rewarded' };
       return;
     }
@@ -365,7 +398,7 @@ export async function cancelSession(db: Db, id: string, opts: SportOpts = {}): P
       result = { ok: false, code: 'already_cancelled' };
       return;
     }
-    if (await isEvidencePaid(tx, `sport_session:${id}`)) {
+    if (await isEvidenceEconomicallyLocked(tx, `sport_session:${id}`)) {
       result = { ok: false, code: 'rewarded' };
       return;
     }

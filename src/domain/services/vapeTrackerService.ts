@@ -25,6 +25,7 @@ import {
 } from '../rules/vapeMain';
 import { displayElapsedSec } from './challengeService';
 import { sharedGoldRemainingToday, SHARED_DAILY_GOLD_CAP } from './goldDailyCap';
+import { creditRealActionBase } from './realActionRewardService';
 import { closeVapeAdaptiveChallengeOnConn, startVapeAdaptiveChallenge } from './adaptiveChallengeService';
 import { alcoholLogicalDate } from '../rules/alcohol';
 import * as profileRepo from '../../data/db/repositories/profileRepo';
@@ -598,6 +599,19 @@ export async function claimVapeRewards(
       granted += rec.gold;
       lines.push({ kind: 'record', step: rec.minutes, grantedGold: rec.gold });
       recordBonuses.push({ minutes: rec.minutes, gold: rec.gold });
+      await creditRealActionBase(
+        tx,
+        {
+          evidenceKey: `vape:record:${rec.minutes}`,
+          evidenceGroup: key,
+          source: 'vape',
+          actionKind: 'vape_record',
+          occurredAt: at,
+          skipWalletCredit: true,
+          existingGold: rec.gold,
+        },
+        now,
+      );
     }
 
     for (const st of alloc.paidSteps) {
@@ -617,6 +631,19 @@ export async function claimVapeRewards(
       granted += st.gold;
       stepsValidated += 1;
       lines.push({ kind: 'step', step: st.step, grantedGold: st.gold });
+      await creditRealActionBase(
+        tx,
+        {
+          evidenceKey: key,
+          evidenceGroup: key,
+          source: 'vape',
+          actionKind: 'vape_step',
+          occurredAt: at,
+          skipWalletCredit: true,
+          existingGold: st.gold,
+        },
+        now,
+      );
     }
 
     const zero = alloc.zeroGoldSteps;

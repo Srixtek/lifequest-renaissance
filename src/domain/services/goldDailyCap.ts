@@ -20,7 +20,12 @@ export async function getSharedGoldEarnedToday(db: Conn, dayStartIso: string): P
   const r = await db.getFirstAsync<{ s: number }>(
     `SELECT COALESCE(SUM(amount), 0) AS s FROM wallet_ledger
      WHERE resource = 'gold' AND amount > 0
-       AND (idempotency_key LIKE 'renewable:%' OR idempotency_key LIKE 'vape:%' OR idempotency_key LIKE 'adaptive:vape:%')
+       AND (
+         idempotency_key LIKE 'renewable:%'
+         OR idempotency_key LIKE 'vape:%'
+         OR idempotency_key LIKE 'adaptive:vape:%'
+         OR idempotency_key LIKE 'real-action:%'
+       )
        AND created_at >= ?`,
     dayStartIso,
   );

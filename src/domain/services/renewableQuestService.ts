@@ -20,6 +20,8 @@ import * as rpgRepo from '../../data/db/repositories/rpgRepo';
 import { createId } from '../../utils/id';
 import { findDailyEvidence, explainMissingEvidence, type DailyEvidence } from './dailyQuestEvidence';
 import { insertEvidenceClaim } from './questEvidenceClaims';
+import { creditQuestBonus } from './realActionRewardService';
+import { formatQuestBonusToast, legacyQuestPayout } from './realActionRewardPolicy';
 import { getSharedGoldEarnedToday, utcDayStart } from './goldDailyCap';
 import {
   evaluateRenewableProof,
@@ -649,11 +651,38 @@ export async function claimRenewableQuest(db: Db, instanceId: string, now = new 
       await renewableQuestRepo.markReady(tx, instanceId, progressJson, at);
       status = 'ready';
     }
-    const dayStart = utcDayStart(now);
-    const earnedToday = await getRenewableGoldEarnedToday(tx, dayStart);
-    let payout = template.rewardGold;
-    if (earnedToday + payout > RENEWABLE_GOLD_DAILY_CAP) {
-      payout = Math.max(0, RENEWABLE_GOLD_DAILY_CAP - earnedToday);
+    const legacy = legacyQuestPayout(row.acceptedAt);
+    let payout = 0;
+    let bonusGold = 0;
+    if (legacy) {
+      const dayStart = utcDayStart(now);
+      const earnedToday = await getRenewableGoldEarnedToday(tx, dayStart);
+      payout = template.rewardGold;
+      if (earnedToday + payout > RENEWABLE_GOLD_DAILY_CAP) {
+        payout = Math.max(0, RENEWABLE_GOLD_DAILY_CAP - earnedToday);
+      }
+      if (payout > 0) {
+        await rpgRepo.addGold(tx, payout, `Quête « ${template.title} »`, renewableRewardKey(instanceId), at);
+      }
+    } else if (dailyEvidence) {
+      bonusGold = await creditQuestBonus(tx, {
+        instanceId,
+        evidenceKey: dailyEvidence.evidenceKey,
+        source: dailyEvidence.source,
+        questTitle: template.title,
+        now,
+      });
+      payout = bonusGold;
+    } else {
+      const dayStart = utcDayStart(now);
+      const earnedToday = await getRenewableGoldEarnedToday(tx, dayStart);
+      payout = template.rewardGold;
+      if (earnedToday + payout > RENEWABLE_GOLD_DAILY_CAP) {
+        payout = Math.max(0, RENEWABLE_GOLD_DAILY_CAP - earnedToday);
+      }
+      if (payout > 0) {
+        await rpgRepo.addGold(tx, payout, `Quête « ${template.title} »`, renewableRewardKey(instanceId), at);
+      }
     }
     if (dailyEvidence) {
       await insertEvidenceClaim(tx, {
@@ -666,17 +695,20 @@ export async function claimRenewableQuest(db: Db, instanceId: string, now = new 
         claimedAt: at,
       });
     }
-    if (payout > 0) {
-      await rpgRepo.addGold(tx, payout, `Quête « ${template.title} »`, renewableRewardKey(instanceId), at);
-    }
     const claimMeta = { ...parseProgressJson(progressJson), rewardGold: payout };
     await renewableQuestRepo.markClaimed(tx, instanceId, at, JSON.stringify(claimMeta));
     await renewableQuestRepo.insertHistory(tx, createId('rqh'), instanceId, template.id, template.category, at);
     if (!meta.dailyOfferId) await spawnRenewal(tx, template.category, template.id, at);
     const balance = await rpgRepo.getGoldBalance(tx);
+    const message =
+      !legacy && dailyEvidence && bonusGold > 0
+        ? formatQuestBonusToast(bonusGold)
+        : payout > 0
+          ? `+${payout} or — bravo !`
+          : 'Quête terminée (plafond journalier atteint).';
     result = {
       ok: true,
-      message: payout > 0 ? `+${payout} or — bravo !` : 'Quête terminée (plafond journalier atteint).',
+      message,
       gold: payout,
       balance,
     };

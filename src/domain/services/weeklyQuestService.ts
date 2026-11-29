@@ -16,6 +16,8 @@ import { createId } from '../../utils/id';
 import { resolveCtx, type Ctx, type DailyOpts } from './dailyQuestService';
 import { getSharedGoldEarnedToday, utcDayStart } from './goldDailyCap';
 import { insertEvidenceAllocation } from './questEvidenceClaims';
+import { sumQuestBonusForEvidenceKeys } from './realActionRewardService';
+import { formatQuestBonusToast, legacyQuestPayout } from './realActionRewardPolicy';
 import { parseProgressJson } from './renewableQuestEvidence';
 import { renewableRewardKey } from './renewableQuestService';
 import {
@@ -455,9 +457,16 @@ export async function claimWeeklyQuest(db: Db, instanceId: string, opts: DailyOp
       return;
     }
     const at = ctx.now.toISOString();
-    const earned = await getSharedGoldEarnedToday(tx, utcDayStart(ctx.now));
-    const payout = Math.max(0, Math.min(template.rewardGold, RENEWABLE_GOLD_DAILY_CAP - earned));
-    for (const it of items.slice(0, template.steps)) {
+    const legacy = legacyQuestPayout(row.acceptedAt);
+    let payout = 0;
+    const evidenceSlice = items.slice(0, template.steps);
+    if (legacy) {
+      const earned = await getSharedGoldEarnedToday(tx, utcDayStart(ctx.now));
+      payout = Math.max(0, Math.min(template.rewardGold, RENEWABLE_GOLD_DAILY_CAP - earned));
+    } else {
+      payout = await sumQuestBonusForEvidenceKeys(tx, evidenceSlice, ctx.now);
+    }
+    for (const it of evidenceSlice) {
       await insertEvidenceAllocation(tx, {
         id: createId('qea'),
         evidenceKey: it.evidenceKey,
@@ -468,7 +477,8 @@ export async function claimWeeklyQuest(db: Db, instanceId: string, opts: DailyOp
       });
     }
     if (payout > 0) {
-      await rpgRepo.addGold(tx, payout, `Mission de la semaine « ${template.title} »`, renewableRewardKey(instanceId), at);
+      const key = legacy ? renewableRewardKey(instanceId) : `real-action:bonus:weekly:${instanceId}`;
+      await rpgRepo.addGold(tx, payout, legacy ? `Mission de la semaine « ${template.title} »` : `Bonus mission — ${template.title}`, key, at);
     }
     if (!(await renewableQuestRepo.markReady(tx, instanceId, row.progressJson, at))) {
       throw new Error('Mission non réclamable.');
@@ -483,9 +493,15 @@ export async function claimWeeklyQuest(db: Db, instanceId: string, opts: DailyOp
     }
     await renewableQuestRepo.insertHistory(tx, createId('rqh'), instanceId, template.id, template.category, at);
     const balance = await rpgRepo.getGoldBalance(tx);
+    const message =
+      !legacy && payout > 0
+        ? formatQuestBonusToast(payout)
+        : payout > 0
+          ? `+${payout} or — bravo !`
+          : 'Mission terminée (plafond journalier atteint) : 0 or crédité.';
     result = {
       ok: true,
-      message: payout > 0 ? `+${payout} or — bravo !` : 'Mission terminée (plafond journalier atteint) : 0 or crédité.',
+      message,
       gold: payout,
       balance,
     };

@@ -15,6 +15,7 @@ import {
   parseWeeklyCallTarget,
   type ProchesRelation,
 } from '../domain/rules/proches';
+import { formatRealActionToast } from '../domain/services/realActionRewardPolicy';
 import {
   addCall,
   addContact,
@@ -197,7 +198,11 @@ export function ProchesTracker() {
           setMsg(ERROR_TEXT[r.code] ?? (r.code === 'invalid_name' ? 'Indique un nom ou un surnom.' : 'Enregistrement impossible.'));
           return;
         }
-        setMsg(r.duplicate ? 'Cet appel était déjà enregistré (double clic ignoré).' : `Appel avec ${r.call.contactName} enregistré.`);
+        setMsg(
+          r.duplicate
+            ? 'Cet appel était déjà enregistré (double clic ignoré).'
+            : formatRealActionToast('Appel enregistré', r.realAction) ?? `Appel avec ${r.call.contactName} enregistré.`,
+        );
         setRequestId(createId('preq'));
         closeForm();
         await reload();
@@ -226,7 +231,11 @@ export function ProchesTracker() {
           setMsg(ERROR_TEXT[r.code] ?? 'Enregistrement impossible.');
           return;
         }
-        setMsg(r.duplicate ? 'Cet appel était déjà enregistré (double clic ignoré).' : `Appel avec ${r.call.contactName} enregistré.`);
+        setMsg(
+          r.duplicate
+            ? 'Cet appel était déjà enregistré (double clic ignoré).'
+            : formatRealActionToast('Appel enregistré', r.realAction) ?? `Appel avec ${r.call.contactName} enregistré.`,
+        );
         setRequestId(createId('preq'));
       }
       closeForm();
