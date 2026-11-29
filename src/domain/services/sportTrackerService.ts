@@ -6,7 +6,7 @@ import * as goalRepo from '../../data/db/repositories/goalRepo';
 import * as profileRepo from '../../data/db/repositories/profileRepo';
 import { categoryForGoal } from '../../data/content/habitCategories';
 import { createId } from '../../utils/id';
-import { isEvidenceEconomicallyLocked } from './questEvidenceClaims';
+import { compensateAndReleaseEvidence } from './economyCompensationService';
 import { creditRealActionBase } from './realActionRewardService';
 import { type RealActionFeedback, freeSportRewardKind } from './realActionRewardPolicy';
 import { reconcileSportDays } from './habitTrackerProjectionService';
@@ -376,9 +376,8 @@ export async function editSession(
       cur.durationSec !== row.durationSec ||
       cur.distanceM !== row.distanceM ||
       cur.outcome !== row.outcome;
-    if (proofChanged && (await isEvidenceEconomicallyLocked(tx, `sport_session:${id}`))) {
-      result = { ok: false, code: 'rewarded' };
-      return;
+    if (proofChanged) {
+      await compensateAndReleaseEvidence(tx, `sport_session:${id}`, 'Correction séance sport', ctx.now);
     }
     await sportRepo.insertCorrection(tx, {
       id: createId('scr'),
@@ -409,7 +408,9 @@ export async function editSession(
   return result;
 }
 
-export type CancelSessionResult = { ok: true } | { ok: false; code: 'not_found' | 'already_cancelled' | 'rewarded' };
+export type CancelSessionResult =
+  | { ok: true; compensation?: { reversedGold: number; debtGold: number } }
+  | { ok: false; code: 'not_found' | 'already_cancelled' };
 
 /** Annulation logique : la séance et son audit restent en base ; elle sort des totaux, records et preuves. */
 export async function cancelSession(db: Db, id: string, opts: SportOpts = {}): Promise<CancelSessionResult> {
@@ -424,10 +425,12 @@ export async function cancelSession(db: Db, id: string, opts: SportOpts = {}): P
       result = { ok: false, code: 'already_cancelled' };
       return;
     }
-    if (await isEvidenceEconomicallyLocked(tx, `sport_session:${id}`)) {
-      result = { ok: false, code: 'rewarded' };
-      return;
-    }
+    const compensation = await compensateAndReleaseEvidence(
+      tx,
+      `sport_session:${id}`,
+      'Annulation séance sport',
+      ctx.now,
+    );
     const at = ctx.now.toISOString();
     await sportRepo.insertCorrection(tx, {
       id: createId('scr'),
@@ -447,7 +450,7 @@ export async function cancelSession(db: Db, id: string, opts: SportOpts = {}): P
       occurredAt: at,
       payload: { reps: cur.reps, durationSec: cur.durationSec, distanceM: cur.distanceM, outcome: cur.outcome },
     });
-    result = { ok: true };
+    result = { ok: true, compensation };
   });
   if (result.ok && localDate) await reconcileSportDays(db, [localDate]);
   return result;

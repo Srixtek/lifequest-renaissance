@@ -4,7 +4,7 @@
  * elle est persistée en base et versionnée (`realActionPolicyActivation.ts`).
  */
 
-export const REAL_ACTION_POLICY_VERSION = 1;
+export const REAL_ACTION_POLICY_VERSION = 2;
 
 export type RealActionKind =
   | 'sport_achieved'
@@ -27,9 +27,9 @@ export const REAL_ACTION_BASE_GOLD: Record<RealActionKind, number> = {
   sport_achieved: 6,
   sport_walk_free: 6,
   sport_free: 6,
-  proches_call: 6,
-  divers_activity: 6,
-  screen_session: 6,
+  proches_call: 4,
+  divers_activity: 3,
+  screen_session: 4,
   vape_step: 2,
   vape_record: 4,
   porn_step: 2,

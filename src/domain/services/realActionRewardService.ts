@@ -9,7 +9,7 @@ import {
   type RealActionKind,
 } from './realActionRewardPolicy';
 import { policyVersionAt } from './realActionPolicyActivation';
-import { sharedGoldRemainingToday } from './goldDailyCap';
+import { sharedGoldGrantForConfigured } from './goldDailyCap';
 
 type Conn = Db | SqlRunner;
 
@@ -80,8 +80,7 @@ export async function creditRealActionBase(tx: Conn, input: BaseRewardInput, now
   if (configured <= 0 && !input.skipWalletCredit) return null;
 
   const skip = !!input.skipWalletCredit;
-  const remaining = skip ? configured : await sharedGoldRemainingToday(tx, now);
-  const grant = skip ? configured : Math.min(configured, remaining);
+  const grant = skip ? configured : await sharedGoldGrantForConfigured(tx, now, configured);
   const ledgerKey = realActionBaseLedgerKey(input.evidenceKey);
   const at = now.toISOString();
 
@@ -135,8 +134,7 @@ export async function creditQuestBonus(
   const bonus = Math.max(0, Math.floor(base * QUEST_BONUS_MULTIPLIER));
   if (bonus <= 0) return 0;
 
-  const remaining = await sharedGoldRemainingToday(tx, opts.now);
-  const grant = Math.min(bonus, remaining);
+  const grant = await sharedGoldGrantForConfigured(tx, opts.now, bonus);
   if (grant <= 0) return 0;
 
   const key = realActionBonusLedgerKey(opts.instanceId);
@@ -161,6 +159,5 @@ export async function sumQuestBonusForEvidenceKeys(
     const row = await getBaseRewardRow(tx, it.evidenceKey);
     total += Math.max(0, Math.floor((row?.baseGold ?? 0) * QUEST_BONUS_MULTIPLIER));
   }
-  const remaining = await sharedGoldRemainingToday(tx, now);
-  return Math.min(total, remaining);
+  return sharedGoldGrantForConfigured(tx, now, total);
 }

@@ -12,7 +12,6 @@ import {
   MAX_STEPS_PER_CLAIM,
   VAPE_RECORD_BONUS,
   VAPE_STEP_GOLD,
-  allocateClaim,
   formatDuration,
   nextStepInfo,
   recordLedgerKey,
@@ -24,7 +23,14 @@ import {
   type NextStep,
 } from '../rules/vapeMain';
 import { displayElapsedSec } from './challengeService';
-import { sharedGoldRemainingToday, SHARED_DAILY_GOLD_CAP } from './goldDailyCap';
+import {
+  allocateSharedGoldClaim,
+  sharedGoldEarnedNow,
+  sharedGoldGrantForConfigured,
+  SHARED_DAILY_GOLD_CAP,
+  SHARED_DAILY_GOLD_SOFT_CAP,
+} from './goldDailyCap';
+import { compensateLedgerKeys, compensateAndReleaseEvidence } from './economyCompensationService';
 import { creditRealActionBase } from './realActionRewardService';
 import { closeVapeAdaptiveChallengeOnConn, startVapeAdaptiveChallenge } from './adaptiveChallengeService';
 import { alcoholLogicalDate } from '../rules/alcohol';
@@ -138,12 +144,12 @@ async function buildClaimPreview(
   db: Db,
   session: VapeMainSession,
   nowMs: number,
-  remaining: number,
+  earnedToday: number,
 ): Promise<ClaimPreview | null> {
   const d = sessionDurationSec(session, nowMs);
   if (d.anomaly) return null;
   const plan = await computeClaimPlan(db, session, d.sec);
-  const alloc = allocateClaim(plan.records, plan.steps, remaining);
+  const alloc = allocateSharedGoldClaim(plan.records, plan.steps, VAPE_STEP_GOLD, earnedToday);
   if (plan.stepsPendingTotal + alloc.records.length === 0) return null;
   return {
     sessionId: session.id,
@@ -155,7 +161,7 @@ async function buildClaimPreview(
     recordsPending: alloc.records,
     creditableGold: alloc.granted,
     stepsWithoutGold: alloc.zeroGoldSteps.length,
-    capReached: remaining - alloc.granted <= 0,
+    capReached: earnedToday >= SHARED_DAILY_GOLD_SOFT_CAP && alloc.zeroGoldSteps.length > 0,
   };
 }
 
@@ -181,13 +187,13 @@ export async function getVapeTrackerDashboard(db: Db, now: Date = new Date()): P
   const currentIsRecord = active != null && !active.clockAnomaly && activeSec > 0 && activeSec > priorBestForActive;
 
   const claims: ClaimPreview[] = [];
-  const remaining = await sharedGoldRemainingToday(db, now);
+  const earnedToday = await sharedGoldEarnedNow(db, now);
   const claimSessions: VapeMainSession[] = [];
   if (activeRow) claimSessions.push(activeRow);
   claimSessions.push(...(await vapeMainRepo.listClaimCandidateSessions(db, await minUnclaimedRecordSec(db), 20)));
   for (const cs of claimSessions) {
     if (claims.length >= MAX_CLAIM_PERIODS_SHOWN) break;
-    const preview = await buildClaimPreview(db, cs, nowMs, remaining);
+    const preview = await buildClaimPreview(db, cs, nowMs, earnedToday);
     if (preview) claims.push(preview);
   }
 
@@ -293,10 +299,21 @@ class VapeTransactionAbort<R> extends Error {
   }
 }
 
+async function reverseVapeSessionClaims(tx: Db, sessionId: string, reason: string, now: Date): Promise<void> {
+  const claims = await vapeMainRepo.listClaims(tx, sessionId);
+  const keys = claims.filter((c) => c.grantedGold > 0).map((c) => c.ledgerKey);
+  if (keys.length > 0) await compensateLedgerKeys(tx, keys, reason, now);
+  for (const c of claims) {
+    const ev = c.kind === 'step' ? stepLedgerKey(sessionId, c.step) : `vape:record:${c.step}`;
+    await compensateAndReleaseEvidence(tx, ev, reason, now);
+  }
+  if (claims.length > 0) {
+    await tx.runAsync(`DELETE FROM vape_main_claims WHERE session_id = ?`, sessionId);
+  }
+}
+
 /**
- * Un intervalle dont des paliers/bonus sont déjà validés (même à 0 or) ne peut pas être raccourci ni annulé si cela
- * invaliderait ces validations : l'or est append-only et peut déjà être dépensé, on refuse plutôt que de corriger en silence.
- * `newDurationSec = null` : annulation complète (refusée dès qu'une validation existe).
+ * Indique si une correction invaliderait des paliers déjà validés (compensation requise avant poursuite — V1-06J).
  */
 async function correctionConflictsWithClaims(
   tx: Db,
@@ -324,7 +341,7 @@ async function declareVapeOnConn(tx: Db, now: Date, endedAtOpt?: Date): Promise<
     return { ok: false, code: Date.parse(session.startedAt) > now.getTime() ? 'clock_anomaly' : 'invalid_time' };
   }
   if (endedAtOpt && (await correctionConflictsWithClaims(tx, session.id, e.sec))) {
-    return { ok: false, code: 'rewards_claimed' };
+    await reverseVapeSessionClaims(tx, session.id, 'Correction déclaration vape', now);
   }
   const endedAt = new Date(endMs).toISOString();
   if (!(await vapeMainRepo.closeSession(tx, session.id, endedAt, e.sec, now.toISOString()))) {
@@ -456,8 +473,7 @@ export async function amendLastDeclarationTime(
       return;
     }
     if (await correctionConflictsWithClaims(tx, last.id, e.sec)) {
-      result = { ok: false, code: 'rewards_claimed' };
-      return;
+      await reverseVapeSessionClaims(tx, last.id, 'Correction heure vape', now);
     }
     const iso = new Date(newMs).toISOString();
     newEndedAtIso = iso;
@@ -497,8 +513,7 @@ export async function voidVapeSession(
     const row = await vapeMainRepo.getSessionById(tx, sessionId);
     if (row?.endedAt) endedAt = row.endedAt;
     if (await correctionConflictsWithClaims(tx, sessionId, null)) {
-      result = { ok: false, code: 'rewards_claimed' };
-      return;
+      await reverseVapeSessionClaims(tx, sessionId, 'Intervalle vape invalidé', now);
     }
     if (!(await vapeMainRepo.voidSession(tx, sessionId, 'user_correction', at, at))) return;
     await vapeMainRepo.insertEvent(tx, {
@@ -566,8 +581,8 @@ export async function claimVapeRewards(
       return;
     }
     const plan = await computeClaimPlan(tx, session, d.sec);
-    const remainingBefore = await sharedGoldRemainingToday(tx, now);
-    const alloc = allocateClaim(plan.records, plan.steps, remainingBefore);
+    const earnedBefore = await sharedGoldEarnedNow(tx, now);
+    const alloc = allocateSharedGoldClaim(plan.records, plan.steps, VAPE_STEP_GOLD, earnedBefore);
     if (plan.steps.length + alloc.records.length === 0) return;
 
     const requestedRecord = new Map(plan.records.map((r) => [r.minutes, r.gold]));

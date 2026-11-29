@@ -32,7 +32,7 @@ import { createId } from '../../utils/id';
 import { recordBreathingSessionOnConn } from './vapeBreathingSession';
 import * as vapeMainRepo from '../../data/db/repositories/vapeMainRepo';
 import * as pornMainRepo from '../../data/db/repositories/pornMainRepo';
-import { sharedGoldRemainingToday } from './goldDailyCap';
+import { sharedGoldGrantForConfigured } from './goldDailyCap';
 
 export type StartAdaptiveResult =
   | { ok: true; attempt: AdaptiveChallengeAttempt }
@@ -227,12 +227,13 @@ async function maybeGrantTierGold(
   tx: Db,
   attempt: AdaptiveChallengeAttempt,
   success: boolean,
+  now: Date,
 ): Promise<number> {
   if (!success) return 0;
   const track = tierTrackForFormat(attempt.format);
   if (!track) return 0;
   const key = `adaptive:vape:${attempt.format}:tier:${attempt.tierIndex}:gold`;
-  const amount = Math.min(VAPE_TIER_GOLD_REWARD, await sharedGoldRemainingToday(tx));
+  const amount = await sharedGoldGrantForConfigured(tx, now, VAPE_TIER_GOLD_REWARD);
   if (amount <= 0) return 0;
   const r = await rpgRepo.addGold(
     tx,
@@ -243,11 +244,11 @@ async function maybeGrantTierGold(
   return r === 'inserted' ? amount : 0;
 }
 
-async function maybeGrantRecordMilestoneGold(tx: Db, durationSec: number): Promise<number> {
+async function maybeGrantRecordMilestoneGold(tx: Db, durationSec: number, now: Date): Promise<number> {
   const milestone = highestRecordMilestoneMinutes(durationSec);
   if (milestone == null) return 0;
   const key = `adaptive:vape:record:milestone:${milestone}:gold`;
-  const amount = Math.min(VAPE_TIER_GOLD_REWARD, await sharedGoldRemainingToday(tx));
+  const amount = await sharedGoldGrantForConfigured(tx, now, VAPE_TIER_GOLD_REWARD);
   if (amount <= 0) return 0;
   const r = await rpgRepo.addGold(
     tx,
@@ -366,11 +367,12 @@ export async function closeVapeAdaptiveChallengeOnConn(
 
   const updated = (await adaptiveRepo.getAttemptById(tx, attemptId))!;
   const tierMessage = await applyTierAfterClose(tx, updated);
+  const grantAt = new Date(ended);
   let goldAmount = 0;
   if (attempt.format === 'record' && mode !== 'unknown') {
-    goldAmount = await maybeGrantRecordMilestoneGold(tx, durationSec);
+    goldAmount = await maybeGrantRecordMilestoneGold(tx, durationSec, grantAt);
   } else if (attempt.format !== 'record') {
-    goldAmount = await maybeGrantTierGold(tx, updated, success);
+    goldAmount = await maybeGrantTierGold(tx, updated, success, grantAt);
   }
   return { ok: true, attempt: updated, tierMessage, goldGranted: goldAmount > 0, goldAmount };
 }
@@ -472,22 +474,27 @@ async function applyPornTierAfterClose(tx: Db, attempt: AdaptiveChallengeAttempt
   return suggestion.adjusted ? suggestion.message : null;
 }
 
-async function maybeGrantPornTierGold(tx: Db, attempt: AdaptiveChallengeAttempt, success: boolean): Promise<number> {
+async function maybeGrantPornTierGold(
+  tx: Db,
+  attempt: AdaptiveChallengeAttempt,
+  success: boolean,
+  now: Date,
+): Promise<number> {
   if (!success) return 0;
   const track = tierTrackForFormat(attempt.format);
   if (!track) return 0;
   const key = `adaptive:porn:${attempt.format}:tier:${attempt.tierIndex}:gold`;
-  const amount = Math.min(VAPE_TIER_GOLD_REWARD, await sharedGoldRemainingToday(tx));
+  const amount = await sharedGoldGrantForConfigured(tx, now, VAPE_TIER_GOLD_REWARD);
   if (amount <= 0) return 0;
   const r = await rpgRepo.addGold(tx, amount, `Palier pornographie (${attempt.format}) ${attempt.tierIndex + 1} confirmé`, key);
   return r === 'inserted' ? amount : 0;
 }
 
-async function maybeGrantPornRecordMilestoneGold(tx: Db, durationSec: number): Promise<number> {
+async function maybeGrantPornRecordMilestoneGold(tx: Db, durationSec: number, now: Date): Promise<number> {
   const milestone = highestRecordMilestoneMinutes(durationSec);
   if (milestone == null) return 0;
   const key = `adaptive:porn:record:milestone:${milestone}:gold`;
-  const amount = Math.min(VAPE_TIER_GOLD_REWARD, await sharedGoldRemainingToday(tx));
+  const amount = await sharedGoldGrantForConfigured(tx, now, VAPE_TIER_GOLD_REWARD);
   if (amount <= 0) return 0;
   const r = await rpgRepo.addGold(tx, amount, `Record pornographie — palier ${milestone} min`, key);
   return r === 'inserted' ? amount : 0;
@@ -580,11 +587,12 @@ export async function closePornAdaptiveChallengeOnConn(
 
   const updated = (await adaptiveRepo.getAttemptById(tx, attemptId))!;
   const tierMessage = await applyPornTierAfterClose(tx, updated);
+  const grantAt = new Date(ended);
   let goldAmount = 0;
   if (attempt.format === 'record' && mode !== 'unknown') {
-    goldAmount = await maybeGrantPornRecordMilestoneGold(tx, durationSec);
+    goldAmount = await maybeGrantPornRecordMilestoneGold(tx, durationSec, grantAt);
   } else if (attempt.format !== 'record') {
-    goldAmount = await maybeGrantPornTierGold(tx, updated, success);
+    goldAmount = await maybeGrantPornTierGold(tx, updated, success, grantAt);
   }
   return { ok: true, attempt: updated, tierMessage, goldGranted: goldAmount > 0, goldAmount };
 }

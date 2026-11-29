@@ -3,7 +3,7 @@ import type { SqlRunner } from '../../data/db/sqlRunner';
 import { baseGoldForSource, QUEST_BONUS_MULTIPLIER } from './realActionRewardPolicy';
 import { isLegacyQuestAcceptance } from './realActionPolicyActivation';
 import { getBaseRewardRow } from './realActionRewardService';
-import { sharedGoldRemainingToday } from './goldDailyCap';
+import { sharedGoldGrantForConfigured } from './goldDailyCap';
 
 type Conn = Db | SqlRunner;
 type Source = 'sport' | 'proches' | 'divers';
@@ -34,20 +34,19 @@ export async function previewSingleEvidenceQuest(
     now: Date;
   },
 ): Promise<QuestPayoutPreview> {
-  const remaining = await sharedGoldRemainingToday(tx, input.now);
   if (input.acceptedAt && (await isLegacyQuestAcceptance(tx, input.acceptedAt))) {
-    const total = Math.min(input.legacyRewardGold, remaining);
+    const total = await sharedGoldGrantForConfigured(tx, input.now, input.legacyRewardGold);
     return { legacy: true, baseGold: 0, baseEarned: false, bonusGold: total, totalGold: total };
   }
   if (input.evidenceKey) {
     const row = await getBaseRewardRow(tx, input.evidenceKey);
     const base = row?.baseGold ?? 0;
-    const bonus = Math.min(Math.floor(base * QUEST_BONUS_MULTIPLIER), remaining);
+    const bonus = await sharedGoldGrantForConfigured(tx, input.now, Math.floor(base * QUEST_BONUS_MULTIPLIER));
     return { legacy: false, baseGold: base, baseEarned: true, bonusGold: bonus, totalGold: bonus };
   }
   const nominal = baseGoldForSource(input.source);
-  const base = Math.min(nominal, remaining);
-  const bonus = Math.min(Math.floor(base * QUEST_BONUS_MULTIPLIER), Math.max(0, remaining - base));
+  const base = await sharedGoldGrantForConfigured(tx, input.now, nominal);
+  const bonus = await sharedGoldGrantForConfigured(tx, input.now, Math.floor(base * QUEST_BONUS_MULTIPLIER));
   return { legacy: false, baseGold: base, baseEarned: false, bonusGold: bonus, totalGold: base + bonus };
 }
 
@@ -62,9 +61,8 @@ export async function previewWeeklyQuest(
     now: Date;
   },
 ): Promise<QuestPayoutPreview> {
-  const remaining = await sharedGoldRemainingToday(tx, input.now);
   if (input.acceptedAt && (await isLegacyQuestAcceptance(tx, input.acceptedAt))) {
-    const total = Math.min(input.legacyRewardGold, remaining);
+    const total = await sharedGoldGrantForConfigured(tx, input.now, input.legacyRewardGold);
     return { legacy: true, baseGold: 0, baseEarned: false, bonusGold: total, totalGold: total };
   }
   let bonus = 0;
@@ -80,8 +78,8 @@ export async function previewWeeklyQuest(
     legacy: false,
     baseGold: base,
     baseEarned: missing === 0,
-    bonusGold: Math.min(bonus, remaining),
-    totalGold: Math.min(bonus, remaining),
+    bonusGold: await sharedGoldGrantForConfigured(tx, input.now, bonus),
+    totalGold: await sharedGoldGrantForConfigured(tx, input.now, bonus),
   };
 }
 

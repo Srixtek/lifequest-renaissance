@@ -26,6 +26,7 @@ import migration023, {
   migration023ChallengeRebuildSql,
   migration023PornTablesSql,
 } from './migrations/023_pornography_tracker';
+import migration024 from './migrations/024_economy_compensation';
 
 export type Db = SQLite.SQLiteDatabase;
 
@@ -53,6 +54,7 @@ const MIGRATIONS: Array<{ version: number; sql: string }> = [
   { version: 21, sql: migration021 },
   { version: 22, sql: migration022 },
   { version: 23, sql: migration023 },
+  { version: 24, sql: migration024 },
 ];
 
 let dbPromise: Promise<Db> | null = null;
