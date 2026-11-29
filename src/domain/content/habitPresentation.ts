@@ -4,6 +4,7 @@ import type { HabitCategory, HabitIntentionChoice } from './habitIntentions';
 import { formatWeeklyProgress } from '../rules/weeklyTracking';
 import { publicGoalTitle } from './goalDisplay';
 import { usesNumericLog } from '../rules/trackingStatus';
+import { trackerCoversDailyAction } from '../rules/habitProjection';
 
 export interface ActiveHabitVersion {
   unit: string | null;
@@ -32,6 +33,9 @@ export interface HabitCardPresentation {
   settingsToggleClosed: string;
   pauseHint: string;
   archiveHint: string;
+  trackerRecordedHint: string | null;
+  suppressBinaryConfirmation: boolean;
+  suppressNumericLog: boolean;
 }
 
 export interface HabitSetupTargetCopy {
@@ -260,14 +264,39 @@ function inputPlaceholderFor(goal: GoalDefinition): string {
   return goal.unit ? `Valeur (${goal.unit})` : 'Valeur du jour';
 }
 
+function trackerHintFor(goal: GoalDefinition): string | null {
+  if (goal.templateId === 'call_family') {
+    return 'Déjà compté via ton appel Proches — inutile de confirmer une seconde fois.';
+  }
+  if (goal.templateId === 'sport_minutes') {
+    return 'Minutes comptées depuis tes séances Sport enregistrées.';
+  }
+  if (goal.templateId === 'alcohol_limit') {
+    return 'Verres issus du journal Alcool — tu peux toujours ajuster manuellement si besoin.';
+  }
+  if (goal.templateId === 'vape_sessions' && goal.kind === 'abstinence') {
+    return 'Abstinence : renseigne uniquement via Oui/Non si tu ne passes pas par le chrono.';
+  }
+  if (goal.templateId === 'vape_sessions') {
+    return 'Séances synchronisées depuis le chrono Vape.';
+  }
+  return 'Compté depuis ton journal — une seule saisie pour la journée.';
+}
+
 export function presentHabitCard(
   goal: GoalDefinition,
   ver: ActiveHabitVersion | undefined,
-  tracking: { status: TrackingStatus; value: number | null | undefined } | undefined,
+  tracking: { status: TrackingStatus; value: number | null | undefined; note?: string | null } | undefined,
   weeklyDone: number,
 ): HabitCardPresentation {
   const status = goal.status === 'paused' ? 'paused' : (tracking?.status ?? 'unknown');
   const binary = binaryLabels(goal, ver);
+  const covered = trackerCoversDailyAction(goal.templateId, tracking);
+  const suppressBinary =
+    covered &&
+    (goal.templateId === 'call_family' ||
+      (goal.kind === 'abstinence' && goal.templateId === 'vape_sessions'));
+  const suppressNumeric = covered && goal.templateId === 'sport_minutes';
 
   return {
     title: publicGoalTitle(goal),
@@ -305,6 +334,9 @@ export function presentHabitCard(
     pauseHint:
       "Pause : l'habitude reste dans la liste mais tu n'as plus à la renseigner chaque jour.",
     archiveHint: "Archiver : conserve l'historique et retire l'habitude de la liste active.",
+    trackerRecordedHint: covered ? trackerHintFor(goal) : null,
+    suppressBinaryConfirmation: suppressBinary,
+    suppressNumericLog: suppressNumeric,
   };
 }
 

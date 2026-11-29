@@ -26,6 +26,9 @@ import {
 import { displayElapsedSec } from './challengeService';
 import { sharedGoldRemainingToday, SHARED_DAILY_GOLD_CAP } from './goldDailyCap';
 import { closeVapeAdaptiveChallengeOnConn, startVapeAdaptiveChallenge } from './adaptiveChallengeService';
+import { alcoholLogicalDate } from '../rules/alcohol';
+import * as profileRepo from '../../data/db/repositories/profileRepo';
+import { reconcileVapeDays } from './habitTrackerProjectionService';
 
 export type CravingFormat = Extract<VapeChallengeFormat, 'delay_craving' | 'breathing'>;
 const CRAVING_FORMATS: readonly VapeChallengeFormat[] = ['delay_craving', 'breathing'];
@@ -366,19 +369,29 @@ async function declareVapeOnConn(tx: Db, now: Date, endedAtOpt?: Date): Promise<
  * « J'ai vapoté » : clôture l'intervalle actif (une seule fois, même en cas de double appui) et l'envie en cours,
  * atomiquement. `endedAt` permet de déclarer une heure passée ; jamais avant le début ni dans le futur.
  */
+async function logicalDateFromIso(db: Db, iso: string): Promise<string> {
+  const profile = await profileRepo.getProfile(db);
+  return alcoholLogicalDate(new Date(iso), profile?.timezone, profile?.dayStartHour ?? 4);
+}
+
 export async function declareVape(
   db: Db,
   opts: { endedAt?: Date; now?: Date } = {},
 ): Promise<DeclareVapeResult> {
   const now = opts.now ?? new Date();
   let result: DeclareVapeResult = { ok: false, code: 'no_active' };
+  let endedAtIso: string | null = null;
   try {
     await db.withExclusiveTransactionAsync(async (tx) => {
       result = await declareVapeOnConn(tx, now, opts.endedAt);
+      if (result.ok) endedAtIso = result.endedAt;
     });
   } catch (err) {
     if (err instanceof VapeTransactionAbort) return err.result as DeclareVapeResult;
     throw err;
+  }
+  if (endedAtIso) {
+    await reconcileVapeDays(db, [await logicalDateFromIso(db, endedAtIso)]);
   }
   return result;
 }
@@ -391,6 +404,7 @@ export type UndoResult = { ok: true; sessionId: string } | { ok: false; code: 'n
  */
 export async function undoLastDeclaration(db: Db, now: Date = new Date()): Promise<UndoResult> {
   let result: UndoResult = { ok: false, code: 'nothing_to_undo' };
+  let endedAt: string | null = null;
   await db.withExclusiveTransactionAsync(async (tx) => {
     if (await vapeMainRepo.getActiveSession(tx)) {
       result = { ok: false, code: 'active_exists' };
@@ -398,6 +412,7 @@ export async function undoLastDeclaration(db: Db, now: Date = new Date()): Promi
     }
     const last = await vapeMainRepo.getLastClosedSession(tx);
     if (!last || last.endReason !== 'vaped') return;
+    endedAt = last.endedAt;
     if (!(await vapeMainRepo.reopenSession(tx, last.id, now.toISOString()))) return;
     await vapeMainRepo.insertEvent(tx, {
       id: createId('vev'),
@@ -407,6 +422,9 @@ export async function undoLastDeclaration(db: Db, now: Date = new Date()): Promi
     });
     result = { ok: true, sessionId: last.id };
   });
+  if (result.ok && endedAt) {
+    await reconcileVapeDays(db, [await logicalDateFromIso(db, endedAt)]);
+  }
   return result;
 }
 
@@ -424,9 +442,12 @@ export async function amendLastDeclarationTime(
   now: Date = new Date(),
 ): Promise<AmendResult> {
   let result: AmendResult = { ok: false, code: 'nothing_to_amend' };
+  let priorEndedAt: string | null = null;
+  let newEndedAtIso: string | null = null;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const last = await vapeMainRepo.getLastClosedSession(tx);
     if (!last || !last.endedAt) return;
+    priorEndedAt = last.endedAt;
     const newMs = newEndedAt.getTime();
     const e = safeElapsedSec(last.startedAt, newMs);
     if (e.anomaly || newMs >= Date.parse(last.endedAt) || newMs > now.getTime()) {
@@ -438,6 +459,7 @@ export async function amendLastDeclarationTime(
       return;
     }
     const iso = new Date(newMs).toISOString();
+    newEndedAtIso = iso;
     await vapeMainRepo.amendSessionEnd(tx, last.id, iso, e.sec, now.toISOString());
     await vapeMainRepo.insertEvent(tx, {
       id: createId('vev'),
@@ -448,6 +470,11 @@ export async function amendLastDeclarationTime(
     });
     result = { ok: true, durationSec: e.sec };
   });
+  if (result.ok && priorEndedAt && newEndedAtIso) {
+    const d = await logicalDateFromIso(db, priorEndedAt);
+    const newD = await logicalDateFromIso(db, newEndedAtIso);
+    await reconcileVapeDays(db, d === newD ? [d] : [d, newD]);
+  }
   return result;
 }
 
@@ -463,8 +490,11 @@ export async function voidVapeSession(
   now: Date = new Date(),
 ): Promise<VoidResult> {
   let result: VoidResult = { ok: false, code: 'not_found' };
+  let endedAt: string | null = null;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const at = now.toISOString();
+    const row = await vapeMainRepo.getSessionById(tx, sessionId);
+    if (row?.endedAt) endedAt = row.endedAt;
     if (await correctionConflictsWithClaims(tx, sessionId, null)) {
       result = { ok: false, code: 'rewards_claimed' };
       return;
@@ -478,6 +508,9 @@ export async function voidVapeSession(
     });
     result = { ok: true };
   });
+  if (result.ok && endedAt) {
+    await reconcileVapeDays(db, [await logicalDateFromIso(db, endedAt)]);
+  }
   return result;
 }
 

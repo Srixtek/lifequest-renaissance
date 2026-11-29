@@ -497,7 +497,7 @@ export default function GoalsScreen() {
                   weeklyTarget: ver.weeklyTarget,
                 }
               : undefined,
-            tr ? { status: rawStatus, value: tr.value } : undefined,
+            tr ? { status: rawStatus, value: tr.value, note: tr.note } : undefined,
             weeklyDone[g.id] ?? 0,
           );
           const progress =
@@ -568,7 +568,13 @@ export default function GoalsScreen() {
                 </View>
               ) : null}
 
-              {g.status !== 'paused' && numeric ? (
+              {presentation.trackerRecordedHint ? (
+                <View style={styles.note}>
+                  <Body muted>{presentation.trackerRecordedHint}</Body>
+                </View>
+              ) : null}
+
+              {g.status !== 'paused' && numeric && !presentation.suppressNumericLog ? (
                 <>
                   <Field
                     value={initialDraft}
@@ -588,7 +594,9 @@ export default function GoalsScreen() {
 
               {presentation.weeklyHint ? <Body muted>{presentation.weeklyHint}</Body> : null}
 
-              {g.status !== 'paused' && (binaryHabit(g) || binaryAbstinence(g) || binaryWeeklyHabit(g)) ? (
+              {g.status !== 'paused' &&
+              !presentation.suppressBinaryConfirmation &&
+              (binaryHabit(g) || binaryAbstinence(g) || binaryWeeklyHabit(g)) ? (
                 <>
                   {presentation.binaryPrompt ? (
                     <Body muted>{presentation.binaryPrompt}</Body>

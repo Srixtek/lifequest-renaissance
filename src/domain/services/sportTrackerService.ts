@@ -7,6 +7,7 @@ import * as profileRepo from '../../data/db/repositories/profileRepo';
 import { categoryForGoal } from '../../data/content/habitCategories';
 import { createId } from '../../utils/id';
 import { isEvidencePaid } from './questEvidenceClaims';
+import { reconcileSportDays } from './habitTrackerProjectionService';
 import { alcoholLogicalDate, weekBounds } from '../rules/alcohol';
 import {
   SPORT_ACTIVITIES,
@@ -28,10 +29,8 @@ import {
 } from '../rules/sport';
 
 /**
- * Journal Sport V1-03A. Ce service n'écrit JAMAIS dans les registres XP / or / éclats, l'inventaire, les quêtes ni
- * la progression RPG, et ne touche ni `challenge_sessions` ni `tracking_events` : le suivi Sport historique
- * (habitude `sport_minutes`, chrono sport, quêtes) reste séparé. Les séances « atteintes » sont exposées comme
- * preuves structurées (`listSportEvidence`) pour une future mission Quêtes, sans rien créditer ici.
+ * Journal Sport V1-03A. Propage les séances vers les habitudes compatibles via `habitTrackerProjectionService`
+ * (réutilise `trackingService`, sans second moteur RPG). Quêtes : preuves via `listSportEvidence`.
  */
 
 export interface SportOpts {
@@ -132,6 +131,7 @@ export interface AddSessionInput {
  */
 export async function addSession(db: Db, input: AddSessionInput, opts: SportOpts = {}): Promise<AddSessionResult> {
   let result: AddSessionResult = { ok: false, code: 'invalid_session' };
+  let syncDate: string | null = null;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
     if (!isValidSessionValues(input.session)) return;
@@ -233,7 +233,9 @@ export async function addSession(db: Db, input: AddSessionInput, opts: SportOpts
       });
     }
     result = { ok: true, session: (await sportRepo.getSession(tx, id))!, duplicate: false, newRecords };
+    syncDate = localDate;
   });
+  if (syncDate) await reconcileSportDays(db, [syncDate]);
   return result;
 }
 
@@ -252,10 +254,14 @@ export async function editSession(
   opts: SportOpts = {},
 ): Promise<EditSessionResult> {
   let result: EditSessionResult = { ok: false, code: 'not_found' };
+  let priorLocalDate: string | null = null;
+  let nextLocalDate: string | null = null;
+  let didChange = false;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
     const cur = await sportRepo.getSession(tx, id);
     if (!cur) return;
+    priorLocalDate = cur.localDate;
     if (cur.status !== 'active') {
       result = { ok: false, code: 'cancelled' };
       return;
@@ -333,7 +339,13 @@ export async function editSession(
       payload: { before, after },
     });
     result = { ok: true, session: (await sportRepo.getSession(tx, id))!, changed: true };
+    nextLocalDate = row.localDate;
+    didChange = true;
   });
+  if (didChange && nextLocalDate) {
+    const dates = priorLocalDate && priorLocalDate !== nextLocalDate ? [priorLocalDate, nextLocalDate] : [nextLocalDate];
+    await reconcileSportDays(db, dates);
+  }
   return result;
 }
 
@@ -342,10 +354,12 @@ export type CancelSessionResult = { ok: true } | { ok: false; code: 'not_found' 
 /** Annulation logique : la séance et son audit restent en base ; elle sort des totaux, records et preuves. */
 export async function cancelSession(db: Db, id: string, opts: SportOpts = {}): Promise<CancelSessionResult> {
   let result: CancelSessionResult = { ok: false, code: 'not_found' };
+  let localDate: string | null = null;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
     const cur = await sportRepo.getSession(tx, id);
     if (!cur) return;
+    localDate = cur.localDate;
     if (cur.status === 'cancelled') {
       result = { ok: false, code: 'already_cancelled' };
       return;
@@ -375,6 +389,7 @@ export async function cancelSession(db: Db, id: string, opts: SportOpts = {}): P
     });
     result = { ok: true };
   });
+  if (result.ok && localDate) await reconcileSportDays(db, [localDate]);
   return result;
 }
 

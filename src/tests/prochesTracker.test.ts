@@ -179,20 +179,20 @@ suite('V1-03B — journal Proches', () => {
     expect(await snap()).toEqual(before);
   });
 
-  test('12. call_family intact : tracking_events inchangés', async () => {
+  test('12. call_family synchronisé quand habitude active', async () => {
     await t.db.execAsync(`
       INSERT INTO goal_definitions (id, title, kind, unit, weight, status, template_id, sensitive, follow_without_xp, created_at, category_id)
         VALUES ('g_call', 'Appeler', 'habit', NULL, 1, 'active', 'call_family', 0, 0, '2026-01-02T00:00:00.000Z', 'proches');
       INSERT INTO goal_versions (id, goal_id, version, tier, target_value, schedule_kind, weekly_target_count, notes, effective_from, effective_to)
         VALUES ('gv_call', 'g_call', 1, 'normal', NULL, 'weekly', 2, NULL, '2026-01-01', NULL);
-      INSERT INTO tracking_events (id, goal_id, local_date, status, value, note, created_at, updated_at)
-        VALUES ('te_call', 'g_call', '2026-03-11', 'success', 1, NULL, '2026-03-11T09:00:00.000Z', '2026-03-11T09:00:00.000Z');
     `);
-    const before = await t.db.getAllAsync(`SELECT * FROM tracking_events WHERE goal_id = 'g_call'`);
     const c = await addPerson('Famille');
     await logCall(c.id, '2026-03-11T10:00:00Z');
-    const after = await t.db.getAllAsync(`SELECT * FROM tracking_events WHERE goal_id = 'g_call'`);
-    expect(after).toEqual(before);
+    const tr = await t.db.getFirstAsync<{ status: string; note: string | null }>(
+      `SELECT status, note FROM tracking_events WHERE goal_id = 'g_call' AND local_date = '2026-03-11'`,
+    );
+    expect(tr?.status).toBe('success');
+    expect(String(tr?.note ?? '')).toContain('@habit-proj:');
   });
 
   test('13. migration 014 → 015 additive', async () => {

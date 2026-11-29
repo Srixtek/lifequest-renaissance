@@ -15,9 +15,10 @@ import {
 import { addDays } from '../rules/dates';
 import { createId } from '../../utils/id';
 import { isEvidencePaid } from './questEvidenceClaims';
+import { reconcileProchesDays } from './habitTrackerProjectionService';
 
 /**
- * Journal Proches V1-03B. Aucune écriture XP / or / quêtes / tracking call_family : le suivi historique reste séparé.
+ * Journal Proches V1-03B. Met à jour la projection `call_family` (sans second moteur XP) après chaque changement d'appels.
  */
 
 export interface ProchesOpts {
@@ -86,6 +87,7 @@ export async function addContactAndCall(
   const parsed = parseContactName(input.name);
   if (!parsed.ok) return { ok: false, code: 'invalid_name' };
   let result: AddContactAndCallResult = { ok: false, code: 'not_found' };
+  let syncDate: string | null = null;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
     const t = validTime(input.calledAt, ctx.now);
@@ -135,7 +137,9 @@ export async function addContactAndCall(
       occurredAt: at,
     });
     result = { ok: true, call: (await prochesRepo.getCall(tx, callId))!, duplicate: false };
+    syncDate = localDate;
   });
+  if (syncDate) await afterProchesCallChange(db, [syncDate], opts);
   return result;
 }
 
@@ -207,8 +211,14 @@ export type AddCallResult =
   | { ok: true; call: ProchesCall; duplicate: boolean }
   | { ok: false; code: 'not_found' | 'invalid_time' | 'future_time' };
 
+async function afterProchesCallChange(db: Db, dates: string[], opts: ProchesOpts): Promise<void> {
+  const ctx = await resolveCtx(db, opts);
+  await reconcileProchesDays(db, dates, { timeZone: ctx.timeZone, dayStartHour: ctx.dayStartHour });
+}
+
 export async function addCall(db: Db, input: AddCallInput, opts: ProchesOpts = {}): Promise<AddCallResult> {
   let result: AddCallResult = { ok: false, code: 'not_found' };
+  let syncDate: string | null = null;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
     const contact = await prochesRepo.getContact(tx, input.contactId);
@@ -246,7 +256,9 @@ export async function addCall(db: Db, input: AddCallInput, opts: ProchesOpts = {
       occurredAt: at,
     });
     result = { ok: true, call: (await prochesRepo.getCall(tx, id))!, duplicate: false };
+    syncDate = localDate;
   });
+  if (syncDate) await afterProchesCallChange(db, [syncDate], opts);
   return result;
 }
 
@@ -261,10 +273,14 @@ export async function editCall(
   opts: ProchesOpts = {},
 ): Promise<EditCallResult> {
   let result: EditCallResult = { ok: false, code: 'not_found' };
+  let priorLocalDate: string | null = null;
+  let nextLocalDate: string | null = null;
+  let didChange = false;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
     const cur = await prochesRepo.getCall(tx, id);
     if (!cur) return;
+    priorLocalDate = cur.localDate;
     if (cur.status !== 'active') {
       result = { ok: false, code: 'cancelled' };
       return;
@@ -309,7 +325,12 @@ export async function editCall(
       occurredAt: at,
     });
     result = { ok: true, call: (await prochesRepo.getCall(tx, id))!, changed: true };
+    nextLocalDate = row.localDate;
+    didChange = true;
   });
+  if (didChange && priorLocalDate && nextLocalDate) {
+    await afterProchesCallChange(db, [priorLocalDate, nextLocalDate], opts);
+  }
   return result;
 }
 
@@ -317,6 +338,7 @@ export type CancelCallResult = { ok: true } | { ok: false; code: 'not_found' | '
 
 export async function cancelCall(db: Db, id: string, opts: ProchesOpts = {}): Promise<CancelCallResult> {
   let result: CancelCallResult = { ok: false, code: 'not_found' };
+  let cancelledDate: string | null = null;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
     const cur = await prochesRepo.getCall(tx, id);
@@ -347,8 +369,12 @@ export async function cancelCall(db: Db, id: string, opts: ProchesOpts = {}): Pr
       localDate: cur.localDate,
       occurredAt: at,
     });
+    cancelledDate = cur.localDate;
     result = { ok: true };
   });
+  if (result.ok && cancelledDate) {
+    await afterProchesCallChange(db, [cancelledDate], opts);
+  }
   return result;
 }
 

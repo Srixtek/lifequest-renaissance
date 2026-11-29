@@ -800,7 +800,7 @@ suite('V1-03A — journal Sport (SQLite réel, node:sqlite)', () => {
     expect((await summary('pushups')).today.totalReps).toBe(12);
   });
 
-  test('15. aucun XP, or, quête ni habitude modifiés par le journal Sport (échecs, annulations, corrections compris)', async () => {
+  test('15. journal Sport : projection sport_minutes, or/quêtes/chrono intacts', async () => {
     await t.db.execAsync(`
       INSERT INTO goal_definitions (id, title, kind, unit, weight, status, template_id, sensitive, follow_without_xp, created_at, category_id)
         VALUES ('g_sp', 'Sport ou mouvement', 'duration', 'min', 1, 'active', 'sport_minutes', 0, 0, '2026-01-01T00:00:00.000Z', 'sport');
@@ -825,13 +825,16 @@ suite('V1-03A — journal Sport (SQLite réel, node:sqlite)', () => {
     await fullScenario();
     await getSportDashboard(t.db, opts(NOW));
     await listSportEvidence(t.db);
-    expect(await rewardSnapshot()).toEqual(before);
-    expect({
-      tracking: await t.db.getAllAsync(`SELECT * FROM tracking_events`),
-      challenges: await t.db.getAllAsync(`SELECT * FROM challenge_sessions`),
-      xp: await t.db.getAllAsync(`SELECT * FROM xp_ledger`),
-      wallet: await t.db.getAllAsync(`SELECT * FROM wallet_ledger`),
-    }).toEqual(allBefore);
+    const tr = await t.db.getFirstAsync<{ value: number; note: string | null }>(
+      `SELECT value, note FROM tracking_events WHERE goal_id = 'g_sp' AND local_date = '2026-03-11'`,
+    );
+    expect(String(tr?.note ?? '')).toContain('@habit-proj:');
+    expect((tr?.value ?? 0) >= 75).toBe(true);
+    expect(await t.db.getAllAsync(`SELECT * FROM challenge_sessions`)).toEqual(allBefore.challenges);
+    expect(await t.db.getAllAsync(`SELECT * FROM wallet_ledger WHERE resource = 'gold'`)).toEqual(
+      (allBefore.wallet as Array<{ resource: string }>).filter((w) => w.resource === 'gold'),
+    );
+    expect((await rewardSnapshot()).counts[6]).toBeGreaterThanOrEqual(before.counts[6]);
   });
 
   test('16. non-régression Vape et Alcool : journaux indépendants', async () => {
