@@ -20,6 +20,7 @@ import {
   startChallengeSession,
   closeChallengeSession,
   completeSportChallenge,
+  completeScreenChallenge,
   interruptVapeChallenge,
 } from '../domain/services/challengeService';
 import { voidVapeSession } from '../domain/services/vapeTrackerService';
@@ -476,7 +477,7 @@ suite('V1-06D — projection habitudes / trackers', () => {
     expect(tr?.status ?? 'unknown').toBe('unknown');
   });
 
-  test('22. chrono sport confirmé explicitement n\'alimente toujours pas sport_minutes', async () => {
+  test('22. chrono sport confirmé alimente sport_minutes une fois', async () => {
     await insertGoal(t, { id: 'g_sp', templateId: 'sport_minutes', kind: 'duration', unit: 'min', target: 20 });
     const start = await startChallengeSession(t.db, 'sport', 1200);
     expect(start.ok).toBe(true);
@@ -484,7 +485,43 @@ suite('V1-06D — projection habitudes / trackers', () => {
     await t.db.runAsync(`UPDATE challenge_sessions SET started_utc = ? WHERE id = ?`, '2026-03-11T10:00:00.000Z', start.session.id);
     const done = await completeSportChallenge(t.db, start.session.id, 20);
     expect(done.ok).toBe(true);
-    const tr = await t.db.getFirstAsync(`SELECT id FROM tracking_events WHERE goal_id = 'g_sp'`);
-    expect(tr).toBeNull();
+    await t.db.runAsync(
+      `UPDATE challenge_sessions SET ended_utc = ?, user_confirmed_duration_sec = ? WHERE id = ?`,
+      '2026-03-11T10:35:00.000Z',
+      20 * 60,
+      start.session.id,
+    );
+    await reconcileHabitProjectionsForDates(t.db, ['2026-03-11'], { timeZone: TZ, dayStartHour: 4 });
+    const tr = await t.db.getFirstAsync<{ value: number; note: string | null }>(
+      `SELECT value, note FROM tracking_events WHERE goal_id = 'g_sp' AND local_date = '2026-03-11'`,
+    );
+    expect(tr?.value).toBe(20);
+    expect(isHabitProjectionNote(tr?.note)).toBe(true);
+    await reconcileHabitProjectionsForDates(t.db, ['2026-03-11'], { timeZone: TZ, dayStartHour: 4 });
+    const tr2 = await t.db.getFirstAsync<{ value: number }>(
+      `SELECT value FROM tracking_events WHERE goal_id = 'g_sp' AND local_date = '2026-03-11'`,
+    );
+    expect(tr2?.value).toBe(20);
+  });
+
+  test('23. sans écran respecté alimente screen_free', async () => {
+    await insertGoal(t, { id: 'g_scr', templateId: 'screen_free', kind: 'duration', unit: 'min', target: 30 });
+    const start = await startChallengeSession(t.db, 'no_screen', 1800);
+    expect(start.ok).toBe(true);
+    if (!start.ok) return;
+    await t.db.runAsync(`UPDATE challenge_sessions SET started_utc = ? WHERE id = ?`, '2026-03-11T09:00:00.000Z', start.session.id);
+    const done = await completeScreenChallenge(t.db, start.session.id, true);
+    expect(done.ok).toBe(true);
+    await t.db.runAsync(
+      `UPDATE challenge_sessions SET ended_utc = ?, duration_sec = ? WHERE id = ?`,
+      '2026-03-11T09:30:00.000Z',
+      30 * 60,
+      start.session.id,
+    );
+    await reconcileHabitProjectionsForDates(t.db, ['2026-03-11'], { timeZone: TZ, dayStartHour: 4 });
+    const tr = await t.db.getFirstAsync<{ value: number }>(
+      `SELECT value FROM tracking_events WHERE goal_id = 'g_scr' AND local_date = '2026-03-11'`,
+    );
+    expect(tr?.value).toBe(30);
   });
 });

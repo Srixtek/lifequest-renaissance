@@ -3,7 +3,7 @@ import type { TrackingStatus } from '../models/types';
 /** Marqueur dans `tracking_events.note` pour distinguer déclarations manuelles et projections tracker. */
 export const HABIT_PROJ_PREFIX = '@habit-proj:';
 
-export type HabitProjectionSource = 'proches' | 'sport' | 'vape' | 'alcohol';
+export type HabitProjectionSource = 'proches' | 'sport' | 'vape' | 'alcohol' | 'screen';
 
 export function habitProjectionNote(source: HabitProjectionSource, version = 1): string {
   return `${HABIT_PROJ_PREFIX}${source}:v${version}`;
@@ -20,7 +20,7 @@ export function trackerCoversDailyAction(
 ): boolean {
   if (!tracking || !isHabitProjectionNote(tracking.note ?? null)) return false;
   if (templateId === 'call_family') return tracking.status === 'success';
-  if (templateId === 'sport_minutes') {
+  if (templateId === 'sport_minutes' || templateId === 'screen_free') {
     return tracking.value != null && tracking.value > 0;
   }
   if (templateId === 'alcohol_limit' || templateId === 'vape_sessions') {

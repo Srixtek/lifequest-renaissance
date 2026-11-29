@@ -166,10 +166,81 @@ async function totalRepsForActivity(
   return reps;
 }
 
-async function reconcileSportMinutesDay(db: Db, localDate: string): Promise<void> {
+/** Minutes issues d’un défi sport terminé avec durée explicitement confirmée (une fois par session). */
+async function confirmedSportChallengeMinutesOnDay(
+  db: SqlRunner,
+  localDate: string,
+  ctx: ProjectionCtx,
+): Promise<number> {
+  const rows = await db.getAllAsync<{
+    user_confirmed_duration_sec: number | null;
+    ended_utc: string | null;
+    started_utc: string;
+  }>(
+    `SELECT user_confirmed_duration_sec, ended_utc, started_utc
+     FROM challenge_sessions
+     WHERE type = 'sport' AND state = 'completed' AND user_confirmed = 1
+       AND user_confirmed_duration_sec IS NOT NULL AND user_confirmed_duration_sec > 0`,
+  );
+  let sec = 0;
+  for (const r of rows) {
+    const anchor = r.ended_utc ?? r.started_utc;
+    const d = alcoholLogicalDate(new Date(anchor), ctx.timeZone, ctx.dayStartHour);
+    if (d === localDate) sec += Number(r.user_confirmed_duration_sec);
+  }
+  if (sec <= 0) return 0;
+  return Math.floor(sec / 60);
+}
+
+/** Défis sans écran respectés (terminés, non interrompus) — comptage unique par session. */
+async function respectedScreenChallengeMinutesOnDay(
+  db: SqlRunner,
+  localDate: string,
+  ctx: ProjectionCtx,
+): Promise<number> {
+  const rows = await db.getAllAsync<{ duration_sec: number; ended_utc: string | null; started_utc: string }>(
+    `SELECT duration_sec, ended_utc, started_utc
+     FROM challenge_sessions
+     WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1 AND duration_sec > 0`,
+  );
+  let sec = 0;
+  for (const r of rows) {
+    const anchor = r.ended_utc ?? r.started_utc;
+    const d = alcoholLogicalDate(new Date(anchor), ctx.timeZone, ctx.dayStartHour);
+    if (d === localDate) sec += Number(r.duration_sec);
+  }
+  if (sec <= 0) return 0;
+  return Math.floor(sec / 60);
+}
+
+async function reconcileScreenFreeDay(db: Db, localDate: string, ctx: ProjectionCtx): Promise<void> {
+  const goals = await activeGoals(db);
+  const goal = goals.find((g) => g.templateId === 'screen_free');
+  if (!goal) return;
+  const minutes = await respectedScreenChallengeMinutesOnDay(db, localDate, ctx);
+  if (minutes > 0) {
+    await applyProjection(db, goal, localDate, { status: 'success', value: minutes }, 'screen');
+  } else {
+    await applyProjection(db, goal, localDate, 'clear', 'screen');
+  }
+}
+
+export async function reconcileScreenFreeDays(
+  db: Db,
+  localDates: string[],
+  ctxOverrides?: Partial<ProjectionCtx>,
+): Promise<void> {
+  const ctx = await resolveProjectionCtx(db, ctxOverrides);
+  const unique = [...new Set(localDates.filter(Boolean))];
+  for (const d of unique) await reconcileScreenFreeDay(db, d, ctx);
+}
+
+async function reconcileSportMinutesDay(db: Db, localDate: string, ctx: ProjectionCtx): Promise<void> {
   const goals = await activeGoals(db);
   const templateGoal = goals.find((g) => g.templateId === 'sport_minutes');
-  const minutes = await totalDurationMinutesOnDay(db, localDate);
+  const journalMin = await totalDurationMinutesOnDay(db, localDate);
+  const challengeMin = await confirmedSportChallengeMinutesOnDay(db, localDate, ctx);
+  const minutes = journalMin + challengeMin;
 
   if (templateGoal) {
     if (minutes > 0) {
@@ -206,9 +277,14 @@ async function reconcileSportMinutesDay(db: Db, localDate: string): Promise<void
   }
 }
 
-export async function reconcileSportDays(db: Db, localDates: string[]): Promise<void> {
+export async function reconcileSportDays(
+  db: Db,
+  localDates: string[],
+  ctxOverrides?: Partial<ProjectionCtx>,
+): Promise<void> {
+  const ctx = await resolveProjectionCtx(db, ctxOverrides);
   const unique = [...new Set(localDates.filter(Boolean))];
-  for (const d of unique) await reconcileSportMinutesDay(db, d);
+  for (const d of unique) await reconcileSportMinutesDay(db, d, ctx);
 }
 
 // ───────────────────────── Vape → vape_sessions ─────────────────────────
@@ -305,7 +381,8 @@ export async function reconcileHabitProjectionsForDates(
 ): Promise<void> {
   const unique = [...new Set(localDates.filter(Boolean))];
   await reconcileProchesDays(db, unique, ctxOverrides);
-  await reconcileSportDays(db, unique);
+  await reconcileSportDays(db, unique, ctxOverrides);
+  await reconcileScreenFreeDays(db, unique, ctxOverrides);
   await reconcileVapeDays(db, unique, ctxOverrides);
   await reconcileAlcoholDays(db, unique);
 }
@@ -334,6 +411,12 @@ export async function collectTrackerProjectionDates(
   );
   for (const r of vapeEnds) {
     set.add(alcoholLogicalDate(new Date(r.ended_at), ctx.timeZone, ctx.dayStartHour));
+  }
+  const challenges = await db.getAllAsync<{ ended_utc: string | null; started_utc: string }>(
+    `SELECT ended_utc, started_utc FROM challenge_sessions WHERE ended_utc IS NOT NULL`,
+  );
+  for (const r of challenges) {
+    set.add(alcoholLogicalDate(new Date(r.ended_utc ?? r.started_utc), ctx.timeZone, ctx.dayStartHour));
   }
   return [...set].sort();
 }

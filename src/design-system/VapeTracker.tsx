@@ -21,7 +21,14 @@ import {
   type VapeTrackerDashboard,
 } from '../domain/services/vapeTrackerService';
 import { formatChallengeHms } from '../domain/rules/challengeDuration';
-import { claimOfferTexts, formatDuration, nextStepInfo, safeElapsedSec, stepsReached } from '../domain/rules/vapeMain';
+import {
+  claimOfferTexts,
+  compactTierTimeline,
+  formatDuration,
+  safeElapsedSec,
+  stepsReached,
+  VAPE_STEP_GOLD,
+} from '../domain/rules/vapeMain';
 import { friendlyDbError } from '../utils/dbErrors';
 
 function formatWhen(iso: string): string {
@@ -260,8 +267,10 @@ export function VapeTracker() {
 
   const active = dash.active;
   const elapsed = activeElapsed?.sec ?? 0;
-  const next = active && !activeElapsed?.anomaly ? nextStepInfo(elapsed) : null;
   const recordShown = active ? Math.max(dash.bestClosedSec, elapsed) : dash.bestClosedSec;
+  const recordDefinitive = dash.bestClosedSec;
+  const activeClaim = dash.claims.find((c) => c.sessionActive) ?? dash.claims[0] ?? null;
+  const tierChips = active && !activeElapsed?.anomaly ? compactTierTimeline(elapsed) : [];
   const cravingRemaining = dash.craving ? Math.max(0, dash.craving.targetSec - safeElapsedSec(dash.craving.startedAt, nowMs).sec) : 0;
   const cravingElapsed = dash.craving ? safeElapsedSec(dash.craving.startedAt, nowMs).sec : 0;
 
@@ -274,6 +283,38 @@ export function VapeTracker() {
             <Text style={styles.timer} accessibilityLabel={`Temps sans vapoter : ${formatDuration(elapsed)}`}>
               {formatChallengeHms(elapsed)}
             </Text>
+            <View style={styles.recordRow}>
+              <Text style={styles.recordLabel}>Record</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap' }}>
+                <Text style={styles.recordValue}>{recordShown > 0 ? formatDuration(recordShown) : '—'}</Text>
+                {active && recordShown > recordDefinitive && recordDefinitive > 0 ? (
+                  <Text style={styles.recordLive}> · potentiel</Text>
+                ) : null}
+              </View>
+            </View>
+            {dash.next && !activeElapsed?.anomaly ? (
+              <>
+                <ProgressBar progress={dash.next.progress} label={`Prochain palier : ${dash.next.label}`} />
+                <Body muted>
+                  Encore {formatDuration(dash.next.remainingSec)} · jusqu'à +{VAPE_STEP_GOLD} or si le plafond du jour le permet
+                  {activeClaim ? ` (${activeClaim.creditableGold > 0 ? `+${activeClaim.creditableGold} or récupérable maintenant` : '0 or — plafond atteint'})` : ''}
+                </Body>
+                <View style={styles.tierRow}>
+                  {tierChips.map((chip) => (
+                    <View
+                      key={chip.step}
+                      style={[
+                        styles.tierChip,
+                        chip.status === 'reached' && styles.tierReached,
+                        chip.status === 'next' && styles.tierNext,
+                      ]}
+                    >
+                      <Text style={styles.tierChipText}>{chip.label}</Text>
+                    </View>
+                  ))}
+                </View>
+              </>
+            ) : null}
             {activeElapsed?.anomaly ? (
               <Text style={styles.warn}>Horloge incohérente : annule ce chrono ou corrige l'heure du téléphone.</Text>
             ) : (
@@ -385,17 +426,7 @@ export function VapeTracker() {
         </CollapsibleSection>
       ) : null}
 
-      <CollapsibleSection title="Options vape" hint="Record, corrections, historique">
-        <View style={styles.recordRow}>
-          <Text style={styles.recordLabel}>Record</Text>
-          <Text style={styles.recordValue}>{recordShown > 0 ? formatDuration(recordShown) : '—'}</Text>
-        </View>
-        {active && next ? (
-          <ProgressBar
-            progress={next.progress}
-            label={`Prochain palier : ${next.label}`}
-          />
-        ) : null}
+      <CollapsibleSection title="Options vape" hint="Corrections, historique">
         {dash.lastClosed && !active && dash.lastClosed.canUndo ? (
           <Button label="Annuler la dernière clôture (erreur)" variant="ghost" compact onPress={() => void undo()} disabled={busy} />
         ) : null}
@@ -482,4 +513,16 @@ const styles = StyleSheet.create({
   small: { ...typography.caption, color: colors.muted, marginTop: 4 },
   histLine: { ...typography.caption, color: colors.ink, marginTop: 4 },
   histVoid: { color: colors.muted, textDecorationLine: 'line-through' },
+  tierRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.sm, justifyContent: 'center' },
+  tierChip: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
+  },
+  tierReached: { borderColor: colors.success, backgroundColor: colors.cardHighlight },
+  tierNext: { borderColor: colors.gold, backgroundColor: colors.cardHighlight },
+  tierChipText: { ...typography.caption, color: colors.ink },
 });

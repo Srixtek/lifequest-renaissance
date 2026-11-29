@@ -40,6 +40,20 @@ function stateLabel(state: ChallengeSession['state']): string {
   return 'En cours';
 }
 
+function bestValidatedMinutes(type: ChallengeType, sessions: ChallengeSession[]): number {
+  let best = 0;
+  for (const s of sessions) {
+    if (s.state !== 'completed') continue;
+    if (type === 'sport') {
+      const sec = s.userConfirmedDurationSec ?? 0;
+      if (sec > 0) best = Math.max(best, Math.floor(sec / 60));
+    } else if (type === 'no_screen') {
+      if (s.userConfirmed) best = Math.max(best, Math.floor(s.durationSec / 60));
+    }
+  }
+  return best;
+}
+
 function formatHistoryLine(s: ChallengeSession): string {
   const dur = s.userConfirmedDurationSec ?? s.durationSec;
   const target =
@@ -251,6 +265,11 @@ export default function ChallengesScreen() {
         ) : (
           <View style={styles.timerCard}>
             <Text style={styles.timer}>{formatChallengeHms(elapsedSec)}</Text>
+            {type === 'sport' || type === 'no_screen' ? (
+              <Text style={styles.bestLine}>
+                Meilleur validé : {bestValidatedMinutes(type, history[type]) || '—'} min
+              </Text>
+            ) : null}
             {progress != null ? (
               <ProgressBar
                 progress={progress}
@@ -467,4 +486,5 @@ const styles = StyleSheet.create({
   historyTitle: { ...typography.caption, color: colors.muted, marginBottom: spacing.xs },
   historyLine: { ...typography.caption, color: colors.ink, marginTop: 4 },
   msg: { color: colors.ember, marginTop: spacing.sm },
+  bestLine: { ...typography.caption, color: colors.muted, textAlign: 'center', marginBottom: spacing.xs },
 });
