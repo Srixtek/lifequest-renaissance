@@ -11,7 +11,6 @@ import { getDb } from '../data/db/client';
 import {
   amendLastDeclarationTime,
   claimPornRewards,
-  closePornMainVoluntary,
   declareCraving,
   declarePornRelapse,
   getPornTrackerDashboard,
