@@ -613,7 +613,7 @@ export type ClaimResult =
  */
 export async function claimVapeRewards(
   db: Db,
-  opts: { confirmed: boolean; sessionId: string; now?: Date },
+  opts: { confirmed: boolean; sessionId: string; now?: Date; onlyStep?: number },
 ): Promise<ClaimResult> {
   if (opts.confirmed !== true) return { ok: false, code: 'not_confirmed' };
   const now = opts.now ?? new Date();
@@ -631,7 +631,15 @@ export async function claimVapeRewards(
       result = { ok: false, code: 'clock_anomaly' };
       return;
     }
-    const plan = await computeClaimPlan(tx, session, d.sec);
+    let plan = await computeClaimPlan(tx, session, d.sec);
+    if (opts.onlyStep != null) {
+      const step = Math.floor(opts.onlyStep);
+      if (!plan.steps.includes(step)) {
+        plan = { ...plan, steps: [], records: [] };
+      } else {
+        plan = { ...plan, steps: [step], records: [] };
+      }
+    }
     const earnedBefore = await sharedGoldEarnedNow(tx, now);
     const remainingBefore = Math.max(0, SHARED_DAILY_GOLD_SOFT_CAP - earnedBefore);
     const alloc = allocateSharedGoldClaim(plan.records, plan.steps, VAPE_STEP_GOLD, earnedBefore);

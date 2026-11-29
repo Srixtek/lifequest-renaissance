@@ -328,6 +328,56 @@ async function correctionConflictsWithClaims(
  * l'envie en cours dans la même unité atomique (rollback commun), sans transaction imbriquée.
  * Seule exception : une rechute déclarée dans le passé (`endedAt`) ne clôt pas une envie démarrée après cette heure.
  */
+/** Clôture volontaire d'une période d'abstinence (sans déclarer une rechute). */
+export async function closePornMainVoluntary(
+  db: Db,
+  opts: { now?: Date } = {},
+): Promise<DeclarePornRelapseResult> {
+  const now = opts.now ?? new Date();
+  let result: DeclarePornRelapseResult = { ok: false, code: 'no_active' };
+  let endedAtIso: string | null = null;
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    const session = await pornMainRepo.getActiveSession(tx);
+    if (!session) {
+      result = { ok: false, code: 'no_active' };
+      return;
+    }
+    const e = safeElapsedSec(session.startedAt, now.getTime());
+    if (e.anomaly) {
+      result = { ok: false, code: 'clock_anomaly' };
+      return;
+    }
+    const endedAt = now.toISOString();
+    if (!(await pornMainRepo.closeSession(tx, session.id, endedAt, e.sec, now.toISOString(), 'voluntary'))) {
+      result = { ok: false, code: 'no_active' };
+      return;
+    }
+    await pornMainRepo.insertEvent(tx, {
+      id: createId('pev'),
+      kind: 'main_close_voluntary',
+      sessionId: session.id,
+      occurredAt: now.toISOString(),
+      payload: { durationSec: e.sec, endedAt },
+    });
+    const priorBest = await pornMainRepo.bestClosedDurationBefore(tx, session.startedAt, session.id);
+    const plan = await computeClaimPlan(tx, { ...session, status: 'closed', endedAt, durationSec: e.sec }, e.sec);
+    result = {
+      ok: true,
+      sessionId: session.id,
+      durationSec: e.sec,
+      newRecord: e.sec >= 60 && e.sec > priorBest,
+      unclaimedSteps: plan.stepsPendingTotal,
+      endedAt,
+      cravingClosed: false,
+    };
+    endedAtIso = endedAt;
+  });
+  if (result.ok && endedAtIso) {
+    await reconcilePornDays(db, [await logicalDateFromIso(db, endedAtIso)]);
+  }
+  return result;
+}
+
 async function declarePornRelapseOnConn(tx: Db, now: Date, endedAtOpt?: Date): Promise<DeclarePornRelapseResult> {
   const session = await pornMainRepo.getActiveSession(tx);
   if (!session) return { ok: false, code: 'no_active' };
@@ -559,7 +609,7 @@ export type ClaimResult =
  */
 export async function claimPornRewards(
   db: Db,
-  opts: { confirmed: boolean; sessionId: string; now?: Date },
+  opts: { confirmed: boolean; sessionId: string; now?: Date; onlyStep?: number },
 ): Promise<ClaimResult> {
   if (opts.confirmed !== true) return { ok: false, code: 'not_confirmed' };
   const now = opts.now ?? new Date();
@@ -577,7 +627,15 @@ export async function claimPornRewards(
       result = { ok: false, code: 'clock_anomaly' };
       return;
     }
-    const plan = await computeClaimPlan(tx, session, d.sec);
+    let plan = await computeClaimPlan(tx, session, d.sec);
+    if (opts.onlyStep != null) {
+      const step = Math.floor(opts.onlyStep);
+      if (!plan.steps.includes(step)) {
+        plan = { ...plan, steps: [], records: [] };
+      } else {
+        plan = { ...plan, steps: [step], records: [] };
+      }
+    }
     const earnedBefore = await sharedGoldEarnedNow(tx, now);
     const remainingBefore = Math.max(0, SHARED_DAILY_GOLD_SOFT_CAP - earnedBefore);
     const alloc = allocateSharedGoldClaim(plan.records, plan.steps, PORN_STEP_GOLD, earnedBefore);

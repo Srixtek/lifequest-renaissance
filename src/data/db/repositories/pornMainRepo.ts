@@ -11,7 +11,7 @@ export interface PornMainSession {
   startedAt: string;
   endedAt: string | null;
   durationSec: number | null;
-  endReason: 'relapsed' | null;
+  endReason: 'relapsed' | 'voluntary' | null;
   originalEndedAt: string | null;
   voidReason: string | null;
   createdAt: string;
@@ -42,7 +42,7 @@ function mapSession(r: Record<string, unknown>): PornMainSession {
     startedAt: String(r.started_at),
     endedAt: r.ended_at != null ? String(r.ended_at) : null,
     durationSec: r.duration_sec != null ? Number(r.duration_sec) : null,
-    endReason: r.end_reason != null ? (String(r.end_reason) as 'relapsed') : null,
+    endReason: r.end_reason != null ? (String(r.end_reason) as PornMainSession['endReason']) : null,
     originalEndedAt: r.original_ended_at != null ? String(r.original_ended_at) : null,
     voidReason: r.void_reason != null ? String(r.void_reason) : null,
     createdAt: String(r.created_at),
@@ -98,13 +98,15 @@ export async function closeSession(
   endedAt: string,
   durationSec: number,
   updatedAt: string,
+  endReason: 'relapsed' | 'voluntary' = 'relapsed',
 ): Promise<boolean> {
   const r = await db.runAsync(
     `UPDATE porn_main_sessions
-     SET status = 'closed', ended_at = ?, duration_sec = ?, end_reason = 'relapsed', updated_at = ?
+     SET status = 'closed', ended_at = ?, duration_sec = ?, end_reason = ?, updated_at = ?
      WHERE id = ? AND status = 'active'`,
     endedAt,
     durationSec,
+    endReason,
     updatedAt,
     id,
   );

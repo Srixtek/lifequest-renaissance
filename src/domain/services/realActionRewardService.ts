@@ -19,7 +19,7 @@ export const realActionBonusLedgerKey = (instanceId: string) => `real-action:bon
 export interface BaseRewardInput {
   evidenceKey: string;
   evidenceGroup: string;
-  source: 'sport' | 'proches' | 'divers' | 'screen' | 'vape' | 'porn' | 'adaptive' | 'alcohol';
+  source: 'sport' | 'proches' | 'divers' | 'screen' | 'vape' | 'porn' | 'adaptive' | 'alcohol' | 'alcohol_abstinence';
   actionKind: RealActionKind;
   occurredAt: string;
   /** Si l'or a déjà été versé ailleurs (paliers vape, récompense adaptative), ne pas recréditer le wallet. */
