@@ -8,7 +8,7 @@ import { categoryForGoal } from '../../data/content/habitCategories';
 import { createId } from '../../utils/id';
 import { isEvidenceEconomicallyLocked } from './questEvidenceClaims';
 import { creditRealActionBase } from './realActionRewardService';
-import { type RealActionFeedback, walkingFreeEligible } from './realActionRewardPolicy';
+import { type RealActionFeedback, freeSportRewardKind } from './realActionRewardPolicy';
 import { reconcileSportDays } from './habitTrackerProjectionService';
 import type { ChallengeSession } from '../models/challengeSession';
 import { alcoholLogicalDate, weekBounds } from '../rules/alcohol';
@@ -21,6 +21,7 @@ import {
   isValidGoalTarget,
   isValidSessionValues,
   matchHabitGoalToActivity,
+  SPORT_LIMITS,
   valueForMetric,
   type HabitActivityMatch,
   type SportActivityDef,
@@ -132,10 +133,26 @@ export interface AddSessionInput {
  * Enregistre UNE séance (plusieurs par jour possibles). `clientRequestId` rend l'ajout idempotent. Une tentative
  * « échouée » est conservée avec sa performance réelle ; elle n'est jamais convertie en réussite.
  */
-export async function addSession(db: Db, input: AddSessionInput, opts: SportOpts = {}): Promise<AddSessionResult> {
+export interface AddSessionExtras {
+  /** Chrono (challenge) à l'origine de la séance : provenance stable et unique. */
+  sourceChallengeId?: string | null;
+  /** Aucune récompense de base (la mission qui a lancé le chrono paie déjà son or). */
+  skipReward?: boolean;
+}
+
+/**
+ * Cœur de `addSession`, sans transaction propre : réutilisable par le chrono Marche / les défis Sport qui doivent
+ * créer la séance, relire les objectifs et créditer la récompense dans UNE seule transaction.
+ */
+export async function addSessionOnConn(
+  tx: SqlRunner,
+  input: AddSessionInput,
+  opts: SportOpts = {},
+  extras: AddSessionExtras = {},
+): Promise<{ result: AddSessionResult; syncDate: string | null }> {
   let result: AddSessionResult = { ok: false, code: 'invalid_session' };
   let syncDate: string | null = null;
-  await db.withExclusiveTransactionAsync(async (tx) => {
+  await (async () => {
     const ctx = await resolveCtx(tx, opts);
     if (!isValidSessionValues(input.session)) return;
     const t = validTime(input.performedAt, ctx.now);
@@ -184,6 +201,7 @@ export async function addSession(db: Db, input: AddSessionInput, opts: SportOpts
     await sportRepo.insertSession(tx, {
       id,
       clientRequestId: input.clientRequestId ?? null,
+      sourceChallengeId: extras.sourceChallengeId ?? null,
       activityId: input.session.activityId,
       disciplineName: input.session.disciplineName,
       performedAt: input.performedAt.toISOString(),
@@ -237,30 +255,27 @@ export async function addSession(db: Db, input: AddSessionInput, opts: SportOpts
     }
     let realAction: RealActionFeedback | null = null;
     const sessionRow = (await sportRepo.getSession(tx, id))!;
-    if (outcome === 'achieved') {
+    const rewardKind =
+      extras.skipReward
+        ? null
+        : outcome === 'achieved'
+          ? 'sport_achieved'
+          : outcome === 'free'
+            ? freeSportRewardKind({
+                activityId: input.session.activityId,
+                durationSec: input.session.durationSec,
+                distanceM: input.session.distanceM,
+                reps: input.session.reps,
+              })
+            : null;
+    if (rewardKind) {
       realAction = await creditRealActionBase(
         tx,
         {
           evidenceKey: `sport_session:${id}`,
           evidenceGroup: `sport_session:${id}`,
           source: 'sport',
-          actionKind: 'sport_achieved',
-          occurredAt: input.performedAt.toISOString(),
-        },
-        ctx.now,
-      );
-    } else if (
-      outcome === 'free' &&
-      input.session.activityId === 'walking' &&
-      walkingFreeEligible(input.session.durationSec)
-    ) {
-      realAction = await creditRealActionBase(
-        tx,
-        {
-          evidenceKey: `sport_session:${id}`,
-          evidenceGroup: `sport_session:${id}`,
-          source: 'sport',
-          actionKind: 'sport_walk_free',
+          actionKind: rewardKind,
           occurredAt: input.performedAt.toISOString(),
         },
         ctx.now,
@@ -268,9 +283,20 @@ export async function addSession(db: Db, input: AddSessionInput, opts: SportOpts
     }
     result = { ok: true, session: sessionRow, duplicate: false, newRecords, realAction };
     syncDate = localDate;
+  })();
+  return { result, syncDate };
+}
+
+export async function addSession(db: Db, input: AddSessionInput, opts: SportOpts = {}): Promise<AddSessionResult> {
+  let out: { result: AddSessionResult; syncDate: string | null } = {
+    result: { ok: false, code: 'invalid_session' },
+    syncDate: null,
+  };
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    out = await addSessionOnConn(tx, input, opts);
   });
-  if (syncDate) await reconcileSportDays(db, [syncDate]);
-  return result;
+  if (out.syncDate) await reconcileSportDays(db, [out.syncDate]);
+  return out.result;
 }
 
 export type EditSessionResult =
@@ -864,24 +890,73 @@ export interface SportEvidence {
  * Une clôture de défi sport confirmée crée (idempotent) une séance journal liée :
  * les nouvelles projections ne comptent plus le chrono en parallèle du journal.
  */
+export interface ChronoJournalExtras {
+  /** Pas de récompense de base (chrono lancé par une mission qui paie déjà son or). */
+  skipReward?: boolean;
+  /** Enregistrer sans objectif même si un objectif compatible existe (tentative non retenue). */
+  forceFree?: boolean;
+}
+
+/** Objectif compatible avec une durée chronométrée : atteint / échoué si la mesure est la durée, sinon séance libre. */
+async function resolveChronoOutcome(
+  tx: SqlRunner,
+  activityId: SportActivityId,
+  durationSec: number,
+  forceFree: boolean,
+): Promise<{ outcome: SportOutcome; goalId: string | null }> {
+  if (forceFree) return { outcome: 'free', goalId: null };
+  const latest = await sportRepo.getLatestGoalRow(tx, activityId);
+  if (!latest || latest.targetValue == null) return { outcome: 'free', goalId: null };
+  const v = valueForMetric(latest.metric, { reps: null, durationSec, distanceM: null });
+  if (v == null) return { outcome: 'free', goalId: null };
+  return { outcome: v >= latest.targetValue ? 'achieved' : 'failed', goalId: latest.id };
+}
+
+/**
+ * Une clôture de défi sport confirmée crée (idempotent) UNE séance journal liée (`source_challenge_id`, unique).
+ * Chrono lié à une activité (`sport_activity_id`, ex. Marche) : objectif compatible relu, records, récompense de base
+ * et provenance dans la même transaction. Défi générique : séance « Séance libre » comme avant, plus récompense si
+ * l'effort atteint le seuil d'une séance libre. Les nouvelles projections ne comptent plus le chrono en parallèle.
+ */
 export async function ensureSportJournalFromChallenge(
   db: SqlRunner,
   session: ChallengeSession,
   ctxOverrides?: Partial<Pick<SportOpts, 'timeZone' | 'dayStartHour'>>,
-): Promise<void> {
-  if (session.type !== 'sport' || session.state !== 'completed' || !session.userConfirmed) return;
-  const sec = session.userConfirmedDurationSec;
-  if (sec == null || sec <= 0) return;
+  extras: ChronoJournalExtras = {},
+): Promise<AddSessionResult | null> {
+  if (session.type !== 'sport' || session.state !== 'completed' || !session.userConfirmed) return null;
+  const rawSec = session.userConfirmedDurationSec;
+  if (rawSec == null || rawSec <= 0) return null;
+  const sec = Math.min(rawSec, SPORT_LIMITS.durationSec.max);
   const existing = await sportRepo.getActiveSessionByChallengeId(db, session.id);
-  if (existing) return;
+  if (existing) return { ok: true, session: existing, duplicate: true, newRecords: [] };
 
   const ctx = await resolveCtx(db, ctxOverrides ?? {});
   const anchor = session.endedUtc ?? session.startedUtc;
-  const localDate = alcoholLogicalDate(new Date(anchor), ctx.timeZone, ctx.dayStartHour);
   const createdAt = session.endedUtc ?? session.updatedAt ?? new Date().toISOString();
 
+  const linked = session.sportActivityId;
+  if (linked && isSportActivityId(linked) && linked !== 'free') {
+    const { outcome, goalId } = await resolveChronoOutcome(db, linked, sec, !!extras.forceFree);
+    const { result } = await addSessionOnConn(
+      db,
+      {
+        session: { activityId: linked, reps: null, durationSec: sec, distanceM: null, disciplineName: null, note: null },
+        performedAt: new Date(anchor),
+        outcome,
+        goalId,
+        clientRequestId: `challenge:${session.id}`,
+      },
+      { ...ctxOverrides, now: new Date(createdAt) },
+      { sourceChallengeId: session.id, skipReward: extras.skipReward },
+    );
+    return result;
+  }
+
+  const localDate = alcoholLogicalDate(new Date(anchor), ctx.timeZone, ctx.dayStartHour);
+  const id = createId('spt');
   await sportRepo.insertSession(db, {
-    id: createId('spt'),
+    id,
     clientRequestId: `challenge:${session.id}`,
     sourceChallengeId: session.id,
     activityId: 'free',
@@ -898,6 +973,25 @@ export async function ensureSportJournalFromChallenge(
     note: null,
     createdAt,
   });
+  const row = (await sportRepo.getSession(db, id))!;
+  let realAction: RealActionFeedback | null = null;
+  const kind = extras.skipReward
+    ? null
+    : freeSportRewardKind({ activityId: 'free', durationSec: sec, distanceM: null, reps: null });
+  if (kind) {
+    realAction = await creditRealActionBase(
+      db,
+      {
+        evidenceKey: `sport_session:${id}`,
+        evidenceGroup: `sport_session:${id}`,
+        source: 'sport',
+        actionKind: kind,
+        occurredAt: anchor,
+      },
+      new Date(createdAt),
+    );
+  }
+  return { ok: true, session: row, duplicate: false, newRecords: [], realAction };
 }
 
 /** Séances actives (annulées exclues), triées par date. Lecture seule : aucune récompense n'est attribuée ici. */

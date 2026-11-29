@@ -18,7 +18,8 @@ import { createId } from '../../utils/id';
 import { getSharedGoldEarnedToday, utcDayStart } from './goldDailyCap';
 import { evaluateRenewableProof, parseProgressJson } from './renewableQuestEvidence';
 import { isDailyEvidenceProof } from '../../data/content/renewableQuestTemplates';
-import type { DailyParams } from './dailyQuestEvidence';
+import { findDailyEvidence, type DailyParams } from './dailyQuestEvidence';
+import { previewSingleEvidenceQuest, type QuestPayoutPreview } from './questPayoutPreview';
 import type { QuestProgress } from './questEvidence';
 
 /**
@@ -201,6 +202,8 @@ export interface DailyQuestCard {
   /** Mission acceptée un jour précédent, toujours en cours (reportée, jamais supprimée). */
   carriedOver: boolean;
   creditedGold: number | null;
+  /** Or réellement attendu à la réclamation (mêmes règles que le paiement) ; `null` si déjà réclamée / échouée. */
+  payout: QuestPayoutPreview | null;
   /** Texte précis sur l'action requise ; la cible Sport figée à l'offre est ajoutée. */
   instruction: string;
   canReplace: boolean;
@@ -233,13 +236,16 @@ function instruction(template: RenewableQuestTemplate, params: DailyParams): str
   return template.objective;
 }
 
-async function buildCard(tx: Conn, offer: OfferRow, today: string): Promise<DailyQuestCard | null> {
+async function buildCard(tx: Conn, offer: OfferRow, today: string, now: Date): Promise<DailyQuestCard | null> {
   const template = RENEWABLE_BY_ID[offer.templateId];
   if (!template) return null;
   let state: DailyCardState = offer.state === 'expired' ? 'expired' : 'offered';
   let progress: QuestProgress | null = null;
   let instanceId: string | null = null;
   let creditedGold: number | null = null;
+  let payout: QuestPayoutPreview | null = null;
+  const previewSource =
+    template.proof === 'sport_session' ? 'sport' : template.proof === 'proches_call' ? 'proches' : 'divers';
   if (offer.state === 'accepted' && offer.instanceId) {
     const row = await renewableQuestRepo.getInstance(tx, offer.instanceId);
     if (row) {
@@ -255,8 +261,27 @@ async function buildCard(tx: Conn, offer: OfferRow, today: string): Promise<Dail
         const satisfied = progress.target > 0 && progress.current >= progress.target;
         if (isDailyEvidenceProof(template.proof)) state = satisfied ? 'ready' : 'active';
         else state = row.status === 'ready' || satisfied ? 'ready' : 'active';
+        const evidence = isDailyEvidenceProof(template.proof)
+          ? await findDailyEvidence(tx, template, row.acceptedAt, offer.params)
+          : null;
+        payout = await previewSingleEvidenceQuest(tx, {
+          source: previewSource,
+          legacyRewardGold: template.rewardGold,
+          acceptedAt: row.acceptedAt,
+          evidenceKey: evidence?.evidenceKey ?? null,
+          now,
+        });
       }
     }
+  }
+  if (!payout && (state === 'offered' || state === 'active' || state === 'ready')) {
+    payout = await previewSingleEvidenceQuest(tx, {
+      source: previewSource,
+      legacyRewardGold: template.rewardGold,
+      acceptedAt: null,
+      evidenceKey: null,
+      now,
+    });
   }
   return {
     offerId: offer.id,
@@ -268,6 +293,7 @@ async function buildCard(tx: Conn, offer: OfferRow, today: string): Promise<Dail
     progress,
     carriedOver: offer.localDate !== today,
     creditedGold,
+    payout,
     instruction: instruction(template, offer.params),
     canReplace: false,
   };
@@ -306,7 +332,7 @@ async function buildBlock(tx: Conn, ctx: Ctx): Promise<DailyQuestBlock> {
   ).map(mapOffer);
   const cards: DailyQuestCard[] = [];
   for (const o of [...carriedRows, ...todayRows]) {
-    const card = await buildCard(tx, o, ctx.today);
+    const card = await buildCard(tx, o, ctx.today, ctx.now);
     if (!card) continue;
     card.canReplace = replacementsRemaining > 0 && o.localDate === ctx.today && card.state === 'offered';
     cards.push(card);

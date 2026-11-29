@@ -1,27 +1,15 @@
 /**
- * Politique centralisée des récompenses d'actions réelles (V1-06I-A).
- * Les montants sont illustratifs / configurables (V1-06J).
+ * Politique centralisée des récompenses d'actions réelles (V1-06I-A, complétée en V1-06I-B).
+ * Les montants sont configurables ici (équilibrage final : V1-06J). L'activation (date) n'est PAS une constante :
+ * elle est persistée en base et versionnée (`realActionPolicyActivation.ts`).
  */
 
 export const REAL_ACTION_POLICY_VERSION = 1;
 
-/** Aucune récompense de base rétroactive avant cette date (production). */
-export const REAL_ACTION_POLICY_ACTIVATED_AT = '2026-03-01T00:00:00.000Z';
-
-let policyActivatedAtOverride: string | null = null;
-
-/** Tests Jest : fixe la borne d'activation sans toucher la constante prod. */
-export function __setPolicyActivatedAtForTests(iso: string | null): void {
-  policyActivatedAtOverride = iso;
-}
-
-function policyActivationBound(): string {
-  return policyActivatedAtOverride ?? REAL_ACTION_POLICY_ACTIVATED_AT;
-}
-
 export type RealActionKind =
   | 'sport_achieved'
   | 'sport_walk_free'
+  | 'sport_free'
   | 'proches_call'
   | 'divers_activity'
   | 'screen_session'
@@ -35,6 +23,7 @@ export type RealActionKind =
 export const REAL_ACTION_BASE_GOLD: Record<RealActionKind, number> = {
   sport_achieved: 6,
   sport_walk_free: 6,
+  sport_free: 6,
   proches_call: 6,
   divers_activity: 6,
   screen_session: 6,
@@ -45,23 +34,44 @@ export const REAL_ACTION_BASE_GOLD: Record<RealActionKind, number> = {
   alcohol_day_respected: 6,
 };
 
-/** Bonus de quête = multiplier × base (×2 total = base + 1× base). */
+/** Bonus de quête = multiplier × base réellement obtenue (×2 total = base + 1× base). */
 export const QUEST_BONUS_MULTIPLIER = 1;
 
-const WEEKLY_WALK_MIN_DURATION_SEC = 10 * 60;
+/**
+ * Seuils d'effort pour une séance Sport LIBRE (sans objectif préconfiguré). Chaque mesure est évaluée dans sa propre
+ * unité : des répétitions ne sont jamais converties en minutes.
+ */
+export const FREE_SPORT_THRESHOLDS = {
+  durationSec: 10 * 60,
+  distanceM: 1000,
+  reps: 20,
+} as const;
 
-export function policyActiveForTimestamp(iso: string): boolean {
-  return iso >= policyActivationBound();
+/** Durée minimale d'une session « sans écran » confirmée pour ouvrir droit à la récompense de base. */
+export const SCREEN_SESSION_MIN_SEC = 10 * 60;
+
+/** Jours passés pour lesquels une journée sans alcool déclarée peut encore être récompensée. */
+export const ALCOHOL_DAY_REWARD_LOOKBACK_DAYS = 7;
+
+export interface FreeSportInput {
+  activityId: string;
+  durationSec: number | null;
+  distanceM: number | null;
+  reps: number | null;
 }
 
-/** Missions acceptées avant l'activation conservent le paiement intégral à la réclamation. */
-export function legacyQuestPayout(acceptedAt: string | null | undefined): boolean {
-  if (!acceptedAt) return true;
-  return acceptedAt < policyActivationBound();
+/** Type de récompense d'une séance libre, ou `null` si l'effort réel est inférieur aux seuils. */
+export function freeSportRewardKind(s: FreeSportInput): 'sport_walk_free' | 'sport_free' | null {
+  const meets =
+    (s.durationSec ?? 0) >= FREE_SPORT_THRESHOLDS.durationSec ||
+    (s.distanceM ?? 0) >= FREE_SPORT_THRESHOLDS.distanceM ||
+    (s.reps ?? 0) >= FREE_SPORT_THRESHOLDS.reps;
+  if (!meets) return null;
+  return s.activityId === 'walking' ? 'sport_walk_free' : 'sport_free';
 }
 
-export function walkingFreeEligible(durationSec: number | null | undefined): boolean {
-  return (durationSec ?? 0) >= WEEKLY_WALK_MIN_DURATION_SEC;
+export function screenSessionEligible(durationSec: number | null | undefined): boolean {
+  return (durationSec ?? 0) >= SCREEN_SESSION_MIN_SEC;
 }
 
 export function baseGoldForSource(source: 'sport' | 'proches' | 'divers'): number {
@@ -77,21 +87,36 @@ export function baseGoldForSource(source: 'sport' | 'proches' | 'divers'): numbe
   }
 }
 
+/** Bonus de quête maximal affichable pour une source (avant connaissance de la preuve réelle). */
+export function questBonusCeilingForSource(source: 'sport' | 'proches' | 'divers'): number {
+  return Math.max(0, Math.floor(baseGoldForSource(source) * QUEST_BONUS_MULTIPLIER));
+}
+
 export interface RealActionFeedback {
   baseGold: number;
+  /** Action éligible mais or non versé car le plafond journalier partagé est atteint (l'action reste enregistrée). */
+  capReached?: boolean;
   /** Montant du bonus quête crédité lors de la même opération (rare). */
   questBonusGold?: number;
 }
 
+/**
+ * Confirmation courte après une action (« Marche enregistrée · +6 or »). Montant = or réellement crédité.
+ * Plafond atteint : l'action est tout de même enregistrée, information concise.
+ */
 export function formatRealActionToast(actionLabel: string, fb: RealActionFeedback | null | undefined): string | null {
-  if (!fb || fb.baseGold <= 0) return null;
-  const parts = [`${actionLabel} · +${fb.baseGold} or`];
-  if (fb.questBonusGold && fb.questBonusGold > 0) {
-    parts.push(`Quête accomplie · Bonus ×2 : +${fb.questBonusGold} or`);
+  if (!fb) return null;
+  if (fb.baseGold > 0) {
+    const parts = [`${actionLabel} · +${fb.baseGold} or`];
+    if (fb.questBonusGold && fb.questBonusGold > 0) {
+      parts.push(`Quête accomplie · Bonus ×2 : +${fb.questBonusGold} or`);
+    }
+    return parts.join(' — ');
   }
-  return parts.join(' — ');
+  if (fb.capReached) return `${actionLabel} · plafond d'or du jour atteint`;
+  return null;
 }
 
 export function formatQuestBonusToast(bonusGold: number): string {
-  return bonusGold > 0 ? `Quête accomplie · Bonus ×2 : +${bonusGold} or` : 'Quête accomplie (plafond journalier atteint).';
+  return bonusGold > 0 ? `Quête accomplie · Bonus ×2 : +${bonusGold} or` : 'Quête accomplie · aucun bonus d\'or';
 }

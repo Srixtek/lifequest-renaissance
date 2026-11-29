@@ -65,10 +65,12 @@ const TABLES = [
   'weekly_quest_offers',
   'quest_evidence_allocations',
   'real_action_base_rewards',
+  'real_action_policy_versions',
 ] as const;
 
 /** Ordre enfants → parents (FK) pour un vidage sans orphelins. */
 const WIPE_ORDER: readonly string[] = [
+  'real_action_policy_versions',
   'quest_evidence_allocations',
   'real_action_base_rewards',
   'weekly_quest_offers',
@@ -247,6 +249,8 @@ export async function importBackupPayload(
 
   await db.withTransactionAsync(async () => {
     for (const t of WIPE_ORDER) {
+      /** Sauvegarde antérieure à la politique : on garde l'activation locale (jamais de récompense rétroactive). */
+      if (t === 'real_action_policy_versions' && data.real_action_policy_versions === undefined) continue;
       try {
         await db.execAsync(`DELETE FROM ${t}`);
       } catch {

@@ -17,7 +17,9 @@ import { resolveCtx, type Ctx, type DailyOpts } from './dailyQuestService';
 import { getSharedGoldEarnedToday, utcDayStart } from './goldDailyCap';
 import { insertEvidenceAllocation } from './questEvidenceClaims';
 import { sumQuestBonusForEvidenceKeys } from './realActionRewardService';
-import { formatQuestBonusToast, legacyQuestPayout } from './realActionRewardPolicy';
+import { formatQuestBonusToast } from './realActionRewardPolicy';
+import { isLegacyQuestAcceptance } from './realActionPolicyActivation';
+import { previewWeeklyQuest, type QuestPayoutPreview } from './questPayoutPreview';
 import { parseProgressJson } from './renewableQuestEvidence';
 import { renewableRewardKey } from './renewableQuestService';
 import {
@@ -168,6 +170,8 @@ export interface WeeklyQuestCard {
   doneLabels: string[];
   carriedOver: boolean;
   creditedGold: number | null;
+  /** Bonus ×2 réellement attendu (mêmes règles que le paiement) ; `null` si réclamée / échouée. */
+  payout: QuestPayoutPreview | null;
   canReplace: boolean;
   /** Il manque des étapes ? Explication courte. */
   hint: string;
@@ -211,6 +215,18 @@ async function buildCard(tx: Conn, ctx: Ctx, offer: WeeklyOfferRow): Promise<Wee
     }
   }
   const done = state === 'claimed' ? template.steps : Math.min(items.length, template.steps);
+  let payout: QuestPayoutPreview | null = null;
+  if (state === 'offered' || state === 'active' || state === 'ready') {
+    const inst = offer.instanceId ? await renewableQuestRepo.getInstance(tx, offer.instanceId) : null;
+    payout = await previewWeeklyQuest(tx, {
+      source: template.proof === 'weekly_walks' ? 'sport' : template.proof === 'weekly_calls' ? 'proches' : 'divers',
+      steps: template.steps,
+      legacyRewardGold: template.rewardGold,
+      acceptedAt: inst?.acceptedAt ?? null,
+      evidenceKeys: items.map((i) => i.evidenceKey),
+      now: ctx.now,
+    });
+  }
   return {
     offerId: offer.id,
     weekStart: offer.weekStart,
@@ -224,6 +240,7 @@ async function buildCard(tx: Conn, ctx: Ctx, offer: WeeklyOfferRow): Promise<Wee
     doneLabels: state === 'claimed' ? [] : items.map((i) => i.label),
     carriedOver: offer.weekStart < weekOf(ctx).start,
     creditedGold: credited,
+    payout,
     canReplace: false,
     hint: state === 'active' ? explainWeeklyMissing(template) : '',
   };
@@ -457,7 +474,7 @@ export async function claimWeeklyQuest(db: Db, instanceId: string, opts: DailyOp
       return;
     }
     const at = ctx.now.toISOString();
-    const legacy = legacyQuestPayout(row.acceptedAt);
+    const legacy = await isLegacyQuestAcceptance(tx, row.acceptedAt);
     let payout = 0;
     const evidenceSlice = items.slice(0, template.steps);
     if (legacy) {

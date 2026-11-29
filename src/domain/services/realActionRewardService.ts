@@ -7,9 +7,8 @@ import {
   QUEST_BONUS_MULTIPLIER,
   type RealActionFeedback,
   type RealActionKind,
-  baseGoldForSource,
-  policyActiveForTimestamp,
 } from './realActionRewardPolicy';
+import { policyVersionAt } from './realActionPolicyActivation';
 import { sharedGoldRemainingToday } from './goldDailyCap';
 
 type Conn = Db | SqlRunner;
@@ -23,7 +22,7 @@ export interface BaseRewardInput {
   source: 'sport' | 'proches' | 'divers' | 'screen' | 'vape' | 'adaptive' | 'alcohol';
   actionKind: RealActionKind;
   occurredAt: string;
-  /** Si l'or a déjà été versé ailleurs (paliers vape), ne pas recréditer le wallet. */
+  /** Si l'or a déjà été versé ailleurs (paliers vape, récompense adaptative), ne pas recréditer le wallet. */
   skipWalletCredit?: boolean;
   existingGold?: number;
 }
@@ -37,6 +36,7 @@ export async function getBaseRewardRow(db: Conn, evidenceKey: string): Promise<{
   return { baseGold: Number(row.base_gold), ledgerKey: String(row.ledger_key) };
 }
 
+/** Une ligne existe (y compris à 0 or : action éligible enregistrée alors que le plafond était atteint). */
 export async function hasBaseReward(db: Conn, evidenceKey: string): Promise<boolean> {
   const r = await db.getFirstAsync<{ c: number }>(
     `SELECT COUNT(*) AS c FROM real_action_base_rewards WHERE evidence_key = ?`,
@@ -45,56 +45,93 @@ export async function hasBaseReward(db: Conn, evidenceKey: string): Promise<bool
   return Number(r?.c ?? 0) > 0;
 }
 
-/** Récompense de base idempotente pour une preuve d'action réelle. */
+/** Or de base réellement versé (> 0) : seul cas où la preuve est figée économiquement. */
+export async function hasPaidBaseReward(db: Conn, evidenceKey: string): Promise<boolean> {
+  const r = await db.getFirstAsync<{ c: number }>(
+    `SELECT COUNT(*) AS c FROM real_action_base_rewards WHERE evidence_key = ? AND base_gold > 0`,
+    evidenceKey,
+  );
+  return Number(r?.c ?? 0) > 0;
+}
+
+/** Une récompense de base (> 0) a déjà été versée pour ce groupe de preuves (ex. même activité Divers le même jour). */
+export async function groupHasPaidBaseReward(db: Conn, evidenceGroup: string): Promise<boolean> {
+  const r = await db.getFirstAsync<{ c: number }>(
+    `SELECT COUNT(*) AS c FROM real_action_base_rewards WHERE evidence_group = ? AND base_gold > 0`,
+    evidenceGroup,
+  );
+  return Number(r?.c ?? 0) > 0;
+}
+
+/**
+ * Récompense de base idempotente pour une preuve d'action réelle.
+ * - Avant l'activation de la politique : aucune récompense (jamais rétroactif).
+ * - Plafond journalier atteint : l'action reste valide ; une ligne à 0 or est conservée pour l'audit sans verrouiller
+ *   la preuve (annulable, et créditée si elle est rejouée alors que le plafond le permet).
+ */
 export async function creditRealActionBase(tx: Conn, input: BaseRewardInput, now: Date): Promise<RealActionFeedback | null> {
-  if (!policyActiveForTimestamp(input.occurredAt)) return null;
-  if (await hasBaseReward(tx, input.evidenceKey)) return null;
+  const version = await policyVersionAt(tx, input.occurredAt);
+  if (version == null) return null;
+
+  const existing = await getBaseRewardRow(tx, input.evidenceKey);
+  if (existing && existing.baseGold > 0) return null;
 
   const configured = input.existingGold ?? REAL_ACTION_BASE_GOLD[input.actionKind];
   if (configured <= 0 && !input.skipWalletCredit) return null;
 
-  const remaining = await sharedGoldRemainingToday(tx, now);
-  const grant = input.skipWalletCredit ? configured : Math.min(configured, remaining);
+  const skip = !!input.skipWalletCredit;
+  const remaining = skip ? configured : await sharedGoldRemainingToday(tx, now);
+  const grant = skip ? configured : Math.min(configured, remaining);
   const ledgerKey = realActionBaseLedgerKey(input.evidenceKey);
   const at = now.toISOString();
 
-  if (!input.skipWalletCredit && grant > 0) {
+  if (!skip && grant > 0) {
     const ins = await rpgRepo.addGold(tx, grant, `Action réelle — ${input.actionKind}`, ledgerKey, at);
     if (ins === 'duplicate') return null;
   }
 
-  const recordedGold = input.skipWalletCredit ? configured : grant;
-  await tx.runAsync(
-    `INSERT INTO real_action_base_rewards
-       (id, evidence_key, evidence_group, source, action_kind, base_gold, ledger_key, occurred_at, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    createId('rab'),
-    input.evidenceKey,
-    input.evidenceGroup,
-    input.source,
-    input.actionKind,
-    recordedGold,
-    ledgerKey,
-    input.occurredAt,
-    at,
-  );
+  if (existing) {
+    if (grant > 0) {
+      await tx.runAsync(`UPDATE real_action_base_rewards SET base_gold = ? WHERE evidence_key = ?`, grant, input.evidenceKey);
+    }
+  } else {
+    await tx.runAsync(
+      `INSERT INTO real_action_base_rewards
+         (id, evidence_key, evidence_group, source, action_kind, base_gold, ledger_key, occurred_at, created_at, policy_version)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      createId('rab'),
+      input.evidenceKey,
+      input.evidenceGroup,
+      input.source,
+      input.actionKind,
+      grant,
+      ledgerKey,
+      input.occurredAt,
+      at,
+      version,
+    );
+  }
 
-  return recordedGold > 0 ? { baseGold: recordedGold } : null;
+  if (grant > 0) return { baseGold: grant };
+  return skip ? null : { baseGold: 0, capReached: true };
 }
 
-/** Bonus de quête (×2) : une fois par instance, montant = base enregistrée × multiplicateur. */
+/**
+ * Bonus de quête (×2) : une fois par instance. Le montant est celui de la récompense de base RÉELLEMENT obtenue pour
+ * la preuve concernée × multiplicateur. Aucune base obtenue (hors règle de quête historique) → aucun bonus : il n'existe
+ * plus de montant théorique de repli.
+ */
 export async function creditQuestBonus(
   tx: Conn,
   opts: {
     instanceId: string;
     evidenceKey: string;
-    source: 'sport' | 'proches' | 'divers';
     questTitle: string;
     now: Date;
   },
 ): Promise<number> {
   const row = await getBaseRewardRow(tx, opts.evidenceKey);
-  const base = row?.baseGold ?? baseGoldForSource(opts.source);
+  const base = row?.baseGold ?? 0;
   const bonus = Math.max(0, Math.floor(base * QUEST_BONUS_MULTIPLIER));
   if (bonus <= 0) return 0;
 
@@ -113,16 +150,16 @@ export async function creditQuestBonus(
   return ins === 'inserted' ? grant : 0;
 }
 
+/** Bonus potentiel pour une liste de preuves (même règle que le paiement : or de base réellement obtenu uniquement). */
 export async function sumQuestBonusForEvidenceKeys(
   tx: Conn,
-  items: Array<{ evidenceKey: string; source: 'sport' | 'proches' | 'divers' }>,
+  items: Array<{ evidenceKey: string }>,
   now: Date,
 ): Promise<number> {
   let total = 0;
   for (const it of items) {
     const row = await getBaseRewardRow(tx, it.evidenceKey);
-    const base = row?.baseGold ?? baseGoldForSource(it.source);
-    total += Math.max(0, Math.floor(base * QUEST_BONUS_MULTIPLIER));
+    total += Math.max(0, Math.floor((row?.baseGold ?? 0) * QUEST_BONUS_MULTIPLIER));
   }
   const remaining = await sharedGoldRemainingToday(tx, now);
   return Math.min(total, remaining);

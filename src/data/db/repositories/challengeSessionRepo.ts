@@ -20,6 +20,7 @@ function mapRow(r: Record<string, unknown>): ChallengeSession {
     userConfirmed: !!r.user_confirmed,
     userConfirmedDurationSec:
       r.user_confirmed_duration_sec != null ? Number(r.user_confirmed_duration_sec) : null,
+    sportActivityId: r.sport_activity_id != null ? String(r.sport_activity_id) : null,
     createdAt: String(r.created_at),
     updatedAt: String(r.updated_at),
   };
@@ -48,8 +49,8 @@ export async function insertSession(
   await db.runAsync(
     `INSERT INTO challenge_sessions
      (id, type, started_utc, ended_utc, target_duration_sec, state, duration_sec,
-      user_confirmed, user_confirmed_duration_sec, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      user_confirmed, user_confirmed_duration_sec, created_at, updated_at, sport_activity_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     session.id,
     session.type,
     session.startedUtc,
@@ -61,6 +62,7 @@ export async function insertSession(
     session.userConfirmedDurationSec,
     session.createdAt,
     session.updatedAt,
+    session.sportActivityId ?? null,
   );
 }
 

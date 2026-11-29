@@ -12,6 +12,8 @@ export interface ChallengeSession {
   durationSec: number;
   userConfirmed: boolean;
   userConfirmedDurationSec: number | null;
+  /** Chrono Sport lié à une activité du journal (ex. `walking`) ; `null` : défi générique (séance libre à la clôture). */
+  sportActivityId?: string | null;
   createdAt: string;
   updatedAt: string;
 }

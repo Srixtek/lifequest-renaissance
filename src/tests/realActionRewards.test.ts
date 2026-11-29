@@ -1,8 +1,5 @@
-import {
-  REAL_ACTION_BASE_GOLD,
-  REAL_ACTION_POLICY_ACTIVATED_AT,
-  __setPolicyActivatedAtForTests,
-} from '../domain/services/realActionRewardPolicy';
+import { REAL_ACTION_BASE_GOLD } from '../domain/services/realActionRewardPolicy';
+import { __setPolicyActivatedAtForTests } from '../domain/services/realActionPolicyActivation';
 import { SHARED_DAILY_GOLD_CAP } from '../domain/services/goldDailyCap';
 import {
   acceptDailyQuest,
@@ -23,6 +20,7 @@ const suite = nodeSqliteAvailable() ? describe : describe.skip;
 const TZ = 'Europe/Paris';
 const at = (iso: string) => new Date(iso);
 const o = (iso: string) => ({ timeZone: TZ, dayStartHour: 4, now: at(iso) });
+const REAL_ACTION_POLICY_ACTIVATED_AT = '2026-03-01T00:00:00.000Z';
 const D1 = '2026-03-11';
 const T_ACCEPT = '2026-03-11T08:00:00.000Z';
 const T_ACT = '2026-03-11T08:35:00.000Z';

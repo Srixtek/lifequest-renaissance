@@ -35,6 +35,7 @@ function buildRunning(
   type: ChallengeType,
   targetDurationSec: number | null,
   startedUtc: string,
+  sportActivityId: string | null = null,
 ): ChallengeSession {
   const now = nowIso();
   return {
@@ -47,6 +48,7 @@ function buildRunning(
     durationSec: 0,
     userConfirmed: false,
     userConfirmedDurationSec: null,
+    sportActivityId,
     createdAt: now,
     updatedAt: now,
   };
@@ -60,13 +62,14 @@ export async function startChallengeSessionOnConn(
   conn: Conn,
   type: ChallengeType,
   targetDurationSec: number | null,
+  opts?: { sportActivityId?: string | null },
 ): Promise<StartChallengeResult> {
   const existing = await repo.getRunningByType(conn, type);
   if (existing) {
     return { ok: false, code: 'already_running', session: existing };
   }
   const startedUtc = new Date().toISOString();
-  const session = buildRunning(type, targetDurationSec, startedUtc);
+  const session = buildRunning(type, targetDurationSec, startedUtc, opts?.sportActivityId ?? null);
   await repo.insertSession(conn, session);
   return { ok: true, session };
 }
@@ -75,10 +78,11 @@ export async function startChallengeSession(
   db: Db,
   type: ChallengeType,
   targetDurationSec: number | null,
+  opts?: { sportActivityId?: string | null },
 ): Promise<StartChallengeResult> {
   let result: StartChallengeResult = { ok: false, code: 'already_running', session: {} as ChallengeSession };
   await db.withExclusiveTransactionAsync(async (tx) => {
-    result = await startChallengeSessionOnConn(tx, type, targetDurationSec);
+    result = await startChallengeSessionOnConn(tx, type, targetDurationSec, opts);
   });
   return result;
 }

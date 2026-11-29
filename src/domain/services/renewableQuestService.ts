@@ -21,7 +21,8 @@ import { createId } from '../../utils/id';
 import { findDailyEvidence, explainMissingEvidence, type DailyEvidence } from './dailyQuestEvidence';
 import { insertEvidenceClaim } from './questEvidenceClaims';
 import { creditQuestBonus } from './realActionRewardService';
-import { formatQuestBonusToast, legacyQuestPayout } from './realActionRewardPolicy';
+import { formatQuestBonusToast } from './realActionRewardPolicy';
+import { isLegacyQuestAcceptance } from './realActionPolicyActivation';
 import { getSharedGoldEarnedToday, utcDayStart } from './goldDailyCap';
 import {
   evaluateRenewableProof,
@@ -462,7 +463,7 @@ export async function succeedRenewableTimer(db: Db, instanceId: string, now = ne
           result = { ok: false, message: 'Impossible de valider le défi sport.' };
           return;
         }
-        await ensureSportJournalFromChallenge(tx, done.session);
+        await ensureSportJournalFromChallenge(tx, done.session, undefined, { skipReward: true });
       } else if (session.type === 'no_screen') {
         const done = await completeScreenChallengeOnConn(tx, session.id, true);
         if (!done.ok) {
@@ -651,7 +652,7 @@ export async function claimRenewableQuest(db: Db, instanceId: string, now = new 
       await renewableQuestRepo.markReady(tx, instanceId, progressJson, at);
       status = 'ready';
     }
-    const legacy = legacyQuestPayout(row.acceptedAt);
+    const legacy = await isLegacyQuestAcceptance(tx, row.acceptedAt);
     let payout = 0;
     let bonusGold = 0;
     if (legacy) {
@@ -668,7 +669,6 @@ export async function claimRenewableQuest(db: Db, instanceId: string, now = new 
       bonusGold = await creditQuestBonus(tx, {
         instanceId,
         evidenceKey: dailyEvidence.evidenceKey,
-        source: dailyEvidence.source,
         questTitle: template.title,
         now,
       });

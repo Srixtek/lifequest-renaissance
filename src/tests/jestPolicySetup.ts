@@ -1,4 +1,4 @@
-import { __setPolicyActivatedAtForTests } from '../domain/services/realActionRewardPolicy';
+import { __setPolicyActivatedAtForTests } from '../domain/services/realActionPolicyActivation';
 
 /** Désactive les récompenses d'action réelle dans les suites historiques (dates de test en 2026). */
 beforeAll(() => {
