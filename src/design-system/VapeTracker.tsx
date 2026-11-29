@@ -12,6 +12,7 @@ import {
   amendLastDeclarationTime,
   claimVapeRewards,
   declareCraving,
+  closeVapeMainVoluntary,
   declareVape,
   getVapeTrackerDashboard,
   resolveCraving,
@@ -29,6 +30,7 @@ import {
   stepsReached,
   VAPE_STEP_GOLD,
 } from '../domain/rules/vapeMain';
+import { RewardFeedback } from './RewardFeedback';
 import { friendlyDbError } from '../utils/dbErrors';
 
 function formatWhen(iso: string): string {
@@ -115,6 +117,11 @@ export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boole
   const [confirmSessionId, setConfirmSessionId] = useState<string | null>(null);
   const [cravingChoice, setCravingChoice] = useState(false);
   const [claimsOpen, setClaimsOpen] = useState(false);
+  const [rewardUi, setRewardUi] = useState<{
+    actionLabel: string;
+    detail?: string;
+    info?: string;
+  } | null>(null);
   const lock = useRef(false);
 
   useEffect(() => {
@@ -188,6 +195,29 @@ export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boole
       }
       setConfirmSessionId(null);
       setMsg(r.alreadyActive ? 'Le chrono tourne déjà.' : 'Chrono lancé. Tu peux fermer l\'app : le temps est calculé depuis l\'heure de départ.');
+    });
+
+  const terminerVoluntary = () =>
+    run(async () => {
+      const db = await getDb();
+      const r = await closeVapeMainVoluntary(db);
+      if (!r.ok) {
+        setMsg(
+          r.code === 'no_active'
+            ? 'Aucun chrono en cours.'
+            : r.code === 'clock_anomaly'
+              ? 'Horloge incohérente : corrige l\'heure du téléphone.'
+              : 'Clôture impossible.',
+        );
+        return;
+      }
+      setConfirmSessionId(r.sessionId);
+      setClaimsOpen(true);
+      const parts = [`Période : ${formatDuration(r.durationSec)}.`];
+      if (r.newRecord) parts.push('Nouveau record !');
+      if (r.unclaimedSteps > 0) parts.push(`${r.unclaimedSteps} palier(s) à confirmer.`);
+      setRewardUi({ actionLabel: 'Période terminée', detail: parts.join(' ') });
+      setMsg(null);
     });
 
   const vaped = (minutesAgo = 0) =>
@@ -343,16 +373,33 @@ export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boole
         onStart={() => void start()}
         busy={busy}
         msg={msg}
+        onMilestonePress={() => {
+          if (activeClaim) {
+            setConfirmSessionId(activeClaim.sessionId);
+            setClaimsOpen(true);
+          }
+        }}
       />
+
+      {rewardUi ? (
+        <RewardFeedback actionLabel={rewardUi.actionLabel} detail={rewardUi.detail} info={rewardUi.info} />
+      ) : null}
 
       {active ? (
         <View style={styles.actions}>
           <View style={styles.actionCell}>
-            <Button label="Terminer" variant="neutral" onPress={() => void vaped()} disabled={busy} />
+            <Button
+              label="Terminer"
+              variant="neutral"
+              onPress={() => void (abstinenceMode ? terminerVoluntary() : vaped())}
+              disabled={busy}
+            />
           </View>
-          <View style={styles.actionCell}>
-            <Button label="J'ai raté" variant="ghost" onPress={() => void cancelActive()} disabled={busy} />
-          </View>
+          {!abstinenceMode ? (
+            <View style={styles.actionCell}>
+              <Button label="J'ai raté" variant="ghost" onPress={() => void cancelActive()} disabled={busy} />
+            </View>
+          ) : null}
         </View>
       ) : null}
       {active && !dash.craving ? (

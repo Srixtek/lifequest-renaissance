@@ -393,6 +393,56 @@ async function logicalDateFromIso(db: Db, iso: string): Promise<string> {
   return alcoholLogicalDate(new Date(iso), profile?.timezone, profile?.dayStartHour ?? 4);
 }
 
+/** Clôture volontaire d'une période d'abstinence (sans déclarer une vape). */
+export async function closeVapeMainVoluntary(
+  db: Db,
+  opts: { now?: Date } = {},
+): Promise<DeclareVapeResult> {
+  const now = opts.now ?? new Date();
+  let result: DeclareVapeResult = { ok: false, code: 'no_active' };
+  let endedAtIso: string | null = null;
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    const session = await vapeMainRepo.getActiveSession(tx);
+    if (!session) {
+      result = { ok: false, code: 'no_active' };
+      return;
+    }
+    const e = safeElapsedSec(session.startedAt, now.getTime());
+    if (e.anomaly) {
+      result = { ok: false, code: 'clock_anomaly' };
+      return;
+    }
+    const endedAt = now.toISOString();
+    if (!(await vapeMainRepo.closeSession(tx, session.id, endedAt, e.sec, now.toISOString(), 'voluntary'))) {
+      result = { ok: false, code: 'no_active' };
+      return;
+    }
+    await vapeMainRepo.insertEvent(tx, {
+      id: createId('vev'),
+      kind: 'main_close_voluntary',
+      sessionId: session.id,
+      occurredAt: now.toISOString(),
+      payload: { durationSec: e.sec, endedAt },
+    });
+    const priorBest = await vapeMainRepo.bestClosedDurationBefore(tx, session.startedAt, session.id);
+    const plan = await computeClaimPlan(tx, { ...session, status: 'closed', endedAt, durationSec: e.sec }, e.sec);
+    result = {
+      ok: true,
+      sessionId: session.id,
+      durationSec: e.sec,
+      newRecord: e.sec >= 60 && e.sec > priorBest,
+      unclaimedSteps: plan.stepsPendingTotal,
+      endedAt,
+      cravingClosed: false,
+    };
+    endedAtIso = endedAt;
+  });
+  if (result.ok && endedAtIso) {
+    await reconcileVapeDays(db, [await logicalDateFromIso(db, endedAtIso)]);
+  }
+  return result;
+}
+
 export async function declareVape(
   db: Db,
   opts: { endedAt?: Date; now?: Date } = {},

@@ -186,13 +186,23 @@ export async function completeScreenChallengeOnConn(
   });
 }
 
+export type CompleteSportOpts = {
+  endedUtc?: string;
+  /** Durée exacte en secondes (prioritaire sur les minutes). */
+  confirmedDurationSec?: number;
+  walkDistanceM?: number | null;
+};
+
 export async function completeSportChallengeOnConn(
   conn: Conn,
   sessionId: string,
   confirmedMinutes: number,
-  opts?: { endedUtc?: string },
+  opts?: CompleteSportOpts,
 ): Promise<CloseChallengeResult> {
-  const sec = Math.max(0, Math.floor(confirmedMinutes * 60));
+  const sec =
+    opts?.confirmedDurationSec != null
+      ? Math.max(0, Math.floor(opts.confirmedDurationSec))
+      : Math.max(0, Math.floor(confirmedMinutes * 60));
   return closeChallengeSessionOnConn(conn, sessionId, 'completed', {
     endedUtc: opts?.endedUtc,
     userConfirmedDurationSec: sec,
@@ -233,13 +243,15 @@ export async function completeSportChallenge(
   db: Db,
   sessionId: string,
   confirmedMinutes: number,
-  opts?: { endedUtc?: string },
+  opts?: CompleteSportOpts,
 ): Promise<CloseChallengeResult> {
   let result!: CloseChallengeResult;
   await db.withExclusiveTransactionAsync(async (tx) => {
     result = await completeSportChallengeOnConn(tx, sessionId, confirmedMinutes, opts);
     if (result.ok) {
-      const journal = await ensureSportJournalFromChallenge(tx, result.session);
+      const journal = await ensureSportJournalFromChallenge(tx, result.session, undefined, {
+        walkDistanceM: opts?.walkDistanceM ?? undefined,
+      });
       result = { ok: true, session: result.session, journal };
     }
   });

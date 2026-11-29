@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { AppState, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { Body, Button, Chip } from './ui';
-import { spacing, typography, useThemedStyles } from './theme';
+import { Body, Button } from './ui';
+import { spacing, typography, useColors, useThemedStyles } from './theme';
 import { FantasyPanel } from './FantasyPanel';
-import { ProgressBar } from './ProgressBar';
+import { RewardFeedback } from './RewardFeedback';
 import { getDb } from '../data/db/client';
 import type { ChallengeSession } from '../domain/models/challengeSession';
 import {
@@ -14,33 +14,54 @@ import {
   getActiveChallenge,
   startChallengeSession,
 } from '../domain/services/challengeService';
-import { formatRealActionToast } from '../domain/services/realActionRewardPolicy';
-import { formatChallengeHms, progressTowardTarget } from '../domain/rules/challengeDuration';
+import { formatChallengeHms } from '../domain/rules/challengeDuration';
 import type { SportMetric } from '../domain/rules/sport';
 import { friendlyDbError } from '../utils/dbErrors';
 
-const WALK_TARGETS_MIN = [10, 15, 20] as const;
+function parseKm(text: string): number | null {
+  const t = text.trim().replace(',', '.');
+  if (!t) return null;
+  const km = Number(t);
+  if (!Number.isFinite(km) || km <= 0) return null;
+  return Math.round(km * 1000);
+}
 
 export function WalkChronoPanel({
   goal,
-  onMessage,
 }: {
   goal: { metric: SportMetric; target: number } | null;
-  onMessage: (msg: string | null) => void;
+  onMessage?: (msg: string | null) => void;
 }) {
+  const themeColors = useColors();
   const styles = useThemedStyles((colors) => ({
-  title: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.xs },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.sm },
-  small: { ...typography.caption, color: colors.muted, marginTop: 4 },
-  timerBox: { marginTop: spacing.sm, gap: spacing.sm },
-  timer: { ...typography.timer, color: colors.ink, textAlign: 'center' },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-}));
+    title: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.xs },
+    timerBox: { marginTop: spacing.sm, gap: spacing.sm },
+    timer: { ...typography.timer, color: colors.ink, textAlign: 'center' },
+    row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    small: { ...typography.caption, color: colors.muted, marginTop: 4 },
+    input: {
+      borderWidth: 1,
+      borderColor: colors.line,
+      borderRadius: 8,
+      padding: spacing.sm,
+      color: colors.ink,
+      backgroundColor: colors.card,
+      marginTop: spacing.xs,
+    },
+    err: { ...typography.caption, color: colors.ember, marginTop: spacing.xs },
+  }));
 
   const [running, setRunning] = useState<ChallengeSession | null>(null);
   const [tick, setTick] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [targetMin, setTargetMin] = useState(10);
+  const [finishOpen, setFinishOpen] = useState(false);
+  const [kmText, setKmText] = useState('');
+  const [feedback, setFeedback] = useState<{
+    actionLabel: string;
+    realAction?: import('../domain/services/realActionRewardPolicy').RealActionFeedback | null;
+    detail?: string;
+    info?: string;
+  } | null>(null);
   const lock = useRef(false);
 
   const reload = useCallback(async () => {
@@ -64,9 +85,6 @@ export function WalkChronoPanel({
 
   void tick;
   const elapsed = running ? displayElapsedSec(running) : 0;
-  const goalSec = goal?.metric === 'duration_sec' && goal.target > 0 ? goal.target : null;
-  const targetSec = running?.targetDurationSec ?? goalSec ?? targetMin * 60;
-  const progress = progressTowardTarget(elapsed, targetSec);
 
   const run = async (fn: () => Promise<void>) => {
     if (lock.current) return;
@@ -75,7 +93,7 @@ export function WalkChronoPanel({
     try {
       await fn();
     } catch (err) {
-      onMessage(friendlyDbError(err));
+      setFeedback({ actionLabel: 'Erreur', info: friendlyDbError(err) });
     } finally {
       lock.current = false;
       setBusy(false);
@@ -86,29 +104,42 @@ export function WalkChronoPanel({
   const start = () =>
     run(async () => {
       const db = await getDb();
-      const r = await startChallengeSession(db, 'sport', targetSec, { sportActivityId: 'walking' });
+      const goalSec = goal?.metric === 'duration_sec' && goal.target > 0 ? goal.target : null;
+      const r = await startChallengeSession(db, 'sport', goalSec, { sportActivityId: 'walking' });
       if (!r.ok) {
-        onMessage('Un chrono Sport est déjà en cours (Marche ou autre). Termine-le avant d\'en relancer un.');
+        setFeedback({
+          actionLabel: 'Chrono Sport',
+          info: 'Un chrono Sport est déjà en cours. Termine-le avant d\'en relancer un.',
+        });
         return;
       }
-      onMessage('Chrono Marche démarré — tu peux fermer l\'app.');
+      setFeedback(null);
+      setFinishOpen(false);
+      setKmText('');
     });
 
-  const finish = () =>
+  const finish = (distanceM: number | null) =>
     run(async () => {
-      if (!running) return;
+      if (!running || elapsed <= 0) return;
       const db = await getDb();
-      const minutes = Math.max(0, elapsed / 60);
-      const r = await completeSportChallenge(db, running.id, minutes);
+      const r = await completeSportChallenge(db, running.id, 0, {
+        confirmedDurationSec: elapsed,
+        walkDistanceM: distanceM,
+      });
       if (!r.ok) {
-        onMessage('Impossible de terminer le chrono.');
+        setFeedback({ actionLabel: 'Marche', info: 'Impossible de terminer le chrono.' });
         return;
       }
-      const reward =
-        r.journal && r.journal.ok && !r.journal.duplicate
-          ? formatRealActionToast('Marche enregistrée', r.journal.realAction)
-          : null;
-      onMessage(reward ?? `Marche enregistrée (${minutes} min).`);
+      const dup = r.journal && 'duplicate' in r.journal && r.journal.duplicate;
+      const ra = r.journal && r.journal.ok ? r.journal.realAction : null;
+      const dur = formatChallengeHms(elapsed);
+      setFeedback({
+        actionLabel: 'Marche enregistrée',
+        realAction: dup ? null : ra,
+        detail: dup ? 'Déjà enregistrée.' : `Durée : ${dur}${distanceM != null ? ` · ${(distanceM / 1000).toFixed(2)} km` : ''}`,
+      });
+      setFinishOpen(false);
+      setKmText('');
     });
 
   const cancel = () =>
@@ -116,39 +147,67 @@ export function WalkChronoPanel({
       if (!running) return;
       const db = await getDb();
       const r = await closeChallengeSession(db, running.id, 'interrupted', { requireSportConfirm: false });
-      onMessage(r.ok ? 'Chrono annulé — aucune récompense.' : 'Annulation impossible.');
+      setFeedback({
+        actionLabel: 'Chrono annulé',
+        info: r.ok ? 'Aucune séance enregistrée.' : 'Annulation impossible.',
+      });
+      setFinishOpen(false);
     });
 
   return (
     <FantasyPanel>
       <Text style={styles.title}>Chrono Marche</Text>
-      <Body muted>Chrono marche : durée réelle enregistrée à la fin (secondes incluses).</Body>
+      <Body muted>Démarre quand tu veux — la durée réelle (à la seconde) est enregistrée à la fin. Distance en km facultative.</Body>
+      {goal?.metric === 'duration_sec' && goal.target > 0 ? (
+        <Text style={styles.small}>Indicateur quête : environ {Math.round(goal.target / 60)} min (non obligatoire).</Text>
+      ) : null}
       {!running ? (
-        <>
-          <View style={styles.chips}>
-            {WALK_TARGETS_MIN.map((m) => (
-              <Chip key={m} label={`${m} min`} selected={targetMin === m} onPress={() => setTargetMin(m)} />
-            ))}
+        <Button label="Démarrer" onPress={() => void start()} disabled={busy} />
+      ) : finishOpen ? (
+        <View style={styles.timerBox}>
+          <Text style={styles.timer}>{formatChallengeHms(elapsed)}</Text>
+          <Body muted>Distance parcourue (optionnelle)</Body>
+          <TextInput
+            style={styles.input}
+            placeholder="km, ex. 1.5"
+            placeholderTextColor={themeColors.muted}
+            keyboardType="decimal-pad"
+            value={kmText}
+            onChangeText={setKmText}
+            editable={!busy}
+          />
+          <View style={styles.row}>
+            <Button
+              label="Valider"
+              onPress={() => void finish(parseKm(kmText))}
+              disabled={busy || elapsed <= 0}
+            />
+            <Button
+              label="Sans distance"
+              variant="secondary"
+              onPress={() => void finish(null)}
+              disabled={busy || elapsed <= 0}
+            />
+            <Button label="Retour" variant="ghost" onPress={() => setFinishOpen(false)} disabled={busy} />
           </View>
-          {goalSec ? (
-            <Text style={styles.small}>
-              Objectif actuel : {Math.round(goalSec / 60)} min
-            </Text>
-          ) : null}
-          <Button label="Démarrer" onPress={() => void start()} disabled={busy} />
-        </>
+        </View>
       ) : (
         <View style={styles.timerBox}>
           <Text style={styles.timer}>{formatChallengeHms(elapsed)}</Text>
-          {progress != null ? (
-            <ProgressBar progress={progress} label={`Vers ${Math.round(targetSec / 60)} min`} />
-          ) : null}
           <View style={styles.row}>
-            <Button label="Terminer" onPress={() => void finish()} disabled={busy} />
+            <Button label="Terminer" onPress={() => setFinishOpen(true)} disabled={busy} />
             <Button label="Annuler" variant="ghost" onPress={() => void cancel()} disabled={busy} />
           </View>
         </View>
       )}
+      {feedback ? (
+        <RewardFeedback
+          actionLabel={feedback.actionLabel}
+          realAction={feedback.realAction}
+          detail={feedback.detail}
+          info={feedback.info}
+        />
+      ) : null}
     </FantasyPanel>
   );
 }

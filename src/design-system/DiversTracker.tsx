@@ -7,10 +7,10 @@ import { FantasyPanel } from './FantasyPanel';
 import { CollapsibleSection } from './CollapsibleSection';
 import { getDb } from '../data/db/client';
 import type { DiversCompletionRow } from '../data/db/repositories/diversRepo';
-import { DIVERS_ACTIVITIES, DIVERS_ACTIVITY_BY_ID, DIVERS_THEME_LABEL } from '../data/content/diversActivities';
+import { DIVERS_ACTIVITIES, DIVERS_ACTIVITY_BY_ID, DIVERS_THEME_ICON, DIVERS_THEME_LABEL } from '../data/content/diversActivities';
+import { RewardFeedback } from './RewardFeedback';
 import type { ActivityIntent } from '../domain/services/dailyQuestNavigation';
 import { Chip } from './ui';
-import { formatRealActionToast } from '../domain/services/realActionRewardPolicy';
 import {
   cancelDiversCompletion,
   confirmDiversActivity,
@@ -47,27 +47,12 @@ function SuggestionCard({
   onOther: () => void;
 }) {
   const a = slot.activity;
-  if (slot.passed) {
-    return (
-      <View style={[styles.suggestion, styles.entryOff]}>
-        <Text style={styles.suggestionTitle}>{a.title} — ignorée aujourd'hui</Text>
-        <Text style={styles.small}>
-          Masquée pour la journée, sans pénalité. {canReplace ? '« Remplacer » donne une autre idée (1 fois par jour).' : 'Remplacement du jour déjà utilisé.'}
-        </Text>
-        {canReplace ? (
-          <View style={styles.actions}>
-            <Button label="Remplacer" variant="secondary" compact onPress={onReplace} disabled={busy} />
-          </View>
-        ) : null}
-      </View>
-    );
-  }
   return (
     <View style={styles.suggestion}>
       <Text style={styles.suggestionTitle}>{a.title}</Text>
       <Body muted>{a.description}</Body>
       <Text style={styles.meta}>
-        {DIVERS_THEME_LABEL[a.theme]} · ~{a.durationMin} min
+        {DIVERS_THEME_ICON[a.theme]} {DIVERS_THEME_LABEL[a.theme]} · ~{a.durationMin} min
       </Text>
       <Text style={styles.hint}>{a.confirmHint}</Text>
       <View style={styles.actions}>
@@ -125,6 +110,7 @@ function HistoryRow({
 export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {}) {
   const [dash, setDash] = useState<DiversDashboard | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [rewardUi, setRewardUi] = useState<Parameters<typeof RewardFeedback>[0] | null>(null);
   const [busy, setBusy] = useState(false);
   const [cancelAsk, setCancelAsk] = useState<string | null>(null);
   const confirmIds = useRef<Record<string, string>>({});
@@ -186,11 +172,13 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
         await reload();
         return;
       }
-      if (r.duplicate) setMsg(r.message);
-      else {
+      if (r.duplicate) {
+        setMsg(r.message);
+        setRewardUi(null);
+      } else {
         const label = DIVERS_ACTIVITY_BY_ID[activityId]?.title ?? 'Activité';
-        const reward = formatRealActionToast(`${label} terminée`, r.realAction);
-        setMsg(reward ? `${r.message} ${reward}` : r.message);
+        setMsg(null);
+        setRewardUi({ actionLabel: label, realAction: r.realAction, detail: r.message });
       }
       if (!r.duplicate) confirmIds.current[activityId] = createId('dreq');
       setPickerSlot(null);
@@ -203,7 +191,7 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
       const r = await passDiversSuggestion(db, slotIndex);
       if (r.ok) {
         setDash(r.dashboard);
-        setMsg('Suggestion ignorée pour aujourd\'hui. « Remplacer » (1 fois par jour) donne une autre idée.');
+        setMsg('Autre suggestion proposée.');
       }
     });
 
@@ -257,6 +245,7 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
         <Text style={styles.kicker}>Petites activités</Text>
         <Body muted>Deux suggestions par jour — facultatif.</Body>
         {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+        {rewardUi ? <RewardFeedback {...rewardUi} /> : null}
       </FantasyPanel>
 
 
@@ -267,7 +256,7 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
             {DIVERS_ACTIVITIES.map((a) => (
               <Chip
                 key={a.id}
-                label={a.title}
+                label={`${DIVERS_THEME_ICON[a.theme]} ${a.title}`}
                 onPress={() =>
                   void confirm(a.id, { allowCatalog: true, rotateSlot: pickerSlot })
                 }
@@ -292,9 +281,6 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
             onOther={() => setPickerSlot(s.slotIndex)}
           />
         ))}
-        {dash.replacementsRemaining === 0 ? (
-          <Text style={styles.small}>Remplacement du jour déjà utilisé.</Text>
-        ) : null}
       </FantasyPanel>
 
       {dash.todayCompletions.length > 0 ? (

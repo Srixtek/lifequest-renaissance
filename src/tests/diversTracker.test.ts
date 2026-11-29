@@ -74,25 +74,22 @@ suite('V1-04A — petites activités Divers', () => {
     expect(ids2).not.toBe(ids1);
   });
 
-  test('7. remplacement limité à 1/jour', async () => {
+  test('7. remplacement illimité par jour', async () => {
     await getDiversDashboard(t.db, opts);
     const r1 = await replaceDiversSuggestion(t.db, 0, opts);
     expect(r1.ok).toBe(true);
-    if (r1.ok) expect(r1.dashboard.replacementsRemaining).toBe(0);
     const r2 = await replaceDiversSuggestion(t.db, 1, opts);
-    expect(r2.ok).toBe(false);
-    if (!r2.ok) expect(r2.code).toBe('limit_reached');
+    expect(r2.ok).toBe(true);
   });
 
-  test('8. passer masque la suggestion sans en créer une autre ni consommer le remplacement', async () => {
+  test('8. passer propose une autre suggestion tout de suite', async () => {
     const before = await getDiversDashboard(t.db, opts);
     const id0 = before.suggestions[0].activityId;
     const passed = await passDiversSuggestion(t.db, 0, opts);
     expect(passed.ok).toBe(true);
     if (passed.ok) {
-      expect(passed.dashboard.suggestions[0].activityId).toBe(id0);
-      expect(passed.dashboard.suggestions[0].passed).toBe(true);
-      expect(passed.dashboard.replacementsRemaining).toBe(1);
+      expect(passed.dashboard.suggestions[0].activityId).not.toBe(id0);
+      expect(passed.dashboard.suggestions[0].passed).toBe(false);
     }
   });
 

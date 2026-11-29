@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ElementRef } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 import type { MilestoneRailNode } from '../domain/rules/abstinenceMilestone';
 import { spacing, typography, useColors, useThemedStyles } from './theme';
@@ -15,10 +15,13 @@ export function AbstinenceMilestoneRail({
   nodes,
   stepGold,
   accessibilityLabel,
+  onStepPress,
 }: {
   nodes: MilestoneRailNode[];
   stepGold: number;
   accessibilityLabel?: string;
+  /** Clic sur un palier atteint mais non confirmé → ouvrir la confirmation de récompense. */
+  onStepPress?: (step: number, state: MilestoneRailNode['state']) => void;
 }) {
   const colors = useColors();
   const scrollRef = useRef<ElementRef<typeof ScrollView>>(null);
@@ -84,15 +87,9 @@ export function AbstinenceMilestoneRail({
             })}
           </Svg>
           <View style={{ flexDirection: 'row', width }}>
-            {nodes.map((n) => (
-              <View
-                key={n.step}
-                style={{
-                  width: NODE + GAP,
-                  alignItems: 'center',
-                  marginTop: 4,
-                }}
-              >
+            {nodes.map((n) => {
+              const tappable = n.state === 'reached_unconfirmed' && onStepPress;
+              const body = (
                 <Text
                   style={{
                     ...typography.caption,
@@ -108,8 +105,26 @@ export function AbstinenceMilestoneRail({
                 >
                   {n.state === 'paid' ? '✓' : n.state === 'validated_zero' ? '○' : n.label}
                 </Text>
-              </View>
-            ))}
+              );
+              return (
+                <View
+                  key={n.step}
+                  style={{
+                    width: NODE + GAP,
+                    alignItems: 'center',
+                    marginTop: 4,
+                  }}
+                >
+                  {tappable ? (
+                    <Pressable onPress={() => onStepPress!(n.step, n.state)} accessibilityRole="button">
+                      {body}
+                    </Pressable>
+                  ) : (
+                    body
+                  )}
+                </View>
+              );
+            })}
           </View>
         </View>
       </ScrollView>

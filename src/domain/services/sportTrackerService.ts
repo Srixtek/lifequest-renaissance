@@ -898,6 +898,8 @@ export interface ChronoJournalExtras {
   skipReward?: boolean;
   /** Enregistrer sans objectif même si un objectif compatible existe (tentative non retenue). */
   forceFree?: boolean;
+  /** Distance optionnelle (m) pour une marche chronométrée. */
+  walkDistanceM?: number | null;
 }
 
 /** Objectif compatible avec une durée chronométrée : atteint / échoué si la mesure est la durée, sinon séance libre. */
@@ -941,10 +943,14 @@ export async function ensureSportJournalFromChallenge(
   const linked = session.sportActivityId;
   if (linked && isSportActivityId(linked) && linked !== 'free') {
     const { outcome, goalId } = await resolveChronoOutcome(db, linked, sec, !!extras.forceFree);
+    const distM =
+      linked === 'walking' && extras.walkDistanceM != null && extras.walkDistanceM > 0
+        ? Math.floor(extras.walkDistanceM)
+        : null;
     const { result } = await addSessionOnConn(
       db,
       {
-        session: { activityId: linked, reps: null, durationSec: sec, distanceM: null, disciplineName: null, note: null },
+        session: { activityId: linked, reps: null, durationSec: sec, distanceM: distM, disciplineName: null, note: null },
         performedAt: new Date(anchor),
         outcome,
         goalId,

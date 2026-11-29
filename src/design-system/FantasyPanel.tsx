@@ -1,7 +1,7 @@
 import React from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { colors, radius, spacing } from './theme';
+import { radius, spacing, useColors, useThemedStyles } from './theme';
 
 export function FantasyPanel({
   children,
@@ -12,6 +12,26 @@ export function FantasyPanel({
   style?: ViewStyle;
   accent?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles((c) => ({
+    outer: {
+      marginTop: spacing.md,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.card,
+      overflow: 'hidden' as const,
+      paddingHorizontal: spacing.md,
+      paddingBottom: spacing.md,
+    },
+    outerAccent: {
+      borderColor: c.goldDim,
+      backgroundColor: c.bgElevated,
+    },
+    ornament: { marginTop: spacing.xs },
+    inner: { paddingTop: spacing.sm },
+  }));
+
   return (
     <View style={[styles.outer, accent && styles.outerAccent, style]}>
       <Svg
@@ -37,22 +57,3 @@ export function FantasyPanel({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  outer: {
-    marginTop: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.card,
-    overflow: 'hidden',
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
-  },
-  outerAccent: {
-    borderColor: colors.goldDim,
-    backgroundColor: colors.bgElevated,
-  },
-  ornament: { marginTop: spacing.xs },
-  inner: { paddingTop: spacing.sm },
-});

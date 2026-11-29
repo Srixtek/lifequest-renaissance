@@ -20,8 +20,8 @@ import type { RealActionFeedback } from './realActionRewardPolicy';
 /**
  * Journal Divers V1-04A — petites activités facultatives.
  * Or : récompense de base via `realActionRewardService` ; bonus de mission via les quêtes.
- * « Passer » masque la suggestion du jour (sans en créer une autre) ; « Remplacer » (1/jour) est la seule
- * action qui donne une nouvelle proposition.
+ * « Passer » propose tout de suite une autre suggestion (sans pénalité ni or).
+ * « Remplacer » enchaîne aussi une nouvelle idée (sans limite journalière).
  */
 
 export interface DiversOpts {
@@ -48,7 +48,6 @@ async function resolveCtx(db: SqlRunner, opts: DiversOpts): Promise<Ctx> {
 }
 
 const MAX_SLOTS = 2;
-const MAX_REPLACEMENTS_PER_DAY = 1;
 
 /** Déterministe pour un jour donné (persistance stable après redémarrage). */
 function hashSeed(localDate: string, index: number): number {
@@ -134,7 +133,7 @@ export interface DiversSuggestionSlot {
   slotIndex: 0 | 1;
   activityId: string;
   activity: DiversActivityDef;
-  /** Ignorée aujourd'hui : masquée, non confirmable ; seul « Remplacer » donne une autre proposition. */
+  /** Conservé pour rétrocompatibilité schéma ; après « Passer », l'activité est remplacée (passed reste faux). */
   passed: boolean;
 }
 
@@ -176,7 +175,7 @@ export async function getDiversDashboard(db: Db, opts: DiversOpts = {}): Promise
       dayStartHour: ctx.dayStartHour,
       today: ctx.today,
       suggestions,
-      replacementsRemaining: Math.max(0, MAX_REPLACEMENTS_PER_DAY - slots.replacementsUsed),
+      replacementsRemaining: 999,
       todayCompletions,
       recentHistory,
     };
@@ -194,7 +193,7 @@ function pickReplacement(exclude: Set<string>, localDate: string, slotIndex: num
 
 export type PassSuggestionResult = { ok: true; dashboard: DiversDashboard } | { ok: false; code: 'invalid_slot' };
 
-/** Passer : la suggestion du jour est masquée (persistant). Aucune nouvelle proposition, aucun remplacement consommé. */
+/** Passer : autre suggestion immédiate, sans pénalité ni consommation d'un quota. */
 export async function passDiversSuggestion(
   db: Db,
   slotIndex: 0 | 1,
@@ -205,26 +204,33 @@ export async function passDiversSuggestion(
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
     const slots = await ensureDaySlots(tx, ctx);
-    const alreadyPassed = slotIndex === 0 ? slots.slot0Passed : slots.slot1Passed;
-    if (!alreadyPassed) {
-      const at = ctx.now.toISOString();
-      const current = slotIndex === 0 ? slots.slot0ActivityId : slots.slot1ActivityId;
-      await diversRepo.upsertDaySlots(tx, {
-        ...slots,
-        slot0Passed: slotIndex === 0 ? true : slots.slot0Passed,
-        slot1Passed: slotIndex === 1 ? true : slots.slot1Passed,
-        updatedAt: at,
-      });
-      await diversRepo.insertEvent(tx, {
-        id: createId('dev'),
-        kind: 'suggestion_passed',
-        activityId: current,
-        slotIndex,
-        localDate: ctx.today,
-        occurredAt: at,
-        payloadJson: JSON.stringify({ hidden: true }),
-      });
+    const at = ctx.now.toISOString();
+    const current = slotIndex === 0 ? slots.slot0ActivityId : slots.slot1ActivityId;
+    if (await diversRepo.findActiveCompletionForActivity(tx, ctx.today, current)) {
+      result = { ok: true, dashboard: await buildDashboardInTx(tx, ctx) };
+      return;
     }
+    const exclude = buildExclude(slots, new Set([current]), []);
+    const next = pickReplacement(exclude, ctx.today, slotIndex + 3);
+    await diversRepo.upsertDaySlots(tx, {
+      localDate: slots.localDate,
+      slot0ActivityId: slotIndex === 0 ? next : slots.slot0ActivityId,
+      slot1ActivityId: slotIndex === 1 ? next : slots.slot1ActivityId,
+      slot0Passed: false,
+      slot1Passed: false,
+      replacementsUsed: slots.replacementsUsed,
+      createdAt: slots.createdAt,
+      updatedAt: at,
+    });
+    await diversRepo.insertEvent(tx, {
+      id: createId('dev'),
+      kind: 'suggestion_passed',
+      activityId: current,
+      slotIndex,
+      localDate: ctx.today,
+      occurredAt: at,
+      payloadJson: JSON.stringify({ replacedBy: next }),
+    });
     result = { ok: true, dashboard: await buildDashboardInTx(tx, ctx) };
   });
   return result;
@@ -266,7 +272,7 @@ async function buildDashboardInTx(tx: SqlRunner, ctx: Ctx): Promise<DiversDashbo
     dayStartHour: ctx.dayStartHour,
     today: ctx.today,
     suggestions,
-    replacementsRemaining: Math.max(0, MAX_REPLACEMENTS_PER_DAY - slots.replacementsUsed),
+    replacementsRemaining: 999,
     todayCompletions: await diversRepo.listCompletionsForDay(tx, ctx.today, true),
     recentHistory: await diversRepo.listRecentCompletions(tx, 12, true),
   };
@@ -276,7 +282,7 @@ export type ReplaceSuggestionResult =
   | { ok: true; dashboard: DiversDashboard }
   | { ok: false; code: 'limit_reached' | 'invalid_slot' | 'already_done' };
 
-/** Remplacement explicite : max 1/jour ; l’activité remplacée ne revient pas tout de suite. */
+/** Remplacement explicite : nouvelle idée, sans limite journalière. */
 export async function replaceDiversSuggestion(
   db: Db,
   slotIndex: 0 | 1,
@@ -286,10 +292,6 @@ export async function replaceDiversSuggestion(
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
     const slots = await ensureDaySlots(tx, ctx);
-    if (slots.replacementsUsed >= MAX_REPLACEMENTS_PER_DAY) {
-      result = { ok: false, code: 'limit_reached' };
-      return;
-    }
     const at = ctx.now.toISOString();
     const current = slotIndex === 0 ? slots.slot0ActivityId : slots.slot1ActivityId;
     if (await diversRepo.findActiveCompletionForActivity(tx, ctx.today, current)) {
@@ -304,7 +306,7 @@ export async function replaceDiversSuggestion(
       slot1ActivityId: slotIndex === 1 ? next : slots.slot1ActivityId,
       slot0Passed: slotIndex === 0 ? false : slots.slot0Passed,
       slot1Passed: slotIndex === 1 ? false : slots.slot1Passed,
-      replacementsUsed: slots.replacementsUsed + 1,
+      replacementsUsed: slots.replacementsUsed,
       createdAt: slots.createdAt,
       updatedAt: at,
     });

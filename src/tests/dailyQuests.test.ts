@@ -203,28 +203,24 @@ suite('V1-04B-1 — Trois missions du jour', () => {
     }
   });
 
-  test('4. « Passer » Divers ne contourne plus le remplacement ; persistance après redémarrage', async () => {
+  test('4. « Passer » Divers : autre suggestion immédiate, persistance après redémarrage', async () => {
     const d0 = await getDiversDashboard(t.db, o(T_ACCEPT));
     const first = d0.suggestions[0]!.activityId;
     const p1 = await passDiversSuggestion(t.db, 0, o(T_ACCEPT));
-    const p2 = await passDiversSuggestion(t.db, 0, o(T_ACCEPT));
-    expect(p1.ok && p2.ok).toBe(true);
-    const reloaded = await getDiversDashboard(t.db, o('2026-03-11T10:00:00.000Z'));
-    expect(reloaded.suggestions[0]).toMatchObject({ activityId: first, passed: true });
-    expect(reloaded.replacementsRemaining).toBe(1);
-    const c = await confirmDiversActivity(t.db, first, 'req-pass', o(T_ACT));
-    expect(c).toMatchObject({ ok: false, code: 'passed' });
-    expect(await count('divers_completions')).toBe(0);
-    const events = await t.db.getAllAsync<{ kind: string }>(`SELECT kind FROM divers_events WHERE kind = 'suggestion_passed'`);
-    expect(events).toHaveLength(1);
-    const rep = await replaceDiversSuggestion(t.db, 0, o(T_ACT));
-    expect(rep.ok).toBe(true);
-    if (rep.ok) {
-      expect(rep.dashboard.suggestions[0]!.activityId).not.toBe(first);
-      expect(rep.dashboard.suggestions[0]!.passed).toBe(false);
-      expect(rep.dashboard.replacementsRemaining).toBe(0);
+    expect(p1.ok).toBe(true);
+    if (p1.ok) {
+      expect(p1.dashboard.suggestions[0]!.activityId).not.toBe(first);
+      expect(p1.dashboard.suggestions[0]!.passed).toBe(false);
     }
-    expect(await replaceDiversSuggestion(t.db, 1, o(T_ACT))).toMatchObject({ ok: false, code: 'limit_reached' });
+    const p2 = await passDiversSuggestion(t.db, 0, o(T_ACCEPT));
+    expect(p2.ok).toBe(true);
+    const reloaded = await getDiversDashboard(t.db, o('2026-03-11T10:00:00.000Z'));
+    expect(reloaded.suggestions[0]!.passed).toBe(false);
+    const events = await t.db.getAllAsync<{ kind: string }>(`SELECT kind FROM divers_events WHERE kind = 'suggestion_passed'`);
+    expect(events.length).toBeGreaterThanOrEqual(1);
+    const rep = await replaceDiversSuggestion(t.db, 1, o(T_ACT));
+    expect(rep.ok).toBe(true);
+    expect(await replaceDiversSuggestion(t.db, 0, o(T_ACT))).toMatchObject({ ok: true });
   });
 
   test('5. confirmations Divers répétées : une seule preuve récompensable', async () => {
@@ -316,7 +312,8 @@ suite('V1-04B-1 — Trois missions du jour', () => {
     const d = await getDiversDashboard(t.db, o(T_ACCEPT));
     const [s0, s1] = d.suggestions;
     await passDiversSuggestion(t.db, 0, o(T_ACT));
-    expect((await confirmDiversActivity(t.db, s0!.activityId, 'x', o(T_ACT))).ok).toBe(false);
+    const afterPass = await getDiversDashboard(t.db, o(T_ACT));
+    expect(afterPass.suggestions[0]!.activityId).not.toBe(s0!.activityId);
     await replaceDiversSuggestion(t.db, 0, o(T_ACT));
     expect((await claim(inst)).ok).toBe(false);
     const ok = await confirmDiversActivity(t.db, s1!.activityId, 'y', o(T_ACT));
@@ -465,7 +462,7 @@ suite('V1-04B-1 — Trois missions du jour', () => {
     await migrate(t.db);
     await migrate(t.db);
     const versions = (await t.db.getAllAsync<{ version: number }>(`SELECT version FROM schema_migrations ORDER BY version`)).map((r) => r.version);
-    expect(versions[versions.length - 1]).toBe(25);
+    expect(versions[versions.length - 1]).toBe(26);
     const after = await t.db.getFirstAsync<{ slot0_activity_id: string; slot1_activity_id: string; slot0_passed: number }>(`SELECT * FROM divers_day_slots`);
     expect(after?.slot0_activity_id).toBe(before?.slot0_activity_id);
     expect(after?.slot0_passed).toBe(0);

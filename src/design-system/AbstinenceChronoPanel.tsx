@@ -42,6 +42,7 @@ export function AbstinenceChronoPanel({
   busy,
   msg,
   startLabel = 'Démarrer',
+  onMilestonePress,
 }: {
   kind: AbstinenceChronoKind;
   active: boolean;
@@ -58,6 +59,7 @@ export function AbstinenceChronoPanel({
   busy: boolean;
   msg: string | null;
   startLabel?: string;
+  onMilestonePress?: (step: number) => void;
 }) {
   const colors = useColors();
   const styles = useThemedStyles((c) => ({
@@ -121,7 +123,17 @@ export function AbstinenceChronoPanel({
             </View>
           ) : null}
           {railNodes.length > 0 ? (
-            <AbstinenceMilestoneRail nodes={railNodes} stepGold={stepGold} />
+            <AbstinenceMilestoneRail
+              nodes={railNodes}
+              stepGold={stepGold}
+              onStepPress={
+                onMilestonePress
+                  ? (step, state) => {
+                      if (state === 'reached_unconfirmed') onMilestonePress(step);
+                    }
+                  : undefined
+              }
+            />
           ) : null}
           {clockAnomaly ? (
             <Text style={styles.warn}>Horloge incohérente : annule ce chrono ou corrige l'heure du téléphone.</Text>

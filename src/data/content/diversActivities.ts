@@ -19,6 +19,17 @@ export interface DiversActivityDef {
   confirmHint: string;
 }
 
+export const DIVERS_THEME_ICON: Record<DiversTheme, string> = {
+  maison: '🏠',
+  animaux: '🐾',
+  apprentissage: '📖',
+  exterieur: '🌳',
+  cuisine: '🍳',
+  social: '💬',
+  creativite: '🎨',
+  bien_etre: '🧘',
+};
+
 export const DIVERS_THEME_LABEL: Record<DiversTheme, string> = {
   maison: 'Maison',
   animaux: 'Animaux',
