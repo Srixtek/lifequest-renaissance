@@ -231,11 +231,7 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
       const r = await cancelDiversCompletion(db, id);
       if (!r.ok) {
         setMsg(
-          r.code === 'already_cancelled'
-            ? 'Déjà annulé.'
-            : r.code === 'rewarded'
-              ? 'Cette confirmation a déjà servi à une récompense de mission : elle ne peut plus être annulée.'
-              : 'Annulation impossible.',
+          r.code === 'already_cancelled' ? 'Déjà annulé.' : 'Annulation impossible.',
         );
         return;
       }

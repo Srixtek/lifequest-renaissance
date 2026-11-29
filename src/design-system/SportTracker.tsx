@@ -446,7 +446,7 @@ export function SportTracker({ intent }: { intent?: ActivityIntent | null } = {}
       setMsg(
         r.ok
           ? 'Séance annulée. Elle n\'est plus comptée (totaux, records), mais reste dans l\'historique des corrections.'
-          : ERROR_TEXT[r.code === 'already_cancelled' ? 'cancelled' : r.code === 'rewarded' ? 'rewarded' : 'not_found'],
+          : ERROR_TEXT[r.code === 'already_cancelled' ? 'cancelled' : 'not_found'],
       );
     });
 

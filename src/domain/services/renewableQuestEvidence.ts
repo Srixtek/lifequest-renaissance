@@ -8,6 +8,7 @@ import { evaluateQuestProof, type QuestProgress } from './questEvidence';
 import { displayElapsedSec } from './challengeService';
 import { QUESTS, type QuestDef } from '../../data/content/quests';
 import { explainMissingEvidence, findDailyEvidence, type DailyParams } from './dailyQuestEvidence';
+import { PORN_HABIT_CATEGORY, VAPE_HABIT_CATEGORY } from '../models/adaptiveChallenge';
 
 type Conn = Db | SqlRunner;
 
@@ -311,12 +312,12 @@ export async function evaluateRenewableProof(
     }
     case 'adaptive_vape_complete': {
       const attempts = await adaptiveChallengeRepo.listAttemptsSince(db, acceptedAt);
-      const ok = attempts.some((a) => a.habitCategory === 'vape' && a.outcome === 'success');
+      const ok = attempts.some((a) => a.habitCategory === VAPE_HABIT_CATEGORY && a.outcome === 'success');
       return { current: ok ? 1 : 0, target: 1, label: ok ? '1 / 1 défi vape' : '0 / 1 défi vape' };
     }
     case 'adaptive_porn_complete': {
       const attempts = await adaptiveChallengeRepo.listAttemptsSince(db, acceptedAt);
-      const ok = attempts.some((a) => a.habitCategory === 'porn' && a.outcome === 'success');
+      const ok = attempts.some((a) => a.habitCategory === PORN_HABIT_CATEGORY && a.outcome === 'success');
       return { current: ok ? 1 : 0, target: 1, label: ok ? '1 / 1 défi pornographie' : '0 / 1 défi pornographie' };
     }
     default:

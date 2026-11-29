@@ -104,10 +104,13 @@ function hash(s: string): number {
 const kindOf = (templateId: string) => habitKindOf(templateId);
 
 /** Modèles faisables selon habitudes actives et performances récentes (V1-06J Lot C). */
-async function eligibleTemplates(db: Conn, ctx: Ctx): Promise<Array<{ id: string; params: DailyParams; bias?: number }>> {
+async function eligibleTemplates(
+  db: Conn,
+  ctx: Ctx,
+): Promise<Array<{ id: string; params: DailyParams; bias: import('./adaptiveDailyQuestService').PerformanceBias }>> {
   const adaptive = await buildAdaptiveEligibleTemplates(db, ctx);
   if (adaptive.length > 0) return adaptive;
-  const out: Array<{ id: string; params: DailyParams }> = [];
+  const out: Array<{ id: string; params: DailyParams; bias: 0 }> = [];
   for (const id of DAILY_POOL_IDS) {
     const tmpl = RENEWABLE_BY_ID[id];
     if (!tmpl) continue;
@@ -117,10 +120,11 @@ async function eligibleTemplates(db: Conn, ctx: Ctx): Promise<Array<{ id: string
       out.push({
         id,
         params: { activityId: tmpl.activityId, goalId: goal.id, goalMetric: goal.metric, goalTarget: goal.targetValue },
+        bias: 0,
       });
       continue;
     }
-    out.push({ id, params: {} });
+    out.push({ id, params: {}, bias: 0 });
   }
   return out;
 }

@@ -89,10 +89,11 @@ async function adaptiveBias(db: Conn, habitCategory: typeof VAPE_HABIT_CATEGORY 
 
 async function screenBias(db: Conn): Promise<PerformanceBias> {
   const rows = await challengeSessionRepo.listRecent(db, 'no_screen', 6);
-  const informed = rows
-    .filter((r) => r.state === 'completed' && r.userConfirmed)
-    .map(() => 'success' as const)
-    .concat(rows.filter((r) => r.state === 'interrupted' || (r.state === 'completed' && !r.userConfirmed)).map(() => 'failure' as const));
+  const informed: Array<'success' | 'failure'> = [];
+  for (const r of rows) {
+    if (r.state === 'completed' && r.userConfirmed) informed.push('success');
+    else if (r.state === 'interrupted' || (r.state === 'completed' && !r.userConfirmed)) informed.push('failure');
+  }
   const last3 = informed.slice(0, 3);
   if (last3.length < 2) return 0;
   if (last3.filter((o) => o === 'failure').length >= 2) return -1;
