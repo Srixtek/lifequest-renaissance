@@ -206,6 +206,8 @@ export interface DailyQuestCard {
   payout: QuestPayoutPreview | null;
   /** Texte précis sur l'action requise ; la cible Sport figée à l'offre est ajoutée. */
   instruction: string;
+  /** Activité Sport ciblée (figée à l'offre) ; `null` hors Sport. */
+  activityId: string | null;
   canReplace: boolean;
 }
 
@@ -295,6 +297,7 @@ async function buildCard(tx: Conn, offer: OfferRow, today: string, now: Date): P
     creditedGold,
     payout,
     instruction: instruction(template, offer.params),
+    activityId: template.proof === 'sport_session' ? offer.params.activityId ?? template.activityId ?? null : null,
     canReplace: false,
   };
 }

@@ -412,8 +412,8 @@ suite('V1-02B — journal alcool (SQLite réel)', () => {
     expect(dash.week.documentedDays).toBe(0);
     expect(dash.week.vsGoal).toBe('no_data');
 
-    expect(await declareZeroDay(t.db, '2026-03-10', opts(NOW))).toEqual({ ok: true, alreadyDeclared: false });
-    expect(await declareZeroDay(t.db, '2026-03-10', opts(NOW))).toEqual({ ok: true, alreadyDeclared: true });
+    expect(await declareZeroDay(t.db, '2026-03-10', opts(NOW))).toMatchObject({ ok: true, alreadyDeclared: false });
+    expect(await declareZeroDay(t.db, '2026-03-10', opts(NOW))).toMatchObject({ ok: true, alreadyDeclared: true });
     expect(await declareZeroDay(t.db, '2026-03-12', opts(NOW))).toEqual({ ok: false, code: 'future_date' });
     expect(await declareZeroDay(t.db, '10/03', opts(NOW))).toEqual({ ok: false, code: 'invalid_date' });
     dash = await getAlcoholDashboard(t.db, opts(NOW));

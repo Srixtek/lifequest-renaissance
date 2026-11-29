@@ -36,7 +36,7 @@ suite('ProchesTracker (UI)', () => {
 
   test('fiche : objectif défaut, enregistrement appel', async () => {
     await render(<ProchesTracker />);
-    expect(await screen.findByText(/Semaine en cours/)).toBeTruthy();
+    expect(await screen.findByText(/semaine en cours/i)).toBeTruthy();
     await fireEvent.press(screen.getByText('J\'ai appelé un proche'));
     await fireEvent.changeText(screen.getByLabelText('Nom du proche'), 'Maman');
     await fireEvent.press(screen.getByText('Valider l\'appel'));
@@ -51,7 +51,7 @@ suite('ProchesTracker (UI)', () => {
       VALUES ('prc_a', 'Alice', 'friend', NULL, 'active', 'x', 'x');
     `);
     await render(<ProchesTracker />);
-    await screen.findByText(/Semaine en cours/);
+    await screen.findByText(/semaine en cours/i);
     fireEvent.press(screen.getByText('J\'ai appelé un proche'));
     await screen.findByText('Valider l\'appel');
     fireEvent.press(screen.getByText('Valider l\'appel'));

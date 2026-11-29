@@ -53,7 +53,7 @@ const PAST_PRESETS: Array<{ label: string; minutes: number }> = [
   { label: 'il y a 3 h', minutes: 180 },
 ];
 
-export function VapeTracker() {
+export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boolean } = {}) {
   const router = useRouter();
   const [dash, setDash] = useState<VapeTrackerDashboard | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -386,11 +386,11 @@ export function VapeTracker() {
         </FantasyPanel>
       ) : null}
 
-      {dash.legacyTimerRunning && !active ? (
+      {!abstinenceMode && dash.legacyTimerRunning && !active ? (
         <Text style={styles.warn}>Un ancien chrono vape est en cours : termine-le dans « Options vape ».</Text>
       ) : null}
 
-      {dash.claims.length > 0 ? (
+      {!abstinenceMode && dash.claims.length > 0 ? (
         <CollapsibleSection title="Paliers à confirmer" hint={`${dash.claims.length}`} open={claimsOpen} onOpenChange={setClaimsOpen}>
           {dash.claims.map((c) => {
             const texts = claimOfferTexts({
@@ -430,14 +430,14 @@ export function VapeTracker() {
         {dash.lastClosed && !active && dash.lastClosed.canUndo ? (
           <Button label="Annuler la dernière clôture (erreur)" variant="ghost" compact onPress={() => void undo()} disabled={busy} />
         ) : null}
-        {dash.lastClosed && !active ? (
+        {!abstinenceMode && dash.lastClosed && !active ? (
           <View style={styles.row}>
             {PAST_PRESETS.map((p) => (
               <Chip key={p.minutes} label={`Vapoté ${p.label}`} onPress={() => void amend(p.minutes)} />
             ))}
           </View>
         ) : null}
-        {active ? (
+        {!abstinenceMode && active ? (
           <>
             <Body muted>Déclarer une vape à une heure passée :</Body>
             <View style={styles.row}>

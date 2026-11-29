@@ -8,14 +8,16 @@ import { elapsedSecondsFromUtc } from '../rules/challengeDuration';
 import { nowIso } from '../rules/dates';
 import { createId } from '../../utils/id';
 import { reconcileHabitProjectionsForDates } from './habitTrackerProjectionService';
-import { ensureSportJournalFromChallenge } from './sportTrackerService';
+import { ensureSportJournalFromChallenge, type AddSessionResult } from './sportTrackerService';
+import { creditRealActionBase } from './realActionRewardService';
+import { screenSessionEligible, type RealActionFeedback } from './realActionRewardPolicy';
 
 export type StartChallengeResult =
   | { ok: true; session: ChallengeSession }
   | { ok: false; code: 'already_running'; session: ChallengeSession };
 
 export type CloseChallengeResult =
-  | { ok: true; session: ChallengeSession }
+  | { ok: true; session: ChallengeSession; journal?: AddSessionResult | null; realAction?: RealActionFeedback | null }
   | { ok: false; code: 'not_running' | 'not_found' | 'sport_needs_confirm' | 'invalid_end_time' };
 
 type Conn = Db | SqlRunner;
@@ -62,13 +64,13 @@ export async function startChallengeSessionOnConn(
   conn: Conn,
   type: ChallengeType,
   targetDurationSec: number | null,
-  opts?: { sportActivityId?: string | null },
+  opts?: { sportActivityId?: string | null; startedUtc?: string },
 ): Promise<StartChallengeResult> {
   const existing = await repo.getRunningByType(conn, type);
   if (existing) {
     return { ok: false, code: 'already_running', session: existing };
   }
-  const startedUtc = new Date().toISOString();
+  const startedUtc = opts?.startedUtc ?? new Date().toISOString();
   const session = buildRunning(type, targetDurationSec, startedUtc, opts?.sportActivityId ?? null);
   await repo.insertSession(conn, session);
   return { ok: true, session };
@@ -78,7 +80,7 @@ export async function startChallengeSession(
   db: Db,
   type: ChallengeType,
   targetDurationSec: number | null,
-  opts?: { sportActivityId?: string | null },
+  opts?: { sportActivityId?: string | null; startedUtc?: string },
 ): Promise<StartChallengeResult> {
   let result: StartChallengeResult = { ok: false, code: 'already_running', session: {} as ChallengeSession };
   await db.withExclusiveTransactionAsync(async (tx) => {
@@ -206,6 +208,21 @@ export async function completeScreenChallenge(
   let result!: CloseChallengeResult;
   await db.withExclusiveTransactionAsync(async (tx) => {
     result = await completeScreenChallengeOnConn(tx, sessionId, respected);
+    if (result.ok && respected && screenSessionEligible(result.session.durationSec)) {
+      const ended = result.session.endedUtc ?? new Date().toISOString();
+      const realAction = await creditRealActionBase(
+        tx,
+        {
+          evidenceKey: `screen_challenge:${sessionId}`,
+          evidenceGroup: `screen_challenge:${sessionId}`,
+          source: 'screen',
+          actionKind: 'screen_session',
+          occurredAt: ended,
+        },
+        new Date(ended),
+      );
+      result = { ...result, realAction };
+    }
   });
   if (!result.ok) return result;
   await syncHabitProjectionAfterChallengeClose(db, result.session);
@@ -222,7 +239,8 @@ export async function completeSportChallenge(
   await db.withExclusiveTransactionAsync(async (tx) => {
     result = await completeSportChallengeOnConn(tx, sessionId, confirmedMinutes, opts);
     if (result.ok) {
-      await ensureSportJournalFromChallenge(tx, result.session);
+      const journal = await ensureSportJournalFromChallenge(tx, result.session);
+      result = { ok: true, session: result.session, journal };
     }
   });
   if (!result.ok) return result;

@@ -45,6 +45,7 @@ import {
 import { addDays } from '../domain/rules/dates';
 import { createId } from '../utils/id';
 import { friendlyDbError } from '../utils/dbErrors';
+import { formatRealActionToast } from '../domain/services/realActionRewardPolicy';
 
 function formatWhen(iso: string, timeZone?: string): string {
   const d = new Date(iso);
@@ -316,9 +317,10 @@ export function AlcoholTracker() {
     run(async () => {
       const db = await getDb();
       const r = await declareZeroDay(db, localDate);
+      const reward = r.ok && r.realAction ? formatRealActionToast('Journée sans alcool', r.realAction) : null;
       setMsg(
         r.ok
-          ? `Noté : aucune boisson le ${shortDate(localDate)}. C'est ta déclaration, pas une vérification.`
+          ? reward ?? `Noté : aucune boisson le ${shortDate(localDate)}. C'est ta déclaration, pas une vérification.`
           : r.code === 'has_consumption'
             ? 'Des boissons sont enregistrées ce jour-là : corrige ou annule-les d\'abord.'
             : 'Date impossible.',

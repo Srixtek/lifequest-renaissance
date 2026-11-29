@@ -240,6 +240,14 @@ export async function getCategoryKpis(
     }
     case 'vape': {
       const record = await vapeMainRepo.bestClosedDurationSec(db, null);
+      const goal = await goalRepo.findActiveByTemplateId(db, 'vape_sessions');
+      if (goal?.kind === 'abstinence') {
+        const cravings = await countVapeCravingSuccesses(db, from, to);
+        return [
+          { label: 'Record validé', value: record > 0 ? formatDuration(record) : '—' },
+          { label: 'Envies repoussées', value: String(cravings) },
+        ];
+      }
       const closed = await countVapeSessions(db, from, to);
       return [
         { label: 'Record validé', value: record > 0 ? formatDuration(record) : '—' },
@@ -331,6 +339,15 @@ async function sumSportReps(db: Db, from: string, to: string, activityId: string
     to,
   );
   return Number(rows[0]?.reps ?? 0);
+}
+
+async function countVapeCravingSuccesses(db: Db, from: string, to: string): Promise<number> {
+  const r = await db.getFirstAsync<{ c: number }>(
+    `SELECT COUNT(*) AS c FROM adaptive_challenge_attempts WHERE outcome = 'success' AND substr(started_at, 1, 10) >= ? AND substr(started_at, 1, 10) <= ?`,
+    from,
+    to,
+  );
+  return Number(r?.c ?? 0);
 }
 
 async function countVapeSessions(db: Db, from: string, to: string): Promise<number> {

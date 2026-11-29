@@ -16,7 +16,8 @@ import {
   type DailyQuestCard,
 } from '../domain/services/dailyQuestService';
 import { abandonRenewableQuest, claimRenewableQuest } from '../domain/services/renewableQuestService';
-import { resolveDailyOpenRoute, type DailyOpenRoute } from '../domain/services/dailyQuestNavigation';
+import { dailyActionLabel, resolveDailyOpenRoute, type DailyOpenRoute } from '../domain/services/dailyQuestNavigation';
+import { formatDailyPayoutLine } from '../domain/services/questPayoutPreview';
 import { friendlyDbError } from '../utils/dbErrors';
 
 export type { DailyCategoryTarget, DailyOpenRoute } from '../domain/services/dailyQuestNavigation';
@@ -88,7 +89,9 @@ function MissionCard({
             ? card.creditedGold && card.creditedGold > 0
               ? `+${card.creditedGold} or`
               : 'Terminée (plafond or atteint)'
-            : `Jusqu'à ${t.rewardGold} or`}
+            : card.payout
+              ? formatDailyPayoutLine(card.payout)
+              : ''}
         </Text>
       ) : null}
 
@@ -105,13 +108,18 @@ function MissionCard({
       {card.state === 'active' ? (
         <View style={styles.actions}>
           <View style={styles.actionMain}>
-            <Button label="Continuer" variant="secondary" onPress={onOpen} disabled={busy} compact />
+            <Button label={dailyActionLabel(card)} variant="secondary" onPress={onOpen} disabled={busy} compact />
           </View>
           <Button label="Abandonner" variant="ghost" compact onPress={onAbandon} disabled={busy} />
         </View>
       ) : null}
       {card.state === 'ready' ? (
-        <Button label={`Réclamer · ${t.rewardGold} or`} onPress={onClaim} disabled={busy} compact />
+        <Button
+          label={card.payout && card.payout.totalGold > 0 ? `Réclamer · +${card.payout.totalGold} or` : 'Terminer la mission'}
+          onPress={onClaim}
+          disabled={busy}
+          compact
+        />
       ) : null}
     </View>
   );

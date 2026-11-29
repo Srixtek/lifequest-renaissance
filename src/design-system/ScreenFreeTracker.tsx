@@ -20,6 +20,7 @@ import {
 } from '../domain/rules/challengeDuration';
 import { SCREEN_TARGET_MINUTES } from '../domain/models/challengeSession';
 import { friendlyDbError } from '../utils/dbErrors';
+import { formatRealActionToast } from '../domain/services/realActionRewardPolicy';
 
 export function ScreenFreeTracker() {
   const [tick, setTick] = useState(0);
@@ -126,7 +127,8 @@ export function ScreenFreeTracker() {
       }
       setClosePending(false);
       await reload();
-      setMsg(respected ? 'Temps sans écran enregistré pour aujourd\'hui.' : 'Défi interrompu — durée conservée.');
+      const reward = respected ? formatRealActionToast('Sans écran', r.realAction) : null;
+      setMsg(reward ?? (respected ? 'Temps sans écran enregistré pour aujourd\'hui.' : 'Défi interrompu — durée conservée.'));
     } catch (err) {
       setMsg(friendlyDbError(err));
     } finally {

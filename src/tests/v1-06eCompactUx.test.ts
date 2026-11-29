@@ -10,7 +10,8 @@ describe('V1-06E — UX compacte', () => {
 
   test('missions actives : bouton Continuer', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../src/design-system/DailyQuestsBlock.tsx'), 'utf8');
-    expect(src).toMatch(/label="Continuer"/);
+    expect(src).toMatch(/dailyActionLabel\(card\)/);
+    expect(fs.readFileSync(path.join(__dirname, '../../src/domain/services/dailyQuestNavigation.ts'), 'utf8')).toMatch(/return 'Continuer'/);
   });
 
   test('pompes affichées en unité lisible', () => {

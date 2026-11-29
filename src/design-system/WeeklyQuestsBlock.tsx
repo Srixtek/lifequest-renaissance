@@ -17,8 +17,9 @@ import {
   type WeeklyQuestBlock,
   type WeeklyQuestCard,
 } from '../domain/services/weeklyQuestService';
-import { resolveWeeklyTarget } from '../domain/services/weeklyQuestNavigation';
-import type { DailyCategoryTarget } from '../domain/services/dailyQuestNavigation';
+import { resolveWeeklyOpenRoute, weeklyActionLabel } from '../domain/services/weeklyQuestNavigation';
+import type { DailyOpenRoute } from '../domain/services/dailyQuestNavigation';
+import { formatWeeklyPayoutLine } from '../domain/services/questPayoutPreview';
 import { daysRemainingInclusive } from '../domain/rules/questDates';
 import { friendlyDbError } from '../utils/dbErrors';
 
@@ -111,7 +112,7 @@ function WeeklyCard({
             : 'Terminée (plafond or atteint)'}
         </Text>
       ) : card.state !== 'expired' && card.state !== 'failed' && card.state !== 'abandoned' ? (
-        <Text style={styles.reward}>Jusqu&apos;à {t.rewardGold} or</Text>
+        <Text style={styles.reward}>{card.payout ? formatWeeklyPayoutLine(card.payout) : ''}</Text>
       ) : null}
 
       {card.state === 'offered' ? (
@@ -128,13 +129,18 @@ function WeeklyCard({
       {card.state === 'active' ? (
         <View style={styles.actions}>
           <View style={styles.actionMain}>
-            <Button label="Aller à l'activité" variant="secondary" onPress={onOpen} disabled={busy} compact />
+            <Button label={weeklyActionLabel(card)} variant="secondary" onPress={onOpen} disabled={busy} compact />
           </View>
           <Button label="Abandonner" variant="ghost" compact onPress={onAbandon} disabled={busy} />
         </View>
       ) : null}
       {card.state === 'ready' ? (
-        <Button label={`Réclamer · ${t.rewardGold} or`} onPress={onClaim} disabled={busy} compact />
+        <Button
+          label={card.payout && card.payout.totalGold > 0 ? `Réclamer · +${card.payout.totalGold} or` : 'Terminer la mission'}
+          onPress={onClaim}
+          disabled={busy}
+          compact
+        />
       ) : null}
     </View>
   );
@@ -144,7 +150,7 @@ export function WeeklyQuestsBlock({
   onOpenActivity,
   today,
 }: {
-  onOpenActivity: (target: DailyCategoryTarget) => void;
+  onOpenActivity: (route: DailyOpenRoute) => void;
   today: string;
 }) {
   const [block, setBlock] = useState<WeeklyQuestBlock | null>(null);
@@ -236,7 +242,7 @@ export function WeeklyQuestsBlock({
               return (await abandonWeeklyQuest(await getDb(), c.instanceId)).message;
             })
           }
-          onOpen={() => onOpenActivity(resolveWeeklyTarget(c))}
+          onOpen={() => onOpenActivity(resolveWeeklyOpenRoute(c))}
         />
       ))}
 

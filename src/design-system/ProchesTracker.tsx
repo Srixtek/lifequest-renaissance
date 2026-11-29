@@ -30,6 +30,7 @@ import {
   updateContactName,
   type ProchesDashboard,
 } from '../domain/services/prochesTrackerService';
+import type { ActivityIntent } from '../domain/services/dailyQuestNavigation';
 import { addDays } from '../domain/rules/dates';
 import { createId } from '../utils/id';
 import { friendlyDbError } from '../utils/dbErrors';
@@ -71,7 +72,7 @@ interface CallFormState {
   quickRelation: ProchesRelation | '';
 }
 
-export function ProchesTracker() {
+export function ProchesTracker({ intent }: { intent?: ActivityIntent | null } = {}) {
   const [dash, setDash] = useState<ProchesDashboard | null>(null);
   const [contacts, setContacts] = useState<ProchesContact[]>([]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -129,6 +130,7 @@ export function ProchesTracker() {
   };
 
   const tz = dash?.timeZone;
+  const handledIntent = useRef<number | null>(null);
 
   const openAdd = () => {
     const now = new Date();
@@ -161,6 +163,14 @@ export function ProchesTracker() {
     setForm(null);
     setEditingId(null);
   };
+
+  useEffect(() => {
+    if (!intent || intent.action !== 'call' || !dash) return;
+    if (handledIntent.current === intent.nonce) return;
+    handledIntent.current = intent.nonce;
+    openAdd();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intent?.nonce, intent?.action, dash]);
 
   const patch = (p: Partial<CallFormState>) => setForm((f) => (f ? { ...f, ...p } : f));
 
@@ -343,28 +353,24 @@ export function ProchesTracker() {
   return (
     <View>
       <FantasyPanel accent>
-        <Text style={styles.kicker}>Semaine en cours</Text>
-        <Text style={styles.big}>{dash.weekCallCount} appel{dash.weekCallCount > 1 ? 's' : ''}</Text>
-        <Body muted>
-          {dash.weekDistinctContacts} personne{dash.weekDistinctContacts > 1 ? 's' : ''} contactée{dash.weekDistinctContacts > 1 ? 's' : ''} · du {shortDate(dash.weekStart)} au {shortDate(dash.weekEnd)}
-        </Body>
+        <Text style={styles.kicker}>Appels · semaine en cours</Text>
+        <Text
+          style={styles.big}
+          accessibilityLabel={`${dash.weekCallCount} appel${dash.weekCallCount > 1 ? 's' : ''} cette semaine${goal != null ? ` sur ${goal}` : ''}`}
+        >
+          {dash.weekCallCount}
+          {goal != null ? ` / ${goal}` : ''}
+        </Text>
         {goal != null ? (
           <ProgressBar
             progress={progress}
-            label={
-              dash.weekCallCount >= goal
-                ? `${dash.weekCallCount} / ${goal} — objectif atteint`
-                : `${dash.weekCallCount} / ${goal} — encore ${goal - dash.weekCallCount}`
-            }
+            label={dash.weekCallCount >= goal ? 'Objectif atteint' : `Encore ${goal - dash.weekCallCount}`}
           />
-        ) : (
-          <Body muted>Pas d'objectif : le défaut est {goalDraft || '2'} appels/semaine.</Body>
-        )}
-        {delta != null ? (
-          <Text style={styles.small}>
-            Semaine précédente : {dash.previousWeekCallCount} appel{dash.previousWeekCallCount !== 1 ? 's' : ''} ({delta >= 0 ? '+' : ''}{delta})
-          </Text>
         ) : null}
+        <Text style={styles.small}>
+          {dash.weekDistinctContacts} personne{dash.weekDistinctContacts > 1 ? 's' : ''} différente{dash.weekDistinctContacts > 1 ? 's' : ''}
+          {delta != null ? ` · semaine passée : ${dash.previousWeekCallCount}` : ''}
+        </Text>
         <View style={styles.rowTop}>
           <Button label="J'ai appelé un proche" onPress={openAdd} disabled={busy} />
         </View>

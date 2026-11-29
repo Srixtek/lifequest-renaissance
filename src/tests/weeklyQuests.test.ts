@@ -15,7 +15,7 @@ import {
   replaceWeeklyQuest,
   type WeeklyQuestCard,
 } from '../domain/services/weeklyQuestService';
-import { resolveWeeklyTarget } from '../domain/services/weeklyQuestNavigation';
+import { resolveWeeklyOpenRoute } from '../domain/services/weeklyQuestNavigation';
 import { acceptDailyQuest } from '../domain/services/dailyQuestService';
 import { abandonRenewableQuest, claimRenewableQuest, getRenewableQuestBoard } from '../domain/services/renewableQuestService';
 import { isEvidenceGroupPaid, isEvidencePaid } from '../domain/services/questEvidenceClaims';
@@ -551,9 +551,9 @@ suite('V1-04B-2 — Missions de la semaine', () => {
   test('navigation « Aller à l\'activité »', async () => {
     await forceWeek(WEEK, ['wq_calls', 'wq_walks']);
     const b = await getWeeklyQuestBlock(t.db, o(T_ACCEPT));
-    const route = (id: string) => resolveWeeklyTarget(b.cards.find((c) => c.template.id === id)!);
-    expect(route('wq_calls')).toBe('proches');
-    expect(route('wq_walks')).toBe('sport');
+    const route = (id: string) => resolveWeeklyOpenRoute(b.cards.find((c) => c.template.id === id)!);
+    expect(route('wq_calls')).toEqual(expect.objectContaining({ kind: 'category', target: 'proches', action: 'call' }));
+    expect(route('wq_walks')).toEqual(expect.objectContaining({ kind: 'category', target: 'sport', action: 'session', activityId: 'walking' }));
   });
 });
 

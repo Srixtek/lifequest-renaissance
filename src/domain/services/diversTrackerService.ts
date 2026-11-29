@@ -230,6 +230,33 @@ export async function passDiversSuggestion(
   return result;
 }
 
+
+async function rotateSlotAfterDone(tx: SqlRunner, ctx: Ctx, slots: DiversDaySlotsRow, slotIndex: 0 | 1): Promise<void> {
+  const at = ctx.now.toISOString();
+  const current = slotIndex === 0 ? slots.slot0ActivityId : slots.slot1ActivityId;
+  const exclude = buildExclude(slots, new Set([current]), []);
+  const next = pickReplacement(exclude, ctx.today, slotIndex + 7);
+  await diversRepo.upsertDaySlots(tx, {
+    localDate: slots.localDate,
+    slot0ActivityId: slotIndex === 0 ? next : slots.slot0ActivityId,
+    slot1ActivityId: slotIndex === 1 ? next : slots.slot1ActivityId,
+    slot0Passed: slotIndex === 0 ? false : slots.slot0Passed,
+    slot1Passed: slotIndex === 1 ? false : slots.slot1Passed,
+    replacementsUsed: slots.replacementsUsed,
+    createdAt: slots.createdAt,
+    updatedAt: at,
+  });
+  await diversRepo.insertEvent(tx, {
+    id: createId('dev'),
+    kind: 'suggestion_auto_replaced',
+    activityId: current,
+    slotIndex,
+    localDate: ctx.today,
+    occurredAt: at,
+    payloadJson: JSON.stringify({ replacedBy: next }),
+  });
+}
+
 async function buildDashboardInTx(tx: SqlRunner, ctx: Ctx): Promise<DiversDashboard> {
   const slots = (await diversRepo.getDaySlots(tx, ctx.today))!;
   const suggestions = suggestionsFromSlots(slots);
@@ -303,23 +330,12 @@ export async function confirmDiversActivity(
   db: Db,
   activityId: string,
   clientRequestId?: string | null,
-  opts: DiversOpts = {},
+  opts: DiversOpts & { allowCatalog?: boolean; rotateSlot?: 0 | 1 } = {},
 ): Promise<ConfirmActivityResult> {
   if (!isDiversActivityId(activityId)) return { ok: false, code: 'invalid_activity' };
   let result: ConfirmActivityResult = { ok: false, code: 'not_suggested' };
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
-    const slots = await ensureDaySlots(tx, ctx);
-    const inSlots = activityId === slots.slot0ActivityId || activityId === slots.slot1ActivityId;
-    if (!inSlots) {
-      result = { ok: false, code: 'not_suggested' };
-      return;
-    }
-    const slotPassed = activityId === slots.slot0ActivityId ? slots.slot0Passed : slots.slot1Passed;
-    if (slotPassed) {
-      result = { ok: false, code: 'passed' };
-      return;
-    }
     if (clientRequestId) {
       const existing = await diversRepo.getCompletionByRequestId(tx, clientRequestId);
       if (existing) {
@@ -341,6 +357,16 @@ export async function confirmDiversActivity(
         message: 'Déjà noté aujourd\'hui pour cette activité.',
       };
       return;
+    }
+    const slots = await ensureDaySlots(tx, ctx);
+    const inSlots = activityId === slots.slot0ActivityId || activityId === slots.slot1ActivityId;
+    const allowCatalog = !!opts.allowCatalog;
+    if (inSlots) {
+      const slotPassed = activityId === slots.slot0ActivityId ? slots.slot0Passed : slots.slot1Passed;
+      if (slotPassed) {
+        result = { ok: false, code: 'passed' };
+        return;
+      }
     }
     const at = ctx.now.toISOString();
     const id = createId('dvc');
@@ -382,6 +408,14 @@ export async function confirmDiversActivity(
       message: `Noté : ${title}.`,
       realAction,
     };
+    if (!allowCatalog) {
+      for (const idx of [0, 1] as const) {
+        const sid = idx === 0 ? slots.slot0ActivityId : slots.slot1ActivityId;
+        if (sid === activityId) await rotateSlotAfterDone(tx, ctx, slots, idx);
+      }
+    } else if (opts.rotateSlot === 0 || opts.rotateSlot === 1) {
+      await rotateSlotAfterDone(tx, ctx, slots, opts.rotateSlot);
+    }
   });
   return result;
 }

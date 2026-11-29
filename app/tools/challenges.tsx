@@ -32,6 +32,7 @@ import {
   progressTowardTarget,
 } from '@/src/domain/rules/challengeDuration';
 import { friendlyDbError } from '@/src/utils/dbErrors';
+import { formatRealActionToast } from '@/src/domain/services/realActionRewardPolicy';
 
 const TYPES: ChallengeType[] = ['no_vape', 'no_screen', 'sport'];
 
@@ -386,6 +387,9 @@ export default function ChallengesScreen() {
 
             {type === 'sport' ? (
               <>
+                {running.sportActivityId === 'walking' ? (
+                  <Body muted>Marche chronométrée : tu peux aussi la terminer depuis Habitudes → Sport → Marche.</Body>
+                ) : null}
                 <Body muted>
                   Durée suggérée : {formatChallengeHms(elapsedSec)} ({Math.max(1, Math.round(elapsedSec / 60))} min)
                 </Body>
@@ -422,7 +426,14 @@ export default function ChallengesScreen() {
                         return;
                       }
                       setSportConfirmMin('');
-                      setMsg(`Activité enregistrée (${parsed.minutes} min confirmées).`);
+                      const reward =
+                        r.journal && r.journal.ok && !r.journal.duplicate
+                          ? formatRealActionToast(
+                              running.sportActivityId === 'walking' ? 'Marche enregistrée' : 'Activité enregistrée',
+                              r.journal.realAction,
+                            )
+                          : null;
+                      setMsg(reward ?? `Activité enregistrée (${parsed.minutes} min confirmées).`);
                       await reload();
                     });
                   }}

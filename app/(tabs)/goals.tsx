@@ -47,7 +47,7 @@ import { PersonnelCategoryIntro } from '@/src/design-system/PersonnelCategoryInt
 import { DailyQuestsBlock } from '@/src/design-system/DailyQuestsBlock';
 import { WeeklyQuestsBlock } from '@/src/design-system/WeeklyQuestsBlock';
 import { OtherRenewableQuestsBlock } from '@/src/design-system/OtherRenewableQuestsBlock';
-import type { DailyOpenRoute } from '@/src/domain/services/dailyQuestNavigation';
+import type { ActivityIntent, DailyOpenRoute } from '@/src/domain/services/dailyQuestNavigation';
 
 const STATUS_FR: Record<TrackingStatus, string> = {
   unknown: 'Non renseigné',
@@ -127,8 +127,18 @@ export default function GoalsScreen() {
     }, [paramInstanceId]),
   );
 
+  const [activityIntent, setActivityIntent] = useState<ActivityIntent | null>(null);
+  useEffect(() => {
+    if (activityIntent && categoryId !== activityIntent.target) setActivityIntent(null);
+  }, [categoryId, activityIntent]);
+
   const openDailyActivity = useCallback((route: DailyOpenRoute) => {
     if (route.kind === 'category') {
+      setActivityIntent(
+        route.action
+          ? { target: route.target, action: route.action, activityId: route.activityId, nonce: Date.now() }
+          : null,
+      );
       setCategoryId(route.target);
       setMode('track');
       return;
@@ -389,11 +399,11 @@ export default function GoalsScreen() {
             </Text>
             {categoryId === 'vape' ? <VapeTracker /> : null}
             {categoryId === 'alcool' ? <AlcoholTracker /> : null}
-            {categoryId === 'sport' ? <SportTracker /> : null}
-            {categoryId === 'proches' ? <ProchesTracker /> : null}
+            {categoryId === 'sport' ? <SportTracker intent={activityIntent?.target === 'sport' ? activityIntent : null} /> : null}
+            {categoryId === 'proches' ? <ProchesTracker intent={activityIntent?.target === 'proches' ? activityIntent : null} /> : null}
             {categoryId === 'sans_ecran' ? <ScreenFreeTracker /> : null}
             {categoryId === 'personnel' ? <PersonnelCategoryIntro /> : null}
-            {categoryId === 'divers' ? <DiversTracker /> : null}
+            {categoryId === 'divers' ? <DiversTracker intent={activityIntent?.target === 'divers' ? activityIntent : null} /> : null}
           </>
         ) : (
           <View style={styles.topRow}>
@@ -449,7 +459,7 @@ export default function GoalsScreen() {
         ) : null}
 
         {mode === 'track' && !inCategory ? (
-          <WeeklyQuestsBlock onOpenActivity={(target) => setCategoryId(target)} today={today} />
+          <WeeklyQuestsBlock onOpenActivity={openDailyActivity} today={today} />
         ) : null}
 
         {mode === 'track' && !inCategory ? (

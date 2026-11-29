@@ -7,7 +7,9 @@ import { FantasyPanel } from './FantasyPanel';
 import { CollapsibleSection } from './CollapsibleSection';
 import { getDb } from '../data/db/client';
 import type { DiversCompletionRow } from '../data/db/repositories/diversRepo';
-import { DIVERS_ACTIVITY_BY_ID, DIVERS_THEME_LABEL } from '../data/content/diversActivities';
+import { DIVERS_ACTIVITIES, DIVERS_ACTIVITY_BY_ID, DIVERS_THEME_LABEL } from '../data/content/diversActivities';
+import type { ActivityIntent } from '../domain/services/dailyQuestNavigation';
+import { Chip } from './ui';
 import { formatRealActionToast } from '../domain/services/realActionRewardPolicy';
 import {
   cancelDiversCompletion,
@@ -34,6 +36,7 @@ function SuggestionCard({
   onConfirm,
   onPass,
   onReplace,
+  onOther,
 }: {
   slot: DiversSuggestionSlot;
   busy: boolean;
@@ -41,6 +44,7 @@ function SuggestionCard({
   onConfirm: () => void;
   onPass: () => void;
   onReplace: () => void;
+  onOther: () => void;
 }) {
   const a = slot.activity;
   if (slot.passed) {
@@ -71,6 +75,7 @@ function SuggestionCard({
           <Button label="C'est fait" onPress={onConfirm} disabled={busy} />
         </View>
         <Button label="Passer" variant="ghost" compact onPress={onPass} disabled={busy} />
+        <Button label="Autre activité" variant="secondary" compact onPress={onOther} disabled={busy} />
         {canReplace ? (
           <Button label="Remplacer" variant="secondary" compact onPress={onReplace} disabled={busy} />
         ) : null}
@@ -117,12 +122,14 @@ function HistoryRow({
   );
 }
 
-export function DiversTracker() {
+export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {}) {
   const [dash, setDash] = useState<DiversDashboard | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [cancelAsk, setCancelAsk] = useState<string | null>(null);
   const confirmIds = useRef<Record<string, string>>({});
+  const [pickerSlot, setPickerSlot] = useState<0 | 1 | null>(null);
+  const handledIntent = useRef<number | null>(null);
   const lock = useRef(false);
 
   const reload = useCallback(async () => {
@@ -159,10 +166,17 @@ export function DiversTracker() {
     return confirmIds.current[activityId];
   };
 
-  const confirm = (activityId: string) =>
+  useEffect(() => {
+    if (!intent || intent.action !== 'pick' || !dash) return;
+    if (handledIntent.current === intent.nonce) return;
+    handledIntent.current = intent.nonce;
+    setPickerSlot(0);
+  }, [intent?.nonce, intent?.action, dash]);
+
+  const confirm = (activityId: string, opts?: { allowCatalog?: boolean; rotateSlot?: 0 | 1 }) =>
     run(async () => {
       const db = await getDb();
-      const r = await confirmDiversActivity(db, activityId, requestIdFor(activityId));
+      const r = await confirmDiversActivity(db, activityId, requestIdFor(activityId), opts);
       if (!r.ok) {
         setMsg(
           r.code === 'passed'
@@ -174,10 +188,12 @@ export function DiversTracker() {
       }
       if (r.duplicate) setMsg(r.message);
       else {
-        const reward = formatRealActionToast('Activité notée', r.realAction);
+        const label = DIVERS_ACTIVITY_BY_ID[activityId]?.title ?? 'Activité';
+        const reward = formatRealActionToast(`${label} terminée`, r.realAction);
         setMsg(reward ? `${r.message} ${reward}` : r.message);
       }
       if (!r.duplicate) confirmIds.current[activityId] = createId('dreq');
+      setPickerSlot(null);
       await reload();
     });
 
@@ -247,6 +263,25 @@ export function DiversTracker() {
         {msg ? <Text style={styles.msg}>{msg}</Text> : null}
       </FantasyPanel>
 
+
+      {pickerSlot != null ? (
+        <FantasyPanel>
+          <Text style={styles.panelTitle}>Choisir une activité</Text>
+          <View style={styles.chips}>
+            {DIVERS_ACTIVITIES.map((a) => (
+              <Chip
+                key={a.id}
+                label={a.title}
+                onPress={() =>
+                  void confirm(a.id, { allowCatalog: true, rotateSlot: pickerSlot })
+                }
+              />
+            ))}
+          </View>
+          <Button label="Fermer" variant="ghost" compact onPress={() => setPickerSlot(null)} disabled={busy} />
+        </FantasyPanel>
+      ) : null}
+
       <FantasyPanel>
         <Text style={styles.panelTitle}>Suggestions du jour</Text>
         {dash.suggestions.map((s) => (
@@ -258,6 +293,7 @@ export function DiversTracker() {
             onConfirm={() => void confirm(s.activityId)}
             onPass={() => void pass(s.slotIndex)}
             onReplace={() => void replace(s.slotIndex)}
+            onOther={() => setPickerSlot(s.slotIndex)}
           />
         ))}
         {dash.replacementsRemaining === 0 ? (
@@ -317,6 +353,7 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.cardHighlight,
   },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
   suggestionTitle: { ...typography.subtitle, color: colors.ink },
   meta: { ...typography.caption, color: colors.muted, marginTop: 4 },
   hint: { ...typography.caption, color: colors.ink, marginTop: spacing.xs, fontStyle: 'italic' },

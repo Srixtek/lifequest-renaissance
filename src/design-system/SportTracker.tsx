@@ -50,6 +50,8 @@ import {
 import { addDays } from '../domain/rules/dates';
 import { createId } from '../utils/id';
 import { friendlyDbError } from '../utils/dbErrors';
+import type { ActivityIntent } from '../domain/services/dailyQuestNavigation';
+import { WalkChronoPanel } from './WalkChronoPanel';
 
 type OutcomeChoice = 'auto' | 'achieved' | 'failed' | 'free';
 
@@ -156,7 +158,7 @@ function formFromSession(s: SportSession, timeZone?: string): FormState {
   };
 }
 
-export function SportTracker() {
+export function SportTracker({ intent }: { intent?: ActivityIntent | null } = {}) {
   const router = useRouter();
   const [dash, setDash] = useState<SportDashboard | null>(null);
   const [activityId, setActivityId] = useState<SportActivityId | null>(null);
@@ -174,6 +176,7 @@ export function SportTracker() {
   const [goalDraft, setGoalDraft] = useState('');
   const [goalMetric, setGoalMetric] = useState<SportMetric>('reps');
   const [history, setHistory] = useState<SportGoalRow[]>([]);
+  const handledIntent = useRef<number | null>(null);
   const lock = useRef(false);
   const activityRef = useRef<SportActivityId | null>(null);
   activityRef.current = activityId;
@@ -204,6 +207,15 @@ export function SportTracker() {
     });
     return () => sub.remove();
   }, [reload]);
+
+  useEffect(() => {
+    if (!intent) return;
+    if (intent.target !== 'sport') return;
+    if (intent.activityId && intent.activityId !== 'free') setActivityId(intent.activityId as SportActivityId);
+    else if (intent.action === 'session') setActivityId('walking');
+    if (handledIntent.current === intent.nonce) return;
+    handledIntent.current = intent.nonce;
+  }, [intent?.nonce, intent?.target, intent?.activityId, intent?.action]);
 
   useEffect(() => {
     void reload();
@@ -576,6 +588,7 @@ export function SportTracker() {
           </View>
         ) : null}
 
+        {activityId === 'walking' ? <WalkChronoPanel goal={goal} onMessage={setMsg} /> : null}
         <View style={styles.rowTop}>
           <Button label="Enregistrer une séance" onPress={openAdd} disabled={busy} />
         </View>

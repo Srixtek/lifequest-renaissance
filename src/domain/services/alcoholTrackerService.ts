@@ -5,6 +5,8 @@ import type { AlcoholConsumption, AlcoholCorrection } from '../../data/db/reposi
 import * as goalRepo from '../../data/db/repositories/goalRepo';
 import * as profileRepo from '../../data/db/repositories/profileRepo';
 import { createId } from '../../utils/id';
+import { creditRealActionBase } from './realActionRewardService';
+import type { RealActionFeedback } from './realActionRewardPolicy';
 import {
   LIMITS,
   alcoholLogicalDate,
@@ -315,7 +317,7 @@ export async function listDayEntries(
 // ───────────────────────── Zéro explicite, départ confirmé ─────────────────────────
 
 export type ZeroDayResult =
-  | { ok: true; alreadyDeclared: boolean }
+  | { ok: true; alreadyDeclared: boolean; realAction?: RealActionFeedback | null }
   | { ok: false; code: 'invalid_date' | 'future_date' | 'has_consumption' };
 
 /** « Aucune boisson ce jour-là » : déclaration explicite (≠ absence de saisie). */
@@ -341,7 +343,22 @@ export async function declareZeroDay(db: Db, localDate: string, opts: AlcoholOpt
     const at = ctx.now.toISOString();
     await alcoholRepo.insertZeroDay(tx, createId('azd'), localDate, at);
     await alcoholRepo.insertEvent(tx, { id: createId('aev'), kind: 'zero_declared', localDate, occurredAt: at });
-    result = { ok: true, alreadyDeclared: false };
+    let realAction: RealActionFeedback | null = null;
+  /** Pas de récompense le jour courant : éviter paiement puis retrait si consommation déclarée plus tard (V1-06J). */
+    if (localDate < today) {
+      realAction = await creditRealActionBase(
+        tx,
+        {
+          evidenceKey: `alcohol_zero:${localDate}`,
+          evidenceGroup: `alcohol_zero:${localDate}`,
+          source: 'alcohol',
+          actionKind: 'alcohol_day_respected',
+          occurredAt: at,
+        },
+        ctx.now,
+      );
+    }
+    result = { ok: true, alreadyDeclared: false, realAction };
     declared = true;
   });
   if (declared) await reconcileAlcoholDays(db, [localDate]);
