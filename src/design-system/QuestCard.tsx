@@ -1,19 +1,11 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { colors, radius, spacing, typography } from './theme';
+import { radius, spacing, typography, useColors, useThemedStyles } from './theme';
 import { CategoryIcon } from './icons';
 import type { GoalTemplate } from '@/src/data/content/goalTemplates';
 import type { TrackingStatus } from '@/src/domain/models/types';
 import { ProgressBar } from './ProgressBar';
-
-const STATUS_COLORS: Record<TrackingStatus, string> = {
-  unknown: colors.muted,
-  success: colors.success,
-  partial: colors.warn,
-  miss: colors.danger,
-  paused: colors.muted,
-};
 
 const STATUS_LABELS: Record<TrackingStatus, string> = {
   unknown: 'Non renseigné',
@@ -46,7 +38,55 @@ export function QuestCard({
   children?: React.ReactNode;
   compact?: boolean;
 }) {
-  const statusColor = STATUS_COLORS[status] ?? colors.muted;
+  const palette = useColors();
+  const styles = useThemedStyles((c) => ({
+    card: {
+      marginTop: spacing.md,
+      padding: spacing.md,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: c.lineBright,
+      backgroundColor: c.card,
+    },
+    cardCompact: {
+      marginTop: spacing.sm,
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.md,
+    },
+    frame: { position: 'absolute' as const, top: 0, left: 0, right: 0 },
+    header: { flexDirection: 'row' as const, alignItems: 'flex-start', gap: spacing.sm },
+    iconWrap: {
+      width: 40,
+      height: 40,
+      borderRadius: radius.md,
+      backgroundColor: c.mist,
+      alignItems: 'center' as const,
+      justifyContent: 'center' as const,
+    },
+    headerText: { flex: 1, flexShrink: 1, minWidth: 0 },
+    title: { ...typography.subtitle, color: c.ink },
+    meta: { ...typography.caption, color: c.muted, marginTop: 2 },
+    badge: {
+      borderWidth: 1,
+      borderRadius: radius.sm,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      flexShrink: 0,
+      alignSelf: 'flex-start' as const,
+      maxWidth: '38%',
+    },
+    badgeText: { fontSize: 11, fontWeight: '600' as const },
+    value: { ...typography.caption, color: c.muted, marginTop: spacing.sm },
+  }));
+
+  const statusTone: Record<TrackingStatus, string> = {
+    unknown: palette.muted,
+    success: palette.success,
+    partial: palette.warn,
+    miss: palette.danger,
+    paused: palette.muted,
+  };
+  const statusColor = statusTone[status] ?? palette.muted;
   const badgeText = statusLabel ?? STATUS_LABELS[status];
 
   const content = (
@@ -88,7 +128,7 @@ export function QuestCard({
         accessibilityRole="button"
         style={({ pressed }) => [...cardStyle, pressed && { opacity: 0.92 }]}
       >
-        <CardFrame />
+        <CardFrame frameStyle={styles.frame} stroke={palette.goldDim} />
         {content}
       </Pressable>
     );
@@ -96,59 +136,19 @@ export function QuestCard({
 
   return (
     <View style={cardStyle}>
-      <CardFrame />
+      <CardFrame frameStyle={styles.frame} stroke={palette.goldDim} />
       {content}
     </View>
   );
 }
 
-function CardFrame() {
+function CardFrame({ frameStyle, stroke }: { frameStyle: object; stroke: string }) {
   return (
-    <Svg width="100%" height={8} viewBox="0 0 300 8" preserveAspectRatio="none" style={styles.frame}>
-      <Path d="M0 6 Q150 0 300 6" stroke={colors.goldDim} strokeWidth="1" fill="none" opacity={0.5} />
+    <Svg width="100%" height={8} viewBox="0 0 300 8" preserveAspectRatio="none" style={frameStyle}>
+      <Path d="M0 6 Q150 0 300 6" stroke={stroke} strokeWidth="1" fill="none" opacity={0.5} />
     </Svg>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    marginTop: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.lineBright,
-    backgroundColor: colors.card,
-  },
-  cardCompact: {
-    marginTop: spacing.sm,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  frame: { position: 'absolute', top: 0, left: 0, right: 0 },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  iconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
-    backgroundColor: colors.mist,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerText: { flex: 1, flexShrink: 1, minWidth: 0 },
-  title: { ...typography.subtitle, color: colors.ink },
-  meta: { ...typography.caption, color: colors.muted, marginTop: 2 },
-  badge: {
-    borderWidth: 1,
-    borderRadius: radius.sm,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    flexShrink: 0,
-    alignSelf: 'flex-start',
-    maxWidth: '38%',
-  },
-  badgeText: { fontSize: 11, fontWeight: '600' },
-  value: { ...typography.caption, color: colors.muted, marginTop: spacing.sm },
-});
 
 export function AdventureQuestCard({
   title,
@@ -159,6 +159,19 @@ export function AdventureQuestCard({
   description: string;
   onPress: () => void;
 }) {
+  const stylesAdv = useThemedStyles((c) => ({
+    wrap: {
+      marginTop: spacing.md,
+      padding: spacing.lg,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: c.goldDim,
+      backgroundColor: c.mist,
+    },
+    title: { ...typography.title, color: c.gold, fontSize: 20 },
+    body: { ...typography.body, color: c.ink, marginTop: spacing.sm },
+    cta: { ...typography.caption, color: c.gold, marginTop: spacing.md, fontWeight: '700' as const },
+  }));
   return (
     <Pressable
       onPress={onPress}
@@ -172,21 +185,20 @@ export function AdventureQuestCard({
   );
 }
 
-const stylesAdv = StyleSheet.create({
-  wrap: {
-    marginTop: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.goldDim,
-    backgroundColor: colors.mist,
-  },
-  title: { ...typography.title, color: colors.gold, fontSize: 20 },
-  body: { ...typography.body, color: colors.ink, marginTop: spacing.sm },
-  cta: { ...typography.caption, color: colors.gold, marginTop: spacing.md, fontWeight: '700' },
-});
-
 export function EmptyState({ title, hint }: { title: string; hint: string }) {
+  const stylesEmpty = useThemedStyles((c) => ({
+    wrap: {
+      marginTop: spacing.lg,
+      padding: spacing.lg,
+      alignItems: 'center' as const,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: c.line,
+      borderStyle: 'dashed' as const,
+    },
+    title: { ...typography.subtitle, color: c.ink, textAlign: 'center' as const },
+    hint: { ...typography.caption, color: c.muted, marginTop: spacing.sm, textAlign: 'center' as const },
+  }));
   return (
     <View style={stylesEmpty.wrap}>
       <Text style={stylesEmpty.title}>{title}</Text>
@@ -194,17 +206,3 @@ export function EmptyState({ title, hint }: { title: string; hint: string }) {
     </View>
   );
 }
-
-const stylesEmpty = StyleSheet.create({
-  wrap: {
-    marginTop: spacing.lg,
-    padding: spacing.lg,
-    alignItems: 'center',
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderStyle: 'dashed',
-  },
-  title: { ...typography.subtitle, color: colors.ink, textAlign: 'center' },
-  hint: { ...typography.caption, color: colors.muted, marginTop: spacing.sm, textAlign: 'center' },
-});

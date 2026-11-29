@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { AppState, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Body, Button } from './ui';
-import { colors, spacing, typography } from './theme';
+import { spacing, typography, useThemedStyles } from './theme';
 import { FantasyPanel } from './FantasyPanel';
 import { CollapsibleSection } from './CollapsibleSection';
 import { getDb } from '../data/db/client';
@@ -16,7 +16,6 @@ import {
   confirmDiversActivity,
   getDiversDashboard,
   passDiversSuggestion,
-  replaceDiversSuggestion,
   type DiversDashboard,
   type DiversSuggestionSlot,
 } from '../domain/services/diversTrackerService';
@@ -29,41 +28,81 @@ function formatWhen(iso: string, timeZone?: string): string {
   return d.toLocaleString('fr-FR', { timeZone, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
+type DiversStyles = ReturnType<typeof buildDiversStyles>;
+
+function buildDiversStyles(c: import('./themePalettes').ThemeColors) {
+  return {
+    kicker: { ...typography.label, color: c.muted, textAlign: 'center' as const },
+    panelTitle: { ...typography.subtitle, color: c.gold, marginBottom: spacing.xs },
+    small: { ...typography.caption, color: c.muted, marginTop: 4 },
+    msg: { ...typography.body, color: c.ember, marginTop: spacing.sm },
+    suggestion: {
+      marginTop: spacing.sm,
+      padding: spacing.sm,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.cardHighlight,
+    },
+    chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: spacing.xs, marginTop: spacing.xs },
+    suggestionTitle: { ...typography.subtitle, color: c.ink },
+    meta: { ...typography.caption, color: c.muted, marginTop: 4 },
+    hint: { ...typography.caption, color: c.muted, marginTop: spacing.xs },
+    actions: {
+      flexDirection: 'row' as const,
+      flexWrap: 'wrap' as const,
+      alignItems: 'center' as const,
+      gap: spacing.xs,
+      marginTop: spacing.sm,
+    },
+    actionMain: { flex: 1, minWidth: 140 },
+    row: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: spacing.xs, marginTop: spacing.xs },
+    entry: {
+      marginTop: spacing.sm,
+      padding: spacing.sm,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.cardHighlight,
+    },
+    entryOff: { opacity: 0.6 },
+    entryTitle: { ...typography.body, color: c.ink },
+    struck: { textDecorationLine: 'line-through' as const },
+  };
+}
+
 function SuggestionCard({
   slot,
   busy,
-  canReplace,
+  styles,
+  slotLabel,
   onConfirm,
   onPass,
-  onReplace,
   onOther,
 }: {
   slot: DiversSuggestionSlot;
   busy: boolean;
-  canReplace: boolean;
+  styles: DiversStyles;
+  slotLabel: string;
   onConfirm: () => void;
   onPass: () => void;
-  onReplace: () => void;
   onOther: () => void;
 }) {
   const a = slot.activity;
   return (
     <View style={styles.suggestion}>
-      <Text style={styles.suggestionTitle}>{a.title}</Text>
-      <Body muted>{a.description}</Body>
+      <Text style={styles.suggestionTitle}>
+        {slotLabel} · {a.title}
+      </Text>
       <Text style={styles.meta}>
         {DIVERS_THEME_ICON[a.theme]} {DIVERS_THEME_LABEL[a.theme]} · ~{a.durationMin} min
       </Text>
-      <Text style={styles.hint}>{a.confirmHint}</Text>
       <View style={styles.actions}>
         <View style={styles.actionMain}>
           <Button label="C'est fait" onPress={onConfirm} disabled={busy} />
         </View>
-        <Button label="Passer" variant="ghost" compact onPress={onPass} disabled={busy} />
-        <Button label="Autre activité" variant="secondary" compact onPress={onOther} disabled={busy} />
-        {canReplace ? (
-          <Button label="Remplacer" variant="secondary" compact onPress={onReplace} disabled={busy} />
-        ) : null}
+        <Button label="Autre idée" variant="ghost" compact onPress={onPass} disabled={busy} />
+        <Button label="Catalogue" variant="secondary" compact onPress={onOther} disabled={busy} />
       </View>
     </View>
   );
@@ -74,6 +113,7 @@ function HistoryRow({
   timeZone,
   busy,
   cancelAsk,
+  styles,
   onAskCancel,
   onCancel,
   onDismissAsk,
@@ -82,6 +122,7 @@ function HistoryRow({
   timeZone?: string;
   busy: boolean;
   cancelAsk: string | null;
+  styles: DiversStyles;
   onAskCancel: () => void;
   onCancel: () => void;
   onDismissAsk: () => void;
@@ -108,6 +149,7 @@ function HistoryRow({
 }
 
 export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {}) {
+  const styles = useThemedStyles(buildDiversStyles);
   const [dash, setDash] = useState<DiversDashboard | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [rewardUi, setRewardUi] = useState<Parameters<typeof RewardFeedback>[0] | null>(null);
@@ -195,24 +237,6 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
       }
     });
 
-  const replace = (slotIndex: 0 | 1) =>
-    run(async () => {
-      const db = await getDb();
-      const r = await replaceDiversSuggestion(db, slotIndex);
-      if (!r.ok) {
-        setMsg(
-          r.code === 'limit_reached'
-            ? 'Un seul remplacement par jour pour le moment.'
-            : r.code === 'already_done'
-              ? 'Cette activité est déjà confirmée : elle ne peut pas être remplacée.'
-              : 'Remplacement impossible.',
-        );
-        return;
-      }
-      setDash(r.dashboard);
-      setMsg('Suggestion remplacée.');
-    });
-
   const cancel = (id: string) =>
     run(async () => {
       const db = await getDb();
@@ -237,7 +261,6 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
   }
 
   const tz = dash.timeZone;
-  const canReplace = dash.replacementsRemaining > 0;
 
   return (
     <View>
@@ -274,10 +297,10 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
             key={s.slotIndex}
             slot={s}
             busy={busy}
-            canReplace={canReplace}
+            styles={styles}
+            slotLabel={`Suggestion ${s.slotIndex + 1}`}
             onConfirm={() => void confirm(s.activityId)}
             onPass={() => void pass(s.slotIndex)}
-            onReplace={() => void replace(s.slotIndex)}
             onOther={() => setPickerSlot(s.slotIndex)}
           />
         ))}
@@ -292,6 +315,7 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
               row={c}
               timeZone={tz}
               busy={busy}
+              styles={styles}
               cancelAsk={cancelAsk}
               onAskCancel={() => setCancelAsk(c.id)}
               onCancel={() => void cancel(c.id)}
@@ -310,6 +334,7 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
               row={c}
               timeZone={tz}
               busy={busy}
+              styles={styles}
               cancelAsk={cancelAsk}
               onAskCancel={() => setCancelAsk(c.id)}
               onCancel={() => void cancel(c.id)}
@@ -321,36 +346,3 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  kicker: { ...typography.label, color: colors.muted, textAlign: 'center' },
-  panelTitle: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.xs },
-  small: { ...typography.caption, color: colors.muted, marginTop: 4 },
-  msg: { ...typography.body, color: colors.ember, marginTop: spacing.sm },
-  suggestion: {
-    marginTop: spacing.sm,
-    padding: spacing.sm,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.cardHighlight,
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
-  suggestionTitle: { ...typography.subtitle, color: colors.ink },
-  meta: { ...typography.caption, color: colors.muted, marginTop: 4 },
-  hint: { ...typography.caption, color: colors.ink, marginTop: spacing.xs, fontStyle: 'italic' },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
-  actionMain: { flex: 1, minWidth: 140 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
-  entry: {
-    marginTop: spacing.sm,
-    padding: spacing.sm,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.cardHighlight,
-  },
-  entryOff: { opacity: 0.6 },
-  entryTitle: { ...typography.body, color: colors.ink },
-  struck: { textDecorationLine: 'line-through' },
-});
