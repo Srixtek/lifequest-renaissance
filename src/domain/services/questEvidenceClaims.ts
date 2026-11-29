@@ -67,16 +67,26 @@ export async function insertEvidenceClaim(
 
 export async function insertEvidenceAllocation(
   db: Conn,
-  row: { id: string; evidenceKey: string; evidenceGroup: string; instanceId: string; source: string; claimedAt: string },
+  row: {
+    id: string;
+    evidenceKey: string;
+    evidenceGroup: string;
+    instanceId: string;
+    source: string;
+    claimedAt: string;
+    weeklyBonusShare?: number | null;
+  },
 ): Promise<void> {
   await db.runAsync(
-    `INSERT INTO quest_evidence_allocations (id, evidence_key, evidence_group, instance_id, source, claimed_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO quest_evidence_allocations
+       (id, evidence_key, evidence_group, instance_id, source, claimed_at, weekly_bonus_share)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
     row.id,
     row.evidenceKey,
     row.evidenceGroup,
     row.instanceId,
     row.source,
     row.claimedAt,
+    row.weeklyBonusShare ?? null,
   );
 }

@@ -3,6 +3,7 @@ import type { SqlRunner } from '../../data/db/sqlRunner';
 import * as rpgRepo from '../../data/db/repositories/rpgRepo';
 import { createId } from '../../utils/id';
 import { getBaseRewardRow, realActionBonusLedgerKey } from './realActionRewardService';
+import { QUEST_BONUS_MULTIPLIER } from './realActionRewardPolicy';
 import { renewableRewardKey } from './renewableQuestService';
 
 type Conn = Db | SqlRunner;
@@ -73,21 +74,75 @@ async function reverseLedgerKeyIfPositive(
   return compensateGoldAmount(tx, paid, reason, ledgerKey, createdAt);
 }
 
-async function compensateWeeklyAllocationPartial(
+async function insertCompensationTrace(
+  tx: Conn,
+  row: {
+    evidenceKey: string;
+    instanceId: string;
+    scope: string;
+    grossGold: number;
+    walletReversed: number;
+    debtGold: number;
+    referenceKey: string;
+    createdAt: string;
+  },
+): Promise<void> {
+  const dup = await tx.getFirstAsync<{ id: string }>(
+    `SELECT id FROM economy_compensation_traces WHERE reference_key = ?`,
+    row.referenceKey,
+  );
+  if (dup) return;
+  await tx.runAsync(
+    `INSERT INTO economy_compensation_traces
+       (id, evidence_key, instance_id, scope, gross_gold, wallet_reversed, debt_gold, reference_key, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    createId('ect'),
+    row.evidenceKey,
+    row.instanceId,
+    row.scope,
+    row.grossGold,
+    row.walletReversed,
+    row.debtGold,
+    row.referenceKey,
+    row.createdAt,
+  );
+}
+
+/** Parts figées au paiement hebdo : répartition proportionnelle au bonus nominal (base ×2), reste sur la dernière preuve. */
+export async function computeFrozenWeeklyShares(
+  tx: Conn,
+  items: Array<{ evidenceKey: string }>,
+  payout: number,
+): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (payout <= 0 || items.length === 0) return out;
+  const weights: Array<{ key: string; weight: number }> = [];
+  let totalWeight = 0;
+  for (const it of items) {
+    const row = await getBaseRewardRow(tx, it.evidenceKey);
+    const nominal = Math.max(0, Math.floor((row?.baseGold ?? 0) * QUEST_BONUS_MULTIPLIER));
+    const weight = nominal > 0 ? nominal : 1;
+    weights.push({ key: it.evidenceKey, weight });
+    totalWeight += weight;
+  }
+  if (totalWeight <= 0) totalWeight = weights.length;
+  let allocated = 0;
+  for (let i = 0; i < weights.length; i += 1) {
+    const { key, weight } = weights[i]!;
+    const share =
+      i === weights.length - 1 ? Math.max(0, payout - allocated) : Math.floor((payout * weight) / totalWeight);
+    out.set(key, Math.max(0, share));
+    allocated += share;
+  }
+  return out;
+}
+
+async function legacyWeeklyShare(
   tx: Conn,
   evidenceKey: string,
   instanceId: string,
-  reason: string,
-  createdAt: string,
-): Promise<CompensationSummary> {
-  const weeklyKey = `real-action:bonus:weekly:${instanceId}`;
-  const paidRow = await tx.getFirstAsync<{ amount: number }>(
-    `SELECT amount FROM wallet_ledger WHERE idempotency_key = ? AND resource = 'gold'`,
-    weeklyKey,
-  );
-  const paid = Number(paidRow?.amount ?? 0);
-  if (paid <= 0) return { reversedGold: 0, debtGold: 0 };
-
+  paid: number,
+): Promise<number> {
   const allocCount = Number(
     (
       await tx.getFirstAsync<{ c: number }>(
@@ -96,8 +151,7 @@ async function compensateWeeklyAllocationPartial(
       )
     )?.c ?? 0,
   );
-  if (allocCount <= 0) return { reversedGold: 0, debtGold: 0 };
-
+  if (allocCount <= 0) return 0;
   const baseRow = await getBaseRewardRow(tx, evidenceKey);
   const base = baseRow?.baseGold ?? 0;
   let share: number;
@@ -117,10 +171,49 @@ async function compensateWeeklyAllocationPartial(
   } else {
     share = Math.floor(paid / allocCount);
   }
-  share = Math.max(0, Math.min(share, paid));
+  return Math.max(0, Math.min(share, paid));
+}
+
+async function compensateWeeklyAllocationPartial(
+  tx: Conn,
+  evidenceKey: string,
+  instanceId: string,
+  reason: string,
+  createdAt: string,
+): Promise<CompensationSummary> {
+  const weeklyKey = `real-action:bonus:weekly:${instanceId}`;
+  const paidRow = await tx.getFirstAsync<{ amount: number }>(
+    `SELECT amount FROM wallet_ledger WHERE idempotency_key = ? AND resource = 'gold'`,
+    weeklyKey,
+  );
+  const paid = Number(paidRow?.amount ?? 0);
+  if (paid <= 0) return { reversedGold: 0, debtGold: 0 };
+
+  const frozen = await tx.getFirstAsync<{ weekly_bonus_share: number | null }>(
+    `SELECT weekly_bonus_share FROM quest_evidence_allocations WHERE evidence_key = ? AND instance_id = ?`,
+    evidenceKey,
+    instanceId,
+  );
+  let share: number;
+  if (frozen?.weekly_bonus_share != null) {
+    share = Math.max(0, Math.min(Number(frozen.weekly_bonus_share), paid));
+  } else {
+    share = await legacyWeeklyShare(tx, evidenceKey, instanceId, paid);
+  }
   if (share <= 0) return { reversedGold: 0, debtGold: 0 };
   const ref = compensationLedgerKey('weekly-partial', `${weeklyKey}:${evidenceKey}`);
-  return compensateGoldAmount(tx, share, `${reason} — bonus mission hebdo (preuve partielle)`, ref, createdAt);
+  const rev = await compensateGoldAmount(tx, share, `${reason} — bonus mission hebdo (preuve partielle)`, ref, createdAt);
+  await insertCompensationTrace(tx, {
+    evidenceKey,
+    instanceId,
+    scope: 'weekly_partial',
+    grossGold: share,
+    walletReversed: rev.reversedGold,
+    debtGold: rev.debtGold,
+    referenceKey: ref,
+    createdAt,
+  });
+  return rev;
 }
 
 /** Libère une preuve d'action réelle : retire base, bonus quête liés, annule les claims de preuve. */

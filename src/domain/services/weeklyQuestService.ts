@@ -16,6 +16,7 @@ import { createId } from '../../utils/id';
 import { resolveCtx, type Ctx, type DailyOpts } from './dailyQuestService';
 import { getSharedGoldEarnedToday, utcDayStart } from './goldDailyCap';
 import { insertEvidenceAllocation } from './questEvidenceClaims';
+import { computeFrozenWeeklyShares } from './economyCompensationService';
 import { sumQuestBonusForEvidenceKeys } from './realActionRewardService';
 import { formatQuestBonusToast } from './realActionRewardPolicy';
 import { isLegacyQuestAcceptance } from './realActionPolicyActivation';
@@ -483,6 +484,7 @@ export async function claimWeeklyQuest(db: Db, instanceId: string, opts: DailyOp
     } else {
       payout = await sumQuestBonusForEvidenceKeys(tx, evidenceSlice, ctx.now);
     }
+    const frozenShares = legacy ? new Map<string, number>() : await computeFrozenWeeklyShares(tx, evidenceSlice, payout);
     for (const it of evidenceSlice) {
       await insertEvidenceAllocation(tx, {
         id: createId('qea'),
@@ -491,6 +493,7 @@ export async function claimWeeklyQuest(db: Db, instanceId: string, opts: DailyOp
         instanceId,
         source: it.source,
         claimedAt: at,
+        weeklyBonusShare: legacy ? null : (frozenShares.get(it.evidenceKey) ?? 0),
       });
     }
     if (payout > 0) {
