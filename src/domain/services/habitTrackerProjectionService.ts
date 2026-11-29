@@ -183,7 +183,7 @@ async function confirmedSportChallengeMinutesOnDay(
        AND cs.user_confirmed_duration_sec IS NOT NULL AND cs.user_confirmed_duration_sec > 0
        AND NOT EXISTS (
          SELECT 1 FROM sport_sessions ss
-         WHERE ss.source_challenge_id = cs.id AND ss.status = 'active'
+         WHERE ss.source_challenge_id = cs.id
        )`,
   );
   let sec = 0;

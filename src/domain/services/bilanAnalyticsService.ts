@@ -1,0 +1,411 @@
+import type { Db } from '../../data/db/client';
+import * as goalRepo from '../../data/db/repositories/goalRepo';
+import * as vapeMainRepo from '../../data/db/repositories/vapeMainRepo';
+import * as challengeSessionRepo from '../../data/db/repositories/challengeSessionRepo';
+import { categoryForGoal, HABIT_CATEGORY_BY_ID } from '../../data/content/habitCategories';
+import type { GoalDefinition, HabitCategoryId, TrackingStatus } from '../models/types';
+import { addDays, rangeDates } from '../rules/dates';
+import { datesInMonth, parseYearMonth } from '../rules/bilanCalendar';
+import { getAlcoholDashboard, listDayEntries } from './alcoholTrackerService';
+import { getSportDashboard, listDaySessions } from './sportTrackerService';
+import { getProchesDashboard, listDayCalls } from './prochesTrackerService';
+import * as diversRepo from '../../data/db/repositories/diversRepo';
+import { alcoholLogicalDate, formatDrinks } from '../rules/alcohol';
+import * as profileRepo from '../../data/db/repositories/profileRepo';
+import { formatReps } from '../rules/sport';
+
+export type BilanDayVisual = 'future' | 'unknown' | 'success' | 'partial' | 'fail' | 'paused' | 'neutral' | 'observation';
+
+export type BilanPeriod = '7d' | '30d' | '365d' | 'month';
+
+export interface BilanMonthDay {
+  localDate: string;
+  visual: BilanDayVisual;
+}
+
+export interface BilanKpiLine {
+  label: string;
+  value: string;
+}
+
+export interface BilanDayAction {
+  categoryId: HabitCategoryId;
+  symbol: string;
+  title: string;
+  detail: string;
+  occurredAt?: string;
+}
+
+export interface ChartBucket {
+  label: string;
+  startDate: string;
+  endDate: string;
+  value: number | null;
+  statusMix?: TrackingStatus;
+}
+
+export interface BilanOpts {
+  now?: Date;
+  timeZone?: string;
+  dayStartHour?: number;
+}
+
+async function resolveOpts(db: Db, opts: BilanOpts = {}) {
+  const profile = await profileRepo.getProfile(db);
+  const now = opts.now ?? new Date();
+  return {
+    now,
+    timeZone: opts.timeZone ?? profile?.timezone ?? undefined,
+    dayStartHour: opts.dayStartHour ?? profile?.dayStartHour ?? 4,
+    today: alcoholLogicalDate(now, opts.timeZone ?? profile?.timezone, opts.dayStartHour ?? profile?.dayStartHour ?? 4),
+  };
+}
+
+function visualRank(v: BilanDayVisual): number {
+  const map: Record<BilanDayVisual, number> = {
+    fail: 6,
+    partial: 5,
+    paused: 4,
+    success: 3,
+    observation: 2,
+    unknown: 1,
+    neutral: 0,
+    future: -1,
+  };
+  return map[v];
+}
+
+function mergeVisual(current: BilanDayVisual, status: TrackingStatus | 'neutral', followWithoutXp: boolean): BilanDayVisual {
+  let candidate: BilanDayVisual;
+  if (status === 'paused') candidate = 'paused';
+  else if (followWithoutXp) candidate = status === 'unknown' ? 'unknown' : 'observation';
+  else if (status === 'miss') candidate = 'fail';
+  else if (status === 'partial') candidate = 'partial';
+  else if (status === 'success') candidate = 'success';
+  else candidate = 'unknown';
+  return visualRank(current) >= visualRank(candidate) ? current : candidate;
+}
+
+function activeGoalsInCategory(goals: GoalDefinition[], categoryId: HabitCategoryId | null): GoalDefinition[] {
+  const active = goals.filter((g) => g.status === 'active' || g.status === 'paused');
+  if (categoryId == null) return active;
+  return active.filter((g) => categoryForGoal(g) === categoryId);
+}
+
+export async function getMonthDayVisuals(
+  db: Db,
+  year: number,
+  month: number,
+  categoryId: HabitCategoryId | null,
+  opts: BilanOpts = {},
+): Promise<BilanMonthDay[]> {
+  const ctx = await resolveOpts(db, opts);
+  const goals = await goalRepo.listGoals(db, true);
+  const scoped = activeGoalsInCategory(goals, categoryId);
+  const days = datesInMonth(year, month);
+  const byGoal = new Map<string, Map<string, { status: TrackingStatus; followWithoutXp: boolean }>>();
+  for (const g of scoped) {
+    const from = days[0];
+    const to = days[days.length - 1];
+    const events = await goalRepo.listTrackingInRange(db, g.id, from, to);
+    byGoal.set(
+      g.id,
+      new Map(events.map((e) => [e.localDate, { status: e.status, followWithoutXp: g.followWithoutXp }])),
+    );
+  }
+
+  return days.map((localDate) => {
+    if (localDate > ctx.today) return { localDate, visual: 'future' as const };
+    if (scoped.length === 0) return { localDate, visual: 'neutral' as const };
+    let visual: BilanDayVisual = 'unknown';
+    let anyKnown = false;
+    for (const g of scoped) {
+      if (g.status === 'paused') {
+        visual = mergeVisual(visual, 'paused', g.followWithoutXp);
+        continue;
+      }
+      const hit = byGoal.get(g.id)?.get(localDate);
+      if (!hit || hit.status === 'unknown') {
+        visual = mergeVisual(visual, 'unknown', g.followWithoutXp);
+        continue;
+      }
+      anyKnown = true;
+      visual = mergeVisual(visual, hit.status, g.followWithoutXp);
+    }
+    if (!anyKnown && visual === 'unknown') return { localDate, visual: 'unknown' };
+    return { localDate, visual };
+  });
+}
+
+export function periodRange(period: BilanPeriod, anchorDate: string, today: string): string[] {
+  const end = period === 'month' ? anchorDate : today;
+  if (period === '7d') return rangeDates(end, 7);
+  if (period === '30d') return rangeDates(end, 30);
+  if (period === '365d') return rangeDates(end, 365);
+  const { year, month } = parseYearMonth(anchorDate);
+  return datesInMonth(year, month);
+}
+
+export function chartBuckets(dates: string[]): { size: number; groups: string[][] } {
+  const n = dates.length;
+  if (n <= 14) return { size: 1, groups: dates.map((d) => [d]) };
+  if (n <= 60) return { size: 7, groups: chunk(dates, 7) };
+  if (n <= 120) return { size: 14, groups: chunk(dates, 14) };
+  return { size: 30, groups: chunk(dates, 30) };
+}
+
+function chunk(dates: string[], size: number): string[][] {
+  const out: string[][] = [];
+  for (let i = 0; i < dates.length; i += size) out.push(dates.slice(i, i + size));
+  return out;
+}
+
+export async function bucketedMeasureSeries(
+  db: Db,
+  goalId: string,
+  period: BilanPeriod,
+  anchorDate: string,
+  opts: BilanOpts = {},
+): Promise<ChartBucket[]> {
+  const ctx = await resolveOpts(db, opts);
+  const dates = periodRange(period, anchorDate, ctx.today);
+  const events = await goalRepo.listTrackingInRange(db, goalId, dates[0], dates[dates.length - 1]);
+  const byDate = new Map(events.map((e) => [e.localDate, e]));
+  const { groups } = chartBuckets(dates);
+  return groups.map((grp) => {
+    let sum = 0;
+    let count = 0;
+    for (const d of grp) {
+      const e = byDate.get(d);
+      if (e?.value != null) {
+        sum += e.value;
+        count += 1;
+      }
+    }
+    return {
+      label: grp.length === 1 ? grp[0].slice(5) : `${grp[0].slice(5)}→${grp[grp.length - 1].slice(5)}`,
+      startDate: grp[0],
+      endDate: grp[grp.length - 1],
+      value: count > 0 ? sum : null,
+    };
+  });
+}
+
+export async function getCategoryKpis(
+  db: Db,
+  categoryId: HabitCategoryId,
+  period: BilanPeriod,
+  anchorDate: string,
+  opts: BilanOpts = {},
+): Promise<BilanKpiLine[]> {
+  const ctx = await resolveOpts(db, opts);
+  const range = periodRange(period, anchorDate, ctx.today);
+  const from = range[0];
+  const to = range[range.length - 1];
+
+  switch (categoryId) {
+    case 'alcool': {
+      const dash = await getAlcoholDashboard(db, { now: ctx.now, timeZone: ctx.timeZone, dayStartHour: ctx.dayStartHour });
+      const periodMg = await sumAlcoholBetween(db, from, to);
+      const zeroDays = await countAlcoholZeroDays(db, from, to);
+      return [
+        { label: 'Alcool pur', value: `${Math.round(periodMg)} mg` },
+        { label: 'Unités (10 g)', value: formatDrinks(periodMg) },
+        { label: 'Jours sans alcool', value: String(zeroDays) },
+        { label: 'Aujourd\'hui', value: `${dash.todayMg} mg` },
+      ];
+    }
+    case 'vape': {
+      const record = await vapeMainRepo.bestClosedDurationSec(db, null);
+      const closed = await countVapeSessions(db, from, to);
+      return [
+        { label: 'Record validé', value: record > 0 ? formatDuration(record) : '—' },
+        { label: 'Sessions closes', value: String(closed) },
+      ];
+    }
+    case 'sport': {
+      const dash = await getSportDashboard(db, { now: ctx.now, timeZone: ctx.timeZone, dayStartHour: ctx.dayStartHour });
+      const weekMin = dash.activities.reduce((s, a) => s + (a.week.totalDurationSec ?? 0), 0);
+      const pushups = dash.activities.find((a) => a.activity.id === 'pushups');
+      return [
+        { label: 'Minutes (période)', value: String(await sumSportMinutes(db, from, to)) },
+        { label: 'Pompes (période)', value: String(await sumSportReps(db, from, to, 'pushups')) },
+        { label: 'Semaine en cours', value: `${Math.floor(weekMin / 60)} min` },
+        { label: 'Record pompes', value: pushups?.records.reps ? String(pushups.records.reps.value) : '—' },
+      ];
+    }
+    case 'proches': {
+      const dash = await getProchesDashboard(db, { now: ctx.now, timeZone: ctx.timeZone, dayStartHour: ctx.dayStartHour });
+      return [
+        { label: 'Appels', value: String(dash.weekCallCount) },
+        { label: 'Contacts distincts', value: String(dash.weekDistinctContacts) },
+        { label: 'Objectif hebdo', value: dash.weekTarget != null ? String(dash.weekTarget) : '—' },
+      ];
+    }
+    case 'sans_ecran': {
+      const best = await challengeSessionRepo.bestValidatedMinutes(db, 'no_screen');
+      return [
+        { label: 'Meilleure session', value: best != null ? `${best} min` : '—' },
+        { label: 'Catégorie', value: 'Chronos validés' },
+      ];
+    }
+    case 'divers': {
+      const count = await countDiversCompletions(db, from, to);
+      return [{ label: 'Activités journal', value: String(count) }];
+    }
+    case 'personnel':
+      return [{ label: 'Suivi', value: 'Observations neutres' }];
+    default:
+      return [];
+  }
+}
+
+function formatDuration(sec: number): string {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  if (h > 0) return `${h} h ${m} min`;
+  return `${m} min`;
+}
+
+async function sumAlcoholBetween(db: Db, from: string, to: string): Promise<number> {
+  const rows = await db.getAllAsync<{ mg: number }>(
+    `SELECT COALESCE(SUM(alcohol_mg), 0) AS mg FROM alcohol_consumptions
+     WHERE status = 'active' AND local_date BETWEEN ? AND ?`,
+    from,
+    to,
+  );
+  return Number(rows[0]?.mg ?? 0);
+}
+
+async function countAlcoholZeroDays(db: Db, from: string, to: string): Promise<number> {
+  const rows = await db.getAllAsync<{ c: number }>(
+    `SELECT COUNT(*) AS c FROM alcohol_zero_days WHERE local_date BETWEEN ? AND ?`,
+    from,
+    to,
+  );
+  return Number(rows[0]?.c ?? 0);
+}
+
+async function sumSportMinutes(db: Db, from: string, to: string): Promise<number> {
+  const rows = await db.getAllAsync<{ sec: number }>(
+    `SELECT COALESCE(SUM(duration_sec), 0) AS sec FROM sport_sessions
+     WHERE status = 'active' AND local_date BETWEEN ? AND ?`,
+    from,
+    to,
+  );
+  return Math.floor(Number(rows[0]?.sec ?? 0) / 60);
+}
+
+async function sumSportReps(db: Db, from: string, to: string, activityId: string): Promise<number> {
+  const rows = await db.getAllAsync<{ reps: number }>(
+    `SELECT COALESCE(SUM(reps), 0) AS reps FROM sport_sessions
+     WHERE status = 'active' AND activity_id = ? AND local_date BETWEEN ? AND ?`,
+    activityId,
+    from,
+    to,
+  );
+  return Number(rows[0]?.reps ?? 0);
+}
+
+async function countVapeSessions(db: Db, from: string, to: string): Promise<number> {
+  const rows = await db.getAllAsync<{ c: number }>(
+    `SELECT COUNT(*) AS c FROM vape_main_sessions
+     WHERE status = 'closed' AND substr(started_at, 1, 10) BETWEEN ? AND ?`,
+    from,
+    to,
+  );
+  return Number(rows[0]?.c ?? 0);
+}
+
+async function countDiversCompletions(db: Db, from: string, to: string): Promise<number> {
+  const rows = await db.getAllAsync<{ c: number }>(
+    `SELECT COUNT(*) AS c FROM divers_completions
+     WHERE status = 'active' AND local_date BETWEEN ? AND ?`,
+    from,
+    to,
+  );
+  return Number(rows[0]?.c ?? 0);
+}
+
+export async function getDayActions(
+  db: Db,
+  localDate: string,
+  categoryId: HabitCategoryId | null,
+  opts: BilanOpts = {},
+): Promise<BilanDayAction[]> {
+  const out: BilanDayAction[] = [];
+
+  const push = (categoryId: HabitCategoryId, title: string, detail: string, occurredAt?: string) => {
+    const meta = HABIT_CATEGORY_BY_ID[categoryId];
+    out.push({ categoryId, symbol: meta.symbol, title, detail, occurredAt });
+  };
+
+  const include = (c: HabitCategoryId) => categoryId == null || categoryId === c;
+
+  if (include('alcool')) {
+    const drinks = await listDayEntries(db, localDate, false);
+    for (const d of drinks) {
+      push('alcool', d.name?.trim() || d.drinkType, `${Math.round(d.alcoholMg)} mg`, d.consumedAt);
+    }
+    const zero = await db.getFirstAsync<{ id: string }>(
+      `SELECT id FROM alcohol_zero_days WHERE local_date = ? LIMIT 1`,
+      localDate,
+    );
+    if (zero) push('alcool', 'Jour sans alcool', 'Déclaration explicite');
+  }
+
+  if (include('sport')) {
+    const sessions = await listDaySessions(db, localDate, false);
+    for (const s of sessions) {
+      const parts: string[] = [];
+      if (s.durationSec) parts.push(`${Math.round(s.durationSec / 60)} min`);
+      if (s.reps) parts.push(formatReps(s.reps, s.activityId));
+      if (s.distanceM) parts.push(`${(s.distanceM / 1000).toFixed(1)} km`);
+      push('sport', s.disciplineName?.trim() || s.activityId, parts.join(' · ') || 'Séance', s.performedAt);
+    }
+  }
+
+  if (include('proches')) {
+    const calls = await listDayCalls(db, localDate, false);
+    for (const c of calls) {
+      push('proches', 'Appel', c.note?.trim() || 'Contact', c.calledAt);
+    }
+  }
+
+  if (include('vape')) {
+    const sessions = await db.getAllAsync<{ started_at: string; duration_sec: number | null; status: string }>(
+      `SELECT started_at, duration_sec, status FROM vape_main_sessions
+       WHERE status != 'voided' AND substr(started_at, 1, 10) = ?`,
+      localDate,
+    );
+    for (const s of sessions) {
+      const dur = s.duration_sec ? formatDuration(s.duration_sec) : 'en cours';
+      push('vape', 'Session vape', dur, s.started_at);
+    }
+  }
+
+  if (include('sans_ecran')) {
+    const rows = await db.getAllAsync<{ duration_sec: number; ended_utc: string | null; started_utc: string }>(
+      `SELECT duration_sec, ended_utc, started_utc FROM challenge_sessions
+       WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1`,
+    );
+    const ctx = await resolveOpts(db, opts);
+    for (const r of rows) {
+      const anchor = r.ended_utc ?? r.started_utc;
+      const d = alcoholLogicalDate(new Date(anchor), ctx.timeZone, ctx.dayStartHour);
+      if (d !== localDate) continue;
+      push('sans_ecran', 'Sans écran respecté', `${Math.floor(r.duration_sec / 60)} min`, anchor);
+    }
+  }
+
+  if (include('divers')) {
+    const rows = await diversRepo.listCompletionsForDay(db, localDate, false);
+    for (const r of rows) {
+      push('divers', r.activityId, 'Activité confirmée', r.confirmedAt);
+    }
+  }
+
+  return out.sort((a, b) => (a.occurredAt ?? '').localeCompare(b.occurredAt ?? ''));
+}
+
+export { HABIT_CATEGORY_BY_ID };
