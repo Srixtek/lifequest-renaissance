@@ -16,7 +16,14 @@ import {
   reconcileHabitProjectionsForDates,
   reconcileVapeDays,
 } from '../domain/services/habitTrackerProjectionService';
-import { startChallengeSession, closeChallengeSession } from '../domain/services/challengeService';
+import {
+  startChallengeSession,
+  closeChallengeSession,
+  completeSportChallenge,
+  interruptVapeChallenge,
+} from '../domain/services/challengeService';
+import { voidVapeSession } from '../domain/services/vapeTrackerService';
+import { habitProjectionNote } from '../domain/rules/habitProjection';
 import { isHabitProjectionNote } from '../domain/rules/habitProjection';
 import { validateDrinkForm } from '../domain/rules/alcohol';
 import { validateSessionForm } from '../domain/rules/sport';
@@ -367,5 +374,117 @@ suite('V1-06D — projection habitudes / trackers', () => {
       `SELECT value FROM tracking_events WHERE goal_id = 'g_sp' AND local_date = '2026-03-11'`,
     );
     expect(tr?.value).toBe(18);
+  });
+
+  test('18. replay : dates des projections même sans journal actif', async () => {
+    await insertGoal(t, { id: 'g_sp', templateId: 'sport_minutes', kind: 'duration', unit: 'min', target: 15 });
+    await confirmGoalDay(
+      t.db,
+      'g_sp',
+      '2026-03-11',
+      'success',
+      12,
+      habitProjectionNote('sport'),
+    );
+    await reconcileAllHabitProjectionsFromTrackers(t.db, { timeZone: TZ, dayStartHour: 4 });
+    const tr = await t.db.getFirstAsync<{ status: string; value: number | null }>(
+      `SELECT status, value FROM tracking_events WHERE goal_id = 'g_sp' AND local_date = '2026-03-11'`,
+    );
+    expect(tr?.status).toBe('unknown');
+    expect(tr?.value).toBeNull();
+  });
+
+  test('19. pas de projection avant la date d\'effet de l\'objectif', async () => {
+    await t.db.execAsync(`
+      INSERT INTO goal_definitions (id, title, kind, unit, weight, status, template_id, sensitive, follow_without_xp, created_at, category_id)
+        VALUES ('g_sp2', 'Sport', 'duration', 'min', 1, 'active', 'sport_minutes', 0, 0, '2026-03-11T00:00:00.000Z', 'sport');
+      INSERT INTO goal_versions (id, goal_id, version, tier, target_value, schedule_kind, weekly_target_count, notes, effective_from, effective_to)
+        VALUES ('gv_sp2', 'g_sp2', 1, 'normal', 20, 'daily', NULL, NULL, '2026-03-11', NULL);
+    `);
+    const v = validateSessionForm({
+      activityId: 'walking',
+      reps: '',
+      durationMin: '10',
+      distanceKm: '',
+      freeMetric: 'duration',
+      disciplineName: '',
+      note: '',
+    });
+    if (!v.ok) throw new Error('session');
+    await sportRepo.insertSession(t.db, {
+      id: 'spt_early',
+      clientRequestId: null,
+      activityId: 'walking',
+      disciplineName: null,
+      performedAt: '2026-03-10T10:00:00.000Z',
+      localDate: '2026-03-10',
+      reps: null,
+      durationSec: 600,
+      distanceM: null,
+      outcome: 'free',
+      goalId: null,
+      goalMetric: null,
+      goalTarget: null,
+      note: null,
+      createdAt: '2026-03-10T10:00:00.000Z',
+    });
+    const v11 = validateSessionForm({
+      activityId: 'walking',
+      reps: '',
+      durationMin: '10',
+      distanceKm: '',
+      freeMetric: 'duration',
+      disciplineName: '',
+      note: '',
+    });
+    if (!v11.ok) throw new Error('session');
+    await addSession(t.db, { session: v11.value, performedAt: at('2026-03-11T10:00:00Z') }, opts(NOW));
+    await reconcileHabitProjectionsForDates(t.db, ['2026-03-10', '2026-03-11'], { timeZone: TZ, dayStartHour: 4 });
+    const before = await t.db.getFirstAsync(`SELECT id FROM tracking_events WHERE goal_id = 'g_sp2' AND local_date = '2026-03-10'`);
+    expect(before).toBeNull();
+    const onDay = await t.db.getFirstAsync<{ value: number }>(
+      `SELECT value FROM tracking_events WHERE goal_id = 'g_sp2' AND local_date = '2026-03-11'`,
+    );
+    expect(onDay?.value).toBe(10);
+  });
+
+  test('20. défi sport interrompu sans confirmation → pas de sport_minutes', async () => {
+    await insertGoal(t, { id: 'g_sp', templateId: 'sport_minutes', kind: 'duration', unit: 'min', target: 20 });
+    const start = await startChallengeSession(t.db, 'sport', 1200);
+    expect(start.ok).toBe(true);
+    if (!start.ok) return;
+    const interrupted = await interruptVapeChallenge(t.db, start.session.id);
+    expect(interrupted.ok).toBe(true);
+    const tr = await t.db.getFirstAsync(`SELECT id FROM tracking_events WHERE goal_id = 'g_sp'`);
+    expect(tr).toBeNull();
+  });
+
+  test('21. dernière session vape annulée → projection effacée', async () => {
+    await insertGoal(t, { id: 'g_v', templateId: 'vape_sessions', kind: 'quantity', unit: 'séances' });
+    await startVapeMainSession(t.db, at(NOW));
+    const d = await declareVape(t.db, { now: at(NOW) });
+    expect(d.ok).toBe(true);
+    const sessionId = (await t.db.getFirstAsync<{ id: string }>(
+      `SELECT id FROM vape_main_sessions WHERE status = 'closed' LIMIT 1`,
+    ))!.id;
+    const voided = await voidVapeSession(t.db, sessionId, at(NOW));
+    expect(voided.ok).toBe(true);
+    await reconcileAllHabitProjectionsFromTrackers(t.db, { timeZone: TZ, dayStartHour: 4 });
+    const tr = await t.db.getFirstAsync<{ status: string }>(
+      `SELECT status FROM tracking_events WHERE goal_id = 'g_v' AND local_date = '2026-03-11'`,
+    );
+    expect(tr?.status ?? 'unknown').toBe('unknown');
+  });
+
+  test('22. chrono sport confirmé explicitement n\'alimente toujours pas sport_minutes', async () => {
+    await insertGoal(t, { id: 'g_sp', templateId: 'sport_minutes', kind: 'duration', unit: 'min', target: 20 });
+    const start = await startChallengeSession(t.db, 'sport', 1200);
+    expect(start.ok).toBe(true);
+    if (!start.ok) return;
+    await t.db.runAsync(`UPDATE challenge_sessions SET started_utc = ? WHERE id = ?`, '2026-03-11T10:00:00.000Z', start.session.id);
+    const done = await completeSportChallenge(t.db, start.session.id, 20);
+    expect(done.ok).toBe(true);
+    const tr = await t.db.getFirstAsync(`SELECT id FROM tracking_events WHERE goal_id = 'g_sp'`);
+    expect(tr).toBeNull();
   });
 });

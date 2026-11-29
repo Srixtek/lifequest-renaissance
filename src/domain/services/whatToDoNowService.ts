@@ -5,7 +5,6 @@ import {
   type RenewableBoardEntry,
 } from './renewableQuestService';
 import { getQuestBoard } from './questService';
-import { getKingdomView } from './kingdomService';
 import { buildCampNextChallenge } from './campNextChallenge';
 import { isInternalEconomyProof } from '../../data/content/renewableQuestTemplates';
 import type { GoalDefinition, TrackingEvent } from '../models/types';
@@ -21,8 +20,9 @@ export interface WhatToDoNow {
   title: string;
   subtitle: string;
   cta: string;
+  targetLine?: string;
   route: WhatToDoRoute;
-  kind: 'chrono' | 'claim' | 'adaptive' | 'combat' | 'forge' | 'habit' | 'quest' | 'idle';
+  kind: 'chrono' | 'claim' | 'adaptive' | 'habit' | 'quest' | 'idle';
 }
 
 function entryHasRunningTimer(e: RenewableBoardEntry): boolean {
@@ -112,39 +112,21 @@ export async function buildWhatToDoNow(
   }
 
   const camp = buildCampNextChallenge(input);
+  const campRoute: WhatToDoRoute =
+    camp.route.kind === 'vape-adaptive'
+      ? { kind: 'vape-adaptive' }
+      : camp.route.kind === 'challenges'
+        ? { kind: 'challenges', challengeType: camp.route.challengeType }
+        : { kind: 'goals' };
+
   if (!camp.empty) {
     return {
       title: camp.title,
       subtitle: camp.subtitle,
       cta: camp.cta,
-      route:
-        camp.route.kind === 'vape-adaptive'
-          ? { kind: 'vape-adaptive' }
-          : camp.route.kind === 'challenges'
-            ? { kind: 'challenges', challengeType: camp.route.challengeType }
-            : { kind: 'goals' },
+      targetLine: camp.targetLine,
+      route: campRoute,
       kind: 'habit',
-    };
-  }
-
-  const kingdom = await getKingdomView(db);
-  if (kingdom.combat.active && !kingdom.combat.outcome) {
-    return {
-      title: 'Combat en cours',
-      subtitle: 'L\'arène t\'attend au bastion',
-      cta: 'Reprendre le combat',
-      route: { kind: 'adventure', tab: 'royaume' },
-      kind: 'combat',
-    };
-  }
-
-  if (kingdom.canUpgrade && kingdom.forge.upgradeCost) {
-    return {
-      title: 'Améliorer la forge',
-      subtitle: `${kingdom.forge.upgradeCost} or — renforcer le bastion`,
-      cta: 'Aller à la forge',
-      route: { kind: 'adventure', tab: 'royaume' },
-      kind: 'forge',
     };
   }
 
@@ -152,7 +134,8 @@ export async function buildWhatToDoNow(
     title: camp.title,
     subtitle: camp.subtitle,
     cta: camp.cta,
-    route: { kind: 'camp' },
+    targetLine: camp.targetLine,
+    route: campRoute,
     kind: 'idle',
   };
 }

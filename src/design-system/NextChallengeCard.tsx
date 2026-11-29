@@ -22,7 +22,7 @@ export function NextChallengeCard({
   return (
     <View style={[styles.wrap, empty && styles.empty]}>
       <Ornament />
-      <Text style={styles.kicker}>Ton prochain défi</Text>
+      <Text style={styles.kicker}>Prochaine action</Text>
       <Text style={styles.title}>{title}</Text>
       {subtitle ? <Text style={styles.sub}>{subtitle}</Text> : null}
       {targetLine ? (

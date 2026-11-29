@@ -105,7 +105,7 @@ function MissionCard({
       {card.state === 'active' ? (
         <View style={styles.actions}>
           <View style={styles.actionMain}>
-            <Button label="Aller à l'activité" variant="secondary" onPress={onOpen} disabled={busy} compact />
+            <Button label="Continuer" variant="secondary" onPress={onOpen} disabled={busy} compact />
           </View>
           <Button label="Abandonner" variant="ghost" compact onPress={onAbandon} disabled={busy} />
         </View>
@@ -159,7 +159,7 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
   };
 
   if (!block) {
-    return <Text style={styles.loading}>Missions du jour…</Text>;
+    return <Text style={styles.loading}>Missions…</Text>;
   }
 
   const accept = (c: DailyQuestCard) =>
