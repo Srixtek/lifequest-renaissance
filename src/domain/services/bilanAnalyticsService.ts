@@ -5,13 +5,14 @@ import * as challengeSessionRepo from '../../data/db/repositories/challengeSessi
 import { categoryForGoal, HABIT_CATEGORY_BY_ID } from '../../data/content/habitCategories';
 import type { GoalDefinition, HabitCategoryId, TrackingStatus } from '../models/types';
 import { addDays, rangeDates } from '../rules/dates';
-import { datesInMonth, parseYearMonth } from '../rules/bilanCalendar';
+import { datesInMonth, formatYearMonth, parseYearMonth } from '../rules/bilanCalendar';
 import { getAlcoholDashboard, listDayEntries } from './alcoholTrackerService';
 import { getSportDashboard, listDaySessions } from './sportTrackerService';
 import { getProchesDashboard, listDayCalls } from './prochesTrackerService';
 import * as diversRepo from '../../data/db/repositories/diversRepo';
-import { alcoholLogicalDate, formatDrinks } from '../rules/alcohol';
+import { alcoholLogicalDate, formatDrinks, formatGrams } from '../rules/alcohol';
 import * as profileRepo from '../../data/db/repositories/profileRepo';
+import * as prochesRepo from '../../data/db/repositories/prochesRepo';
 import { formatReps } from '../rules/sport';
 
 export type BilanDayVisual = 'future' | 'unknown' | 'success' | 'partial' | 'fail' | 'paused' | 'neutral' | 'observation';
@@ -104,6 +105,7 @@ export async function getMonthDayVisuals(
   const scoped = activeGoalsInCategory(goals, categoryId);
   const days = datesInMonth(year, month);
   const byGoal = new Map<string, Map<string, { status: TrackingStatus; followWithoutXp: boolean }>>();
+  const goalStarts = new Map<string, string>();
   for (const g of scoped) {
     const from = days[0];
     const to = days[days.length - 1];
@@ -112,6 +114,11 @@ export async function getMonthDayVisuals(
       g.id,
       new Map(events.map((e) => [e.localDate, { status: e.status, followWithoutXp: g.followWithoutXp }])),
     );
+    const firstVer = await db.getFirstAsync<{ effective_from: string }>(
+      `SELECT MIN(effective_from) AS effective_from FROM goal_versions WHERE goal_id = ?`,
+      g.id,
+    );
+    if (firstVer?.effective_from) goalStarts.set(g.id, firstVer.effective_from);
   }
 
   return days.map((localDate) => {
@@ -119,8 +126,12 @@ export async function getMonthDayVisuals(
     if (scoped.length === 0) return { localDate, visual: 'neutral' as const };
     let visual: BilanDayVisual = 'unknown';
     let anyKnown = false;
+    let anyInScope = false;
     for (const g of scoped) {
-      if (g.status === 'paused') {
+      const start = goalStarts.get(g.id);
+      if (start && localDate < start) continue;
+      anyInScope = true;
+      if (g.status === 'paused' && localDate >= ctx.today) {
         visual = mergeVisual(visual, 'paused', g.followWithoutXp);
         continue;
       }
@@ -132,9 +143,21 @@ export async function getMonthDayVisuals(
       anyKnown = true;
       visual = mergeVisual(visual, hit.status, g.followWithoutXp);
     }
+    if (!anyInScope) return { localDate, visual: 'neutral' as const };
     if (!anyKnown && visual === 'unknown') return { localDate, visual: 'unknown' };
     return { localDate, visual };
   });
+}
+
+/** Mois civil : ancre sur le mois affiché au calendrier, pas sur le jour sélectionné. */
+export function bilanPeriodAnchor(
+  period: BilanPeriod,
+  monthYear: number,
+  month: number,
+  selectedDate: string,
+): string {
+  if (period === 'month') return formatYearMonth(monthYear, month) + '-01';
+  return selectedDate;
 }
 
 export function periodRange(period: BilanPeriod, anchorDate: string, today: string): string[] {
@@ -209,10 +232,10 @@ export async function getCategoryKpis(
       const periodMg = await sumAlcoholBetween(db, from, to);
       const zeroDays = await countAlcoholZeroDays(db, from, to);
       return [
-        { label: 'Alcool pur', value: `${Math.round(periodMg)} mg` },
+        { label: 'Alcool pur', value: formatGrams(periodMg) },
         { label: 'Unités (10 g)', value: formatDrinks(periodMg) },
         { label: 'Jours sans alcool', value: String(zeroDays) },
-        { label: 'Aujourd\'hui', value: `${dash.todayMg} mg` },
+        { label: 'Aujourd\'hui', value: formatGrams(dash.todayMg) },
       ];
     }
     case 'vape': {
@@ -235,10 +258,12 @@ export async function getCategoryKpis(
       ];
     }
     case 'proches': {
+      const periodCalls = await prochesRepo.countActiveCallsBetween(db, from, to);
+      const periodContacts = await prochesRepo.distinctContactsCalledBetween(db, from, to);
       const dash = await getProchesDashboard(db, { now: ctx.now, timeZone: ctx.timeZone, dayStartHour: ctx.dayStartHour });
       return [
-        { label: 'Appels', value: String(dash.weekCallCount) },
-        { label: 'Contacts distincts', value: String(dash.weekDistinctContacts) },
+        { label: 'Appels', value: String(periodCalls) },
+        { label: 'Contacts distincts', value: String(periodContacts) },
         { label: 'Objectif hebdo', value: dash.weekTarget != null ? String(dash.weekTarget) : '—' },
       ];
     }
@@ -279,7 +304,8 @@ async function sumAlcoholBetween(db: Db, from: string, to: string): Promise<numb
 
 async function countAlcoholZeroDays(db: Db, from: string, to: string): Promise<number> {
   const rows = await db.getAllAsync<{ c: number }>(
-    `SELECT COUNT(*) AS c FROM alcohol_zero_days WHERE local_date BETWEEN ? AND ?`,
+    `SELECT COUNT(*) AS c FROM alcohol_zero_days
+     WHERE revoked_at IS NULL AND local_date BETWEEN ? AND ?`,
     from,
     to,
   );
@@ -345,10 +371,10 @@ export async function getDayActions(
   if (include('alcool')) {
     const drinks = await listDayEntries(db, localDate, false);
     for (const d of drinks) {
-      push('alcool', d.name?.trim() || d.drinkType, `${Math.round(d.alcoholMg)} mg`, d.consumedAt);
+      push('alcool', d.name?.trim() || d.drinkType, formatGrams(d.alcoholMg), d.consumedAt);
     }
     const zero = await db.getFirstAsync<{ id: string }>(
-      `SELECT id FROM alcohol_zero_days WHERE local_date = ? LIMIT 1`,
+      `SELECT id FROM alcohol_zero_days WHERE local_date = ? AND revoked_at IS NULL LIMIT 1`,
       localDate,
     );
     if (zero) push('alcool', 'Jour sans alcool', 'Déclaration explicite');
