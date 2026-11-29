@@ -11,6 +11,7 @@ import { getDb } from '../data/db/client';
 import {
   amendLastDeclarationTime,
   claimPornRewards,
+  closePornMainVoluntary,
   declareCraving,
   declarePornRelapse,
   getPornTrackerDashboard,
@@ -343,6 +344,20 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
         onStart={() => void start()}
         busy={busy}
         msg={msg}
+        onMilestonePress={(step) => {
+          if (!activeClaim) return;
+          void run(async () => {
+            const db = await getDb();
+            const r = await claimPornRewards(db, {
+              confirmed: true,
+              sessionId: activeClaim.sessionId,
+              onlyStep: step,
+            });
+            if (r.ok) setMsg(r.message);
+            else if (r.code === 'nothing_to_claim') setMsg('Ce palier est déjà validé ou pas encore atteint.');
+            else setMsg('Validation impossible pour ce palier.');
+          });
+        }}
       />
 
       {active ? (

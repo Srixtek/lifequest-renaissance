@@ -23,6 +23,7 @@ import {
 } from '../rules/alcohol';
 import { addDays } from '../rules/dates';
 import { reconcileAlcoholDays } from './habitTrackerProjectionService';
+import { closeAlcoholAbstinenceOnConsumption } from './alcoholAbstinenceService';
 
 /**
  * Suivi alcool V1-02B. Propage consommations et jours zéro explicites vers `alcohol_limit` via projection
@@ -161,7 +162,10 @@ export async function addConsumption(
     };
     syncDate = localDate;
   });
-  if (syncDate) await reconcileAlcoholDays(db, [syncDate]);
+  if (syncDate) {
+    await reconcileAlcoholDays(db, [syncDate]);
+    await closeAlcoholAbstinenceOnConsumption(db, opts.now ?? new Date());
+  }
   return result;
 }
 

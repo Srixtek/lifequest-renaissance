@@ -1,5 +1,5 @@
 /** Permet une clôture volontaire d'intervalle (abstinence) sans déclarer vape / rechute. */
-const sql = `
+export const migration026VoluntaryMainCloseSql = `
 CREATE TABLE vape_main_sessions_new (
   id TEXT PRIMARY KEY,
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'closed', 'voided')),
@@ -43,4 +43,5 @@ CREATE UNIQUE INDEX idx_porn_main_one_active
 CREATE INDEX idx_porn_main_started ON porn_main_sessions (started_at);
 `;
 
+const sql = migration026VoluntaryMainCloseSql;
 export default sql;

@@ -20,7 +20,9 @@ export type RealActionKind =
   | 'adaptive_vape_success'
   | 'adaptive_porn_success'
   | 'craving_success'
-  | 'alcohol_day_respected';
+  | 'alcohol_day_respected'
+  | 'alcohol_abstinence_step'
+  | 'alcohol_abstinence_record';
 
 /** Or de base par type d'action (hors vape déjà versée via `vape:*`). */
 export const REAL_ACTION_BASE_GOLD: Record<RealActionKind, number> = {
@@ -38,6 +40,8 @@ export const REAL_ACTION_BASE_GOLD: Record<RealActionKind, number> = {
   adaptive_porn_success: 3,
   craving_success: 3,
   alcohol_day_respected: 6,
+  alcohol_abstinence_step: 2,
+  alcohol_abstinence_record: 4,
 };
 
 /** Bonus de quête = multiplier × base réellement obtenue (×2 total = base + 1× base). */

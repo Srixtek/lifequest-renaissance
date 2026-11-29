@@ -28,7 +28,8 @@ import migration023, {
 } from './migrations/023_pornography_tracker';
 import migration024 from './migrations/024_economy_compensation';
 import migration025 from './migrations/025_policy_v2_activation';
-import migration026 from './migrations/026_voluntary_main_close';
+import migration026, { migration026VoluntaryMainCloseSql } from './migrations/026_voluntary_main_close';
+import migration027 from './migrations/027_alcohol_abstinence';
 
 export type Db = SQLite.SQLiteDatabase;
 
@@ -59,6 +60,7 @@ const MIGRATIONS: Array<{ version: number; sql: string }> = [
   { version: 24, sql: migration024 },
   { version: 25, sql: migration025 },
   { version: 26, sql: migration026 },
+  { version: 27, sql: migration027 },
 ];
 
 let dbPromise: Promise<Db> | null = null;
@@ -95,13 +97,17 @@ export async function migrate(db: Db, maxVersion = Number.POSITIVE_INFINITY): Pr
   for (const m of MIGRATIONS) {
     if (m.version > maxVersion) break;
     if (applied.has(m.version)) continue;
-    if (m.version === 23) {
+    if (m.version === 23 || m.version === 26) {
       await db.execAsync('PRAGMA foreign_keys = OFF;');
       try {
         await db.withTransactionAsync(async () => {
-          await db.execAsync(migration023PornTablesSql);
-          if (!(await challengeSessionsSupportsNoPorn(db))) {
-            await db.execAsync(migration023ChallengeRebuildSql);
+          if (m.version === 23) {
+            await db.execAsync(migration023PornTablesSql);
+            if (!(await challengeSessionsSupportsNoPorn(db))) {
+              await db.execAsync(migration023ChallengeRebuildSql);
+            }
+          } else {
+            await db.execAsync(migration026VoluntaryMainCloseSql);
           }
           await db.runAsync(
             'INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)',

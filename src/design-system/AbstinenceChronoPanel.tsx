@@ -6,9 +6,10 @@ import { ProgressBar } from './ProgressBar';
 import { AbstinenceMilestoneRail } from './AbstinenceMilestoneRail';
 import { AbstinenceTierRing } from './AbstinenceTierRing';
 import { milestoneRailNodes, chipsToFallbackRail, type MilestoneRailNode } from '../domain/rules/abstinenceMilestone';
-import { compactTierTimeline, formatDuration } from '../domain/rules/vapeMain';
+import { compactTierTimeline, formatDuration as formatVapeDuration } from '../domain/rules/vapeMain';
+import { formatDuration as formatAlcoholDuration, milestoneRailNodesForAlcohol } from '../domain/rules/alcoholMain';
 
-export type AbstinenceChronoKind = 'vape' | 'porn';
+export type AbstinenceChronoKind = 'vape' | 'porn' | 'alcohol';
 
 const COPY: Record<
   AbstinenceChronoKind,
@@ -23,6 +24,11 @@ const COPY: Record<
     activeKicker: 'Sans pornographie depuis',
     idleKicker: 'Sans pornographie',
     elapsedA11y: 'Temps sans consommation',
+  },
+  alcohol: {
+    activeKicker: 'Sans boire depuis',
+    idleKicker: 'Abstinence volontaire',
+    elapsedA11y: 'Temps sans alcool',
   },
 };
 
@@ -85,12 +91,20 @@ export function AbstinenceChronoPanel({
   }));
 
   const labels = COPY[kind];
+  const formatDuration = kind === 'alcohol' ? formatAlcoholDuration : formatVapeDuration;
   let railNodes: MilestoneRailNode[] = [];
   if (active && !clockAnomaly) {
-    railNodes =
-      stepsPending > 0
-        ? milestoneRailNodes(elapsedSec, stepsPending)
-        : chipsToFallbackRail(compactTierTimeline(elapsedSec));
+    if (kind === 'alcohol') {
+      railNodes =
+        stepsPending > 0
+          ? milestoneRailNodesForAlcohol(elapsedSec, stepsPending)
+          : milestoneRailNodesForAlcohol(elapsedSec, 0);
+    } else {
+      railNodes =
+        stepsPending > 0
+          ? milestoneRailNodes(elapsedSec, stepsPending)
+          : chipsToFallbackRail(compactTierTimeline(elapsedSec));
+    }
   }
 
   return (

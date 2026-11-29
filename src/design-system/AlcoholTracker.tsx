@@ -46,6 +46,7 @@ import { addDays } from '../domain/rules/dates';
 import { createId } from '../utils/id';
 import { friendlyDbError } from '../utils/dbErrors';
 import { formatRealActionToast } from '../domain/services/realActionRewardPolicy';
+import { AlcoholAbstinencePanel } from './AlcoholAbstinencePanel';
 
 function formatWhen(iso: string, timeZone?: string): string {
   const d = new Date(iso);
@@ -537,6 +538,8 @@ export function AlcoholTracker() {
           </View>
         </FantasyPanel>
       ) : null}
+
+      <AlcoholAbstinencePanel />
 
       <CollapsibleSection title="Semaine et objectif" hint="Totaux et progression" defaultOpen={false}>
         <View style={styles.statsRow}>
