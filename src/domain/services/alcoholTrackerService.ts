@@ -20,11 +20,11 @@ import {
   type WeekFacts,
 } from '../rules/alcohol';
 import { addDays } from '../rules/dates';
+import { reconcileAlcoholDays } from './habitTrackerProjectionService';
 
 /**
- * Suivi alcool V1-02B. Ce service n'écrit JAMAIS dans les registres XP / or / éclats, l'inventaire ou la progression RPG :
- * aucune récompense, aucune pénalité. Il ne touche pas non plus aux objectifs historiques `alcohol_limit`
- * (déclarations « verres » antérieures) : les deux suivis sont indépendants et ne s'additionnent jamais.
+ * Suivi alcool V1-02B. Propage consommations et jours zéro explicites vers `alcohol_limit` via projection
+ * (sans créditer or/éclats directement ici ; XP via `trackingService` si configuré).
  */
 
 export interface AlcoholOpts {
@@ -108,6 +108,7 @@ export async function addConsumption(
   opts: AlcoholOpts = {},
 ): Promise<AddConsumptionResult> {
   let result: AddConsumptionResult = { ok: false, code: 'invalid_drink' };
+  let syncDate: string | null = null;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
     if (!isValidDrinkParams(input.drink)) return;
@@ -156,7 +157,9 @@ export async function addConsumption(
       duplicate: false,
       revokedZeroDay: revoked,
     };
+    syncDate = localDate;
   });
+  if (syncDate) await reconcileAlcoholDays(db, [syncDate]);
   return result;
 }
 
@@ -191,10 +194,14 @@ export async function editConsumption(
   opts: AlcoholOpts = {},
 ): Promise<EditConsumptionResult> {
   let result: EditConsumptionResult = { ok: false, code: 'not_found' };
+  let priorLocalDate: string | null = null;
+  let nextLocalDate: string | null = null;
+  let didChange = false;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
     const cur = await alcoholRepo.getConsumption(tx, id);
     if (!cur) return;
+    priorLocalDate = cur.localDate;
     if (cur.status !== 'active') {
       result = { ok: false, code: 'cancelled' };
       return;
@@ -244,7 +251,13 @@ export async function editConsumption(
       payload: { fromMg: cur.alcoholMg, toMg: row.alcoholMg, fromDate: cur.localDate, toDate: row.localDate },
     });
     result = { ok: true, consumption: (await alcoholRepo.getConsumption(tx, id))!, changed: true };
+    nextLocalDate = row.localDate;
+    didChange = true;
   });
+  if (didChange && nextLocalDate) {
+    const dates = priorLocalDate && priorLocalDate !== nextLocalDate ? [priorLocalDate, nextLocalDate] : [nextLocalDate];
+    await reconcileAlcoholDays(db, dates);
+  }
   return result;
 }
 
@@ -253,10 +266,12 @@ export type CancelConsumptionResult = { ok: true } | { ok: false; code: 'not_fou
 /** Annulation logique : la ligne et son historique restent en base (exclue des totaux et du chrono). */
 export async function cancelConsumption(db: Db, id: string, opts: AlcoholOpts = {}): Promise<CancelConsumptionResult> {
   let result: CancelConsumptionResult = { ok: false, code: 'not_found' };
+  let localDate: string | null = null;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
     const cur = await alcoholRepo.getConsumption(tx, id);
     if (!cur) return;
+    localDate = cur.localDate;
     if (cur.status === 'cancelled') {
       result = { ok: false, code: 'already_cancelled' };
       return;
@@ -281,6 +296,7 @@ export async function cancelConsumption(db: Db, id: string, opts: AlcoholOpts = 
     });
     result = { ok: true };
   });
+  if (result.ok && localDate) await reconcileAlcoholDays(db, [localDate]);
   return result;
 }
 
@@ -305,6 +321,7 @@ export type ZeroDayResult =
 /** « Aucune boisson ce jour-là » : déclaration explicite (≠ absence de saisie). */
 export async function declareZeroDay(db: Db, localDate: string, opts: AlcoholOpts = {}): Promise<ZeroDayResult> {
   let result: ZeroDayResult = { ok: false, code: 'invalid_date' };
+  let declared = false;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(localDate)) return result;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
@@ -325,7 +342,9 @@ export async function declareZeroDay(db: Db, localDate: string, opts: AlcoholOpt
     await alcoholRepo.insertZeroDay(tx, createId('azd'), localDate, at);
     await alcoholRepo.insertEvent(tx, { id: createId('aev'), kind: 'zero_declared', localDate, occurredAt: at });
     result = { ok: true, alreadyDeclared: false };
+    declared = true;
   });
+  if (declared) await reconcileAlcoholDays(db, [localDate]);
   return result;
 }
 
@@ -335,6 +354,7 @@ export async function revokeZeroDayDeclaration(db: Db, localDate: string, opts: 
     const ctx = await resolveCtx(tx, opts);
     revoked = await revokeZeroDayOn(tx, localDate, ctx.now.toISOString(), 'user_revoked');
   });
+  if (revoked) await reconcileAlcoholDays(db, [localDate]);
   return revoked;
 }
 

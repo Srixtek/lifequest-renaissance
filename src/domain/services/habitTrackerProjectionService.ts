@@ -1,0 +1,277 @@
+import type { Db } from '../../data/db/client';
+import type { SqlRunner } from '../../data/db/sqlRunner';
+import * as goalRepo from '../../data/db/repositories/goalRepo';
+import * as prochesRepo from '../../data/db/repositories/prochesRepo';
+import * as sportRepo from '../../data/db/repositories/sportRepo';
+import * as alcoholRepo from '../../data/db/repositories/alcoholRepo';
+import * as profileRepo from '../../data/db/repositories/profileRepo';
+import type { GoalDefinition, TrackingStatus } from '../models/types';
+import { alcoholLogicalDate } from '../rules/alcohol';
+import { mgToDrinks } from '../rules/alcohol';
+import { habitProjectionNote, isHabitProjectionNote, type HabitProjectionSource } from '../rules/habitProjection';
+import { matchHabitGoalToActivity } from '../rules/sport';
+import { usesNumericLog } from '../rules/trackingStatus';
+import { confirmGoalDay, logGoalNumeric } from './trackingService';
+
+export interface ProjectionCtx {
+  timeZone: string | undefined;
+  dayStartHour: number;
+}
+
+async function resolveProjectionCtx(
+  db: SqlRunner,
+  overrides?: Partial<ProjectionCtx>,
+): Promise<ProjectionCtx> {
+  if (overrides?.timeZone !== undefined && overrides?.dayStartHour !== undefined) {
+    return { timeZone: overrides.timeZone, dayStartHour: overrides.dayStartHour };
+  }
+  const profile = await profileRepo.getProfile(db);
+  return {
+    timeZone: overrides?.timeZone ?? profile?.timezone ?? undefined,
+    dayStartHour: overrides?.dayStartHour ?? profile?.dayStartHour ?? 4,
+  };
+}
+
+async function activeGoals(db: SqlRunner): Promise<GoalDefinition[]> {
+  return (await goalRepo.listGoals(db)).filter((g) => g.status === 'active');
+}
+
+type ProjectionPayload = { status: TrackingStatus; value: number | null };
+
+async function applyProjection(
+  db: Db,
+  goal: GoalDefinition,
+  localDate: string,
+  payload: ProjectionPayload | 'clear',
+  source: HabitProjectionSource,
+): Promise<void> {
+  const prior = await goalRepo.getTracking(db, goal.id, localDate);
+  const note = habitProjectionNote(source);
+
+  if (payload === 'clear') {
+    if (!prior || !isHabitProjectionNote(prior.note)) return;
+    await confirmGoalDay(db, goal.id, localDate, 'unknown', null, null);
+    return;
+  }
+
+  if (prior && !isHabitProjectionNote(prior.note) && prior.status !== 'unknown') {
+    const trackerAuthoritative =
+      source === 'proches' ||
+      source === 'sport' ||
+      source === 'alcohol' ||
+      (source === 'vape' && (goal.kind === 'abstinence' || usesNumericLog(goal.kind)));
+    if (!trackerAuthoritative) return;
+  }
+
+  if (
+    prior &&
+    isHabitProjectionNote(prior.note) &&
+    prior.status === payload.status &&
+    prior.value === payload.value
+  ) {
+    return;
+  }
+
+  if (payload.value != null && goal.kind !== 'habit' && goal.kind !== 'abstinence') {
+    await logGoalNumeric(db, goal.id, localDate, payload.value, note);
+    return;
+  }
+  await confirmGoalDay(db, goal.id, localDate, payload.status, payload.value, note);
+}
+
+// ───────────────────────── Proches → call_family ─────────────────────────
+
+async function reconcileCallFamilyDay(
+  db: Db,
+  localDate: string,
+  ctx: ProjectionCtx,
+): Promise<void> {
+  const goals = await activeGoals(db);
+  const goal = goals.find((g) => g.templateId === 'call_family');
+  if (!goal) return;
+
+  const calls = await prochesRepo.listCallsForDay(db, localDate, false);
+  if (calls.length > 0) {
+    await applyProjection(db, goal, localDate, { status: 'success', value: null }, 'proches');
+    return;
+  }
+  await applyProjection(db, goal, localDate, 'clear', 'proches');
+}
+
+export async function reconcileProchesDays(
+  db: Db,
+  localDates: string[],
+  ctxOverrides?: Partial<ProjectionCtx>,
+): Promise<void> {
+  const ctx = await resolveProjectionCtx(db, ctxOverrides);
+  const unique = [...new Set(localDates.filter(Boolean))];
+  for (const d of unique) await reconcileCallFamilyDay(db, d, ctx);
+}
+
+// ───────────────────────── Sport → sport_minutes + custom ─────────────────────────
+
+async function totalDurationMinutesOnDay(
+  db: SqlRunner,
+  localDate: string,
+  activityId?: 'pushups' | 'walking' | 'running' | 'free',
+): Promise<number> {
+  const sessions = await sportRepo.listSessionsForDate(db, localDate, false);
+  let sec = 0;
+  for (const s of sessions) {
+    if (activityId != null && s.activityId !== activityId) continue;
+    if (s.durationSec != null && s.durationSec > 0) sec += s.durationSec;
+  }
+  if (sec <= 0) return 0;
+  return Math.floor(sec / 60);
+}
+
+async function totalRepsForActivity(
+  db: SqlRunner,
+  localDate: string,
+  activityId: 'pushups' | 'walking' | 'running' | 'free',
+): Promise<number> {
+  const sessions = await sportRepo.listSessionsForDate(db, localDate, false);
+  let reps = 0;
+  for (const s of sessions) {
+    if (s.activityId === activityId && s.reps != null && s.reps > 0) reps += s.reps;
+  }
+  return reps;
+}
+
+async function reconcileSportMinutesDay(db: Db, localDate: string): Promise<void> {
+  const goals = await activeGoals(db);
+  const templateGoal = goals.find((g) => g.templateId === 'sport_minutes');
+  const minutes = await totalDurationMinutesOnDay(db, localDate);
+
+  if (templateGoal) {
+    if (minutes > 0) {
+      await applyProjection(db, templateGoal, localDate, { status: 'success', value: minutes }, 'sport');
+    } else {
+      await applyProjection(db, templateGoal, localDate, 'clear', 'sport');
+    }
+  }
+
+  for (const g of goals) {
+    if (g.templateId != null || g.categoryId !== 'sport') continue;
+    const ver = await goalRepo.getVersionForDate(db, g.id, localDate);
+    const match = matchHabitGoalToActivity({
+      title: g.title,
+      unit: g.unit,
+      target: ver?.targetValue ?? null,
+    });
+    if (!match) continue;
+    if (match.metric === 'reps') {
+      const reps = await totalRepsForActivity(db, localDate, match.activityId);
+      if (reps > 0) {
+        await applyProjection(db, g, localDate, { status: 'success', value: reps }, 'sport');
+      } else {
+        await applyProjection(db, g, localDate, 'clear', 'sport');
+      }
+    } else if (match.metric === 'duration_sec' && match.activityId !== 'pushups') {
+      const min = await totalDurationMinutesOnDay(db, localDate, match.activityId);
+      if (min > 0) {
+        await applyProjection(db, g, localDate, { status: 'success', value: min }, 'sport');
+      } else {
+        await applyProjection(db, g, localDate, 'clear', 'sport');
+      }
+    }
+  }
+}
+
+export async function reconcileSportDays(db: Db, localDates: string[]): Promise<void> {
+  const unique = [...new Set(localDates.filter(Boolean))];
+  for (const d of unique) await reconcileSportMinutesDay(db, d);
+}
+
+// ───────────────────────── Vape → vape_sessions ─────────────────────────
+
+async function countVapeSessionsOnDay(db: SqlRunner, localDate: string, ctx: ProjectionCtx): Promise<number> {
+  const rows = await db.getAllAsync<{ ended_at: string }>(
+    `SELECT ended_at FROM vape_main_sessions WHERE status = 'closed' AND end_reason = 'vaped' AND ended_at IS NOT NULL`,
+  );
+  let n = 0;
+  for (const r of rows) {
+    const d = alcoholLogicalDate(new Date(r.ended_at), ctx.timeZone, ctx.dayStartHour);
+    if (d === localDate) n += 1;
+  }
+  return n;
+}
+
+async function reconcileVapeDay(db: Db, localDate: string, ctx: ProjectionCtx): Promise<void> {
+  const goals = await activeGoals(db);
+  const goal = goals.find((g) => g.templateId === 'vape_sessions');
+  if (!goal) return;
+
+  const count = await countVapeSessionsOnDay(db, localDate, ctx);
+  if (count === 0) {
+    await applyProjection(db, goal, localDate, 'clear', 'vape');
+    return;
+  }
+
+  if (goal.kind === 'abstinence') {
+    await applyProjection(db, goal, localDate, { status: 'miss', value: 1 }, 'vape');
+    return;
+  }
+
+  if (usesNumericLog(goal.kind)) {
+    await applyProjection(db, goal, localDate, { status: 'success', value: count }, 'vape');
+  }
+}
+
+export async function reconcileVapeDays(
+  db: Db,
+  localDates: string[],
+  ctxOverrides?: Partial<ProjectionCtx>,
+): Promise<void> {
+  const ctx = await resolveProjectionCtx(db, ctxOverrides);
+  const unique = [...new Set(localDates.filter(Boolean))];
+  for (const d of unique) await reconcileVapeDay(db, d, ctx);
+}
+
+// ───────────────────────── Alcool → alcohol_limit ─────────────────────────
+
+async function reconcileAlcoholDay(db: Db, localDate: string): Promise<void> {
+  const goals = await activeGoals(db);
+  const goal = goals.find((g) => g.templateId === 'alcohol_limit');
+  if (!goal) return;
+
+  const consumptions = await alcoholRepo.listConsumptionsForDate(db, localDate, false);
+  const zeroDay = await alcoholRepo.hasActiveZeroDay(db, localDate);
+
+  if (consumptions.length > 0) {
+    let totalMg = 0;
+    for (const c of consumptions) totalMg += c.alcoholMg;
+    const drinks = mgToDrinks(totalMg);
+    if (goal.kind === 'abstinence') {
+      await applyProjection(db, goal, localDate, { status: 'miss', value: Math.max(1, Math.ceil(drinks)) }, 'alcohol');
+    } else {
+      await applyProjection(db, goal, localDate, { status: 'success', value: drinks }, 'alcohol');
+    }
+    return;
+  }
+
+  if (zeroDay && goal.kind === 'abstinence') {
+    await applyProjection(db, goal, localDate, { status: 'success', value: 0 }, 'alcohol');
+    return;
+  }
+
+  await applyProjection(db, goal, localDate, 'clear', 'alcohol');
+}
+
+export async function reconcileAlcoholDays(db: Db, localDates: string[]): Promise<void> {
+  const unique = [...new Set(localDates.filter(Boolean))];
+  for (const d of unique) await reconcileAlcoholDay(db, d);
+}
+
+/** Idempotent : re-passe toutes les dates fournies (tests, réouverture app). */
+export async function reconcileHabitProjectionsForDates(
+  db: Db,
+  localDates: string[],
+  ctxOverrides?: Partial<ProjectionCtx>,
+): Promise<void> {
+  const unique = [...new Set(localDates.filter(Boolean))];
+  await reconcileProchesDays(db, unique, ctxOverrides);
+  await reconcileSportDays(db, unique);
+  await reconcileVapeDays(db, unique, ctxOverrides);
+  await reconcileAlcoholDays(db, unique);
+}

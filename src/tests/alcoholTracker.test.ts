@@ -586,12 +586,15 @@ suite('V1-02B — journal alcool (SQLite réel)', () => {
       INSERT INTO tracking_events (id, goal_id, local_date, status, value, note, created_at, updated_at)
         VALUES ('te_alc', 'g_alc', '2026-03-11', 'success', 3, NULL, '2026-03-11T09:00:00.000Z', '2026-03-11T09:00:00.000Z');
     `);
-    const legacyBefore = await t.db.getAllAsync(`SELECT * FROM tracking_events`);
     await add(NOW, beer(), '2026-03-11T10:00:00Z');
     const dash = await getAlcoholDashboard(t.db, opts(NOW));
     expect(dash.legacyGoalActive).toBe(true);
-    expect(dash.todayMg).toBe(9863); // les « 3 verres » historiques ne sont pas réinterprétés en unités standard
-    expect(await t.db.getAllAsync(`SELECT * FROM tracking_events`)).toEqual(legacyBefore);
+    expect(dash.todayMg).toBe(9863);
+    const tr = await t.db.getFirstAsync<{ status: string; note: string | null; value: number }>(
+      `SELECT status, note, value FROM tracking_events WHERE goal_id = 'g_alc' AND local_date = '2026-03-11'`,
+    );
+    expect(tr?.note).toContain('@habit-proj:');
+    expect((tr?.value ?? 0) > 0).toBe(true);
   });
 
   test('12. migration 012 → 013 : additive, sans perte, idempotente', async () => {
