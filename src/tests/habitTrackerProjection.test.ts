@@ -483,14 +483,10 @@ suite('V1-06D — projection habitudes / trackers', () => {
     expect(start.ok).toBe(true);
     if (!start.ok) return;
     await t.db.runAsync(`UPDATE challenge_sessions SET started_utc = ? WHERE id = ?`, '2026-03-11T10:00:00.000Z', start.session.id);
-    const done = await completeSportChallenge(t.db, start.session.id, 20);
+    const done = await completeSportChallenge(t.db, start.session.id, 20, {
+      endedUtc: '2026-03-11T10:35:00.000Z',
+    });
     expect(done.ok).toBe(true);
-    await t.db.runAsync(
-      `UPDATE challenge_sessions SET ended_utc = ?, user_confirmed_duration_sec = ? WHERE id = ?`,
-      '2026-03-11T10:35:00.000Z',
-      20 * 60,
-      start.session.id,
-    );
     await reconcileHabitProjectionsForDates(t.db, ['2026-03-11'], { timeZone: TZ, dayStartHour: 4 });
     const tr = await t.db.getFirstAsync<{ value: number; note: string | null }>(
       `SELECT value, note FROM tracking_events WHERE goal_id = 'g_sp' AND local_date = '2026-03-11'`,
@@ -523,5 +519,54 @@ suite('V1-06D — projection habitudes / trackers', () => {
       `SELECT value FROM tracking_events WHERE goal_id = 'g_scr' AND local_date = '2026-03-11'`,
     );
     expect(tr?.value).toBe(30);
+  });
+
+  test('24. chrono sport confirmé + journal lié : une seule fois dans sport_minutes', async () => {
+    await insertGoal(t, { id: 'g_sp', templateId: 'sport_minutes', kind: 'duration', unit: 'min', target: 20 });
+    const start = await startChallengeSession(t.db, 'sport', 1200);
+    expect(start.ok).toBe(true);
+    if (!start.ok) return;
+    await t.db.runAsync(`UPDATE challenge_sessions SET started_utc = ? WHERE id = ?`, '2026-03-11T10:00:00.000Z', start.session.id);
+    const done = await completeSportChallenge(t.db, start.session.id, 25, {
+      endedUtc: '2026-03-11T10:30:00.000Z',
+    });
+    expect(done.ok).toBe(true);
+    await reconcileHabitProjectionsForDates(t.db, ['2026-03-11'], { timeZone: TZ, dayStartHour: 4 });
+    const tr = await t.db.getFirstAsync<{ value: number }>(
+      `SELECT value FROM tracking_events WHERE goal_id = 'g_sp' AND local_date = '2026-03-11'`,
+    );
+    expect(tr?.value).toBe(25);
+    const journal = await t.db.getFirstAsync<{ source_challenge_id: string | null }>(
+      `SELECT source_challenge_id FROM sport_sessions WHERE status = 'active' LIMIT 1`,
+    );
+    expect(journal?.source_challenge_id).toBe(start.session.id);
+    const v = validateSessionForm({
+      activityId: 'walking',
+      reps: '',
+      durationMin: '25',
+      distanceKm: '',
+      freeMetric: 'duration',
+      disciplineName: '',
+      note: '',
+    });
+    if (!v.ok) throw new Error('session');
+    await addSession(t.db, { session: v.value, performedAt: at('2026-03-11T11:00:00Z') }, opts(NOW));
+    const tr2 = await t.db.getFirstAsync<{ value: number }>(
+      `SELECT value FROM tracking_events WHERE goal_id = 'g_sp' AND local_date = '2026-03-11'`,
+    );
+    expect(tr2?.value).toBe(50);
+  });
+
+  test('25. chrono sport legacy sans journal : minutes conservées', async () => {
+    await insertGoal(t, { id: 'g_sp', templateId: 'sport_minutes', kind: 'duration', unit: 'min', target: 20 });
+    await t.db.runAsync(
+      `INSERT INTO challenge_sessions (id, type, state, started_utc, ended_utc, target_duration_sec, duration_sec, user_confirmed, user_confirmed_duration_sec, created_at, updated_at)
+       VALUES ('cs_legacy', 'sport', 'completed', '2026-03-11T08:00:00.000Z', '2026-03-11T08:20:00.000Z', 1200, 1200, 1, 1200, 'x', 'x')`,
+    );
+    await reconcileHabitProjectionsForDates(t.db, ['2026-03-11'], { timeZone: TZ, dayStartHour: 4 });
+    const tr = await t.db.getFirstAsync<{ value: number }>(
+      `SELECT value FROM tracking_events WHERE goal_id = 'g_sp' AND local_date = '2026-03-11'`,
+    );
+    expect(tr?.value).toBe(20);
   });
 });

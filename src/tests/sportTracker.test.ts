@@ -692,7 +692,7 @@ suite('V1-03A — journal Sport (SQLite réel, node:sqlite)', () => {
     await t.db.execAsync(`
       DROP TABLE sport_events; DROP TABLE sport_corrections; DROP TABLE sport_sessions;
       DROP TABLE sport_goals; DROP TABLE sport_activities;
-      DELETE FROM schema_migrations WHERE version = 14;
+      DELETE FROM schema_migrations WHERE version IN (14, 20);
     `);
     await t.db.execAsync(`
       INSERT INTO goal_definitions (id, title, kind, unit, weight, status, template_id, sensitive, follow_without_xp, created_at, category_id)
@@ -729,7 +729,7 @@ suite('V1-03A — journal Sport (SQLite réel, node:sqlite)', () => {
     expect(await dump()).toEqual(before);
 
     const versions = (await t.db.getAllAsync<{ version: number }>(`SELECT version FROM schema_migrations ORDER BY version`)).map((r) => r.version);
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
     const names = (await t.db.getAllAsync<{ name: string }>(`SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'sport_%' ORDER BY name`)).map((r) => r.name);
     expect(names).toEqual(['sport_activities', 'sport_corrections', 'sport_events', 'sport_goals', 'sport_sessions']);
     expect((await t.db.getAllAsync<{ id: string }>(`SELECT id FROM sport_activities ORDER BY sort_order`)).map((r) => r.id)).toEqual([

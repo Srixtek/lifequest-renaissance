@@ -8,6 +8,7 @@ import { elapsedSecondsFromUtc } from '../rules/challengeDuration';
 import { nowIso } from '../rules/dates';
 import { createId } from '../../utils/id';
 import { reconcileHabitProjectionsForDates } from './habitTrackerProjectionService';
+import { ensureSportJournalFromChallenge } from './sportTrackerService';
 
 export type StartChallengeResult =
   | { ok: true; session: ChallengeSession }
@@ -183,9 +184,11 @@ export async function completeSportChallengeOnConn(
   conn: Conn,
   sessionId: string,
   confirmedMinutes: number,
+  opts?: { endedUtc?: string },
 ): Promise<CloseChallengeResult> {
   const sec = Math.max(0, Math.floor(confirmedMinutes * 60));
   return closeChallengeSessionOnConn(conn, sessionId, 'completed', {
+    endedUtc: opts?.endedUtc,
     userConfirmedDurationSec: sec,
     requireSportConfirm: true,
   });
@@ -209,10 +212,14 @@ export async function completeSportChallenge(
   db: Db,
   sessionId: string,
   confirmedMinutes: number,
+  opts?: { endedUtc?: string },
 ): Promise<CloseChallengeResult> {
   let result!: CloseChallengeResult;
   await db.withExclusiveTransactionAsync(async (tx) => {
-    result = await completeSportChallengeOnConn(tx, sessionId, confirmedMinutes);
+    result = await completeSportChallengeOnConn(tx, sessionId, confirmedMinutes, opts);
+    if (result.ok) {
+      await ensureSportJournalFromChallenge(tx, result.session);
+    }
   });
   if (!result.ok) return result;
   await syncHabitProjectionAfterChallengeClose(db, result.session);

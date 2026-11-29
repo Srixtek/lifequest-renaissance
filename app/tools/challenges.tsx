@@ -14,6 +14,7 @@ import {
   type ChallengeSession,
   type ChallengeType,
 } from '@/src/domain/models/challengeSession';
+import * as challengeSessionRepo from '@/src/data/db/repositories/challengeSessionRepo';
 import {
   completeScreenChallenge,
   completeSportChallenge,
@@ -38,20 +39,6 @@ function stateLabel(state: ChallengeSession['state']): string {
   if (state === 'completed') return 'Terminé';
   if (state === 'interrupted') return 'Interrompu';
   return 'En cours';
-}
-
-function bestValidatedMinutes(type: ChallengeType, sessions: ChallengeSession[]): number {
-  let best = 0;
-  for (const s of sessions) {
-    if (s.state !== 'completed') continue;
-    if (type === 'sport') {
-      const sec = s.userConfirmedDurationSec ?? 0;
-      if (sec > 0) best = Math.max(best, Math.floor(sec / 60));
-    } else if (type === 'no_screen') {
-      if (s.userConfirmed) best = Math.max(best, Math.floor(s.durationSec / 60));
-    }
-  }
-  return best;
 }
 
 function formatHistoryLine(s: ChallengeSession): string {
@@ -94,17 +81,27 @@ export default function ChallengesScreen() {
   });
   const [sportConfirmMin, setSportConfirmMin] = useState('');
   const [screenClosePending, setScreenClosePending] = useState(false);
+  const [recordMinutes, setRecordMinutes] = useState<Record<ChallengeType, number>>({
+    no_vape: 0,
+    no_screen: 0,
+    sport: 0,
+  });
 
   const reload = useCallback(async () => {
     const db = await getDb();
     const nextActive: typeof active = { no_vape: null, no_screen: null, sport: null };
     const nextHist: typeof history = { no_vape: [], no_screen: [], sport: [] };
+    const nextRecords: typeof recordMinutes = { no_vape: 0, no_screen: 0, sport: 0 };
     for (const t of TYPES) {
       nextActive[t] = await getActiveChallenge(db, t);
       nextHist[t] = await listChallengeHistory(db, t, 5);
+      if (t === 'sport' || t === 'no_screen') {
+        nextRecords[t] = await challengeSessionRepo.bestValidatedMinutes(db, t);
+      }
     }
     setActive(nextActive);
     setHistory(nextHist);
+    setRecordMinutes(nextRecords);
   }, []);
 
   useFocusEffect(
@@ -267,7 +264,7 @@ export default function ChallengesScreen() {
             <Text style={styles.timer}>{formatChallengeHms(elapsedSec)}</Text>
             {type === 'sport' || type === 'no_screen' ? (
               <Text style={styles.bestLine}>
-                Meilleur validé : {bestValidatedMinutes(type, history[type]) || '—'} min
+                Record validé (historique) : {recordMinutes[type] > 0 ? `${recordMinutes[type]} min` : '—'}
               </Text>
             ) : null}
             {progress != null ? (

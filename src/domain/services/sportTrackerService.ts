@@ -8,6 +8,7 @@ import { categoryForGoal } from '../../data/content/habitCategories';
 import { createId } from '../../utils/id';
 import { isEvidencePaid } from './questEvidenceClaims';
 import { reconcileSportDays } from './habitTrackerProjectionService';
+import type { ChallengeSession } from '../models/challengeSession';
 import { alcoholLogicalDate, weekBounds } from '../rules/alcohol';
 import {
   SPORT_ACTIVITIES,
@@ -824,6 +825,46 @@ export interface SportEvidence {
   goalTarget: number | null;
   /** Vrai uniquement pour une tentative d'objectif RÉELLEMENT atteinte. Échecs et séances libres : faux. */
   countsAsSuccess: boolean;
+}
+
+/**
+ * Une clôture de défi sport confirmée crée (idempotent) une séance journal liée :
+ * les nouvelles projections ne comptent plus le chrono en parallèle du journal.
+ */
+export async function ensureSportJournalFromChallenge(
+  db: SqlRunner,
+  session: ChallengeSession,
+  ctxOverrides?: Partial<Pick<SportOpts, 'timeZone' | 'dayStartHour'>>,
+): Promise<void> {
+  if (session.type !== 'sport' || session.state !== 'completed' || !session.userConfirmed) return;
+  const sec = session.userConfirmedDurationSec;
+  if (sec == null || sec <= 0) return;
+  const existing = await sportRepo.getActiveSessionByChallengeId(db, session.id);
+  if (existing) return;
+
+  const ctx = await resolveCtx(db, ctxOverrides ?? {});
+  const anchor = session.endedUtc ?? session.startedUtc;
+  const localDate = alcoholLogicalDate(new Date(anchor), ctx.timeZone, ctx.dayStartHour);
+  const createdAt = session.endedUtc ?? session.updatedAt ?? new Date().toISOString();
+
+  await sportRepo.insertSession(db, {
+    id: createId('spt'),
+    clientRequestId: `challenge:${session.id}`,
+    sourceChallengeId: session.id,
+    activityId: 'free',
+    disciplineName: 'Défi chronométré',
+    performedAt: anchor,
+    localDate,
+    reps: null,
+    durationSec: sec,
+    distanceM: null,
+    outcome: 'free',
+    goalId: null,
+    goalMetric: null,
+    goalTarget: null,
+    note: null,
+    createdAt,
+  });
 }
 
 /** Séances actives (annulées exclues), triées par date. Lecture seule : aucune récompense n'est attribuée ici. */

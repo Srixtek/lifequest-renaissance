@@ -106,3 +106,25 @@ export async function listRecent(
   );
   return rows.map(mapRow);
 }
+
+/** Meilleure durée validée (toute l'historique), pour records affichés hors liste des 5 dernières. */
+export async function bestValidatedMinutes(db: Conn, type: ChallengeType): Promise<number> {
+  if (type === 'sport') {
+    const row = await db.getFirstAsync<{ best_sec: number | null }>(
+      `SELECT MAX(user_confirmed_duration_sec) AS best_sec FROM challenge_sessions
+       WHERE type = 'sport' AND state = 'completed' AND user_confirmed = 1
+         AND user_confirmed_duration_sec IS NOT NULL AND user_confirmed_duration_sec > 0`,
+    );
+    const sec = row?.best_sec != null ? Number(row.best_sec) : 0;
+    return sec > 0 ? Math.floor(sec / 60) : 0;
+  }
+  if (type === 'no_screen') {
+    const row = await db.getFirstAsync<{ best_sec: number | null }>(
+      `SELECT MAX(duration_sec) AS best_sec FROM challenge_sessions
+       WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1 AND duration_sec > 0`,
+    );
+    const sec = row?.best_sec != null ? Number(row.best_sec) : 0;
+    return sec > 0 ? Math.floor(sec / 60) : 0;
+  }
+  return 0;
+}

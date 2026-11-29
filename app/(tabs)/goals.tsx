@@ -42,6 +42,8 @@ import { AlcoholTracker } from '@/src/design-system/AlcoholTracker';
 import { SportTracker } from '@/src/design-system/SportTracker';
 import { ProchesTracker } from '@/src/design-system/ProchesTracker';
 import { DiversTracker } from '@/src/design-system/DiversTracker';
+import { ScreenFreeTracker } from '@/src/design-system/ScreenFreeTracker';
+import { PersonnelCategoryIntro } from '@/src/design-system/PersonnelCategoryIntro';
 import { DailyQuestsBlock } from '@/src/design-system/DailyQuestsBlock';
 import { WeeklyQuestsBlock } from '@/src/design-system/WeeklyQuestsBlock';
 import { OtherRenewableQuestsBlock } from '@/src/design-system/OtherRenewableQuestsBlock';
@@ -389,6 +391,8 @@ export default function GoalsScreen() {
             {categoryId === 'alcool' ? <AlcoholTracker /> : null}
             {categoryId === 'sport' ? <SportTracker /> : null}
             {categoryId === 'proches' ? <ProchesTracker /> : null}
+            {categoryId === 'sans_ecran' ? <ScreenFreeTracker /> : null}
+            {categoryId === 'personnel' ? <PersonnelCategoryIntro /> : null}
             {categoryId === 'divers' ? <DiversTracker /> : null}
           </>
         ) : (
@@ -464,7 +468,15 @@ export default function GoalsScreen() {
           </View>
         ) : null}
 
-        {(mode === 'challenges' || (inCategory && categoryId !== 'alcool' && categoryId !== 'sport' && categoryId !== 'proches' && categoryId !== 'divers')) && goalsToRender.length === 0 ? (
+        {(mode === 'challenges' ||
+          (inCategory &&
+            categoryId !== 'alcool' &&
+            categoryId !== 'sport' &&
+            categoryId !== 'proches' &&
+            categoryId !== 'divers' &&
+            categoryId !== 'sans_ecran' &&
+            categoryId !== 'personnel')) &&
+        goalsToRender.length === 0 ? (
           <EmptyState
             title={mode === 'track' ? 'Aucune habitude ici' : 'Aucun défi disponible'}
             hint={
@@ -475,8 +487,10 @@ export default function GoalsScreen() {
           />
         ) : null}
 
-        {mode === 'track' && categoryId === 'sport' && goalsToRender.length > 0 ? (
-          <Text style={styles.sectionHeading}>Mes habitudes Sport</Text>
+        {mode === 'track' && inCategory && goalsToRender.length > 0 ? (
+          <Text style={styles.sectionHeading}>
+            {categoryId === 'sport' ? 'Mes habitudes Sport' : 'Suivi du jour'}
+          </Text>
         ) : null}
 
         {goalsToRender.map((g) => {

@@ -18,6 +18,7 @@ import migration016 from './migrations/016_divers_activities';
 import migration017 from './migrations/017_daily_quests';
 import migration018 from './migrations/018_weekly_quests';
 import migration019 from './migrations/019_campaign';
+import migration020 from './migrations/020_sport_challenge_provenance';
 
 export type Db = SQLite.SQLiteDatabase;
 
@@ -41,6 +42,7 @@ const MIGRATIONS: Array<{ version: number; sql: string }> = [
   { version: 17, sql: migration017 },
   { version: 18, sql: migration018 },
   { version: 19, sql: migration019 },
+  { version: 20, sql: migration020 },
 ];
 
 let dbPromise: Promise<Db> | null = null;

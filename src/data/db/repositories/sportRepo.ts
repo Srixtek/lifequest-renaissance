@@ -21,6 +21,7 @@ export interface SportSession {
   goalMetric: SportMetric | null;
   goalTarget: number | null;
   note: string | null;
+  sourceChallengeId: string | null;
   status: 'active' | 'cancelled';
   cancelledAt: string | null;
   createdAt: string;
@@ -71,6 +72,7 @@ function mapSession(r: Record<string, unknown>): SportSession {
     goalMetric: r.goal_metric != null ? (String(r.goal_metric) as SportMetric) : null,
     goalTarget: num(r.goal_target),
     note: r.note != null ? String(r.note) : null,
+    sourceChallengeId: r.source_challenge_id != null ? String(r.source_challenge_id) : null,
     status: String(r.status) as 'active' | 'cancelled',
     cancelledAt: r.cancelled_at != null ? String(r.cancelled_at) : null,
     createdAt: String(r.created_at),
@@ -111,6 +113,7 @@ export interface SessionFields {
 export interface NewSessionRow extends SessionFields {
   id: string;
   clientRequestId: string | null;
+  sourceChallengeId?: string | null;
   goalId: string | null;
   goalMetric: SportMetric | null;
   goalTarget: number | null;
@@ -120,11 +123,12 @@ export interface NewSessionRow extends SessionFields {
 export async function insertSession(db: Conn, s: NewSessionRow): Promise<void> {
   await db.runAsync(
     `INSERT INTO sport_sessions
-       (id, client_request_id, activity_id, discipline_name, performed_at, local_date, reps, duration_sec, distance_m,
+       (id, client_request_id, source_challenge_id, activity_id, discipline_name, performed_at, local_date, reps, duration_sec, distance_m,
         outcome, goal_id, goal_metric, goal_target, note, status, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`,
     s.id,
     s.clientRequestId,
+    s.sourceChallengeId ?? null,
     s.activityId,
     s.disciplineName,
     s.performedAt,
@@ -140,6 +144,17 @@ export async function insertSession(db: Conn, s: NewSessionRow): Promise<void> {
     s.createdAt,
     s.createdAt,
   );
+}
+
+export async function getActiveSessionByChallengeId(
+  db: Conn,
+  challengeSessionId: string,
+): Promise<SportSession | null> {
+  const r = await db.getFirstAsync<Record<string, unknown>>(
+    `${SELECT_SESSION} WHERE s.source_challenge_id = ? AND s.status = 'active' LIMIT 1`,
+    challengeSessionId,
+  );
+  return r ? mapSession(r) : null;
 }
 
 /** Correction : l'activité, l'objectif associé et son instantané restent figés ; seule la performance est corrigée. */
