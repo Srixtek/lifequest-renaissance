@@ -104,8 +104,6 @@ export default function CampScreen() {
     if (r.kind === 'adventure') {
       const q = new URLSearchParams();
       if (r.instanceId) q.set('instanceId', r.instanceId);
-      if (whatToDo.kind === 'combat') q.set('openCombat', '1');
-      if (whatToDo.kind === 'forge') q.set('openForge', '1');
       const qs = q.toString();
       router.push(qs ? `/(tabs)/adventure?${qs}` : '/(tabs)/adventure');
     } else if (r.kind === 'vape-adaptive') {
@@ -148,21 +146,31 @@ export default function CampScreen() {
 
         <Text style={styles.sectionTitle}>Que faire maintenant ?</Text>
         <NextChallengeCard
-          title={whatToDo?.title ?? 'Chargement…'}
+          title={whatToDo?.title ?? '…'}
           subtitle={whatToDo?.subtitle ?? ''}
-          ctaLabel={whatToDo?.cta ?? '…'}
+          targetLine={whatToDo?.targetLine}
+          ctaLabel={whatToDo?.cta ?? 'Voir les quêtes'}
           onPress={onWhatToDo}
           empty={whatToDo?.kind === 'idle'}
         />
 
-        <Text style={styles.sectionTitle}>Aujourd'hui</Text>
+        <Text style={styles.sectionTitle}>Priorités du jour</Text>
         {activeGoals.length === 0 ? (
           <EmptyState
             title="Rien à suivre pour l'instant"
-            hint="Ajoute une habitude depuis l'onglet Habitudes."
+            hint="Ajoute une habitude depuis l'onglet Quêtes."
           />
         ) : (
-          activeGoals.map((g) => {
+          [...activeGoals]
+            .sort((a, b) => {
+              const sa = (todayTracking[a.id]?.status ?? 'unknown') as TrackingStatus;
+              const sb = (todayTracking[b.id]?.status ?? 'unknown') as TrackingStatus;
+              const ua = sa === 'unknown' ? 0 : 1;
+              const ub = sb === 'unknown' ? 0 : 1;
+              return ua - ub;
+            })
+            .slice(0, 5)
+            .map((g) => {
             const tr = todayTracking[g.id];
             const status = (tr?.status ?? 'unknown') as TrackingStatus;
             const tpl = GOAL_TEMPLATES.find((t) => t.id === g.templateId);
@@ -186,6 +194,9 @@ export default function CampScreen() {
             );
           })
         )}
+        {activeGoals.length > 5 ? (
+          <SecondaryLink label="Tout voir dans Quêtes" onPress={() => router.push('/(tabs)/goals')} />
+        ) : null}
 
         <Text style={styles.sectionTitle}>Raccourcis</Text>
         <View style={styles.quickRow}>

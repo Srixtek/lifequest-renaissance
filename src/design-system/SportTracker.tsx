@@ -101,7 +101,7 @@ function metricText(metric: SportMetric, value: number): string {
 
 function sessionLine(s: SportSession): string {
   const parts: string[] = [];
-  if (s.reps != null) parts.push(formatReps(s.reps));
+  if (s.reps != null) parts.push(formatReps(s.reps, s.activityId));
   if (s.durationSec != null) parts.push(formatDuration(s.durationSec));
   if (s.distanceM != null) parts.push(formatDistance(s.distanceM));
   return parts.join(' · ');
@@ -113,11 +113,11 @@ function outcomeLabel(s: SportSession): string {
   return 'séance libre';
 }
 
-function dayAggLine(a: DayAgg): string {
+function dayAggLine(a: DayAgg, activityId?: SportActivityId): string {
   if (a.count === 0) return 'Aucune séance';
   const n = `${a.count} séance${a.count > 1 ? 's' : ''}`;
   const parts: string[] = [n];
-  if (a.totalReps != null) parts.push(formatReps(a.totalReps));
+  if (a.totalReps != null) parts.push(formatReps(a.totalReps, activityId));
   if (a.totalDurationSec != null) parts.push(formatDuration(a.totalDurationSec));
   if (a.totalDistanceM != null) parts.push(formatDistance(a.totalDistanceM));
   return parts.join(' · ');
@@ -492,8 +492,8 @@ export function SportTracker() {
 
       <FantasyPanel accent>
         <Text style={styles.kicker}>{def.label} · aujourd'hui</Text>
-        <Text style={styles.big} accessibilityLabel={`Aujourd'hui : ${dayAggLine(current.today)}`}>
-          {dayAggLine(current.today)}
+        <Text style={styles.big} accessibilityLabel={`Aujourd'hui : ${dayAggLine(current.today, activityId)}`}>
+          {dayAggLine(current.today, activityId)}
         </Text>
         {current.today.count === 0 ? (
           <Body muted>Rien n'est enregistré aujourd'hui. Pas de séance, pas de pénalité : tu avances à ton rythme.</Body>

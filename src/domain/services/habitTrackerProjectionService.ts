@@ -8,7 +8,12 @@ import * as profileRepo from '../../data/db/repositories/profileRepo';
 import type { GoalDefinition, TrackingStatus } from '../models/types';
 import { alcoholLogicalDate } from '../rules/alcohol';
 import { mgToDrinks } from '../rules/alcohol';
-import { habitProjectionNote, isHabitProjectionNote, type HabitProjectionSource } from '../rules/habitProjection';
+import {
+  HABIT_PROJ_PREFIX,
+  habitProjectionNote,
+  isHabitProjectionNote,
+  type HabitProjectionSource,
+} from '../rules/habitProjection';
 import { matchHabitGoalToActivity } from '../rules/sport';
 import { usesNumericLog } from '../rules/trackingStatus';
 import { confirmGoalDay, logGoalNumeric } from './trackingService';
@@ -47,6 +52,13 @@ async function applyProjection(
 ): Promise<void> {
   const prior = await goalRepo.getTracking(db, goal.id, localDate);
   const note = habitProjectionNote(source);
+  const version = await goalRepo.getVersionForDate(db, goal.id, localDate);
+  if (!version) {
+    if (payload === 'clear' && prior && isHabitProjectionNote(prior.note)) {
+      await confirmGoalDay(db, goal.id, localDate, 'unknown', null, null);
+    }
+    return;
+  }
 
   if (payload === 'clear') {
     if (!prior || !isHabitProjectionNote(prior.note)) return;
@@ -314,6 +326,9 @@ export async function collectTrackerProjectionDates(
   await addDistinct(`SELECT DISTINCT local_date FROM sport_sessions WHERE status = 'active'`);
   await addDistinct(`SELECT DISTINCT local_date FROM alcohol_consumptions WHERE status = 'active'`);
   await addDistinct(`SELECT DISTINCT local_date FROM alcohol_zero_days WHERE revoked_at IS NULL`);
+  await addDistinct(
+    `SELECT DISTINCT local_date FROM tracking_events WHERE note LIKE '${HABIT_PROJ_PREFIX}%'`,
+  );
   const vapeEnds = await db.getAllAsync<{ ended_at: string }>(
     `SELECT ended_at FROM vape_main_sessions WHERE status = 'closed' AND end_reason = 'vaped' AND ended_at IS NOT NULL`,
   );

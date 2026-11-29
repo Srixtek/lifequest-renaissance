@@ -11,7 +11,6 @@ import { publicGoalTitle } from '@/src/domain/content/goalDisplay';
 
 export default function StatsScreen() {
   const goals = useAppStore((s) => s.goals);
-  const character = useAppStore((s) => s.character);
   const today = useAppStore((s) => s.today);
   const [window, setWindow] = useState<7 | 30>(7);
   const [stats, setStats] = useState<GoalStats[]>([]);
@@ -31,15 +30,10 @@ export default function StatsScreen() {
 
   return (
     <TabScrollView>
-        <Body muted>Réel et RPG sont séparés. Les dénominateurs sont visibles.</Body>
+        <Text style={styles.pageTitle}>Bilan</Text>
+        <Body muted>Suivi réel de tes habitudes. Niveau et XP : onglet Héros.</Body>
 
-        <Text style={styles.section}>RPG</Text>
-        <Body>
-          Niveau {character?.level} · XP totale {Math.round(character?.totalXp ?? 0)} · Éclats{' '}
-          {character?.shards}
-        </Body>
-
-        <Text style={styles.section}>Réel</Text>
+        <Text style={styles.section}>Tes habitudes</Text>
         <View style={{ flexDirection: 'row', marginBottom: spacing.sm }}>
           <Chip label="7 jours" selected={window === 7} onPress={() => setWindow(7)} />
           <Chip label="30 jours" selected={window === 30} onPress={() => setWindow(30)} />
@@ -94,6 +88,7 @@ export default function StatsScreen() {
 }
 
 const styles = StyleSheet.create({
+  pageTitle: { color: colors.ink, fontWeight: '700', fontSize: 22, marginBottom: spacing.xs },
   section: { color: colors.ember, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm },
   card: {
     marginTop: spacing.sm,

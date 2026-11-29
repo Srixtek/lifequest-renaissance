@@ -70,10 +70,10 @@ suite('SportTracker (UI)', () => {
     await fireEvent.changeText(screen.getByLabelText('Répétitions réalisées'), '16');
     expect(screen.getByText(/Séance libre : elle ne revendique ni réussite ni échec/)).toBeTruthy();
     await fireEvent.press(screen.getByText('Enregistrer la séance'));
-    await waitFor(() => expect(screen.getByText(/Séance enregistrée : 16 répétitions/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Séance enregistrée : 16 pompes/)).toBeTruthy());
     expect(await rows()).toEqual([{ activity_id: 'pushups', status: 'active', outcome: 'free', reps: 16, duration_sec: null, distance_m: null }]);
     expect(screen.queryByText('Aucune séance')).toBeNull();
-    expect(screen.getAllByText(/1 séance · 16 répétitions/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/1 séance · 16 pompes/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Nouveau record personnel/)).toBeTruthy();
 
     await fireEvent.press(screen.getByText('Défis Sport (chrono)'));
@@ -99,7 +99,7 @@ suite('SportTracker (UI)', () => {
 
     await fireEvent.press(screen.getByText('Échoué'));
     await fireEvent.press(screen.getByText('Enregistrer la séance'));
-    await waitFor(() => expect(screen.getByText(/Tentative enregistrée : 16 répétitions \(objectif 20 répétitions, non atteint\)/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Tentative enregistrée : 16 pompes \(objectif 20 répétitions, non atteint\)/)).toBeTruthy());
     expect(screen.getByText(/Ta performance compte dans tes totaux et ton record/)).toBeTruthy();
     expect(await rows()).toEqual([{ activity_id: 'pushups', status: 'active', outcome: 'failed', reps: 16, duration_sec: null, distance_m: null }]);
     expect(screen.getByText(/objectif non atteint \(20 répétitions\)/)).toBeTruthy();
@@ -113,7 +113,7 @@ suite('SportTracker (UI)', () => {
     await fireEvent.press(await screen.findByText('Enregistrer une séance'));
     await fireEvent.changeText(await screen.findByLabelText('Répétitions réalisées'), '12');
     await fireEvent.press(screen.getByText('Enregistrer la séance'));
-    await waitFor(() => expect(screen.getByText(/Séance enregistrée : 12 répétitions/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Séance enregistrée : 12 pompes/)).toBeTruthy());
 
     await fireEvent.press(await screen.findByText('Corriger'));
     await fireEvent.changeText(screen.getByLabelText('Répétitions réalisées'), '14');

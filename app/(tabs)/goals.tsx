@@ -393,18 +393,14 @@ export default function GoalsScreen() {
           </>
         ) : (
           <View style={styles.topRow}>
-            <Text style={styles.screenTitle}>Quêtes & habitudes</Text>
-            <Button label="Paramètres" variant="ghost" compact onPress={() => router.push('/settings')} />
+            <Text style={styles.screenTitle}>Quêtes</Text>
+            <View style={styles.topRowChips}>
+              <Chip label="Suivre" selected={mode === 'track'} onPress={() => setMode('track')} />
+              <Chip label="Défis chrono" selected={mode === 'challenges'} onPress={() => setMode('challenges')} />
+            </View>
           </View>
         )}
         {flash ? <Text style={styles.flash}>{flash}</Text> : null}
-
-        {inCategory ? null : (
-          <View style={styles.modeRow}>
-            <Chip label="Suivre" selected={mode === 'track'} onPress={() => setMode('track')} />
-            <Chip label="Défis chrono" selected={mode === 'challenges'} onPress={() => setMode('challenges')} />
-          </View>
-        )}
 
         {mode === 'challenges' ? (
           <Text style={styles.sectionHeading}>Défis liés à tes habitudes</Text>
@@ -436,6 +432,12 @@ export default function GoalsScreen() {
               );
             })}
           </View>
+        ) : null}
+
+        {mode === 'track' && !inCategory ? (
+          <CollapsibleSection title="Ajouter une habitude" hint="Modèles guidés" defaultOpen={false}>
+            <HabitSetupFlow disabled={actionBusy} onFeedback={showFeedback} onDone={refresh} />
+          </CollapsibleSection>
         ) : null}
 
         {mode === 'track' && !inCategory ? (
@@ -552,22 +554,6 @@ export default function GoalsScreen() {
                   <Body>{tpl.neutralNote}</Body>
                 </View>
               ) : null}
-              {tpl?.nicotineNote ? (
-                <View style={styles.note}>
-                  <Body>
-                    Nicotine : aides validées (39 89). Aucune abstinence automatique — déclare tes séances.
-                  </Body>
-                </View>
-              ) : null}
-              {tpl?.alcoholSafety ? (
-                <View style={styles.note}>
-                  <Body>
-                    Précaution : un arrêt brutal peut être dangereux — parles-en à un médecin ({HELP_LINES[1].phone}).
-                    Verre standard FR = 10 g d'alcool pur.
-                  </Body>
-                </View>
-              ) : null}
-
               {presentation.trackerRecordedHint ? (
                 <View style={styles.note}>
                   <Body muted>{presentation.trackerRecordedHint}</Body>
@@ -691,17 +677,11 @@ export default function GoalsScreen() {
           );
         })}
 
-        {mode === 'track' && !inCategory ? (
-          <CollapsibleSection title="Ajouter une habitude" hint="Modèles guidés ; création libre dans Paramètres">
-            <Body muted>Catégorie → intention → cible → valider.</Body>
-            <HabitSetupFlow disabled={actionBusy} onFeedback={showFeedback} onDone={refresh} />
-          </CollapsibleSection>
-        ) : null}
-
         {templateNotes.some((t) => t.alcoholSafety || t.nicotineNote) ? (
-          <View style={styles.note}>
+          <CollapsibleSection title="Infos santé" hint="Nicotine, alcool, garde-fous" defaultOpen={false}>
             <Body muted>{HEALTH_GUARDRAIL}</Body>
-          </View>
+            <Button label="Lire les précautions détaillées" variant="ghost" compact onPress={() => router.push('/info/sante')} />
+          </CollapsibleSection>
         ) : null}
 
     </TabScrollView>
@@ -714,6 +694,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
     marginBottom: spacing.sm,
     marginTop: spacing.xs,
   },
@@ -762,11 +744,11 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.bg,
   },
-  modeRow: {
+  topRowChips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginTop: spacing.xs,
-    marginBottom: spacing.sm,
+    gap: spacing.xs,
+    flexShrink: 1,
+    justifyContent: 'flex-end',
   },
 });

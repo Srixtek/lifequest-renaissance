@@ -263,12 +263,21 @@ export function formatDistance(m: number): string {
   return `${txt} km`;
 }
 
-export function formatReps(n: number): string {
+export function formatReps(n: number, activityId?: SportActivityId): string {
+  if (activityId === 'pushups') return `${n} ${n > 1 ? 'pompes' : 'pompe'}`;
   return `${n} ${n > 1 ? 'répétitions' : 'répétition'}`;
 }
 
-export function formatMetricValue(metric: SportMetric, value: number): string {
-  return metric === 'reps' ? formatReps(value) : metric === 'duration_sec' ? formatDuration(value) : formatDistance(value);
+export function formatMetricValue(
+  metric: SportMetric,
+  value: number,
+  activityId?: SportActivityId,
+): string {
+  return metric === 'reps'
+    ? formatReps(value, activityId)
+    : metric === 'duration_sec'
+      ? formatDuration(value)
+      : formatDistance(value);
 }
 
 /** Texte d'entrée (champ du formulaire) depuis une valeur stockée. */
