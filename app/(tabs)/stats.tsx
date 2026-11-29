@@ -1,53 +1,70 @@
 import { useCallback, useMemo, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import Svg, { Rect, Text as SvgText } from 'react-native-svg';
 import { Body, Chip, TabScrollView } from '@/src/design-system/ui';
 import { MonthlyCalendar } from '@/src/design-system/MonthlyCalendar';
+import { BilanBarChart, BilanLineChart, BilanPieChart, BilanViewTabs } from '@/src/design-system/BilanCharts';
 import { colors, spacing } from '@/src/design-system/theme';
 import { useAppStore } from '@/src/state/appStore';
 import { getDb } from '@/src/data/db/client';
-import { coverageLabel, goalChart, type GoalStats } from '@/src/domain/services/statsService';
-import { publicGoalTitle } from '@/src/domain/content/goalDisplay';
-import { HABIT_CATEGORIES, HABIT_CATEGORY_BY_ID, categoryForGoal } from '@/src/data/content/habitCategories';
+import { HABIT_CATEGORIES, HABIT_CATEGORY_BY_ID } from '@/src/data/content/habitCategories';
 import type { HabitCategoryId } from '@/src/domain/models/types';
 import {
   bilanPeriodAnchor,
-  bucketedMeasureSeries,
   getCategoryKpis,
   getDayActions,
   getMonthDayVisuals,
+  getPornDayActions,
   type BilanDayAction,
   type BilanKpiLine,
   type BilanMonthDay,
   type BilanPeriod,
 } from '@/src/domain/services/bilanAnalyticsService';
+import {
+  BILAN_EXTRA_CATEGORIES,
+  type BilanCategoryFilter,
+  getBilanOverview,
+  getBilanRecords,
+  getCategoryDistribution,
+  getEvolutionSeries,
+  getPornCategoryKpis,
+  getPornMonthDayVisuals,
+  type BilanDistributionSlice,
+  type BilanOverviewLine,
+  type BilanRecordLine,
+} from '@/src/domain/services/bilanAdvancedService';
 import { parseYearMonth } from '@/src/domain/rules/bilanCalendar';
+import type { ChartBucket } from '@/src/domain/services/bilanAnalyticsService';
+
+type BilanViewTab = 'overview' | 'calendar' | 'category';
 
 export default function StatsScreen() {
   const goals = useAppStore((s) => s.goals);
   const today = useAppStore((s) => s.today);
   const initialYm = parseYearMonth(today);
 
-  const [categoryId, setCategoryId] = useState<HabitCategoryId | null>(null);
+  const [viewTab, setViewTab] = useState<BilanViewTab>('overview');
+  const [categoryFilter, setCategoryFilter] = useState<BilanCategoryFilter>(null);
   const [monthYear, setMonthYear] = useState(initialYm.year);
   const [month, setMonth] = useState(initialYm.month);
   const [selectedDate, setSelectedDate] = useState(today);
   const [period, setPeriod] = useState<BilanPeriod>('30d');
-  const [window, setWindow] = useState<7 | 30>(7);
-  const [stats, setStats] = useState<GoalStats[]>([]);
   const [monthDays, setMonthDays] = useState<BilanMonthDay[]>([]);
   const [kpis, setKpis] = useState<BilanKpiLine[]>([]);
   const [dayActions, setDayActions] = useState<BilanDayAction[]>([]);
-  const [measureSeries, setMeasureSeries] = useState<{ label: string; value: number | null }[]>([]);
+  const [overview, setOverview] = useState<BilanOverviewLine[]>([]);
+  const [records, setRecords] = useState<BilanRecordLine[]>([]);
+  const [distribution, setDistribution] = useState<BilanDistributionSlice[]>([]);
+  const [evolution, setEvolution] = useState<ChartBucket[]>([]);
 
-  const scopedGoals = useMemo(() => {
-    const active = goals.filter((g) => g.status === 'active');
-    if (!categoryId) return active;
-    return active.filter((g) => categoryForGoal(g) === categoryId);
-  }, [goals, categoryId]);
+  const habitCategoryId: HabitCategoryId | null =
+    categoryFilter != null && categoryFilter !== 'porn' ? categoryFilter : null;
 
-  const accent = categoryId ? HABIT_CATEGORY_BY_ID[categoryId].color : colors.ember;
+  const accent = useMemo(() => {
+    if (categoryFilter === 'porn') return BILAN_EXTRA_CATEGORIES.porn.color;
+    if (habitCategoryId) return HABIT_CATEGORY_BY_ID[habitCategoryId].color;
+    return colors.ember;
+  }, [categoryFilter, habitCategoryId]);
 
   const periodAnchor = useMemo(
     () => bilanPeriodAnchor(period, monthYear, month, selectedDate),
@@ -58,84 +75,41 @@ export default function StatsScreen() {
     useCallback(() => {
       (async () => {
         const db = await getDb();
-        const visuals = await getMonthDayVisuals(db, monthYear, month, categoryId);
-        setMonthDays(visuals);
-        if (categoryId) {
-          setKpis(await getCategoryKpis(db, categoryId, period, periodAnchor));
+        if (categoryFilter === 'porn') {
+          setMonthDays(await getPornMonthDayVisuals(db, monthYear, month));
+          setKpis(await getPornCategoryKpis(db, period, periodAnchor));
+          setDayActions(await getPornDayActions(db, selectedDate));
         } else {
-          setKpis([]);
+          setMonthDays(await getMonthDayVisuals(db, monthYear, month, habitCategoryId));
+          if (habitCategoryId) {
+            setKpis(await getCategoryKpis(db, habitCategoryId, period, periodAnchor));
+          } else {
+            setKpis([]);
+          }
+          setDayActions(await getDayActions(db, selectedDate, habitCategoryId));
         }
-        setDayActions(await getDayActions(db, selectedDate, categoryId));
-        const all: GoalStats[] = [];
-        for (const g of scopedGoals) {
-          all.push(await goalChart(db, g.id, today, window));
-        }
-        setStats(all);
-        const measureGoal = scopedGoals.find((g) => g.followWithoutXp);
-        if (measureGoal) {
-          const buckets = await bucketedMeasureSeries(db, measureGoal.id, period, periodAnchor);
-          setMeasureSeries(buckets.map((b) => ({ label: b.label, value: b.value })));
-        } else {
-          setMeasureSeries([]);
-        }
+        setOverview(await getBilanOverview(db, period, periodAnchor));
+        setRecords(await getBilanRecords(db, categoryFilter, period, periodAnchor));
+        setDistribution(await getCategoryDistribution(db, period, periodAnchor));
+        setEvolution(await getEvolutionSeries(db, categoryFilter, period, periodAnchor));
       })();
-    }, [scopedGoals, today, window, categoryId, monthYear, month, selectedDate, period, periodAnchor]),
+    }, [habitCategoryId, categoryFilter, monthYear, month, selectedDate, period, periodAnchor]),
   );
+
+  const categoryHint = useMemo(() => {
+    if (categoryFilter === 'porn') return BILAN_EXTRA_CATEGORIES.porn.emptyHint;
+    if (habitCategoryId) return HABIT_CATEGORY_BY_ID[habitCategoryId].emptyHint;
+    return null;
+  }, [categoryFilter, habitCategoryId]);
+
+  const evolutionPoints = evolution.map((b) => ({ label: b.label, value: b.value }));
 
   return (
     <TabScrollView>
       <Text style={styles.pageTitle}>Bilan</Text>
-      <Body muted>Suivi réel de tes habitudes. Niveau et XP : onglet Héros.</Body>
+      <Body muted>Lecture seule — pas de gain d&apos;or ou d&apos;XP ici. Détails : onglet Héros.</Body>
 
-      <Text style={styles.section}>Catégorie</Text>
-      <View style={styles.chipRow}>
-        <Chip label="Toutes" selected={categoryId == null} onPress={() => setCategoryId(null)} />
-        {HABIT_CATEGORIES.map((c) => (
-          <Chip
-            key={c.id}
-            label={c.symbol}
-            selected={categoryId === c.id}
-            onPress={() => setCategoryId(c.id)}
-          />
-        ))}
-      </View>
-      {categoryId ? (
-        <View style={{ marginBottom: spacing.xs }}>
-          <Body muted>
-            {HABIT_CATEGORY_BY_ID[categoryId].label} — {HABIT_CATEGORY_BY_ID[categoryId].emptyHint}
-          </Body>
-        </View>
-      ) : null}
-
-      <Text style={styles.section}>Calendrier</Text>
-      <MonthlyCalendar
-        year={monthYear}
-        month={month}
-        today={today}
-        selectedDate={selectedDate}
-        days={monthDays}
-        accentColor={accent}
-        onSelectDate={setSelectedDate}
-        onMonthChange={(y, m) => {
-          setMonthYear(y);
-          setMonth(m);
-        }}
-      />
-
-      <Text style={styles.section}>Jour — {selectedDate}</Text>
-      {dayActions.length === 0 ? (
-        <Body muted>Aucune action enregistrée ce jour (aucune activité inventée).</Body>
-      ) : (
-        dayActions.map((a, i) => (
-          <View key={`${a.categoryId}-${i}`} style={styles.actionRow}>
-            <Text style={styles.actionSym}>{a.symbol}</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.actionTitle}>{a.title}</Text>
-              <Body muted>{a.detail}</Body>
-            </View>
-          </View>
-        ))
-      )}
+      <BilanViewTabs value={viewTab} onChange={setViewTab} />
 
       <Text style={styles.section}>Période</Text>
       <View style={styles.chipRow}>
@@ -145,89 +119,145 @@ export default function StatsScreen() {
         <Chip label="Mois civil" selected={period === 'month'} onPress={() => setPeriod('month')} />
       </View>
 
-      {categoryId && kpis.length > 0 ? (
-        <View style={[styles.card, { borderColor: accent }]}>
-          <Text style={styles.goalTitle}>{HABIT_CATEGORY_BY_ID[categoryId].label}</Text>
-          {kpis.map((k) => (
-            <View key={k.label} style={styles.kpiRow}>
-              <Body muted>{k.label}</Body>
-              <Text style={styles.kpiVal}>{k.value}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
-
-      {measureSeries.length > 0 ? (
-        <View style={styles.card}>
-          <Text style={styles.goalTitle}>Mesures (agrégées)</Text>
-          <Svg width="100%" height={64} viewBox={`0 0 ${measureSeries.length * 14} 64`}>
-            {measureSeries.map((p, i) => {
-              const max = Math.max(...measureSeries.map((x) => x.value ?? 0), 1);
-              const h = p.value != null ? Math.max(4, (p.value / max) * 40) : 4;
-              return (
-                <Rect
-                  key={p.label + i}
-                  x={i * 14}
-                  y={48 - h}
-                  width={10}
-                  height={h}
-                  fill={accent}
-                  rx={2}
-                />
-              );
-            })}
-            <SvgText x={0} y={62} fill={colors.muted} fontSize="7">
-              {measureSeries[0]?.label} → {measureSeries[measureSeries.length - 1]?.label}
-            </SvgText>
-          </Svg>
-        </View>
-      ) : null}
-
-      <Text style={styles.section}>Tes habitudes</Text>
+      <Text style={styles.section}>Catégorie</Text>
       <View style={styles.chipRow}>
-        <Chip label="7 jours" selected={window === 7} onPress={() => setWindow(7)} />
-        <Chip label="30 jours" selected={window === 30} onPress={() => setWindow(30)} />
+        <Chip label="Toutes" selected={categoryFilter == null} onPress={() => setCategoryFilter(null)} />
+        {HABIT_CATEGORIES.map((c) => (
+          <Chip
+            key={c.id}
+            label={c.symbol}
+            selected={categoryFilter === c.id}
+            onPress={() => setCategoryFilter(c.id)}
+          />
+        ))}
+        <Chip
+          label={BILAN_EXTRA_CATEGORIES.porn.symbol}
+          selected={categoryFilter === 'porn'}
+          onPress={() => setCategoryFilter('porn')}
+        />
       </View>
+      {categoryHint ? (
+        <View style={{ marginBottom: spacing.xs }}>
+          <Body muted>{categoryHint}</Body>
+        </View>
+      ) : null}
 
-      {stats.map((s) => {
-        const goal = goals.find((g) => g.id === s.goalId);
-        const displayTitle = goal ? publicGoalTitle(goal) : s.title;
-        const catColor = goal ? HABIT_CATEGORY_BY_ID[categoryForGoal(goal)].color : colors.line;
-        return (
-          <View key={s.goalId} style={[styles.card, { borderLeftWidth: 3, borderLeftColor: catColor }]}>
-            <Text style={styles.goalTitle}>{displayTitle}</Text>
-            <Body muted>{coverageLabel(s)}</Body>
-            {s.followWithoutXp ? (
-              <Body muted>
-                Mode Mesurer — jours renseignés : {s.covered}/{s.window}
-              </Body>
-            ) : (
-              <Body muted>
-                Succès déclarés : {s.successCount}/{s.window}
-              </Body>
-            )}
-            <Svg width="100%" height={56} viewBox={`0 0 ${s.points.length * 12} 56`}>
-              {s.points.map((p, i) => {
-                const color = s.followWithoutXp
-                  ? p.status === 'unknown'
-                    ? colors.line
-                    : colors.muted
-                  : p.status === 'success'
-                    ? colors.success
-                    : p.status === 'partial'
-                      ? colors.warn
-                      : p.status === 'miss'
-                        ? colors.danger
-                        : colors.line;
-                return <Rect key={p.date} x={i * 12} y={8} width={10} height={40} fill={color} rx={2} />;
-              })}
-              <SvgText x={0} y={54} fill={colors.muted} fontSize="8">
-                {s.points[0]?.date} → {s.points[s.points.length - 1]?.date}
-              </SvgText>
-            </Svg>
+      {viewTab === 'overview' ? (
+        <>
+          <View style={[styles.card, { borderColor: accent }]}>
+            <Text style={styles.cardTitle}>Vue d&apos;ensemble</Text>
+            {overview.map((k) => (
+              <View key={k.label} style={styles.kpiRow}>
+                <Body muted>{k.label}</Body>
+                <Text style={styles.kpiVal}>{k.value}</Text>
+              </View>
+            ))}
           </View>
-        );
-      })}
+          {distribution.length > 0 ? (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Répartition (période)</Text>
+              <BilanPieChart slices={distribution} />
+            </View>
+          ) : null}
+          {evolutionPoints.some((p) => p.value != null && p.value > 0) ? (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Évolution</Text>
+              <BilanLineChart points={evolutionPoints} accent={accent} />
+            </View>
+          ) : null}
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Records</Text>
+            {records.map((r) => (
+              <View key={`${r.scope}-${r.label}`} style={styles.kpiRow}>
+                <Body muted>
+                  {r.label} {r.scope === 'historique' ? '(historique)' : '(période)'}
+                </Body>
+                <Text style={styles.kpiVal}>{r.value}</Text>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      {viewTab === 'calendar' ? (
+        <>
+          <Text style={styles.section}>Calendrier</Text>
+          <MonthlyCalendar
+            year={monthYear}
+            month={month}
+            today={today}
+            selectedDate={selectedDate}
+            days={monthDays}
+            accentColor={accent}
+            onSelectDate={setSelectedDate}
+            onMonthChange={(y, m) => {
+              setMonthYear(y);
+              setMonth(m);
+            }}
+          />
+          <Text style={styles.section}>Jour — {selectedDate}</Text>
+          {dayActions.length === 0 ? (
+            <Body muted>Aucune action ce jour.</Body>
+          ) : (
+            dayActions.map((a, i) => (
+              <View key={`${a.title}-${i}`} style={styles.actionRow}>
+                <Text style={styles.actionSym}>{a.symbol}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.actionTitle}>{a.title}</Text>
+                  <Body muted>{a.detail}</Body>
+                </View>
+              </View>
+            ))
+          )}
+        </>
+      ) : null}
+
+      {viewTab === 'category' ? (
+        <>
+          {categoryFilter != null && kpis.length > 0 ? (
+            <View style={[styles.card, { borderColor: accent }]}>
+              <Text style={styles.cardTitle}>
+                {categoryFilter === 'porn'
+                  ? BILAN_EXTRA_CATEGORIES.porn.label
+                  : HABIT_CATEGORY_BY_ID[categoryFilter as HabitCategoryId].label}
+              </Text>
+              {kpis.map((k) => (
+                <View key={k.label} style={styles.kpiRow}>
+                  <Body muted>{k.label}</Body>
+                  <Text style={styles.kpiVal}>{k.value}</Text>
+                </View>
+              ))}
+            </View>
+          ) : categoryFilter == null ? (
+            <Body muted>Choisis une catégorie pour voir les indicateurs détaillés.</Body>
+          ) : null}
+          {evolutionPoints.some((p) => p.value != null && p.value > 0) ? (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Histogramme</Text>
+              <BilanBarChart points={evolutionPoints} accent={accent} />
+            </View>
+          ) : null}
+          {records.length > 0 ? (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Records vs période</Text>
+              {records.map((r) => (
+                <View key={`${r.scope}-${r.label}`} style={styles.kpiRow}>
+                  <Body muted>{r.label}</Body>
+                  <Text style={styles.kpiVal}>{r.value}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </>
+      ) : null}
+
+      {goals.length === 0 ? null : (
+        <View style={{ marginTop: spacing.lg }}>
+          <Body muted>
+            {goals.filter((g) => g.status === 'active').length} objectif(s) actif(s) — synthèse par catégorie ci-dessus.
+          </Body>
+        </View>
+      )}
     </TabScrollView>
   );
 }
@@ -244,7 +274,7 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.bgElevated,
   },
-  goalTitle: { color: colors.ink, fontWeight: '700', marginBottom: 4 },
+  cardTitle: { color: colors.ink, fontWeight: '700', marginBottom: 4 },
   kpiRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
   kpiVal: { color: colors.ink, fontWeight: '700' },
   actionRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm, alignItems: 'flex-start' },

@@ -21,7 +21,11 @@ import migration019 from './migrations/019_campaign';
 import migration020 from './migrations/020_sport_challenge_provenance';
 import migration021 from './migrations/021_real_action_rewards';
 import migration022 from './migrations/022_real_action_policy_activation';
-import migration023 from './migrations/023_pornography_tracker';
+import migration023, {
+  challengeSessionsSupportsNoPorn,
+  migration023ChallengeRebuildSql,
+  migration023PornTablesSql,
+} from './migrations/023_pornography_tracker';
 
 export type Db = SQLite.SQLiteDatabase;
 
@@ -73,7 +77,7 @@ export async function openMemoryDb(): Promise<Db> {
   return db;
 }
 
-export async function migrate(db: Db): Promise<void> {
+export async function migrate(db: Db, maxVersion = Number.POSITIVE_INFINITY): Promise<void> {
   await db.execAsync(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       version INTEGER PRIMARY KEY,
@@ -83,7 +87,24 @@ export async function migrate(db: Db): Promise<void> {
   const rows = await db.getAllAsync<{ version: number }>('SELECT version FROM schema_migrations');
   const applied = new Set(rows.map((r) => r.version));
   for (const m of MIGRATIONS) {
+    if (m.version > maxVersion) break;
     if (applied.has(m.version)) continue;
+    if (m.version === 23) {
+      await db.execAsync('PRAGMA foreign_keys = OFF;');
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(migration023PornTablesSql);
+        if (!(await challengeSessionsSupportsNoPorn(db))) {
+          await db.execAsync(migration023ChallengeRebuildSql);
+        }
+        await db.runAsync(
+          'INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)',
+          m.version,
+          new Date().toISOString(),
+        );
+      });
+      await db.execAsync('PRAGMA foreign_keys = ON;');
+      continue;
+    }
     await db.withTransactionAsync(async () => {
       await db.execAsync(m.sql);
       await db.runAsync(

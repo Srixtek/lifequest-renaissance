@@ -5,8 +5,9 @@ import { RENEWABLE_GOLD_DAILY_CAP } from '../../data/content/renewableQuestTempl
 type Conn = Db | SqlRunner;
 
 /**
- * Plafond d'or journalier PARTAGÉ : quêtes renouvelables, tracker vape (paliers/records)
- * et or des défis vape adaptatifs. Une seule économie, une seule limite.
+ * Plafond d'or journalier PARTAGÉ : quêtes renouvelables, trackers vape/porn (paliers/records),
+ * défis adaptatifs vape/porn, et récompenses de base « action réelle » (wallet).
+ * Les paliers tracker utilisent skipWalletCredit sur real_action_base_rewards : pas de double compte ledger.
  */
 export const SHARED_DAILY_GOLD_CAP = RENEWABLE_GOLD_DAILY_CAP;
 
@@ -24,6 +25,8 @@ export async function getSharedGoldEarnedToday(db: Conn, dayStartIso: string): P
          idempotency_key LIKE 'renewable:%'
          OR idempotency_key LIKE 'vape:%'
          OR idempotency_key LIKE 'adaptive:vape:%'
+         OR idempotency_key LIKE 'porn:%'
+         OR idempotency_key LIKE 'adaptive:porn:%'
          OR idempotency_key LIKE 'real-action:%'
        )
        AND created_at >= ?`,

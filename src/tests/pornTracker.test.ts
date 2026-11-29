@@ -34,7 +34,7 @@ import {
 } from '../domain/services/pornTrackerService';
 import { closePornAdaptiveChallenge, startPornAdaptiveChallenge } from '../domain/services/adaptiveChallengeService';
 import { getRenewableGoldEarnedToday, getRenewableQuestBoard } from '../domain/services/renewableQuestService';
-import { SHARED_DAILY_GOLD_CAP, utcDayStart } from '../domain/services/goldDailyCap';
+import { getSharedGoldEarnedToday, SHARED_DAILY_GOLD_CAP, utcDayStart } from '../domain/services/goldDailyCap';
 import { exportBackupPayload, importBackupPayload } from '../domain/services/backupService';
 import { nodeSqliteAvailable, openNodeSqliteDb, type TestDb } from './helpers/nodeSqliteDb';
 
@@ -350,7 +350,7 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
       expect(r.message).toContain('Plafond');
       expect(r.stepsValidated).toBe(6);
       expect(r.stepsWithoutGold).toBe(6);
-      expect(await getRenewableGoldEarnedToday(t.db, utcDayStart(T0))).toBe(SHARED_DAILY_GOLD_CAP - r.grantedGold);
+      expect(await getSharedGoldEarnedToday(t.db, utcDayStart(T0))).toBe(SHARED_DAILY_GOLD_CAP);
       expect(await ledgerGold(t.db, '%')).toBe(SHARED_DAILY_GOLD_CAP);
 
       const dash = await getPornTrackerDashboard(t.db, at(3 * HOUR));

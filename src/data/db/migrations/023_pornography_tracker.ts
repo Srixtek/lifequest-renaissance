@@ -1,4 +1,4 @@
-const sql = `
+export const migration023PornTablesSql = `
 CREATE TABLE IF NOT EXISTS porn_main_sessions (
   id TEXT PRIMARY KEY,
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'closed', 'voided')),
@@ -47,8 +47,10 @@ CREATE TABLE IF NOT EXISTS porn_events (
 );
 
 CREATE INDEX IF NOT EXISTS idx_porn_events_at ON porn_events (occurred_at);
+`;
 
-PRAGMA foreign_keys=OFF;
+export const migration023ChallengeRebuildSql = `
+DROP TABLE IF EXISTS challenge_sessions_new;
 CREATE TABLE challenge_sessions_new (
   id TEXT PRIMARY KEY,
   type TEXT NOT NULL CHECK (type IN ('no_vape', 'no_screen', 'sport', 'no_porn')),
@@ -74,7 +76,17 @@ ALTER TABLE challenge_sessions_new RENAME TO challenge_sessions;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_challenge_sessions_one_running_per_type
   ON challenge_sessions (type)
   WHERE state = 'running';
-PRAGMA foreign_keys=ON;
 `;
 
+/** Compat import unique : tables porn uniquement. */
+const sql = migration023PornTablesSql;
 export default sql;
+
+export async function challengeSessionsSupportsNoPorn(db: {
+  getFirstAsync<T>(sql: string, ...params: unknown[]): Promise<T | null>;
+}): Promise<boolean> {
+  const row = await db.getFirstAsync<{ sql: string }>(
+    `SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'challenge_sessions'`,
+  );
+  return !!row?.sql?.includes('no_porn');
+}

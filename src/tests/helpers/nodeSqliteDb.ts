@@ -24,7 +24,7 @@ export interface TestDb {
   close(): void;
 }
 
-export async function openNodeSqliteDb(path = ':memory:'): Promise<TestDb> {
+export async function openNodeSqliteDb(path = ':memory:', maxVersion?: number): Promise<TestDb> {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { DatabaseSync } = require('node:sqlite');
   const conn = new DatabaseSync(path);
@@ -74,7 +74,7 @@ export async function openNodeSqliteDb(path = ':memory:'): Promise<TestDb> {
   };
 
   const db = api as unknown as Db;
-  await migrate(db);
+  await migrate(db, maxVersion);
   return { db, raw: conn, close: () => conn.close() };
 }
 

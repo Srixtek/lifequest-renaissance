@@ -14,6 +14,7 @@ import { alcoholLogicalDate, formatDrinks, formatGrams } from '../rules/alcohol'
 import * as profileRepo from '../../data/db/repositories/profileRepo';
 import * as prochesRepo from '../../data/db/repositories/prochesRepo';
 import { formatReps } from '../rules/sport';
+import { DIVERS_ACTIVITY_BY_ID } from '../../data/content/diversActivities';
 
 export type BilanDayVisual = 'future' | 'unknown' | 'success' | 'partial' | 'fail' | 'paused' | 'neutral' | 'observation';
 
@@ -444,11 +445,29 @@ export async function getDayActions(
   if (include('divers')) {
     const rows = await diversRepo.listCompletionsForDay(db, localDate, false);
     for (const r of rows) {
-      push('divers', r.activityId, 'Activité confirmée', r.confirmedAt);
+      const title = DIVERS_ACTIVITY_BY_ID[r.activityId]?.title ?? 'Activité Divers';
+      push('divers', title, 'Activité confirmée', r.confirmedAt);
     }
   }
 
   return out.sort((a, b) => (a.occurredAt ?? '').localeCompare(b.occurredAt ?? ''));
+}
+
+export async function getPornDayActions(db: Db, localDate: string, opts: BilanOpts = {}): Promise<BilanDayAction[]> {
+  const { BILAN_EXTRA_CATEGORIES } = await import('./bilanAdvancedService');
+  const out: BilanDayAction[] = [];
+  const sessions = await db.getAllAsync<{ started_at: string; duration_sec: number | null; status: string; end_reason: string | null }>(
+    `SELECT started_at, duration_sec, status, end_reason FROM porn_main_sessions
+     WHERE status != 'voided' AND substr(started_at, 1, 10) = ?`,
+    localDate,
+  );
+  const sym = BILAN_EXTRA_CATEGORIES.porn.symbol;
+  for (const s of sessions) {
+    const title = s.end_reason === 'relapsed' ? 'Rechute déclarée' : 'Session pornographie';
+    const dur = s.duration_sec ? `${Math.floor(s.duration_sec / 60)} min` : 'en cours';
+    out.push({ categoryId: 'personnel', symbol: sym, title, detail: dur, occurredAt: s.started_at });
+  }
+  return out;
 }
 
 export { HABIT_CATEGORY_BY_ID };
