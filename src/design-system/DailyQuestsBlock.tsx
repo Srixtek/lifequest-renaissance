@@ -16,6 +16,7 @@ import {
   type DailyQuestCard,
 } from '../domain/services/dailyQuestService';
 import { abandonRenewableQuest, claimRenewableQuest } from '../domain/services/renewableQuestService';
+import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
 import { dailyActionLabel, resolveDailyOpenRoute, type DailyOpenRoute } from '../domain/services/dailyQuestNavigation';
 import { formatDailyPayoutLine } from '../domain/services/questPayoutPreview';
 import { friendlyDbError } from '../utils/dbErrors';
@@ -227,6 +228,11 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
       const r = await claimRenewableQuest(db, c.instanceId);
       if (!r.ok) return r.message;
       const credited = r.gold ?? 0;
+      notifyRealActionReward({
+        icon: '⚔️',
+        actionLabel: c.template.title,
+        questBonusGold: credited,
+      });
       return credited > 0
         ? `+${credited} or crédités. Solde : ${r.balance ?? '—'} or.`
         : `Terminée : 0 or (plafond du jour). Solde : ${r.balance ?? '—'} or.`;

@@ -17,9 +17,12 @@ export function CategoryHeader({
   const insets = useSafeAreaInsets();
   const styles = useThemedStyles((colors) => ({
     wrap: {
-      paddingTop: insets.top + spacing.xs,
-      paddingBottom: spacing.sm,
-      paddingHorizontal: spacing.lg,
+      paddingTop: Math.max(insets.top, spacing.xs),
+      paddingBottom: spacing.xs,
+      paddingHorizontal: spacing.md,
+      maxWidth: 360,
+      width: '100%',
+      alignSelf: 'center',
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.line,
       backgroundColor: colors.bg,
@@ -28,9 +31,9 @@ export function CategoryHeader({
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      gap: spacing.sm,
+      gap: spacing.xs,
     },
-    title: { ...typography.title, color: colors.ink, marginTop: spacing.xs, flexShrink: 1 },
+    title: { ...typography.subtitle, color: colors.ink, marginTop: 2, flexShrink: 1, fontSize: 18 },
   }));
 
   const heading = symbol ? `${symbol} ${title}` : title;

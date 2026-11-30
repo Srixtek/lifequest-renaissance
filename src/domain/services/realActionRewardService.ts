@@ -83,7 +83,12 @@ export async function creditRealActionBase(tx: Conn, input: BaseRewardInput, now
   if (configured <= 0 && !input.skipWalletCredit) return null;
 
   const skip = !!input.skipWalletCredit;
-  const grant = skip ? configured : await sharedGoldGrantForConfigured(tx, now, configured);
+  const groupPaid = !skip && configured > 0 ? await groupHasPaidBaseReward(tx, input.evidenceGroup) : false;
+  const grant = skip
+    ? configured
+    : groupPaid
+      ? 0
+      : await sharedGoldGrantForConfigured(tx, now, configured);
   const ledgerKey = realActionBaseLedgerKey(input.evidenceKey);
   const at = now.toISOString();
 

@@ -21,6 +21,7 @@ import {
 import { SCREEN_TARGET_MINUTES } from '../domain/models/challengeSession';
 import { friendlyDbError } from '../utils/dbErrors';
 import { formatRealActionToast } from '../domain/services/realActionRewardPolicy';
+import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
 
 export function ScreenFreeTracker() {
   const styles = useThemedStyles((colors) => ({
@@ -136,6 +137,9 @@ export function ScreenFreeTracker() {
       }
       setClosePending(false);
       await reload();
+      if (respected) {
+        notifyRealActionReward({ icon: '📵', actionLabel: 'Sans écran', realAction: r.realAction });
+      }
       const reward = respected ? formatRealActionToast('Sans écran', r.realAction) : null;
       setMsg(reward ?? (respected ? 'Temps sans écran enregistré pour aujourd\'hui.' : 'Défi interrompu — durée conservée.'));
     } catch (err) {

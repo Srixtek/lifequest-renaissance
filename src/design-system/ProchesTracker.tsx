@@ -20,6 +20,7 @@ import {
   type ProchesRelation,
 } from '../domain/rules/proches';
 import { formatRealActionToast } from '../domain/services/realActionRewardPolicy';
+import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
 import {
   addCall,
   addContact,
@@ -215,6 +216,9 @@ export function ProchesTracker({ intent }: { intent?: ActivityIntent | null } = 
           setMsg(ERROR_TEXT[r.code] ?? (r.code === 'invalid_name' ? 'Indique un nom ou un surnom.' : 'Enregistrement impossible.'));
           return;
         }
+        if (!r.duplicate) {
+          notifyRealActionReward({ icon: '💛', actionLabel: 'Appel enregistré', realAction: r.realAction });
+        }
         setMsg(
           r.duplicate
             ? 'Cet appel était déjà enregistré (double clic ignoré).'
@@ -247,6 +251,9 @@ export function ProchesTracker({ intent }: { intent?: ActivityIntent | null } = 
         if (!r.ok) {
           setMsg(ERROR_TEXT[r.code] ?? 'Enregistrement impossible.');
           return;
+        }
+        if (!r.duplicate) {
+          notifyRealActionReward({ icon: '💛', actionLabel: 'Appel enregistré', realAction: r.realAction });
         }
         setMsg(
           r.duplicate

@@ -18,6 +18,7 @@ import {
   type WeeklyQuestCard,
 } from '../domain/services/weeklyQuestService';
 import { resolveWeeklyOpenRoute, weeklyActionLabel } from '../domain/services/weeklyQuestNavigation';
+import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
 import type { DailyOpenRoute } from '../domain/services/dailyQuestNavigation';
 import { formatWeeklyPayoutLine } from '../domain/services/questPayoutPreview';
 import { daysRemainingInclusive } from '../domain/rules/questDates';
@@ -231,6 +232,11 @@ export function WeeklyQuestsBlock({
               if (!c.instanceId) return 'Mission introuvable.';
               const r = await claimWeeklyQuest(await getDb(), c.instanceId);
               if (!r.ok) return r.message;
+              notifyRealActionReward({
+                icon: '⚔️',
+                actionLabel: c.template.title,
+                questBonusGold: r.gold,
+              });
               return r.gold > 0
                 ? `+${r.gold} or crédités. Solde : ${r.balance} or.`
                 : `Terminée : 0 or (plafond). Solde : ${r.balance} or.`;

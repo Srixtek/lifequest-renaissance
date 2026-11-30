@@ -259,7 +259,18 @@ export async function getCategoryKpis(
       const dash = await getSportDashboard(db, { now: ctx.now, timeZone: ctx.timeZone, dayStartHour: ctx.dayStartHour });
       const weekMin = dash.activities.reduce((s, a) => s + (a.week.totalDurationSec ?? 0), 0);
       const pushups = dash.activities.find((a) => a.activity.id === 'pushups');
+      const walking = dash.activities.find((a) => a.activity.id === 'walking');
+      const todayWalk = walking?.today.totalDistanceM ?? 0;
+      const weekWalk = walking?.week.totalDistanceM ?? 0;
+      const monthWalk = await sumWalkDistanceMDeduped(db, `${ctx.today.slice(0, 7)}-01`, ctx.today);
+      const periodWalk = await sumWalkDistanceMDeduped(db, from, to);
+      const recordWalk = await bestWalkDistanceM(db);
       return [
+        { label: 'Marche aujourd\'hui', value: formatKm(todayWalk) },
+        { label: 'Marche semaine', value: formatKm(weekWalk) },
+        { label: 'Marche mois', value: formatKm(monthWalk) },
+        { label: 'Marche (période)', value: formatKm(periodWalk) },
+        { label: 'Record marche (séance)', value: formatKm(recordWalk) },
         { label: 'Minutes (période)', value: String(await sumSportMinutes(db, from, to)) },
         { label: 'Pompes (période)', value: String(await sumSportReps(db, from, to, 'pushups')) },
         { label: 'Semaine en cours', value: `${Math.floor(weekMin / 60)} min` },
@@ -326,6 +337,37 @@ async function countAlcoholZeroDays(db: Db, from: string, to: string): Promise<n
     to,
   );
   return Number(rows[0]?.c ?? 0);
+}
+
+/** Marche : somme distance_m sans double compte challenge→journal (même source_challenge_id). */
+export async function sumWalkDistanceMDeduped(db: Db, from: string, to: string): Promise<number> {
+  const r = await db.getFirstAsync<{ s: number }>(
+    `SELECT COALESCE(SUM(distance_m), 0) AS s FROM sport_sessions ss
+     WHERE ss.activity_id = 'walking' AND ss.status = 'active'
+       AND ss.distance_m IS NOT NULL AND ss.distance_m > 0
+       AND ss.local_date BETWEEN ? AND ?
+       AND ss.id NOT IN (
+         SELECT s2.id FROM sport_sessions s1
+         JOIN sport_sessions s2 ON s1.source_challenge_id IS NOT NULL
+           AND s1.source_challenge_id = s2.source_challenge_id AND s1.id < s2.id
+       )`,
+    from,
+    to,
+  );
+  return Number(r?.s ?? 0);
+}
+
+export async function bestWalkDistanceM(db: Db): Promise<number> {
+  const r = await db.getFirstAsync<{ m: number }>(
+    `SELECT MAX(distance_m) AS m FROM sport_sessions
+     WHERE activity_id = 'walking' AND status = 'active' AND distance_m IS NOT NULL AND distance_m > 0`,
+  );
+  return Number(r?.m ?? 0);
+}
+
+function formatKm(meters: number): string {
+  if (meters <= 0) return '—';
+  return `${(meters / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`;
 }
 
 async function sumSportMinutes(db: Db, from: string, to: string): Promise<number> {

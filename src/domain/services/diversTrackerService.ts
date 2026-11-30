@@ -332,7 +332,7 @@ export async function confirmDiversActivity(
   db: Db,
   activityId: string,
   clientRequestId?: string | null,
-  opts: DiversOpts & { allowCatalog?: boolean; rotateSlot?: 0 | 1 } = {},
+  opts: DiversOpts & { allowCatalog?: boolean; rotateSlot?: 0 | 1; explicitNew?: boolean } = {},
 ): Promise<ConfirmActivityResult> {
   if (!isDiversActivityId(activityId)) return { ok: false, code: 'invalid_activity' };
   let result: ConfirmActivityResult = { ok: false, code: 'not_suggested' };
@@ -350,15 +350,17 @@ export async function confirmDiversActivity(
         return;
       }
     }
-    const sameDay = await diversRepo.findActiveCompletionForActivity(tx, ctx.today, activityId);
-    if (sameDay) {
-      result = {
-        ok: true,
-        completion: sameDay,
-        duplicate: true,
-        message: 'Déjà noté aujourd\'hui pour cette activité.',
-      };
-      return;
+    if (!opts.explicitNew) {
+      const sameDay = await diversRepo.findActiveCompletionForActivity(tx, ctx.today, activityId);
+      if (sameDay) {
+        result = {
+          ok: true,
+          completion: sameDay,
+          duplicate: true,
+          message: 'Déjà noté aujourd\'hui pour cette activité.',
+        };
+        return;
+      }
     }
     const slots = await ensureDaySlots(tx, ctx);
     const inSlots = activityId === slots.slot0ActivityId || activityId === slots.slot1ActivityId;

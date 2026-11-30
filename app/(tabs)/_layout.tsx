@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GlobalRewardOverlay } from '@/src/design-system/GlobalRewardOverlay';
 import {
   TabAdventureIcon,
   TabGoalsIcon,
@@ -18,6 +19,8 @@ export default function TabsLayout() {
   const bottomPad = Math.max(insets.bottom, Platform.OS === 'android' ? spacing.sm : 0);
 
   return (
+    <View style={{ flex: 1 }}>
+    <GlobalRewardOverlay />
     <Tabs
       screenOptions={{
         headerStyle: { backgroundColor: colors.bgElevated },
@@ -74,5 +77,6 @@ export default function TabsLayout() {
       />
       <Tabs.Screen name="index" options={{ href: null }} />
     </Tabs>
+    </View>
   );
 }

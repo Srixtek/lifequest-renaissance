@@ -12,7 +12,7 @@ describe('CategoryHeader', () => {
     await render(
       <CategoryHeader title="Vape" symbol="💨" onBack={onBack} onSettings={onSettings} />,
     );
-    expect(screen.getByText(/Vape/)).toBeTruthy();
+    expect(screen.getByText(/💨 Vape/)).toBeTruthy();
     fireEvent.press(screen.getByText('← Habitudes'));
     fireEvent.press(screen.getByText('Paramètres'));
     expect(onBack).toHaveBeenCalled();

@@ -14,6 +14,8 @@ import {
   chartBuckets,
   periodRange,
   type BilanOpts,
+  sumWalkDistanceMDeduped,
+  bestWalkDistanceM,
 } from './bilanAnalyticsService';
 import * as profileRepo from '../../data/db/repositories/profileRepo';
 import { alcoholLogicalDate } from '../rules/alcohol';
@@ -138,8 +140,20 @@ export async function getBilanRecords(
        WHERE status = 'active' AND activity_id = 'pushups' AND reps IS NOT NULL`,
     );
     out.push({ label: 'Record pompes (séance)', value: hist?.reps ? String(hist.reps) : '—', scope: 'historique' });
+    const walkRecord = await bestWalkDistanceM(db);
+    out.push({
+      label: 'Record marche (km)',
+      value: walkRecord > 0 ? `${(walkRecord / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km` : '—',
+      scope: 'historique',
+    });
     const periodMin = await sumSportMinutesDeduped(db, from, to);
     out.push({ label: 'Minutes sport (période)', value: String(periodMin), scope: 'periode' });
+    const periodWalk = await sumWalkDistanceMDeduped(db, from, to);
+    out.push({
+      label: 'Marche (période)',
+      value: periodWalk > 0 ? `${(periodWalk / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km` : '—',
+      scope: 'periode',
+    });
   }
   if (category == null || category === 'sans_ecran') {
     const hist = await challengeSessionRepo.bestValidatedMinutes(db, 'no_screen');
@@ -295,6 +309,8 @@ async function bucketMetricForCategory(
   }
   switch (category) {
     case 'sport': {
+      const walkM = await sumWalkDistanceMDeduped(db, from, to);
+      if (walkM > 0) return Math.round(walkM / 100) / 10;
       const min = await sumSportMinutesDeduped(db, from, to);
       return min > 0 ? min : null;
     }

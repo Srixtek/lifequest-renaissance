@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Body, Chip, TabScrollView } from '@/src/design-system/ui';
 import { MonthlyCalendar } from '@/src/design-system/MonthlyCalendar';
+import { BilanRecordGrid } from '@/src/design-system/BilanRecordGrid';
 import { BilanBarChart, BilanLineChart, BilanPieChart, BilanViewTabs } from '@/src/design-system/BilanCharts';
 import { spacing, useColors, useThemedStyles } from '@/src/design-system/theme';
 import { useAppStore } from '@/src/state/appStore';
@@ -208,14 +209,7 @@ export default function StatsScreen() {
           ) : null}
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Records</Text>
-            {records.map((r) => (
-              <View key={`${r.scope}-${r.label}`} style={styles.kpiRow}>
-                <Body muted>
-                  {r.label} {r.scope === 'historique' ? '(historique)' : '(période)'}
-                </Body>
-                <Text style={styles.kpiVal}>{r.value}</Text>
-              </View>
-            ))}
+            <BilanRecordGrid records={records} />
           </View>
         </>
       ) : null}
@@ -281,12 +275,16 @@ export default function StatsScreen() {
           {records.length > 0 ? (
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Records vs période</Text>
-              {records.map((r) => (
-                <View key={`${r.scope}-${r.label}`} style={styles.kpiRow}>
-                  <Body muted>{r.label}</Body>
-                  <Text style={styles.kpiVal}>{r.value}</Text>
-                </View>
-              ))}
+              <BilanRecordGrid
+                records={records}
+                categoryLabel={
+                  categoryFilter === 'porn'
+                    ? BILAN_EXTRA_CATEGORIES.porn.label
+                    : categoryFilter
+                      ? HABIT_CATEGORY_BY_ID[categoryFilter as HabitCategoryId].label
+                      : null
+                }
+              />
             </View>
           ) : null}
         </>

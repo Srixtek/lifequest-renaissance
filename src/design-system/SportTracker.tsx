@@ -31,6 +31,7 @@ import {
   type SportOutcome,
 } from '../domain/rules/sport';
 import { formatRealActionToast } from '../domain/services/realActionRewardPolicy';
+import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
 import {
   acceptSportSuggestion,
   addSession,
@@ -432,6 +433,13 @@ export function SportTracker({ intent }: { intent?: ActivityIntent | null } = {}
                 r.realAction,
               )
             : null;
+        if (!r.duplicate) {
+          notifyRealActionReward({
+            icon: activityId === 'walking' ? '🚶' : '🏋️',
+            actionLabel: activityId === 'walking' ? 'Marche enregistrée' : 'Séance enregistrée',
+            realAction: r.realAction,
+          });
+        }
         setMsg(reward ? `${core} ${reward}` : core);
         setRequestId(createId('sreq'));
       }

@@ -5,6 +5,7 @@ import { Body, Button } from './ui';
 import { spacing, typography, useColors, useThemedStyles } from './theme';
 import { FantasyPanel } from './FantasyPanel';
 import { RewardFeedback } from './RewardFeedback';
+import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
 import { getDb } from '../data/db/client';
 import type { ChallengeSession } from '../domain/models/challengeSession';
 import {
@@ -138,6 +139,9 @@ export function WalkChronoPanel({
         realAction: dup ? null : ra,
         detail: dup ? 'Déjà enregistrée.' : `Durée : ${dur}${distanceM != null ? ` · ${(distanceM / 1000).toFixed(2)} km` : ''}`,
       });
+      if (!dup) {
+        notifyRealActionReward({ icon: '🚶', actionLabel: 'Marche enregistrée', realAction: ra });
+      }
       setFinishOpen(false);
       setKmText('');
     });

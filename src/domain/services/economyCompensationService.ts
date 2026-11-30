@@ -152,6 +152,7 @@ async function legacyWeeklyShare(
     )?.c ?? 0,
   );
   if (allocCount <= 0) return 0;
+  if (paid <= 0) return 0;
   const baseRow = await getBaseRewardRow(tx, evidenceKey);
   const base = baseRow?.baseGold ?? 0;
   let share: number;

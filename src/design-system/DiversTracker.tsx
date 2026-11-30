@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Text, View } from 'react-native';
+import { Alert, AppState, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Body, Button } from './ui';
 import { spacing, typography, useThemedStyles } from './theme';
@@ -8,7 +8,6 @@ import { CollapsibleSection } from './CollapsibleSection';
 import { getDb } from '../data/db/client';
 import type { DiversCompletionRow } from '../data/db/repositories/diversRepo';
 import { DIVERS_ACTIVITIES, DIVERS_ACTIVITY_BY_ID, DIVERS_THEME_ICON, DIVERS_THEME_LABEL } from '../data/content/diversActivities';
-import { RewardFeedback } from './RewardFeedback';
 import type { ActivityIntent } from '../domain/services/dailyQuestNavigation';
 import { Chip } from './ui';
 import {
@@ -21,6 +20,7 @@ import {
 } from '../domain/services/diversTrackerService';
 import { createId } from '../utils/id';
 import { friendlyDbError } from '../utils/dbErrors';
+import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
 
 function formatWhen(iso: string, timeZone?: string): string {
   const d = new Date(iso);
@@ -36,7 +36,7 @@ function buildDiversStyles(c: import('./themePalettes').ThemeColors) {
     panelTitle: { ...typography.subtitle, color: c.gold, marginBottom: spacing.xs },
     small: { ...typography.caption, color: c.muted, marginTop: 4 },
     msg: { ...typography.body, color: c.ember, marginTop: spacing.sm },
-    suggestion: {
+    card: {
       marginTop: spacing.sm,
       padding: spacing.sm,
       borderRadius: 10,
@@ -44,10 +44,12 @@ function buildDiversStyles(c: import('./themePalettes').ThemeColors) {
       borderColor: c.line,
       backgroundColor: c.cardHighlight,
     },
-    chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: spacing.xs, marginTop: spacing.xs },
-    suggestionTitle: { ...typography.subtitle, color: c.ink },
-    meta: { ...typography.caption, color: c.muted, marginTop: 4 },
-    hint: { ...typography.caption, color: c.muted, marginTop: spacing.xs },
+    cardRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: spacing.sm },
+    cardIcon: { fontSize: 28 },
+    cardBody: { flex: 1 },
+    cardTitle: { ...typography.subtitle, color: c.ink },
+    meta: { ...typography.caption, color: c.muted, marginTop: 2 },
+    counter: { ...typography.caption, color: c.gold, marginTop: 4 },
     actions: {
       flexDirection: 'row' as const,
       flexWrap: 'wrap' as const,
@@ -55,7 +57,7 @@ function buildDiversStyles(c: import('./themePalettes').ThemeColors) {
       gap: spacing.xs,
       marginTop: spacing.sm,
     },
-    actionMain: { flex: 1, minWidth: 140 },
+    actionMain: { flex: 1, minWidth: 120 },
     row: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: spacing.xs, marginTop: spacing.xs },
     entry: {
       marginTop: spacing.sm,
@@ -68,41 +70,50 @@ function buildDiversStyles(c: import('./themePalettes').ThemeColors) {
     entryOff: { opacity: 0.6 },
     entryTitle: { ...typography.body, color: c.ink },
     struck: { textDecorationLine: 'line-through' as const },
+    chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: spacing.xs, marginTop: spacing.xs },
   };
 }
 
-function SuggestionCard({
+function ActivityCard({
   slot,
+  doneToday,
   busy,
   styles,
-  slotLabel,
   onConfirm,
+  onRedo,
   onPass,
-  onOther,
 }: {
   slot: DiversSuggestionSlot;
+  doneToday: number;
   busy: boolean;
   styles: DiversStyles;
-  slotLabel: string;
   onConfirm: () => void;
+  onRedo: () => void;
   onPass: () => void;
-  onOther: () => void;
 }) {
   const a = slot.activity;
+  const done = doneToday > 0;
   return (
-    <View style={styles.suggestion}>
-      <Text style={styles.suggestionTitle}>
-        {slotLabel} · {a.title}
-      </Text>
-      <Text style={styles.meta}>
-        {DIVERS_THEME_ICON[a.theme]} {DIVERS_THEME_LABEL[a.theme]} · ~{a.durationMin} min
-      </Text>
+    <View style={styles.card}>
+      <View style={styles.cardRow}>
+        <Text style={styles.cardIcon}>{DIVERS_THEME_ICON[a.theme]}</Text>
+        <View style={styles.cardBody}>
+          <Text style={styles.cardTitle}>{a.title}</Text>
+          <Text style={styles.meta}>
+            {DIVERS_THEME_LABEL[a.theme]} · ~{a.durationMin} min
+          </Text>
+          {done ? <Text style={styles.counter}>Validée · {doneToday} fois aujourd&apos;hui</Text> : null}
+        </View>
+      </View>
       <View style={styles.actions}>
         <View style={styles.actionMain}>
-          <Button label="Valider" onPress={onConfirm} disabled={busy} />
+          <Button
+            label={done ? 'Refaire' : 'Valider'}
+            onPress={done ? onRedo : onConfirm}
+            disabled={busy}
+          />
         </View>
         <Button label="Passer" variant="ghost" compact onPress={onPass} disabled={busy} />
-        <Button label="Catalogue" variant="secondary" compact onPress={onOther} disabled={busy} />
       </View>
     </View>
   );
@@ -152,11 +163,10 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
   const styles = useThemedStyles(buildDiversStyles);
   const [dash, setDash] = useState<DiversDashboard | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const [rewardUi, setRewardUi] = useState<Parameters<typeof RewardFeedback>[0] | null>(null);
   const [busy, setBusy] = useState(false);
   const [cancelAsk, setCancelAsk] = useState<string | null>(null);
   const confirmIds = useRef<Record<string, string>>({});
-  const [pickerSlot, setPickerSlot] = useState<0 | 1 | null>(null);
+  const [catalogOpen, setCatalogOpen] = useState(false);
   const handledIntent = useRef<number | null>(null);
   const lock = useRef(false);
 
@@ -189,43 +199,59 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
     }
   };
 
-  const requestIdFor = (activityId: string) => {
-    if (!confirmIds.current[activityId]) confirmIds.current[activityId] = createId('dreq');
-    return confirmIds.current[activityId];
+  const freshRequestId = (activityId: string) => {
+    const id = createId('dreq');
+    confirmIds.current[activityId] = id;
+    return id;
   };
 
   useEffect(() => {
     if (!intent || intent.action !== 'pick' || !dash) return;
     if (handledIntent.current === intent.nonce) return;
     handledIntent.current = intent.nonce;
-    setPickerSlot(0);
+    setCatalogOpen(true);
   }, [intent?.nonce, intent?.action, dash]);
 
-  const confirm = (activityId: string, opts?: { allowCatalog?: boolean; rotateSlot?: 0 | 1 }) =>
-    run(async () => {
-      const db = await getDb();
-      const r = await confirmDiversActivity(db, activityId, requestIdFor(activityId), opts);
-      if (!r.ok) {
-        setMsg(
-          r.code === 'passed'
-            ? 'Suggestion ignorée aujourd\'hui : utilise « Remplacer » pour obtenir une autre idée.'
-            : 'Cette suggestion n\'est plus affichée : rafraîchis l\'écran.',
-        );
-        await reload();
-        return;
-      }
-      if (r.duplicate) {
-        setMsg(r.message);
-        setRewardUi(null);
-      } else {
-        const label = DIVERS_ACTIVITY_BY_ID[activityId]?.title ?? 'Activité';
-        setMsg(null);
-        setRewardUi({ actionLabel: label, realAction: r.realAction, detail: r.message });
-      }
-      if (!r.duplicate) confirmIds.current[activityId] = createId('dreq');
-      setPickerSlot(null);
+  const todayCount = (activityId: string) =>
+    dash?.todayCompletions.filter((c) => c.activityId === activityId && c.status === 'active').length ?? 0;
+
+  const finishConfirm = async (
+    activityId: string,
+    opts: { allowCatalog?: boolean; rotateSlot?: 0 | 1; explicitNew?: boolean },
+  ) => {
+    const db = await getDb();
+    const req = freshRequestId(activityId);
+    const r = await confirmDiversActivity(db, activityId, req, opts);
+    if (!r.ok) {
+      setMsg(
+        r.code === 'passed'
+          ? 'Suggestion ignorée — utilise Passer ou le catalogue.'
+          : 'Cette activité ne peut pas être confirmée pour le moment.',
+      );
       await reload();
+      return;
+    }
+    if (r.duplicate) {
+      setMsg(r.message);
+      return;
+    }
+    const label = DIVERS_ACTIVITY_BY_ID[activityId]?.title ?? 'Activité';
+    notifyRealActionReward({
+      icon: DIVERS_THEME_ICON[DIVERS_ACTIVITY_BY_ID[activityId]?.theme ?? 'home'],
+      actionLabel: label,
+      realAction: r.realAction,
+      detail:
+        (r.realAction?.baseGold ?? 0) === 0 && !r.realAction?.capReached
+          ? 'Aucun or pour cette répétition'
+          : null,
     });
+    setMsg(null);
+    setCatalogOpen(false);
+    await reload();
+  };
+
+  const confirm = (activityId: string, slot?: 0 | 1, explicitNew = false) =>
+    run(() => finishConfirm(activityId, { rotateSlot: slot, explicitNew }));
 
   const pass = (slotIndex: 0 | 1) =>
     run(async () => {
@@ -233,22 +259,44 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
       const r = await passDiversSuggestion(db, slotIndex);
       if (r.ok) {
         setDash(r.dashboard);
-        setMsg('Autre suggestion proposée.');
+        setMsg(null);
       }
     });
+
+  const pickCatalog = (activityId: string) => {
+    const title = DIVERS_ACTIVITY_BY_ID[activityId]?.title ?? activityId;
+    Alert.alert('Confirmer l\'activité', `Enregistrer « ${title} » ?`, [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Valider',
+        onPress: () =>
+          run(() =>
+            finishConfirm(activityId, {
+              allowCatalog: true,
+              explicitNew: todayCount(activityId) > 0,
+            }),
+          ),
+      },
+    ]);
+  };
 
   const cancel = (id: string) =>
     run(async () => {
       const db = await getDb();
       const r = await cancelDiversCompletion(db, id);
       if (!r.ok) {
-        setMsg(
-          r.code === 'already_cancelled' ? 'Déjà annulé.' : 'Annulation impossible.',
-        );
+        setMsg(r.code === 'already_cancelled' ? 'Déjà annulé.' : 'Annulation impossible.');
         return;
       }
       setCancelAsk(null);
-      setMsg('Confirmation retirée (trace conservée).');
+      if (r.compensation?.debtGold) {
+        notifyRealActionReward({
+          actionLabel: 'Confirmation retirée',
+          debtGold: r.compensation.debtGold,
+        });
+      } else {
+        setMsg('Confirmation retirée (trace conservée).');
+      }
       await reload();
     });
 
@@ -266,49 +314,54 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
     <View>
       <FantasyPanel accent>
         <Text style={styles.kicker}>Petites activités</Text>
-        <Body muted>Deux suggestions par jour — facultatif.</Body>
+        <Body muted>Deux idées par jour — facultatif.</Body>
         {msg ? <Text style={styles.msg}>{msg}</Text> : null}
-        {rewardUi ? <RewardFeedback {...rewardUi} /> : null}
+        <View style={{ marginTop: spacing.sm }}>
+          <Button
+            label="Autre quête"
+            variant="secondary"
+            compact
+            onPress={() => setCatalogOpen((v) => !v)}
+            disabled={busy}
+          />
+        </View>
       </FantasyPanel>
 
-
-      {pickerSlot != null ? (
+      {catalogOpen ? (
         <FantasyPanel>
-          <Text style={styles.panelTitle}>Choisir une activité</Text>
+          <Text style={styles.panelTitle}>Catalogue</Text>
           <View style={styles.chips}>
             {DIVERS_ACTIVITIES.map((a) => (
               <Chip
                 key={a.id}
                 label={`${DIVERS_THEME_ICON[a.theme]} ${a.title}`}
-                onPress={() =>
-                  void confirm(a.id, { allowCatalog: true, rotateSlot: pickerSlot })
-                }
+                onPress={() => pickCatalog(a.id)}
               />
             ))}
           </View>
-          <Button label="Fermer" variant="ghost" compact onPress={() => setPickerSlot(null)} disabled={busy} />
+          <Button label="Fermer" variant="ghost" compact onPress={() => setCatalogOpen(false)} disabled={busy} />
         </FantasyPanel>
       ) : null}
 
       <FantasyPanel>
-        <Text style={styles.panelTitle}>Suggestions du jour</Text>
+        <Text style={styles.panelTitle}>Aujourd&apos;hui</Text>
         {dash.suggestions.map((s) => (
-          <SuggestionCard
+          <ActivityCard
             key={s.slotIndex}
             slot={s}
+            doneToday={todayCount(s.activityId)}
             busy={busy}
             styles={styles}
-            slotLabel={`Suggestion ${s.slotIndex + 1}`}
-            onConfirm={() => void confirm(s.activityId)}
+            onConfirm={() => void confirm(s.activityId, s.slotIndex, false)}
+            onRedo={() => void confirm(s.activityId, s.slotIndex, true)}
             onPass={() => void pass(s.slotIndex)}
-            onOther={() => setPickerSlot(s.slotIndex)}
           />
         ))}
       </FantasyPanel>
 
       {dash.todayCompletions.length > 0 ? (
         <FantasyPanel>
-          <Text style={styles.panelTitle}>Confirmé aujourd'hui</Text>
+          <Text style={styles.panelTitle}>Confirmé aujourd&apos;hui</Text>
           {dash.todayCompletions.map((c) => (
             <HistoryRow
               key={c.id}

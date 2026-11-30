@@ -37,9 +37,9 @@ suite('DiversTracker (UI)', () => {
   test('affiche suggestions et confirmation', async () => {
     await render(<DiversTracker />);
     expect(await screen.findByText(/Petites activités/)).toBeTruthy();
-    expect(await screen.findByText(/Suggestions du jour/)).toBeTruthy();
+    expect(await screen.findByText(/Aujourd'hui/)).toBeTruthy();
     const btns = await screen.findAllByText('Valider');
     fireEvent.press(btns[0]);
-    await waitFor(() => expect(screen.getByText(/^Noté :/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Confirmé aujourd'hui/)).toBeTruthy());
   });
 });

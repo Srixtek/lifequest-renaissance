@@ -454,8 +454,20 @@ export default function GoalsScreen() {
 
   const inCategory = mode === 'track' && categoryId != null;
   const categoryDef = categoryId ? HABIT_CATEGORY_BY_ID[categoryId] : null;
-  const goalsToRender =
-    mode === 'challenges' ? challengeGoals : categoryId ? goalsByCategory[categoryId] : [];
+  const categoryTrackGoals = useMemo(() => {
+    if (!categoryId) return [];
+    let list = goalsByCategory[categoryId];
+    if (categoryId === 'vape') {
+      list = list.filter((g) => g.templateId !== 'vape_sessions');
+    }
+    if (categoryId === 'personnel') {
+      const hasFreq = list.some((g) => g.templateId === 'freq_regulation');
+      if (!hasFreq) list = list.filter((g) => g.templateId !== 'freq_regulation');
+    }
+    return list;
+  }, [categoryId, goalsByCategory]);
+
+  const goalsToRender = mode === 'challenges' ? challengeGoals : categoryTrackGoals;
 
   const categoryHeader =
     inCategory && categoryDef ? (
