@@ -162,14 +162,33 @@ export async function confirmForgeCraft(db: Db, catalogId: string): Promise<Forg
   return result;
 }
 
-export async function confirmForgeUpgrade(db: Db, catalogId: string): Promise<ForgeActionResult> {
+export async function confirmForgeUpgrade(
+  db: Db,
+  catalogId: string,
+  expectedCurrentLevel: number,
+): Promise<ForgeActionResult> {
   const def = FORGE_EQUIPMENT_BY_ID[catalogId];
   if (!def) return { ok: false, code: 'unknown', message: 'Objet inconnu.' };
+  if (
+    !Number.isInteger(expectedCurrentLevel) ||
+    expectedCurrentLevel < 0 ||
+    expectedCurrentLevel > FORGE_EQUIPMENT_MAX_UPGRADE
+  ) {
+    return { ok: false, code: 'level_mismatch', message: 'Niveau affiché invalide — rafraîchis et réessaie.' };
+  }
   let result: ForgeActionResult = { ok: false, message: 'Amélioration impossible.' };
   await db.withExclusiveTransactionAsync(async (tx) => {
     const row = await forgeEquipmentRepo.getForgedEquipment(tx, catalogId);
     if (!row) {
       result = { ok: false, code: 'missing', message: 'Forger d’abord cet objet.' };
+      return;
+    }
+    if (row.upgradeLevel !== expectedCurrentLevel) {
+      result = {
+        ok: false,
+        code: 'level_mismatch',
+        message: `${def.name} : +${row.upgradeLevel} (attendu +${expectedCurrentLevel}). Rafraîchis et réessaie.`,
+      };
       return;
     }
     if (row.upgradeLevel >= FORGE_EQUIPMENT_MAX_UPGRADE) {

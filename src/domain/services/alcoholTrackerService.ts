@@ -1,6 +1,7 @@
 import type { Db } from '../../data/db/client';
 import type { SqlRunner } from '../../data/db/sqlRunner';
 import * as alcoholRepo from '../../data/db/repositories/alcoholRepo';
+import * as alcoholAbstinenceRepo from '../../data/db/repositories/alcoholAbstinenceRepo';
 import type { AlcoholConsumption, AlcoholCorrection } from '../../data/db/repositories/alcoholRepo';
 import * as goalRepo from '../../data/db/repositories/goalRepo';
 import * as profileRepo from '../../data/db/repositories/profileRepo';
@@ -353,17 +354,26 @@ export async function declareZeroDay(db: Db, localDate: string, opts: AlcoholOpt
     let realAction: RealActionFeedback | null = null;
   /** Pas de récompense le jour courant : éviter paiement puis retrait si consommation déclarée plus tard (V1-06J). */
     if (localDate < today) {
-      realAction = await creditRealActionBase(
+      const dayStartIso = `${localDate}T00:00:00.000Z`;
+      const dayEndIso = `${addDays(localDate, 1)}T00:00:00.000Z`;
+      const abstinenceOverlap = await alcoholAbstinenceRepo.hasGrantedClaimsOverlappingDay(
         tx,
-        {
-          evidenceKey: `alcohol_zero:${localDate}`,
-          evidenceGroup: `alcohol_zero:${localDate}`,
-          source: 'alcohol',
-          actionKind: 'alcohol_day_respected',
-          occurredAt: at,
-        },
-        ctx.now,
+        dayStartIso,
+        dayEndIso,
       );
+      if (!abstinenceOverlap) {
+        realAction = await creditRealActionBase(
+          tx,
+          {
+            evidenceKey: `alcohol_zero:${localDate}`,
+            evidenceGroup: `alcohol_zero:${localDate}`,
+            source: 'alcohol',
+            actionKind: 'alcohol_day_respected',
+            occurredAt: at,
+          },
+          ctx.now,
+        );
+      }
     }
     result = { ok: true, alreadyDeclared: false, realAction };
     declared = true;

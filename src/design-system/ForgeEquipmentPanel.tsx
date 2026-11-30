@@ -120,7 +120,7 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
                   onPress={() =>
                     run(async () => {
                       const db = await getDb();
-                      const res = await confirmForgeUpgrade(db, r.catalogId);
+                      const res = await confirmForgeUpgrade(db, r.catalogId, r.upgradeLevel);
                       setConfirmUpgrade(null);
                       onMessage(res.message);
                     })

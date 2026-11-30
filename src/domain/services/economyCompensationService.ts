@@ -202,6 +202,18 @@ async function compensateWeeklyAllocationPartial(
     share = await legacyWeeklyShare(tx, evidenceKey, instanceId, paid);
   }
   if (share <= 0) return { reversedGold: 0, debtGold: 0 };
+  const alreadyGross = Number(
+    (
+      await tx.getFirstAsync<{ s: number }>(
+        `SELECT COALESCE(SUM(gross_gold), 0) AS s FROM economy_compensation_traces
+         WHERE instance_id = ? AND scope = 'weekly_partial'`,
+        instanceId,
+      )
+    )?.s ?? 0,
+  );
+  const headroom = Math.max(0, paid - alreadyGross);
+  share = Math.min(share, headroom);
+  if (share <= 0) return { reversedGold: 0, debtGold: 0 };
   const ref = compensationLedgerKey('weekly-partial', `${weeklyKey}:${evidenceKey}`);
   const rev = await compensateGoldAmount(tx, share, `${reason} — bonus mission hebdo (preuve partielle)`, ref, createdAt);
   await insertCompensationTrace(tx, {

@@ -49,7 +49,7 @@ suite('V1-07B — Forge & équipement', () => {
     await confirmForgeCraft(t.db, id);
     const def = FORGE_EQUIPMENT_BY_ID[id]!;
     for (let lv = 1; lv <= 3; lv += 1) {
-      const u = await confirmForgeUpgrade(t.db, id);
+      const u = await confirmForgeUpgrade(t.db, id, lv - 1);
       expect(u.ok).toBe(true);
       const row = await t.db.getFirstAsync<{ upgrade_level: number }>(
         `SELECT upgrade_level FROM forged_equipment WHERE catalog_id = ?`,
