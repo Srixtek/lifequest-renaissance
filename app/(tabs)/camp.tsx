@@ -17,7 +17,7 @@ import { getDb } from '@/src/data/db/client';
 import { upgradeCamp } from '@/src/domain/services/adventureService';
 import { buildWhatToDoNow, type WhatToDoNow } from '@/src/domain/services/whatToDoNowService';
 import { delayMinutesForTier } from '@/src/domain/content/vapeChallengeDefs';
-import { VapeTracker } from '@/src/design-system/VapeTracker';
+import { CampChronoSummaries } from '@/src/design-system/CampChronoSummaries';
 
 function todayStatusLabel(
   goal: GoalDefinition,
@@ -190,7 +190,9 @@ export default function CampScreen() {
           empty={whatToDo?.kind === 'idle'}
         />
 
-        {vapeAbstinenceMode ? <VapeTracker abstinenceMode /> : null}
+        {vapeAbstinenceMode || activeGoals.some((g) => g.templateId === 'porn_abstinence' || g.templateId === 'alcohol_limit') ? (
+          <CampChronoSummaries />
+        ) : null}
 
         <Text style={styles.sectionTitle}>Priorités du jour</Text>
         {priorityGoals.length === 0 ? (
