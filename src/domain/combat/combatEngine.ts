@@ -44,9 +44,18 @@ export interface CombatSnapshot {
 
 export interface CombatDerivedStats {
   baseDamage: number;
+  /** Bonus dégâts bâtiment forge (pas l’arme). */
   forgeLevel: number;
   /** Remparts du bastion — réduit les dégâts encaissés (défaut 0). */
   rempartsLevel?: number;
+  /** Bonus entraînement + concentration équipement au départ du combat. */
+  trainingLevel?: number;
+  bastionHpBonus?: number;
+  equipmentAttack?: number;
+  equipmentHp?: number;
+  /** Réduction supplémentaire (niveaux défense équipement). */
+  equipmentDefense?: number;
+  equipmentConcentration?: number;
   classId: ClassId;
 }
 
@@ -62,6 +71,12 @@ export function combatStatsFromBonuses(bonuses: KingdomCombatBonuses, classId: C
     baseDamage: HERO_BASE_DAMAGE,
     forgeLevel: bonuses.forgeLevel,
     rempartsLevel: bonuses.rempartsLevel,
+    trainingLevel: bonuses.trainingLevel,
+    bastionHpBonus: bonuses.bastionLevel * 2,
+    equipmentAttack: 0,
+    equipmentHp: 0,
+    equipmentDefense: 0,
+    equipmentConcentration: 0,
     classId,
   };
 }
@@ -128,12 +143,23 @@ function intentLabel(intent: EnemyIntent): string {
 }
 
 export function createInitialCombat(
-  bonusesOrForge: number | KingdomCombatBonuses,
+  bonusesOrForge: number | KingdomCombatBonuses | CombatDerivedStats,
   enemyId: EnemyId = THORN_GUARDIAN_ID,
   introHint?: string,
+  classIdFallback: ClassId = 'rodeur',
 ): CombatSnapshot {
-  const bonuses = normalizeBonuses(bonusesOrForge);
-  const heroHpMax = HERO_BASE_HP + bonuses.bastionLevel * 2;
+  const stats: CombatDerivedStats =
+    typeof bonusesOrForge === 'object' && 'classId' in bonusesOrForge && 'baseDamage' in bonusesOrForge
+      ? bonusesOrForge
+      : (() => {
+          const derived = combatStatsFromBonuses(
+            normalizeBonuses(bonusesOrForge as number | KingdomCombatBonuses),
+            classIdFallback,
+          );
+          return derived;
+        })();
+  const heroHpMax =
+    HERO_BASE_HP + (stats.bastionHpBonus ?? 0) + (stats.equipmentHp ?? 0);
   const def = enemyDef(enemyId);
   const firstIntent = def.intentPattern[0] ?? 'normal';
   const intro =
@@ -151,7 +177,10 @@ export function createInitialCombat(
     enemyIntentIndex: 0,
     enemyId,
     enemyPhase: 0,
-    concentration: Math.min(CONCENTRATION_MAX, CONCENTRATION_START + bonuses.trainingLevel),
+    concentration: Math.min(
+      CONCENTRATION_MAX,
+      CONCENTRATION_START + (stats.trainingLevel ?? 0) + (stats.equipmentConcentration ?? 0),
+    ),
     heroGuarding: false,
     outcome: null,
     log: [`${intro} Intention : ${intentLabel(firstIntent)}.`],
@@ -159,7 +188,7 @@ export function createInitialCombat(
 }
 
 function heroDamage(stats: CombatDerivedStats, skill: boolean): number {
-  let dmg = stats.baseDamage + stats.forgeLevel;
+  let dmg = stats.baseDamage + stats.forgeLevel + (stats.equipmentAttack ?? 0);
   if (skill) {
     switch (stats.classId) {
       case 'rodeur':
@@ -198,10 +227,11 @@ function enemyDamage(
   heroGuarding: boolean,
   guardianSkill: boolean,
   rempartsLevel = 0,
+  equipmentDefense = 0,
 ): number {
   if (intent === 'brace') return ENEMY_BRACE_CHIP_DAMAGE;
   const raw = intent === 'heavy' ? def.heavyDamage : def.normalDamage;
-  const rempartsFactor = Math.max(0.75, 1 - rempartsLevel * 0.08);
+  const rempartsFactor = Math.max(0.65, 1 - rempartsLevel * 0.08 - equipmentDefense * 0.04);
   if (guardianSkill) return Math.max(1, Math.floor(raw * GUARDIAN_DEFEND_FACTOR * rempartsFactor));
   if (heroGuarding) return Math.max(1, Math.floor(raw * DEFEND_DAMAGE_FACTOR * rempartsFactor));
   return Math.max(1, Math.floor(raw * (rempartsLevel > 0 ? Math.max(0.92, 1 - rempartsLevel * 0.04) : 1)));
@@ -296,7 +326,14 @@ export function applyPlayerAction(
   }
 
   const resolvingIntent = next.enemyIntent;
-  let enemyDmg = enemyDamage(def, resolvingIntent, next.heroGuarding, guardianSkillGuard, stats.rempartsLevel ?? 0);
+  let enemyDmg = enemyDamage(
+    def,
+    resolvingIntent,
+    next.heroGuarding,
+    guardianSkillGuard,
+    stats.rempartsLevel ?? 0,
+    stats.equipmentDefense ?? 0,
+  );
   if (action === 'attack' && resolvingIntent === 'heavy') {
     enemyDmg += RECKLESS_HEAVY_BONUS;
     next.log.push("Tu ignores l'avertissement : la frappe est encore plus violente.");

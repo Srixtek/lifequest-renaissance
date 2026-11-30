@@ -1,0 +1,211 @@
+import type { Db } from '../../data/db/client';
+import type { SqlRunner } from '../../data/db/sqlRunner';
+import {
+  FORGE_EQUIPMENT,
+  FORGE_EQUIPMENT_BY_ID,
+  FORGE_EQUIPMENT_MAX_UPGRADE,
+  forgeCraftKey,
+  forgeUpgradeKey,
+  effectiveForgeStats,
+  type ForgeFilterSlot,
+} from '../../data/content/forgeEquipmentCatalog';
+import * as forgeEquipmentRepo from '../../data/db/repositories/forgeEquipmentRepo';
+import * as kingdomRepo from '../../data/db/repositories/kingdomRepo';
+import * as rpgRepo from '../../data/db/repositories/rpgRepo';
+import { isForgeEquipmentId, type ForgeEquipSlot } from '../../data/content/forgeEquipmentCatalog';
+
+type Conn = Db | SqlRunner;
+
+export interface ForgeRecipeView {
+  catalogId: string;
+  name: string;
+  slot: ForgeEquipSlot;
+  rarity: string;
+  craftGold: number;
+  craftShards: number;
+  minForgeBuilding: number;
+  minBastionBuilding: number;
+  owned: boolean;
+  upgradeLevel: number;
+  canCraft: boolean;
+  canUpgrade: boolean;
+  nextUpgradeCost: number | null;
+  statsPreview: string;
+  prerequisiteText: string;
+}
+
+export async function getForgeEquipmentDashboard(db: Conn, filter: ForgeFilterSlot = 'all') {
+  await kingdomRepo.ensureKingdomDefaults(db);
+  const levels = await kingdomRepo.listBuildingLevels(db);
+  const forgeLv = levels.forge ?? 0;
+  const bastionLv = levels.bastion ?? 0;
+  const gold = await rpgRepo.getGoldBalance(db);
+  const character = await rpgRepo.getCharacter(db);
+  const owned = await forgeEquipmentRepo.listForgedEquipment(db);
+  const ownedMap = new Map(owned.map((o) => [o.catalogId, o]));
+
+  const recipes: ForgeRecipeView[] = [];
+  for (const def of FORGE_EQUIPMENT) {
+    if (filter !== 'all' && def.slot !== filter) continue;
+    const row = ownedMap.get(def.id);
+    const upgradeLevel = row?.upgradeLevel ?? 0;
+    const nextLv = upgradeLevel < FORGE_EQUIPMENT_MAX_UPGRADE ? upgradeLevel + 1 : null;
+    const nextCost = nextLv ? def.upgradeGold[nextLv - 1]! : null;
+    const eff = effectiveForgeStats(def, upgradeLevel);
+    const statsParts: string[] = [];
+    if (eff.attack) statsParts.push(`+${eff.attack} attaque`);
+    if (eff.hp) statsParts.push(`+${eff.hp} PV`);
+    if (eff.defense) statsParts.push(`+${eff.defense} défense`);
+    if (eff.concentration) statsParts.push(`+${eff.concentration} concentration`);
+    const prereq: string[] = [];
+    if (def.minForgeBuilding > 0) prereq.push(`Forge niv. ${def.minForgeBuilding}`);
+    if (def.minBastionBuilding > 0) prereq.push(`Bastion niv. ${def.minBastionBuilding}`);
+    const meetsPrereq = forgeLv >= def.minForgeBuilding && bastionLv >= def.minBastionBuilding;
+    recipes.push({
+      catalogId: def.id,
+      name: def.name,
+      slot: def.slot,
+      rarity: def.rarity,
+      craftGold: def.craftGold,
+      craftShards: def.craftShards,
+      minForgeBuilding: def.minForgeBuilding,
+      minBastionBuilding: def.minBastionBuilding,
+      owned: !!row,
+      upgradeLevel,
+      canCraft:
+        !row &&
+        meetsPrereq &&
+        gold >= def.craftGold &&
+        character.shards >= def.craftShards,
+      canUpgrade: !!row && nextCost != null && meetsPrereq && gold >= nextCost,
+      nextUpgradeCost: nextCost,
+      statsPreview: statsParts.length ? statsParts.join(' · ') : '—',
+      prerequisiteText: prereq.length ? prereq.join(' · ') : 'Aucun',
+    });
+  }
+  return { gold, shards: character.shards, forgeLv, bastionLv, recipes };
+}
+
+export type ForgeActionResult = { ok: boolean; code?: string; message: string };
+
+export async function confirmForgeCraft(db: Db, catalogId: string): Promise<ForgeActionResult> {
+  const def = FORGE_EQUIPMENT_BY_ID[catalogId];
+  if (!def) return { ok: false, code: 'unknown', message: 'Objet inconnu.' };
+  let result: ForgeActionResult = { ok: false, message: 'Forge indisponible.' };
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    const existing = await forgeEquipmentRepo.getForgedEquipment(tx, catalogId);
+    if (existing) {
+      result = { ok: false, code: 'owned', message: 'Tu possèdes déjà cette pièce (permanente).' };
+      return;
+    }
+    const levels = await kingdomRepo.listBuildingLevels(tx);
+    if ((levels.forge ?? 0) < def.minForgeBuilding || (levels.bastion ?? 0) < def.minBastionBuilding) {
+      result = { ok: false, code: 'prereq', message: 'Prérequis de bâtiment non atteints.' };
+      return;
+    }
+    const character = await rpgRepo.getCharacter(tx);
+    if (character.shards < def.craftShards) {
+      result = { ok: false, code: 'shards', message: 'Éclats insuffisants.' };
+      return;
+    }
+    const key = forgeCraftKey(catalogId);
+    const spent = await rpgRepo.spendGold(tx, def.craftGold, `Forge — ${def.name}`, key);
+    if (spent === 'insufficient') {
+      result = { ok: false, code: 'gold', message: `Il manque de l'or (${def.craftGold} requis).` };
+      return;
+    }
+    if (spent === 'duplicate') {
+      const again = await forgeEquipmentRepo.getForgedEquipment(tx, catalogId);
+      result = again
+        ? { ok: true, message: `${def.name} déjà forgée.` }
+        : { ok: false, code: 'inconsistent', message: 'Dépense enregistrée mais objet absent.' };
+      return;
+    }
+    if (def.craftShards > 0) {
+      const shardOk = await rpgRepo.spendShards(
+        tx,
+        def.craftShards,
+        `Forge — ${def.name}`,
+        `${key}:shards`,
+      );
+      if (!shardOk) {
+        result = { ok: false, code: 'shards', message: 'Éclats insuffisants après débit or.' };
+        return;
+      }
+    }
+    const now = new Date().toISOString();
+    const ins = await forgeEquipmentRepo.insertForgedEquipment(tx, catalogId, now);
+    if (!ins) {
+      result = { ok: true, message: `${def.name} déjà présente.` };
+      return;
+    }
+    result = { ok: true, message: `${def.name} forgée ! Équipe-la depuis l'onglet Héros.` };
+  });
+  return result;
+}
+
+export async function confirmForgeUpgrade(db: Db, catalogId: string): Promise<ForgeActionResult> {
+  const def = FORGE_EQUIPMENT_BY_ID[catalogId];
+  if (!def) return { ok: false, code: 'unknown', message: 'Objet inconnu.' };
+  let result: ForgeActionResult = { ok: false, message: 'Amélioration impossible.' };
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    const row = await forgeEquipmentRepo.getForgedEquipment(tx, catalogId);
+    if (!row) {
+      result = { ok: false, code: 'missing', message: 'Forger d’abord cet objet.' };
+      return;
+    }
+    if (row.upgradeLevel >= FORGE_EQUIPMENT_MAX_UPGRADE) {
+      result = { ok: false, code: 'max', message: 'Amélioration maximale (+3).' };
+      return;
+    }
+    const next = row.upgradeLevel + 1;
+    const cost = def.upgradeGold[next - 1]!;
+    const key = forgeUpgradeKey(catalogId, next);
+    const spent = await rpgRepo.spendGold(tx, cost, `Forge +${next} — ${def.name}`, key);
+    if (spent === 'insufficient') {
+      result = { ok: false, code: 'gold', message: `Or insuffisant (${cost}).` };
+      return;
+    }
+    if (spent === 'duplicate') {
+      const cur = await forgeEquipmentRepo.getForgedEquipment(tx, catalogId);
+      if (cur && cur.upgradeLevel >= next) {
+        result = { ok: true, message: `${def.name} déjà à +${cur.upgradeLevel}.` };
+        return;
+      }
+      result = { ok: false, code: 'inconsistent', message: 'Dépense en double incohérente.' };
+      return;
+    }
+    await forgeEquipmentRepo.setForgedUpgradeLevel(tx, catalogId, next);
+    const eff = effectiveForgeStats(def, next);
+    const parts: string[] = [`+${next}`];
+    if (eff.attack) parts.push(`${eff.attack} attaque`);
+    result = { ok: true, message: `${def.name} amélioré (${parts.join(' · ')})` };
+  });
+  return result;
+}
+
+export async function equipForgeItem(db: Db, catalogId: string): Promise<ForgeActionResult> {
+  const def = FORGE_EQUIPMENT_BY_ID[catalogId];
+  if (!def) return { ok: false, message: 'Objet inconnu.' };
+  const row = await forgeEquipmentRepo.getForgedEquipment(db, catalogId);
+  if (!row) return { ok: false, message: 'Tu ne possèdes pas cet objet.' };
+  await rpgRepo.equipItem(db, def.slot, catalogId);
+  return { ok: true, message: `${def.name} équipé.` };
+}
+
+export async function unequipForgeSlot(db: Db, slot: ForgeEquipSlot): Promise<ForgeActionResult> {
+  await rpgRepo.equipItem(db, slot, null);
+  return { ok: true, message: 'Emplacement vidé.' };
+}
+
+export async function listEquippedForgePieces(db: Conn) {
+  const slots = await rpgRepo.listEquipment(db);
+  const pieces: Array<{ slot: ForgeEquipSlot; catalogId: string; upgradeLevel: number }> = [];
+  for (const s of slots) {
+    if (!s.itemId || !isForgeEquipmentId(s.itemId)) continue;
+    const row = await forgeEquipmentRepo.getForgedEquipment(db, s.itemId);
+    if (!row) continue;
+    pieces.push({ slot: s.slot as ForgeEquipSlot, catalogId: s.itemId, upgradeLevel: row.upgradeLevel });
+  }
+  return pieces;
+}

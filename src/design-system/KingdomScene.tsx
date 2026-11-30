@@ -8,11 +8,21 @@ export type KingdomZone = 'forge' | 'combat' | 'forest' | 'bastion';
 
 type Props = {
   forgeLevel: number;
+  bastionLevel?: number;
+  rempartsLevel?: number;
+  trainingLevel?: number;
   onZone: (zone: KingdomZone) => void;
   height?: number;
 };
 
-export function KingdomScene({ forgeLevel, onZone, height = 276 }: Props) {
+export function KingdomScene({
+  forgeLevel,
+  bastionLevel = 0,
+  rempartsLevel = 0,
+  trainingLevel = 0,
+  onZone,
+  height = 276,
+}: Props) {
   const styles = useThemedStyles((colors) => ({
   wrap: {
     width: '100%',
@@ -76,6 +86,9 @@ export function KingdomScene({ forgeLevel, onZone, height = 276 }: Props) {
         width={layout.sceneWidth}
         height={height}
         forgeLevel={forgeLevel}
+        bastionLevel={bastionLevel}
+        rempartsLevel={rempartsLevel}
+        trainingLevel={trainingLevel}
         centers={centers}
         buildingDp={buildingSpriteDp}
       />

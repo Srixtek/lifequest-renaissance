@@ -22,12 +22,24 @@ type Props = {
   width: number;
   height: number;
   forgeLevel: number;
+  bastionLevel?: number;
+  rempartsLevel?: number;
+  trainingLevel?: number;
   centers: ColumnCenters;
   buildingDp: number;
 };
 
 /** Village nocturne du bastion — fond composé (original SVG). */
-export function BastionSceneArt({ width, height, forgeLevel, centers, buildingDp }: Props) {
+export function BastionSceneArt({
+  width,
+  height,
+  forgeLevel,
+  bastionLevel = 0,
+  rempartsLevel = 0,
+  trainingLevel = 0,
+  centers,
+  buildingDp,
+}: Props) {
   const { viewBox, groundY, labelY } = bastionSceneGeometry(width, height);
   const scale = buildingDp / 72;
 
@@ -96,7 +108,7 @@ export function BastionSceneArt({ width, height, forgeLevel, centers, buildingDp
 
         {/* zones */}
         <ArenaMark cx={centers.combat} baseY={groundY} scale={scale} />
-        <CampMark cx={centers.camp} baseY={groundY} scale={scale} />
+        <CampMark cx={centers.camp} baseY={groundY} scale={scale} level={bastionLevel} remparts={rempartsLevel} training={trainingLevel} />
         <ForgeMark cx={centers.forge} baseY={groundY} scale={scale} level={forgeLevel} />
 
         {forgeLevel >= 1 ? <Ellipse cx={centers.forge} cy={groundY - 42 * scale} rx={38 * scale} ry={28 * scale} fill="url(#forgeGlow)" /> : null}
@@ -105,7 +117,12 @@ export function BastionSceneArt({ width, height, forgeLevel, centers, buildingDp
 
         {/* labels */}
         <ZoneLabel x={centers.combat} y={labelY} text="Arène" accent={colors.goldBright} />
-        <ZoneLabel x={centers.camp} y={labelY} text="Camp" accent={colors.ink} />
+        <ZoneLabel
+          x={centers.camp}
+          y={labelY}
+          text={bastionLevel > 0 ? `Bastion ${bastionLevel}` : 'Bastion'}
+          accent={bastionLevel > 0 ? colors.gold : colors.ink}
+        />
         <ZoneLabel x={centers.forge} y={labelY} text="Forge" accent={forgeLevel > 0 ? colors.gold : colors.muted} />
       </Svg>
     </View>
@@ -160,12 +177,45 @@ function ArenaMark({ cx, baseY, scale }: { cx: number; baseY: number; scale: num
   );
 }
 
-function CampMark({ cx, baseY, scale }: { cx: number; baseY: number; scale: number }) {
+function CampMark({
+  cx,
+  baseY,
+  scale,
+  level,
+  remparts,
+  training,
+}: {
+  cx: number;
+  baseY: number;
+  scale: number;
+  level: number;
+  remparts: number;
+  training: number;
+}) {
   const w = 48 * scale;
   return (
     <G>
+      {remparts >= 1 ? (
+        <Rect
+          x={cx - w * 0.55}
+          y={baseY - 28 * scale}
+          width={w * 1.1}
+          height={10 * scale}
+          fill={ep.stoneDark}
+          stroke={colors.goldDim}
+          strokeWidth="0.5"
+          opacity={remparts >= 2 ? 1 : 0.75}
+        />
+      ) : null}
+      {training >= 1 ? (
+        <Path
+          d={`M${cx + w * 0.35} ${baseY} L${cx + w * 0.45} ${baseY - 22 * scale} L${cx + w * 0.55} ${baseY} Z`}
+          fill={colors.copperDim}
+          opacity={training >= 2 ? 1 : 0.8}
+        />
+      ) : null}
       <Path
-        d={`M${cx - w * 0.42} ${baseY} L${cx} ${baseY - 46 * scale} L${cx + w * 0.42} ${baseY} Z`}
+        d={`M${cx - w * 0.42} ${baseY} L${cx} ${baseY - (46 + level * 6) * scale} L${cx + w * 0.42} ${baseY} Z`}
         fill="#2E5E52"
         stroke={colors.goldDim}
         strokeWidth="0.7"
