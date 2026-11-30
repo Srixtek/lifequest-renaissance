@@ -7,6 +7,8 @@ import {
 import type { ForgedEquipmentRow } from '../../data/db/repositories/forgeEquipmentRepo';
 import type { EquipmentSlot } from '../../domain/models/types';
 import { sumEquipmentStats, resolveHeroCombatStats } from '../../domain/combat/heroCombatStats';
+import { HERO_BASE_HP } from '../../data/content/kingdom';
+import type { SkillNodeEffect } from '../../data/content/heroSkillTree';
 import type { KingdomCombatBonuses } from '../../data/content/kingdomBuildings';
 import type { ClassId } from '../../domain/models/types';
 import { REGIONAL_TROPHY_ITEM_IDS } from '../../data/content/eloriaCampaign';
@@ -30,18 +32,37 @@ export function buildLiveHeroStats(
   equipped: Array<{ catalogId: string; upgradeLevel: number }>,
   bonuses: KingdomCombatBonuses,
   classId: ClassId,
+  skillModifiers?: SkillNodeEffect,
 ) {
   const totals = sumEquipmentStats(equipped);
-  return resolveHeroCombatStats(bonuses, totals, classId);
+  return resolveHeroCombatStats(bonuses, totals, classId, skillModifiers);
+}
+
+/** Aligné sur `heroDamage(stats, false)` et PV max du moteur de combat. */
+export function previewHeroDamage(stats: ReturnType<typeof resolveHeroCombatStats>): number {
+  const mod = stats.skillModifiers;
+  return (
+    stats.baseDamage +
+    stats.forgeLevel +
+    (stats.equipmentAttack ?? 0) +
+    (mod?.attackBonus ?? 0)
+  );
+}
+
+export function previewHeroHpMax(stats: ReturnType<typeof resolveHeroCombatStats>): number {
+  const skillHp = stats.skillModifiers?.hpBonus ?? 0;
+  return HERO_BASE_HP + (stats.bastionHpBonus ?? 0) + (stats.equipmentHp ?? 0) + skillHp;
 }
 
 export function formatStatLine(stats: ReturnType<typeof resolveHeroCombatStats>): string {
   const parts: string[] = [];
-  const dmg = stats.baseDamage + (stats.equipmentAttack ?? 0);
-  parts.push(`${dmg} dégâts`);
-  parts.push(`${4 + (stats.equipmentHp ?? 0) + (stats.bastionHpBonus ?? 0)} PV combat`);
-  if (stats.equipmentDefense) parts.push(`${stats.equipmentDefense} déf.`);
-  if (stats.equipmentConcentration) parts.push(`${stats.equipmentConcentration} conc.`);
+  parts.push(`${previewHeroDamage(stats)} dégâts`);
+  parts.push(`${previewHeroHpMax(stats)} PV combat`);
+  const def = (stats.equipmentDefense ?? 0) + (stats.skillModifiers?.defenseBonus ?? 0);
+  if (def) parts.push(`${def} déf.`);
+  const conc =
+    (stats.equipmentConcentration ?? 0) + (stats.skillModifiers?.concentrationBonus ?? 0);
+  if (conc) parts.push(`${conc} conc.`);
   return parts.join(' · ');
 }
 

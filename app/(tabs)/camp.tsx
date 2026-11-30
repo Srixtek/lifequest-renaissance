@@ -17,6 +17,7 @@ import { getDb } from '@/src/data/db/client';
 import { upgradeCamp } from '@/src/domain/services/adventureService';
 import { buildWhatToDoNow, type WhatToDoNow } from '@/src/domain/services/whatToDoNowService';
 import { delayMinutesForTier } from '@/src/domain/content/vapeChallengeDefs';
+import { VapeTracker } from '@/src/design-system/VapeTracker';
 
 function todayStatusLabel(
   goal: GoalDefinition,
@@ -74,6 +75,16 @@ export default function CampScreen() {
   const activeGoals = useMemo(
     () => goals.filter((g) => g.status === 'active'),
     [goals],
+  );
+
+  const vapeAbstinenceMode = useMemo(
+    () => activeGoals.some((g) => g.templateId === 'vape_sessions' && g.kind === 'abstinence'),
+    [activeGoals],
+  );
+
+  const priorityGoals = useMemo(
+    () => activeGoals.filter((g) => g.templateId !== 'vape_sessions'),
+    [activeGoals],
   );
 
   const vapeGoal = useMemo(
@@ -179,14 +190,16 @@ export default function CampScreen() {
           empty={whatToDo?.kind === 'idle'}
         />
 
+        {vapeAbstinenceMode ? <VapeTracker abstinenceMode /> : null}
+
         <Text style={styles.sectionTitle}>Priorités du jour</Text>
-        {activeGoals.length === 0 ? (
+        {priorityGoals.length === 0 ? (
           <EmptyState
             title="Rien à suivre pour l'instant"
             hint="Ajoute une habitude depuis l'onglet Quêtes."
           />
         ) : (
-          [...activeGoals]
+          [...priorityGoals]
             .sort((a, b) => {
               const sa = (todayTracking[a.id]?.status ?? 'unknown') as TrackingStatus;
               const sb = (todayTracking[b.id]?.status ?? 'unknown') as TrackingStatus;
@@ -219,7 +232,7 @@ export default function CampScreen() {
             );
           })
         )}
-        {activeGoals.length > 5 ? (
+        {priorityGoals.length > 5 ? (
           <SecondaryLink label="Tout voir dans Quêtes" onPress={() => router.push('/(tabs)/goals')} />
         ) : null}
 

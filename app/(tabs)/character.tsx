@@ -119,8 +119,8 @@ export default function CharacterScreen() {
     const pieces = forged
       .filter((f) => eq.some((s) => s.itemId === f.catalogId))
       .map((f) => ({ catalogId: f.catalogId, upgradeLevel: f.upgradeLevel }));
-    return buildLiveHeroStats(pieces, bonuses, classId);
-  }, [bonuses, classId, eq, forged]);
+    return buildLiveHeroStats(pieces, bonuses, classId, skillBoard?.aggregatedEffect);
+  }, [bonuses, classId, eq, forged, skillBoard?.aggregatedEffect]);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -153,7 +153,10 @@ export default function CharacterScreen() {
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
               style={[styles.tab, active && styles.tabActive]}
-              onPress={() => setTab(t)}
+              onPress={() => {
+                if (t !== 'inventaire') setPendingSlot(null);
+                setTab(t);
+              }}
             >
               <Text style={[styles.tabText, active && styles.tabTextActive]}>{HERO_TAB_LABELS[t]}</Text>
             </Pressable>
@@ -261,10 +264,6 @@ export default function CharacterScreen() {
         />
       ) : null}
 
-      <Text style={[styles.section, { marginTop: spacing.md, color: '#7A6E5E' }]}>
-        Camp · niveau {character?.campLevel ?? 0}
-      </Text>
-      <Body muted>Améliore le camp depuis l&apos;accueil pour la suite d&apos;Eloria.</Body>
     </TabScrollView>
   );
 }

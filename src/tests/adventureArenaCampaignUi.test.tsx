@@ -48,8 +48,8 @@ suite('Adventure — arène avec campagne active', () => {
         <AdventureScreen />
       </SafeAreaProvider>,
     );
-    await screen.findByText(/touche une zone/i);
-    const arena = await screen.findByLabelText('Arène de combat');
+    await screen.findByText(/choisis une zone/i);
+    const arena = await screen.findByLabelText(/Arène/);
     fireEvent.press(arena);
     const forestBtn = await screen.findByText('Aller à la Forêt');
     expect(forestBtn).toBeTruthy();

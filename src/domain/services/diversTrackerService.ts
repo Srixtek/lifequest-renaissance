@@ -104,9 +104,39 @@ async function yesterdayActivityIds(db: SqlRunner, today: string): Promise<strin
   return [...new Set(ids)];
 }
 
+async function repairInvalidSlotIds(
+  tx: SqlRunner,
+  ctx: Ctx,
+  slots: DiversDaySlotsRow,
+): Promise<DiversDaySlotsRow> {
+  let s0 = slots.slot0ActivityId;
+  let s1 = slots.slot1ActivityId;
+  let changed = false;
+  if (!isDiversActivityId(s0)) {
+    const exclude = buildExclude(slots, new Set(), []);
+    s0 = pickReplacement(exclude, ctx.today, 0);
+    changed = true;
+  }
+  if (!isDiversActivityId(s1)) {
+    const patched = { ...slots, slot0ActivityId: s0 };
+    const exclude = buildExclude(patched, new Set(), []);
+    s1 = pickReplacement(exclude, ctx.today, 1);
+    changed = true;
+  }
+  if (!changed) return slots;
+  const at = ctx.now.toISOString();
+  await diversRepo.upsertDaySlots(tx, {
+    ...slots,
+    slot0ActivityId: s0,
+    slot1ActivityId: s1,
+    updatedAt: at,
+  });
+  return (await diversRepo.getDaySlots(tx, ctx.today))!;
+}
+
 async function ensureDaySlots(tx: SqlRunner, ctx: Ctx): Promise<DiversDaySlotsRow> {
   const existing = await diversRepo.getDaySlots(tx, ctx.today);
-  if (existing) return existing;
+  if (existing) return repairInvalidSlotIds(tx, ctx, existing);
   const yesterday = await yesterdayActivityIds(tx, ctx.today);
   const [s0, s1] = freshPair(ctx.today, buildExclude(null, new Set(), yesterday));
   const at = ctx.now.toISOString();

@@ -14,13 +14,15 @@ type BarProps = {
 export function BilanBarChart({ points, accent, height = 72 }: BarProps) {
   if (points.length === 0) return null;
   const w = Math.max(points.length * 16, 120);
-  const max = Math.max(...points.map((p) => (p.value != null && p.value > 0 ? p.value : 0)), 1);
+  const numeric = points.map((p) => (p.value != null && p.value >= 0 ? p.value : 0));
+  const max = Math.max(...numeric, 1);
   return (
     <Svg width="100%" height={height} viewBox={`0 0 ${w} ${height}`}>
       {points.map((p, i) => {
-        const val = p.value != null && p.value > 0 ? p.value : null;
-        const h = val != null ? Math.max(4, (val / max) * (height - 22)) : 2;
-        const fill = val != null ? accent : colors.line;
+        const val = p.value;
+        const h =
+          val != null ? Math.max(val > 0 ? 4 : 2, (val / max) * (height - 22)) : 2;
+        const fill = val != null ? (val > 0 ? accent : colors.line) : colors.line;
         return (
           <Rect key={p.label + i} x={i * 16 + 2} y={height - 14 - h} width={12} height={h} fill={fill} rx={2} />
         );
@@ -35,17 +37,17 @@ export function BilanBarChart({ points, accent, height = 72 }: BarProps) {
 type LineProps = BarProps;
 
 export function BilanLineChart({ points, accent, height = 80 }: LineProps) {
-  const vals = points.map((p) => (p.value != null && p.value > 0 ? p.value : null));
+  const vals = points.map((p) => p.value);
   const known = vals.filter((v): v is number => v != null);
   if (known.length === 0) return null;
   const w = Math.max(points.length * 20, 140);
   const max = Math.max(...known, 1);
-  const min = Math.min(...known);
+  const min = Math.min(...known, 0);
   const span = max - min || 1;
   let d = '';
   let started = false;
   points.forEach((p, i) => {
-    if (p.value == null || p.value <= 0) return;
+    if (p.value == null) return;
     const x = i * 20 + 10;
     const y = height - 16 - ((p.value - min) / span) * (height - 28);
     d += `${started ? 'L' : 'M'}${x},${y} `;
@@ -55,13 +57,21 @@ export function BilanLineChart({ points, accent, height = 80 }: LineProps) {
     <Svg width="100%" height={height} viewBox={`0 0 ${w} ${height}`}>
       <Path d={d.trim()} stroke={accent} strokeWidth={2} fill="none" />
       {points.map((p, i) => {
-        if (p.value == null || p.value <= 0) return null;
+        if (p.value == null) return null;
         const x = i * 20 + 10;
         const y = height - 16 - ((p.value - min) / span) * (height - 28);
-        return <Circle key={p.label + i} cx={x} cy={y} r={3} fill={accent} />;
+        return (
+          <Circle
+            key={p.label + i}
+            cx={x}
+            cy={y}
+            r={3}
+            fill={p.value > 0 ? accent : colors.line}
+          />
+        );
       })}
       <SvgText x={0} y={height - 2} fill={colors.muted} fontSize="7">
-        Évolution — pas de trait pour valeurs inconnues
+        Évolution — point absent si jour non renseigné
       </SvgText>
     </Svg>
   );

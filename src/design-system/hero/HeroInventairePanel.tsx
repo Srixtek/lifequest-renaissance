@@ -60,10 +60,25 @@ export function HeroInventairePanel({
     actions: { marginTop: spacing.xs, gap: 4, width: '100%' },
   }));
 
+  const visibleForged = pendingSlot
+    ? forged.filter((row) => FORGE_EQUIPMENT_BY_ID[row.catalogId]?.slot === pendingSlot)
+    : forged;
+
   if (forged.length === 0) {
     return (
       <FantasyPanel>
         <Body muted>Aucune pièce forgée. Visite la forge au Royaume pour en créer.</Body>
+      </FantasyPanel>
+    );
+  }
+
+  if (pendingSlot && visibleForged.length === 0) {
+    return (
+      <FantasyPanel>
+        <Body muted>
+          Aucune pièce forgée pour {EQUIP_SLOT_LABELS[pendingSlot]}. Forge au Royaume ou retire le filtre depuis
+          Personnage.
+        </Body>
       </FantasyPanel>
     );
   }
@@ -76,7 +91,7 @@ export function HeroInventairePanel({
           : 'Grille d’équipement — favoris, protection et revente avec cycle d’acquisition.'}
       </Text>
       <FlatList
-        data={forged}
+        data={visibleForged}
         keyExtractor={(item) => item.catalogId}
         numColumns={GRID_COLUMNS}
         scrollEnabled={false}
