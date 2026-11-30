@@ -14,6 +14,7 @@ import {
 } from '@/src/domain/services/kingdomService';
 import { combatStatsFromBonuses, skillAffordable, ultimateReady } from '@/src/domain/combat/combatEngine';
 import { COMBAT_POTION_LIMIT } from '@/src/data/content/heroSkillTree';
+import { regionIdForCampaignFight } from '@/src/domain/rules/campaignRegion';
 import { useAppStore } from '@/src/state/appStore';
 import { CompactScreenHeader } from '@/src/design-system/ux/CompactScreenHeader';
 import { SecondaryLink } from '@/src/design-system/ui';
@@ -72,12 +73,12 @@ export default function KingdomCombatScreen() {
   const ultimateIsReady = ultimateReady(kingdom.combat, combatStats);
   const potionsLeft = Math.max(0, COMBAT_POTION_LIMIT - (kingdom.combat.potionsUsed ?? 0));
 
-  const activeRegionId =
-    kingdom.campaign?.regions.find(
-      (r) =>
-        kingdom.campaign!.highestUnlocked >= r.stageStart &&
-        kingdom.campaign!.highestUnlocked <= r.stageEnd,
-    )?.id ?? 'forest';
+  const activeRegionId = regionIdForCampaignFight(
+    kingdom.campaign.regions,
+    kingdom.campaign.stages,
+    kingdom.combat.campaignStageId ?? kingdom.campaign.activeStageId,
+    kingdom.campaign.highestUnlocked,
+  );
 
   const combatPanelProps = {
     combat: kingdom.combat,

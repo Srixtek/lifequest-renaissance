@@ -31,7 +31,7 @@ export function DetailSheet({ visible, title, subtitle, onClose, children, actio
       justifyContent: 'flex-end',
     },
     sheet: {
-      maxHeight: height * 0.72,
+      maxHeight: height * 0.78,
       backgroundColor: colors.bgElevated,
       borderTopLeftRadius: 16,
       borderTopRightRadius: 16,
@@ -41,6 +41,8 @@ export function DetailSheet({ visible, title, subtitle, onClose, children, actio
       paddingTop: spacing.md,
       paddingBottom: insets.bottom + spacing.md,
     },
+    body: { flexGrow: 1, flexShrink: 1, minHeight: 0 },
+    scroll: { flexGrow: 0, flexShrink: 1 },
     handle: {
       alignSelf: 'center',
       width: 40,
@@ -59,30 +61,37 @@ export function DetailSheet({ visible, title, subtitle, onClose, children, actio
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel="Fermer">
-        <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+        <Pressable style={[styles.sheet, { maxHeight: height * 0.78 }]} onPress={(e) => e.stopPropagation()}>
           <View style={styles.handle} />
           <Pressable onPress={onClose} style={styles.closeHit} accessibilityRole="button" accessibilityLabel="Fermer la fiche">
             <Text style={styles.closeText}>Fermer</Text>
           </Pressable>
           <Text style={styles.title}>{title}</Text>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            {children}
-          </ScrollView>
-          {actions && actions.length > 0 ? (
-            <View style={styles.actions}>
-              {actions.map((a) => (
-                <Button
-                  key={a.label}
-                  label={a.label}
-                  variant={a.variant ?? 'primary'}
-                  disabled={a.disabled}
-                  compact
-                  onPress={a.onPress}
-                />
-              ))}
-            </View>
-          ) : null}
+          <View style={styles.body}>
+            <ScrollView
+              style={styles.scroll}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator
+              nestedScrollEnabled
+            >
+              {children}
+            </ScrollView>
+            {actions && actions.length > 0 ? (
+              <View style={styles.actions}>
+                {actions.map((a) => (
+                  <Button
+                    key={a.label}
+                    label={a.label}
+                    variant={a.variant ?? 'primary'}
+                    disabled={a.disabled}
+                    compact
+                    onPress={a.onPress}
+                  />
+                ))}
+              </View>
+            ) : null}
+          </View>
         </Pressable>
       </Pressable>
     </Modal>

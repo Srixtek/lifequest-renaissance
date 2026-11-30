@@ -1,22 +1,37 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { spacing, typography, useThemedStyles } from './theme';
 import { getDb } from '../data/db/client';
 import { useAppStore } from '../state/appStore';
-import { formatDuration as formatVapeDuration } from '../domain/rules/vapeMain';
+import { formatDuration as formatVapeDuration, safeElapsedSec } from '../domain/rules/vapeMain';
 import { formatDuration as formatAlcoholDuration } from '../domain/rules/alcoholMain';
 import { getVapeTrackerDashboard } from '../domain/services/vapeTrackerService';
 import { getPornTrackerDashboard } from '../domain/services/pornTrackerService';
 import { getAlcoholAbstinenceDashboard } from '../domain/services/alcoholAbstinenceService';
+import type { HabitCategoryId } from '../domain/models/types';
 import { SecondaryLink } from './ui';
 
-type Summary = { id: string; label: string; line: string; route: string };
+type ChronoRow = {
+  id: string;
+  label: string;
+  category: HabitCategoryId;
+  startedAt: string | null;
+  format: 'vape' | 'alcohol';
+  tickLabel: string;
+};
+
+function formatRow(row: ChronoRow, nowMs: number): string {
+  if (!row.startedAt) return 'Chrono prêt';
+  const e = safeElapsedSec(row.startedAt, nowMs);
+  if (e.sec <= 0) return 'Chrono prêt';
+  return row.format === 'alcohol' ? formatAlcoholDuration(e.sec) : formatVapeDuration(e.sec);
+}
 
 export function CampChronoSummaries() {
   const styles = useThemedStyles((colors) => ({
     block: { marginTop: spacing.md, marginBottom: spacing.xs },
-    title: { ...typography.subtitle, color: colors.ink, marginBottom: spacing.xs },
+    title: { ...typography.subtitle, color: colors.ink, marginBottom: spacing.xs, fontSize: 16 },
     row: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -30,59 +45,60 @@ export function CampChronoSummaries() {
       borderColor: colors.lineBright,
       backgroundColor: colors.card,
       padding: spacing.sm,
-      minHeight: 48,
+      minHeight: 44,
     },
     kicker: { ...typography.caption, color: colors.muted, fontSize: 10 },
-    value: { ...typography.subtitle, color: colors.gold, fontWeight: '700', marginTop: 2 },
+    value: { ...typography.subtitle, color: colors.gold, fontWeight: '700', marginTop: 2, fontSize: 14 },
     link: { marginTop: spacing.sm },
   }));
 
   const router = useRouter();
   const goals = useAppStore((s) => s.goals);
-  const [rows, setRows] = useState<Summary[]>([]);
+  const [baseRows, setBaseRows] = useState<Omit<ChronoRow, 'tickLabel'>[]>([]);
+  const [display, setDisplay] = useState<ChronoRow[]>([]);
 
   const load = useCallback(async () => {
     const active = goals.filter((g) => g.status === 'active');
-    const next: Summary[] = [];
+    const next: Omit<ChronoRow, 'tickLabel'>[] = [];
     const db = await getDb();
 
     const vapeAbst = active.some((g) => g.templateId === 'vape_sessions' && g.kind === 'abstinence');
     if (vapeAbst) {
       const dash = await getVapeTrackerDashboard(db);
-      const sec = dash.active?.elapsedSec ?? 0;
       next.push({
         id: 'vape',
         label: 'Vape abstinence',
-        line: sec > 0 ? formatVapeDuration(sec) : 'Chrono prêt',
-        route: '/(tabs)/goals',
+        category: 'vape',
+        startedAt: dash.active?.startedAt ?? null,
+        format: 'vape',
       });
     }
 
     const pornAbst = active.some((g) => g.templateId === 'porn_abstinence' && g.kind === 'abstinence');
     if (pornAbst) {
       const dash = await getPornTrackerDashboard(db);
-      const sec = dash.active?.elapsedSec ?? 0;
       next.push({
         id: 'porn',
         label: 'Sans pornographie',
-        line: sec > 0 ? formatVapeDuration(sec) : 'Chrono prêt',
-        route: '/(tabs)/goals',
+        category: 'personnel',
+        startedAt: dash.active?.startedAt ?? null,
+        format: 'vape',
       });
     }
 
     const alcoholGoal = active.some((g) => g.templateId === 'alcohol_limit');
     if (alcoholGoal) {
       const dash = await getAlcoholAbstinenceDashboard(db);
-      const sec = dash.active?.elapsedSec ?? 0;
       next.push({
         id: 'alcohol',
         label: 'Abstinence alcool',
-        line: sec > 0 ? formatAlcoholDuration(sec) : 'Chrono prêt',
-        route: '/(tabs)/goals',
+        category: 'alcool',
+        startedAt: dash.active?.startedAt ?? null,
+        format: 'alcohol',
       });
     }
 
-    setRows(next);
+    setBaseRows(next);
   }, [goals]);
 
   useFocusEffect(
@@ -91,26 +107,48 @@ export function CampChronoSummaries() {
     }, [load]),
   );
 
-  if (rows.length === 0) return null;
+  useEffect(() => {
+    const tick = () => {
+      const now = Date.now();
+      setDisplay(
+        baseRows.map((r) => ({
+          ...r,
+          tickLabel: formatRow({ ...r, tickLabel: '' }, now),
+        })),
+      );
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [baseRows]);
+
+  if (display.length === 0) return null;
+
+  const openCategory = (category: HabitCategoryId) => {
+    router.push({
+      pathname: '/(tabs)/goals',
+      params: { habitCategory: category },
+    });
+  };
 
   return (
     <View style={styles.block}>
-      <Text style={styles.title}>Chronos abstinence (résumé)</Text>
+      <Text style={styles.title}>Chronos abstinence</Text>
       <View style={styles.row}>
-        {rows.map((r) => (
+        {display.map((r) => (
           <Pressable
             key={r.id}
             style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }]}
             accessibilityRole="button"
-            onPress={() => router.push(r.route)}
+            onPress={() => openCategory(r.category)}
           >
             <Text style={styles.kicker}>{r.label}</Text>
-            <Text style={styles.value}>{r.line}</Text>
+            <Text style={styles.value}>{r.tickLabel}</Text>
           </Pressable>
         ))}
       </View>
       <View style={styles.link}>
-        <SecondaryLink label="Ouvrir les chronos complets dans Quêtes" onPress={() => router.push('/(tabs)/goals')} />
+        <SecondaryLink label="Quêtes — chronos complets" onPress={() => router.push('/(tabs)/goals')} />
       </View>
     </View>
   );

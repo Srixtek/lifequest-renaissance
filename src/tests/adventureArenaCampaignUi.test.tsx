@@ -16,7 +16,7 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => {
   const React = require('react');
   return {
-    useRouter: () => ({ push: mockPush }),
+    useRouter: () => ({ push: mockPush, back: jest.fn() }),
     useLocalSearchParams: () => ({}),
     useFocusEffect: (cb: () => void | (() => void)) => {
       React.useEffect(() => cb(), [cb]);
@@ -48,13 +48,9 @@ suite('Adventure — arène avec campagne active', () => {
         <AdventureScreen />
       </SafeAreaProvider>,
     );
-    await screen.findByText(/choisis une zone/i);
+    await screen.findByText(/combat sur écran dédié/i);
     const arena = await screen.findByText(/Combat d'arène/i);
     fireEvent.press(arena);
-    const forestBtn = await screen.findByText('Aller à la Forêt');
-    expect(forestBtn).toBeTruthy();
-    await waitFor(() => expect(screen.queryByText('Engager le combat')).toBeNull());
-    fireEvent.press(forestBtn);
-    await waitFor(() => expect(screen.getByText(/Cent Épreuves d'Eloria/i)).toBeTruthy());
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/kingdom/campaign'));
   });
 });

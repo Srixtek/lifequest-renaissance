@@ -8,6 +8,7 @@ import { Button, Body } from './ui';
 import { FantasyPanel } from './FantasyPanel';
 import { spacing, typography, useThemedStyles } from './theme';
 import type { EnemyId } from '../data/content/kingdom';
+import { regionIdForCampaignFight } from '../domain/rules/campaignRegion';
 
 type CampaignView = NonNullable<Awaited<ReturnType<typeof getKingdomView>>['campaign']>;
 
@@ -65,9 +66,12 @@ export function EloriaCampaignPanel({ campaign, busy, combatOpen, onStartStage, 
     lockedHint: { color: colors.muted, fontSize: 12, width: 72, textAlign: 'right' },
   }));
 
-  const defaultRegion =
-    campaign.regions.find((r) => campaign.highestUnlocked >= r.stageStart && campaign.highestUnlocked <= r.stageEnd)
-      ?.id ?? 'forest';
+  const defaultRegion = regionIdForCampaignFight(
+    campaign.regions,
+    campaign.stages,
+    campaign.activeStageId,
+    campaign.highestUnlocked,
+  );
   const [openRegion, setOpenRegion] = useState(defaultRegion);
 
   const stagesByRegion = useMemo(() => {
