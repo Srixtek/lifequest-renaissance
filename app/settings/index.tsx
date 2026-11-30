@@ -4,6 +4,7 @@ import * as Sharing from 'expo-sharing';
 import { Body, Button, TabScrollView } from '@/src/design-system/ui';
 import { CustomHabitForm } from '@/src/design-system/CustomHabitForm';
 import { ThemeAppearanceSection } from '@/src/design-system/ThemeAppearanceSection';
+import { FeedbackPrefsSection } from '@/src/design-system/FeedbackPrefsSection';
 import { spacing, useThemedStyles } from '@/src/design-system/theme';
 import { HELP_LINES, HEALTH_GUARDRAIL } from '@/src/data/content/helpLines';
 import { getDb } from '@/src/data/db/client';
@@ -28,6 +29,8 @@ export default function SettingsScreen() {
         </Body>
 
         <ThemeAppearanceSection />
+
+        <FeedbackPrefsSection />
 
         <Text style={styles.section}>Créer une habitude</Text>
         <Body muted>
