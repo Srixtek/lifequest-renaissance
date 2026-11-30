@@ -120,10 +120,11 @@ suite('V1-05A — Campagne d\'Eloria', () => {
     expect(view.campaign.stages[0]?.status).toBe('unlocked');
   });
 
-  test('5 — 10 paliers définis et ordonnés', () => {
-    expect(ELORIA_CAMPAIGN_STAGES).toHaveLength(10);
-    const nums = ELORIA_CAMPAIGN_STAGES.map((s) => s.number);
-    expect(nums).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  test('5 — 100 paliers définis et ordonnés', () => {
+    expect(ELORIA_CAMPAIGN_STAGES).toHaveLength(100);
+    expect(ELORIA_CAMPAIGN_STAGES[0]?.id).toBe('eloria_forest_01');
+    expect(ELORIA_CAMPAIGN_STAGES[9]?.id).toBe('eloria_forest_10');
+    expect(ELORIA_CAMPAIGN_STAGES[99]?.number).toBe(100);
   });
 
   test('6 — boss distinct des autres ennemis', () => {

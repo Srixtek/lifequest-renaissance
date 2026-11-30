@@ -11,6 +11,7 @@ import {
 } from '../../data/content/forgeEquipmentCatalog';
 import * as forgeEquipmentRepo from '../../data/db/repositories/forgeEquipmentRepo';
 import * as kingdomRepo from '../../data/db/repositories/kingdomRepo';
+import * as campaignRepo from '../../data/db/repositories/campaignRepo';
 import * as rpgRepo from '../../data/db/repositories/rpgRepo';
 import { isForgeEquipmentId, type ForgeEquipSlot } from '../../data/content/forgeEquipmentCatalog';
 
@@ -60,7 +61,13 @@ export async function getForgeEquipmentDashboard(db: Conn, filter: ForgeFilterSl
     const prereq: string[] = [];
     if (def.minForgeBuilding > 0) prereq.push(`Forge niv. ${def.minForgeBuilding}`);
     if (def.minBastionBuilding > 0) prereq.push(`Bastion niv. ${def.minBastionBuilding}`);
-    const meetsPrereq = forgeLv >= def.minForgeBuilding && bastionLv >= def.minBastionBuilding;
+    if (def.minCampaignStage) prereq.push(`Campagne palier ${def.minCampaignStage}`);
+    const campaign = await campaignRepo.getCampaignProgress(db);
+    const meetsCampaign = (def.minCampaignStage ?? 0) <= campaign.highestUnlocked;
+    const meetsPrereq =
+      forgeLv >= def.minForgeBuilding &&
+      bastionLv >= def.minBastionBuilding &&
+      meetsCampaign;
     recipes.push({
       catalogId: def.id,
       name: def.name,
@@ -92,6 +99,7 @@ export async function confirmForgeCraft(db: Db, catalogId: string): Promise<Forg
   const def = FORGE_EQUIPMENT_BY_ID[catalogId];
   if (!def) return { ok: false, code: 'unknown', message: 'Objet inconnu.' };
   let result: ForgeActionResult = { ok: false, message: 'Forge indisponible.' };
+  try {
   await db.withExclusiveTransactionAsync(async (tx) => {
     const existing = await forgeEquipmentRepo.getForgedEquipment(tx, catalogId);
     if (existing) {
@@ -99,6 +107,11 @@ export async function confirmForgeCraft(db: Db, catalogId: string): Promise<Forg
       return;
     }
     const levels = await kingdomRepo.listBuildingLevels(tx);
+    const progress = await campaignRepo.getCampaignProgress(tx);
+    if ((def.minCampaignStage ?? 0) > progress.highestUnlocked) {
+      result = { ok: false, code: 'campaign', message: `Palier de campagne ${def.minCampaignStage} requis.` };
+      return;
+    }
     if ((levels.forge ?? 0) < def.minForgeBuilding || (levels.bastion ?? 0) < def.minBastionBuilding) {
       result = { ok: false, code: 'prereq', message: 'Prérequis de bâtiment non atteints.' };
       return;
@@ -129,8 +142,7 @@ export async function confirmForgeCraft(db: Db, catalogId: string): Promise<Forg
         `${key}:shards`,
       );
       if (!shardOk) {
-        result = { ok: false, code: 'shards', message: 'Éclats insuffisants après débit or.' };
-        return;
+        throw new Error('forge_craft_shard_rollback');
       }
     }
     const now = new Date().toISOString();
@@ -141,6 +153,12 @@ export async function confirmForgeCraft(db: Db, catalogId: string): Promise<Forg
     }
     result = { ok: true, message: `${def.name} forgée ! Équipe-la depuis l'onglet Héros.` };
   });
+  } catch (err) {
+    if (String((err as Error)?.message).includes('forge_craft_shard_rollback')) {
+      return { ok: false, code: 'shards', message: 'Éclats insuffisants — aucun or débité.' };
+    }
+    throw err;
+  }
   return result;
 }
 

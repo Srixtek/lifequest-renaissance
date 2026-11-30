@@ -16,7 +16,9 @@ import {
 import {
   CAMPAIGN_TROPHY_ITEM_ID,
   ELORIA_CAMPAIGN_ZONE,
+  regionForStageNumber,
   stageById,
+  ELORIA_REGIONS,
 } from '../../data/content/eloriaCampaign';
 import * as campaignRepo from '../../data/db/repositories/campaignRepo';
 import * as kingdomRepo from '../../data/db/repositories/kingdomRepo';
@@ -110,7 +112,16 @@ export async function getKingdomView(db: Conn) {
     hasTrophy: combat.firstWinRewarded,
     enemies: Object.values(ARENA_ENEMY_DEFS).map((e) => ({ id: e.id, name: e.name, baseHp: e.baseHp })),
     campaign: {
-      zoneName: ELORIA_CAMPAIGN_ZONE,
+      zoneName: regionForStageNumber(campaignProgress.highestUnlocked).name,
+      legacyZoneName: ELORIA_CAMPAIGN_ZONE,
+      regions: ELORIA_REGIONS.map((r) => ({
+        id: r.id,
+        name: r.name,
+        stageStart: r.stageNumberStart,
+        stageEnd: r.stageNumberStart + 9,
+        unlocked: campaignProgress.highestUnlocked >= r.stageNumberStart,
+        cleared: campaignProgress.highestUnlocked > r.stageNumberStart + 9,
+      })),
       stages: campaignStages,
       highestUnlocked: campaignProgress.highestUnlocked,
       hasCampaignTrophy: !!inv,
@@ -361,6 +372,10 @@ async function applyCampaignVictory(
   if (stage.number === 10) {
     const tr = await rpgRepo.grantItemOnce(tx, CAMPAIGN_TROPHY_ITEM_ID);
     if (tr === 'granted') trophyLine = ' Emblème de la Forêt des Brumes obtenu !';
+  }
+  if (stage.number === 100) {
+    const tr = await rpgRepo.grantItemOnce(tx, 'eloria_citadel_sigil');
+    if (tr === 'granted') trophyLine = `${trophyLine} Sceau de la Citadelle obtenu !`;
   }
   return { trophyLine };
 }

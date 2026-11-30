@@ -1,6 +1,6 @@
 import type { Db } from '../client';
 import type { SqlRunner } from '../sqlRunner';
-import { ELORIA_CAMPAIGN_STAGES } from '../../../data/content/eloriaCampaign';
+import { ELORIA_CAMPAIGN_MAX_STAGE, ELORIA_CAMPAIGN_STAGES } from '../../../data/content/eloriaCampaign';
 
 type Conn = Db | SqlRunner;
 
@@ -99,7 +99,7 @@ export function buildStageBoard(progress: CampaignProgress): Array<{
       status: stageStatus(progress, s.number, cleared),
       stats,
       firstWinGold: s.firstWinGold,
-      isBoss: s.number === 10,
+      isBoss: s.number % 10 === 0,
     };
   });
 }
@@ -119,7 +119,7 @@ export function recordStageOutcome(
   if (outcome === 'victory') {
     if (!cleared.includes(stageId)) cleared.push(stageId);
     const stage = ELORIA_CAMPAIGN_STAGES.find((s) => s.id === stageId);
-    if (stage && stage.number < 10) {
+    if (stage && stage.number < ELORIA_CAMPAIGN_MAX_STAGE) {
       highest = Math.max(highest, stage.number + 1);
     }
   }
