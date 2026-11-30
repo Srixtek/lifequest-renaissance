@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { EnemyId } from '../data/content/kingdom';
 import { SKILL_CONCENTRATION_COST, CONCENTRATION_MAX } from '../data/content/kingdom';
+import { ULTIMATE_GAUGE_COST, ULTIMATE_GAUGE_MAX, ULTIMATE_LABEL } from '../data/content/heroSkillTree';
 import { enemyDisplayName } from '../domain/combat/combatEngine';
 import { CombatArenaArt } from './art/CombatArenaArt';
 import { RegionCombatBackdropArt } from './art/RegionCombatBackdropArt';
@@ -19,11 +20,17 @@ type Props = {
   classId: ClassId;
   skillLabel: string;
   skillReady: boolean;
+  ultimateReady?: boolean;
+  potionsLeft?: number;
   busy: boolean;
   reduceMotion?: boolean;
   onAttack: () => void;
   onDefend: () => void;
   onSkill: () => void;
+  onUltimate?: () => void;
+  onPotionHeal?: () => void;
+  onPotionFocus?: () => void;
+  onPotionGuard?: () => void;
   onLeave?: () => void;
   regionId?: string;
   combatMode?: 'arena' | 'campaign' | 'training';
@@ -52,11 +59,17 @@ export function CombatPanel({
   classId,
   skillLabel,
   skillReady,
+  ultimateReady = false,
+  potionsLeft = 3,
   busy,
   reduceMotion: reduceProp,
   onAttack,
   onDefend,
   onSkill,
+  onUltimate,
+  onPotionHeal,
+  onPotionFocus,
+  onPotionGuard,
   onLeave,
   regionId,
   combatMode = 'arena',
@@ -163,6 +176,7 @@ export function CombatPanel({
             </Text>
             <ConcentrationMeter value={combat.concentration} max={CONCENTRATION_MAX} />
           </View>
+          <UltimateGauge value={combat.ultimateGauge ?? 0} max={ULTIMATE_GAUGE_MAX} ready={ultimateReady} label={ULTIMATE_LABEL[classId]} />
           <View style={[styles.intentBadge, { borderColor: intent.tint }]}>
             <Text style={[styles.intentText, { color: intent.tint }]} numberOfLines={2}>
               {intent.label}
@@ -192,6 +206,29 @@ export function CombatPanel({
                 />
               </View>
             </View>
+            {onUltimate ? (
+              <Button
+                label={ultimateReady ? ULTIMATE_LABEL[classId] : `Ultime (${combat.ultimateGauge ?? 0}/${ULTIMATE_GAUGE_COST})`}
+                variant="secondary"
+                onPress={onUltimate}
+                disabled={busy || !ultimateReady}
+                compact
+              />
+            ) : null}
+            {onPotionHeal && potionsLeft > 0 ? (
+              <View style={styles.actionRow}>
+                <View style={styles.actionHalf}>
+                  <Button label="Soin" variant="ghost" onPress={onPotionHeal} disabled={busy} compact />
+                </View>
+                <View style={styles.actionHalf}>
+                  <Button label="Concentration" variant="ghost" onPress={onPotionFocus!} disabled={busy} compact />
+                </View>
+                <View style={styles.actionHalf}>
+                  <Button label="Protection" variant="ghost" onPress={onPotionGuard!} disabled={busy} compact />
+                </View>
+              </View>
+            ) : null}
+            {potionsLeft <= 0 ? <Text style={styles.logLine}>Potions épuisées pour ce combat.</Text> : null}
           </View>
         </>
       )}
@@ -253,6 +290,30 @@ function FighterSlot({
       <Text style={styles.fighterLabel} numberOfLines={2}>
         {label}
       </Text>
+    </View>
+  );
+}
+
+function UltimateGauge({
+  value,
+  max,
+  ready,
+  label,
+}: {
+  value: number;
+  max: number;
+  ready: boolean;
+  label: string;
+}) {
+  const pct = max > 0 ? Math.min(1, value / max) : 0;
+  return (
+    <View style={styles.hpWrap}>
+      <Text style={styles.concLabel}>
+        {label} {ready ? '— prêt' : `— ${value}/${max}`}
+      </Text>
+      <View style={styles.hpTrack}>
+        <View style={[styles.hpFill, { width: `${pct * 100}%`, backgroundColor: ready ? colors.goldBright : colors.copper }]} />
+      </View>
     </View>
   );
 }

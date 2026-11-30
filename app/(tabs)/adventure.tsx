@@ -22,7 +22,8 @@ import {
   startCombat,
   startTrainingCombat,
 } from '@/src/domain/services/kingdomService';
-import { skillAffordable } from '@/src/domain/combat/combatEngine';
+import { combatStatsFromBonuses, skillAffordable, ultimateReady } from '@/src/domain/combat/combatEngine';
+import { COMBAT_POTION_LIMIT } from '@/src/data/content/heroSkillTree';
 import { MIST_WOLF_ID, THORN_GUARDIAN_ID, type ArenaEnemyId } from '@/src/data/content/kingdom';
 import type { KingdomBuildingId } from '@/src/data/content/kingdomBuildings';
 import { useAppStore } from '@/src/state/appStore';
@@ -180,6 +181,11 @@ export default function AdventureScreen() {
   }
 
   const skillReady = skillAffordable(kingdom.combat);
+  const combatStats =
+    kingdom.combat.combatStats ??
+    combatStatsFromBonuses(kingdom.combatBonuses ?? { forgeLevel: 0, bastionLevel: 0, rempartsLevel: 0, trainingLevel: 0 }, kingdom.classId);
+  const ultimateIsReady = ultimateReady(kingdom.combat, combatStats);
+  const potionsLeft = Math.max(0, COMBAT_POTION_LIMIT - (kingdom.combat.potionsUsed ?? 0));
   const campaignCombatVisible =
     kingdom.combat.combatMode === 'campaign' && (kingdom.combat.active || !!kingdom.combat.outcome);
   const arenaCombatActive = kingdom.combat.combatMode === 'arena' && kingdom.combat.active;
@@ -203,6 +209,8 @@ export default function AdventureScreen() {
     classId: kingdom.classId,
     skillLabel: skillNameForClass(kingdom.classId),
     skillReady,
+    ultimateReady: ultimateIsReady,
+    potionsLeft,
     busy: kingdomBusy,
     combatMode: kingdom.combat.combatMode,
     regionId: kingdom.combat.combatMode === 'campaign' ? activeRegionId : undefined,
@@ -227,6 +235,38 @@ export default function AdventureScreen() {
       const rev = kingdom.combat.updatedAt;
       return runKingdom(async (db) => {
         const r = await performCombatAction(db, 'skill', turn, rev);
+        return { message: r.message };
+      });
+    },
+    onUltimate: () => {
+      const turn = kingdom.combat.turnNumber;
+      const rev = kingdom.combat.updatedAt;
+      return runKingdom(async (db) => {
+        const r = await performCombatAction(db, 'ultimate', turn, rev);
+        return { message: r.message };
+      });
+    },
+    onPotionHeal: () => {
+      const turn = kingdom.combat.turnNumber;
+      const rev = kingdom.combat.updatedAt;
+      return runKingdom(async (db) => {
+        const r = await performCombatAction(db, 'potion_heal', turn, rev);
+        return { message: r.message };
+      });
+    },
+    onPotionFocus: () => {
+      const turn = kingdom.combat.turnNumber;
+      const rev = kingdom.combat.updatedAt;
+      return runKingdom(async (db) => {
+        const r = await performCombatAction(db, 'potion_focus', turn, rev);
+        return { message: r.message };
+      });
+    },
+    onPotionGuard: () => {
+      const turn = kingdom.combat.turnNumber;
+      const rev = kingdom.combat.updatedAt;
+      return runKingdom(async (db) => {
+        const r = await performCombatAction(db, 'potion_guard', turn, rev);
         return { message: r.message };
       });
     },
