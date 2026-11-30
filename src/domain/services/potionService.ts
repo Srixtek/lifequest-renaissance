@@ -22,6 +22,14 @@ export async function craftCombatPotion(
     await db.withExclusiveTransactionAsync(async (tx) => {
       const nonce = craftNonce ?? createId('pot');
       const key = potionCraftKey(potionId, nonce);
+      const priorGold = await tx.getFirstAsync<{ id: string }>(
+        `SELECT id FROM wallet_ledger WHERE idempotency_key = ?`,
+        key,
+      );
+      if (priorGold) {
+        result = { ok: true, message: `${def.name} déjà brassée (confirmation stable).` };
+        return;
+      }
       const character = await rpgRepo.getCharacter(tx);
       if (def.craftShards > 0 && character.shards < def.craftShards) {
         result = { ok: false, code: 'shards', message: `Éclats insuffisants (${def.craftShards}).` };
