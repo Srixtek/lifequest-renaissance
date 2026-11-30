@@ -31,6 +31,7 @@ const TABLES = [
   'adaptive_challenge_attempts',
   'adaptive_challenge_records',
   'kingdom_buildings',
+  'forged_equipment',
   'kingdom_combat',
   'kingdom_campaign',
   'renewable_quest_instances',
