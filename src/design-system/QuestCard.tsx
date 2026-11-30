@@ -50,12 +50,18 @@ export function QuestCard({
       backgroundColor: c.card,
     },
     cardCompact: {
-      marginTop: spacing.sm,
-      paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.md,
+      marginTop: spacing.xs,
+      paddingVertical: spacing.xs,
+      paddingHorizontal: spacing.sm,
+      borderRadius: radius.sm,
     },
     frame: { position: 'absolute' as const, top: 0, left: 0, right: 0 },
     header: { flexDirection: 'row' as const, alignItems: 'flex-start', gap: spacing.sm },
+    iconWrapCompact: {
+      width: 26,
+      height: 26,
+      borderRadius: radius.sm,
+    },
     iconWrap: {
       width: 34,
       height: 34,
@@ -94,8 +100,8 @@ export function QuestCard({
     <>
       <View style={styles.header}>
         {category ? (
-          <View style={styles.iconWrap}>
-            <CategoryIcon category={category} size={26} />
+          <View style={[styles.iconWrap, compact && styles.iconWrapCompact]}>
+            <CategoryIcon category={category} size={compact ? 20 : 26} />
           </View>
         ) : null}
         <View style={styles.headerText}>

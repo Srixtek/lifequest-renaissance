@@ -9,12 +9,14 @@ import {
   FORGE_MAX_LEVEL,
   FORGE_UPGRADE_COST,
   HERO_BASE_DAMAGE,
+  MIST_WOLF_ID,
   THORN_GUARDIAN_ID,
   type ArenaEnemyId,
   type EnemyId,
 } from '../../data/content/kingdom';
 import {
   CAMPAIGN_TROPHY_ITEM_ID,
+  REGIONAL_BOSS_TROPHY_BY_STAGE,
   ELORIA_CAMPAIGN_ZONE,
   regionForStageNumber,
   stageById,
@@ -243,6 +245,56 @@ function activeCombatBlocksNew(stored: Awaited<ReturnType<typeof kingdomRepo.get
   return stored.active && !stored.outcome;
 }
 
+const TRAINING_ENEMY_ID = MIST_WOLF_ID;
+
+export async function startTrainingCombat(db: Db): Promise<{ ok: boolean; code?: string; message: string }> {
+  let result: { ok: boolean; code?: string; message: string } = { ok: false, message: 'Entraînement indisponible.' };
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    const levels = await kingdomRepo.listBuildingLevels(tx);
+    if ((levels.training ?? 0) < 1) {
+      result = { ok: false, code: 'no_gym', message: 'Construis la salle d’entraînement au bastion (niv. 1).' };
+      return;
+    }
+    const stored = await kingdomRepo.getCombatState(tx);
+    if (activeCombatBlocksNew(stored)) {
+      if (stored.combatMode === 'training') {
+        result = { ok: true, message: 'Reprise de l’entraînement — aucun or ni progression campagne.' };
+        return;
+      }
+      if (stored.combatMode === 'campaign') {
+        result = {
+          ok: false,
+          code: 'campaign_active',
+          message: 'Une étape de campagne est en cours — termine-la avant l’entraînement.',
+        };
+        return;
+      }
+      result = { ok: false, code: 'arena_active', message: 'Un autre combat est actif — termine-le d’abord.' };
+      return;
+    }
+    const classId = await resolveProfileClass(tx);
+    const stats = await buildCombatStatsSnapshot(tx, classId);
+    const snap = createInitialCombat(
+      stats,
+      TRAINING_ENEMY_ID,
+      'Terrain d’entraînement — concentration uniquement, sans récompense.',
+      classId,
+    );
+    const now = new Date().toISOString();
+    await kingdomRepo.saveCombatState(tx, {
+      ...snap,
+      active: true,
+      firstWinRewarded: stored.firstWinRewarded,
+      combatMode: 'training',
+      campaignStageId: null,
+      updatedAt: now,
+      combatStats: stats,
+    });
+    result = { ok: true, message: 'Entraînement : enchaîne tes tours pour muscler ta concentration.' };
+  });
+  return result;
+}
+
 export async function startCombat(db: Db, enemyId?: ArenaEnemyId): Promise<{ ok: boolean; code?: string; message: string }> {
   const target = resolveArenaEnemyId(enemyId);
   let result: { ok: boolean; code?: string; message: string } = { ok: false, message: 'Combat indisponible.' };
@@ -254,6 +306,14 @@ export async function startCombat(db: Db, enemyId?: ArenaEnemyId): Promise<{ ok:
           ok: false,
           code: 'campaign_active',
           message: 'Une étape de campagne est en cours — reprends-la ou termine le combat.',
+        };
+        return;
+      }
+      if (stored.combatMode === 'training') {
+        result = {
+          ok: false,
+          code: 'training_active',
+          message: 'Entraînement en cours — ouvre la cour d’entraînement pour reprendre.',
         };
         return;
       }
@@ -307,11 +367,14 @@ export async function startCampaignCombat(
         };
         return;
       }
-      if (stored.combatMode === 'arena') {
+      if (stored.combatMode === 'arena' || stored.combatMode === 'training') {
         result = {
           ok: false,
           code: 'arena_active',
-          message: 'Un combat d\'arène est en cours — termine-le avant la campagne.',
+          message:
+            stored.combatMode === 'training'
+              ? 'Un entraînement est en cours — termine-le avant la campagne.'
+              : 'Un combat d\'arène est en cours — termine-le avant la campagne.',
         };
         return;
       }
@@ -369,13 +432,10 @@ async function applyCampaignVictory(
   await campaignRepo.saveCampaignProgress(tx, nextProgress);
 
   let trophyLine = '';
-  if (stage.number === 10) {
-    const tr = await rpgRepo.grantItemOnce(tx, CAMPAIGN_TROPHY_ITEM_ID);
-    if (tr === 'granted') trophyLine = ' Emblème de la Forêt des Brumes obtenu !';
-  }
-  if (stage.number === 100) {
-    const tr = await rpgRepo.grantItemOnce(tx, 'eloria_citadel_sigil');
-    if (tr === 'granted') trophyLine = `${trophyLine} Sceau de la Citadelle obtenu !`;
+  const trophyDef = REGIONAL_BOSS_TROPHY_BY_STAGE[stage.number];
+  if (trophyDef) {
+    const tr = await rpgRepo.grantItemOnce(tx, trophyDef.itemId);
+    if (tr === 'granted') trophyLine = ` ${trophyDef.grantMessage}`;
   }
   return { trophyLine };
 }
@@ -426,7 +486,11 @@ export async function performCombatAction(
     };
 
     let rewardExtra = '';
-    if (updated.outcome === 'victory' && stored.combatMode === 'arena' && !stored.firstWinRewarded) {
+    if (
+      updated.outcome === 'victory' &&
+      stored.combatMode === 'arena' &&
+      !stored.firstWinRewarded
+    ) {
       const banner = await rpgRepo.grantItemOnce(tx, FIRST_WIN_ITEM_ID);
       if (banner === 'granted') next.firstWinRewarded = true;
     } else if (stored.firstWinRewarded) {
@@ -447,7 +511,9 @@ export async function performCombatAction(
       }
     }
     const last = updated.log[updated.log.length - 1] ?? '';
-    if (updated.outcome === 'victory' && stored.combatMode === 'arena' && !stored.firstWinRewarded) {
+    if (updated.outcome === 'victory' && stored.combatMode === 'training') {
+      result = { ok: true, message: `${last} Entraînement terminé — aucun or gagné, concentration révisée.` };
+    } else if (updated.outcome === 'victory' && stored.combatMode === 'arena' && !stored.firstWinRewarded) {
       result = { ok: true, message: `${last} Bannière du bastion ajoutée à l'inventaire.` };
     } else if (updated.outcome === 'victory' && stored.combatMode === 'campaign') {
       result = { ok: true, message: `${last}${rewardExtra}` };
@@ -474,6 +540,16 @@ export async function dismissCombat(db: Db): Promise<void> {
         firstWinRewarded: stored.firstWinRewarded,
         combatMode: 'campaign',
         campaignStageId: stored.campaignStageId,
+        updatedAt: now,
+        combatStats: null,
+      });
+    } else if (stored.combatMode === 'training') {
+      await kingdomRepo.saveCombatState(tx, {
+        ...createInitialCombat(stats, stored.enemyId as ArenaEnemyId, undefined, classId),
+        active: false,
+        firstWinRewarded: stored.firstWinRewarded,
+        combatMode: 'training',
+        campaignStageId: null,
         updatedAt: now,
         combatStats: null,
       });

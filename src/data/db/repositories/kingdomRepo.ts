@@ -11,7 +11,7 @@ import { parseCombatStats, serializeCombatStats } from '../../../domain/combat/h
 
 type Conn = Db | SqlRunner;
 
-export type CombatMode = 'arena' | 'campaign';
+export type CombatMode = 'arena' | 'campaign' | 'training';
 
 export interface ForgeState {
   level: number;
@@ -45,7 +45,12 @@ function rowToCombat(r: Record<string, unknown>): StoredCombat {
     outcome: (r.outcome as CombatOutcome) ?? null,
     log: JSON.parse(String(r.log_json || '[]')),
     firstWinRewarded: !!r.first_win_rewarded,
-    combatMode: r.combat_mode === 'campaign' ? 'campaign' : 'arena',
+    combatMode:
+      r.combat_mode === 'campaign'
+        ? 'campaign'
+        : r.combat_mode === 'training'
+          ? 'training'
+          : 'arena',
     campaignStageId: r.campaign_stage_id ? String(r.campaign_stage_id) : null,
     updatedAt: String(r.updated_at),
     combatStats: parseCombatStats(r.combat_stats_json as string | null),

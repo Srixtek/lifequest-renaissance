@@ -478,11 +478,20 @@ export function effectiveForgeStats(def: ForgeEquipmentDef, upgradeLevel: number
   };
 }
 
-export function forgeCraftKey(catalogId: string): string {
+/** Clé ledger par cycle d'acquisition (permet re-forge après revente). */
+export function forgeCraftKey(acquisitionCycleId: string): string {
+  return `forge:craft:${acquisitionCycleId}`;
+}
+
+export function forgeCraftKeyLegacy(catalogId: string): string {
   return `forge:craft:${catalogId}`;
 }
 
-export function forgeUpgradeKey(catalogId: string, level: number): string {
+export function forgeUpgradeKey(acquisitionCycleId: string, level: number): string {
+  return `forge:upgrade:${acquisitionCycleId}:+${level}`;
+}
+
+export function forgeUpgradeKeyLegacy(catalogId: string, level: number): string {
   return `forge:upgrade:${catalogId}:+${level}`;
 }
 
@@ -490,10 +499,15 @@ export function forgeSellKey(acquisitionCycleId: string): string {
   return `forge:sell:${acquisitionCycleId}`;
 }
 
-export function forgeResaleGold(def: ForgeEquipmentDef): number {
+/** Estimation statique (UI hors DB) — privilégier forgeResaleGoldForRow côté service. */
+export function forgeResaleGold(def: ForgeEquipmentDef, upgradeLevel = 0): number {
   if (def.resaleGold != null) return def.resaleGold;
   if (def.rarity === 'rare') return 0;
-  return Math.max(1, Math.floor(def.craftGold * 0.35));
+  let invested = def.craftGold;
+  for (let i = 0; i < Math.min(upgradeLevel, def.upgradeGold.length); i += 1) {
+    invested += def.upgradeGold[i] ?? 0;
+  }
+  return Math.max(1, Math.floor(invested * 0.5));
 }
 
 export const EQUIP_SLOT_LABELS: Record<ForgeEquipSlot, string> = {

@@ -9,6 +9,7 @@ import type { EquipmentSlot } from '../../domain/models/types';
 import { sumEquipmentStats, resolveHeroCombatStats } from '../../domain/combat/heroCombatStats';
 import type { KingdomCombatBonuses } from '../../data/content/kingdomBuildings';
 import type { ClassId } from '../../domain/models/types';
+import { REGIONAL_TROPHY_ITEM_IDS } from '../../data/content/eloriaCampaign';
 
 export const HERO_TABS = ['personnage', 'inventaire', 'competences'] as const;
 export type HeroTab = (typeof HERO_TABS)[number];
@@ -71,4 +72,4 @@ export function mergeSlotView(
   return out;
 }
 
-export const TROPHY_ITEM_IDS = ['bastion_victory_banner', 'forest_mist_emblem'] as const;
+export const TROPHY_ITEM_IDS = ['bastion_victory_banner', ...REGIONAL_TROPHY_ITEM_IDS] as const;

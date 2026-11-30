@@ -7,6 +7,25 @@ export const ELORIA_CAMPAIGN_ZONE = 'La Forêt des Brumes';
 export const CAMPAIGN_TROPHY_ITEM_ID = 'forest_mist_emblem';
 export const CAMPAIGN_TROPHY_NAME = 'Emblème de la Forêt des Brumes';
 
+/** Trophées régionaux (boss de fin de région, paliers 10…100). */
+export const REGIONAL_BOSS_TROPHY_BY_STAGE: Record<
+  number,
+  { itemId: string; grantMessage: string }
+> = {
+  10: { itemId: 'forest_mist_emblem', grantMessage: 'Emblème de la Forêt des Brumes obtenu !' },
+  20: { itemId: 'dune_sovereign_trophy', grantMessage: 'Trophée du Souverain des Dunes obtenu !' },
+  30: { itemId: 'jade_sovereign_trophy', grantMessage: 'Trophée du Souverain du Marais obtenu !' },
+  40: { itemId: 'wind_sovereign_trophy', grantMessage: 'Trophée du Souverain des Falaises obtenu !' },
+  50: { itemId: 'azur_sovereign_trophy', grantMessage: 'Trophée du Souverain des Ruines obtenu !' },
+  60: { itemId: 'ember_sovereign_trophy', grantMessage: 'Trophée du Souverain de la Cendre obtenu !' },
+  70: { itemId: 'frost_sovereign_trophy', grantMessage: 'Trophée du Souverain des Glaces obtenu !' },
+  80: { itemId: 'obs_sovereign_trophy', grantMessage: 'Trophée du Souverain de l’Obsidienne obtenu !' },
+  90: { itemId: 'echo_sovereign_trophy', grantMessage: 'Trophée du Souverain des Échos obtenu !' },
+  100: { itemId: 'eloria_citadel_sigil', grantMessage: 'Sceau de la Citadelle obtenu !' },
+};
+
+export const REGIONAL_TROPHY_ITEM_IDS = Object.values(REGIONAL_BOSS_TROPHY_BY_STAGE).map((t) => t.itemId);
+
 export const CAMPAIGN_STAGE_GOLD = 3;
 export const CAMPAIGN_BOSS_GOLD = 15;
 

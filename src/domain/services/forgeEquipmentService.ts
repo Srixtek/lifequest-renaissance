@@ -7,7 +7,6 @@ import {
   forgeCraftKey,
   forgeUpgradeKey,
   forgeSellKey,
-  forgeResaleGold,
   effectiveForgeStats,
   type ForgeFilterSlot,
 } from '../../data/content/forgeEquipmentCatalog';
@@ -17,6 +16,7 @@ import * as kingdomRepo from '../../data/db/repositories/kingdomRepo';
 import * as campaignRepo from '../../data/db/repositories/campaignRepo';
 import * as rpgRepo from '../../data/db/repositories/rpgRepo';
 import { isForgeEquipmentId, type ForgeEquipSlot } from '../../data/content/forgeEquipmentCatalog';
+import { forgeResaleGoldForRow } from './forgeLedger';
 
 type Conn = Db | SqlRunner;
 
@@ -124,7 +124,8 @@ export async function confirmForgeCraft(db: Db, catalogId: string): Promise<Forg
       result = { ok: false, code: 'shards', message: 'Éclats insuffisants.' };
       return;
     }
-    const key = forgeCraftKey(catalogId);
+    const cycleId = createId('acq');
+    const key = forgeCraftKey(cycleId);
     const spent = await rpgRepo.spendGold(tx, def.craftGold, `Forge — ${def.name}`, key);
     if (spent === 'insufficient') {
       result = { ok: false, code: 'gold', message: `Il manque de l'or (${def.craftGold} requis).` };
@@ -149,7 +150,6 @@ export async function confirmForgeCraft(db: Db, catalogId: string): Promise<Forg
       }
     }
     const now = new Date().toISOString();
-    const cycleId = createId('acq');
     const ins = await forgeEquipmentRepo.insertForgedEquipment(tx, catalogId, now, cycleId);
     if (!ins) {
       result = { ok: true, message: `${def.name} déjà présente.` };
@@ -201,7 +201,7 @@ export async function confirmForgeUpgrade(
     }
     const next = row.upgradeLevel + 1;
     const cost = def.upgradeGold[next - 1]!;
-    const key = forgeUpgradeKey(catalogId, next);
+    const key = forgeUpgradeKey(row.acquisitionCycleId, next);
     const spent = await rpgRepo.spendGold(tx, cost, `Forge +${next} — ${def.name}`, key);
     if (spent === 'insufficient') {
       result = { ok: false, code: 'gold', message: `Or insuffisant (${cost}).` };
@@ -258,41 +258,49 @@ export async function toggleForgedProtected(db: Db, catalogId: string): Promise<
 export async function confirmSellForgedEquipment(db: Db, catalogId: string): Promise<ForgeActionResult> {
   const def = FORGE_EQUIPMENT_BY_ID[catalogId];
   if (!def) return { ok: false, code: 'unknown', message: 'Objet inconnu.' };
-  const resale = forgeResaleGold(def);
-  if (resale <= 0) return { ok: false, code: 'no_resale', message: 'Cette pièce n’est pas revendable.' };
-
   let result: ForgeActionResult = { ok: false, message: 'Revente impossible.' };
-  await db.withExclusiveTransactionAsync(async (tx) => {
-    const row = await forgeEquipmentRepo.getForgedEquipment(tx, catalogId);
-    if (!row) {
-      result = { ok: false, code: 'missing', message: 'Tu ne possèdes pas cet objet.' };
-      return;
+  try {
+    await db.withExclusiveTransactionAsync(async (tx) => {
+      const row = await forgeEquipmentRepo.getForgedEquipment(tx, catalogId);
+      if (!row) {
+        result = { ok: false, code: 'missing', message: 'Tu ne possèdes pas cet objet.' };
+        return;
+      }
+      if (row.isProtected) {
+        result = { ok: false, code: 'protected', message: 'Pièce protégée — désactive la protection d’abord.' };
+        return;
+      }
+      const resale = await forgeResaleGoldForRow(tx, row, def);
+      if (resale <= 0) {
+        result = { ok: false, code: 'no_resale', message: 'Cette pièce n’est pas revendable.' };
+        return;
+      }
+      const slots = await rpgRepo.listEquipment(tx);
+      const equipped = slots.find((s) => s.itemId === catalogId);
+      if (equipped) {
+        await rpgRepo.equipItem(tx, equipped.slot, null);
+      }
+      const sellKey = forgeSellKey(row.acquisitionCycleId);
+      const credited = await rpgRepo.addGold(tx, resale, `Revente — ${def.name}`, sellKey, new Date().toISOString());
+      if (credited === 'duplicate') {
+        const still = await forgeEquipmentRepo.getForgedEquipment(tx, catalogId);
+        result = still
+          ? { ok: false, code: 'ledger_inconsistent', message: 'Revente déjà enregistrée — contacte l’export si le doublon persiste.' }
+          : { ok: true, message: `${def.name} déjà revendu (+${resale} or).` };
+        return;
+      }
+      const deleted = await forgeEquipmentRepo.deleteForgedEquipment(tx, catalogId);
+      if (!deleted) {
+        throw new Error('forge_sell_delete_failed');
+      }
+      result = { ok: true, message: `${def.name} vendu · +${resale} or (50 % investi · cycle ${row.acquisitionCycleId.slice(0, 10)}…).` };
+    });
+  } catch (err) {
+    if (String((err as Error)?.message).includes('forge_sell_delete_failed')) {
+      return { ok: false, code: 'delete_failed', message: 'Revente annulée — ligne équipement introuvable.' };
     }
-    if (row.isProtected) {
-      result = { ok: false, code: 'protected', message: 'Pièce protégée — désactive la protection d’abord.' };
-      return;
-    }
-    const slots = await rpgRepo.listEquipment(tx);
-    const equipped = slots.find((s) => s.itemId === catalogId);
-    if (equipped) {
-      await rpgRepo.equipItem(tx, equipped.slot, null);
-    }
-    const sellKey = forgeSellKey(row.acquisitionCycleId);
-    const credited = await rpgRepo.addGold(tx, resale, `Revente — ${def.name}`, sellKey, new Date().toISOString());
-    if (credited === 'duplicate') {
-      const still = await forgeEquipmentRepo.getForgedEquipment(tx, catalogId);
-      result = still
-        ? { ok: false, code: 'ledger_inconsistent', message: 'Revente déjà enregistrée — contacte l’export si le doublon persiste.' }
-        : { ok: true, message: `${def.name} déjà revendu (+${resale} or).` };
-      return;
-    }
-  const deleted = await forgeEquipmentRepo.deleteForgedEquipment(tx, catalogId);
-    if (!deleted) {
-      result = { ok: false, code: 'delete_failed', message: 'Or crédité mais ligne équipement absente — rafraîchis.' };
-      return;
-    }
-    result = { ok: true, message: `${def.name} vendu · +${resale} or (cycle ${row.acquisitionCycleId.slice(0, 10)}…).` };
-  });
+    throw err;
+  }
   return result;
 }
 
