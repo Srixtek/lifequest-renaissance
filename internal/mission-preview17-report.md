@@ -45,10 +45,11 @@ cursor:
 
 | Champ | Valeur |
 |-------|--------|
-| GHA run | _pending_ |
+| GHA run | https://github.com/Srixtek/lifequest-renaissance/actions/runs/46453730130 |
 | Release tag | `v0.2.0-preview.17-qa` |
-| APK URL | _pending_ |
-| APK SHA-256 | _pending_ |
+| APK URL | https://github.com/Srixtek/lifequest-renaissance/releases/download/v0.2.0-preview.17-qa/lifequest-preview17-qa.apk |
+| APK SHA-256 | `e85e94ab8fb053fadae6a9c6fbcd185dba1fc1026a05e7280b732382a6445512` |
+| Cert SHA-256 (apksigner) | `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c` |
 
 ## Limites art (honnête)
 
