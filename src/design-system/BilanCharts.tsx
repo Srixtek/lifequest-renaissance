@@ -44,18 +44,27 @@ export function BilanLineChart({ points, accent, height = 80 }: LineProps) {
   const max = Math.max(...known, 1);
   const min = Math.min(...known, 0);
   const span = max - min || 1;
+  const segments: string[] = [];
   let d = '';
   let started = false;
   points.forEach((p, i) => {
-    if (p.value == null) return;
+    if (p.value == null) {
+      if (d.trim()) segments.push(d.trim());
+      d = '';
+      started = false;
+      return;
+    }
     const x = i * 20 + 10;
     const y = height - 16 - ((p.value - min) / span) * (height - 28);
     d += `${started ? 'L' : 'M'}${x},${y} `;
     started = true;
   });
+  if (d.trim()) segments.push(d.trim());
   return (
     <Svg width="100%" height={height} viewBox={`0 0 ${w} ${height}`}>
-      <Path d={d.trim()} stroke={accent} strokeWidth={2} fill="none" />
+      {segments.map((seg, idx) => (
+        <Path key={`seg-${idx}`} d={seg} stroke={accent} strokeWidth={2} fill="none" />
+      ))}
       {points.map((p, i) => {
         if (p.value == null) return null;
         const x = i * 20 + 10;

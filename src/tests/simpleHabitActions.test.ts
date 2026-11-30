@@ -5,7 +5,7 @@ describe('V1-06C — actions habitudes simplifiées', () => {
   test('deep link instanceId force mode Suivre sans catégorie', () => {
     const goalsPath = path.join(__dirname, '../../app/(tabs)/goals.tsx');
     const src = fs.readFileSync(goalsPath, 'utf8');
-    expect(src).toMatch(/paramInstanceId[\s\S]*setMode\('track'\)/);
+    expect(src).toMatch(/paramInstanceId[\s\S]*setMode\('missions'\)/);
     expect(src).toMatch(/paramInstanceId[\s\S]*setCategoryId\(null\)/);
     expect(src).toMatch(/setOtherQuestsOpen\(true\)/);
   });

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Body, Button, Chip, Screen, TabScrollView } from '@/src/design-system/ui';
 import { FantasyPanel } from '@/src/design-system/FantasyPanel';
 import { type KingdomZone } from '@/src/design-system/KingdomScene';
@@ -43,6 +43,7 @@ export default function AdventureScreen() {
   contextHint: { marginTop: spacing.sm, gap: spacing.sm },
 }));
 
+  const router = useRouter();
   const params = useLocalSearchParams<{ openCombat?: string; openForge?: string }>();
   const refresh = useAppStore((s) => s.refresh);
   const [kingdom, setKingdom] = useState<Awaited<ReturnType<typeof getKingdomView>> | null>(null);
@@ -85,6 +86,16 @@ export default function AdventureScreen() {
   };
 
   const onZone = async (zone: KingdomZone) => {
+    if (zone === 'remparts') {
+      setBastionOpen(true);
+      setBuildingConfirm('remparts');
+      setForgeOpen(false);
+      setCombatOpen(false);
+      setTrainingOpen(false);
+      setCampaignOpen(false);
+      setKingdomMsg('Remparts — améliore la défense passive du bastion.');
+      return;
+    }
     if (zone === 'training') {
       setTrainingOpen(true);
       setBastionOpen(false);
@@ -292,8 +303,10 @@ export default function AdventureScreen() {
         </Body>
       </FantasyPanel>
       <KingdomZoneGrid
-        trainingUnlocked={(kingdom.buildings.find((b) => b.id === 'training')?.level ?? 0) >= 1}
+        rempartsLevel={kingdom.buildings.find((b) => b.id === 'remparts')?.level ?? 0}
+        trainingLevel={kingdom.buildings.find((b) => b.id === 'training')?.level ?? 0}
         onZone={onZone}
+        onCampaign={() => router.push('/kingdom/campaign')}
       />
       <CollapsibleSection title="Vue du bastion" hint="Aperçu décoratif" defaultOpen={false}>
         <Body muted>

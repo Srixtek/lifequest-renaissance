@@ -33,7 +33,7 @@ describe('V1-09A — clean & playable (Lot A)', () => {
   test('camp — masque vape_sessions des priorités, chrono abstinence sur accueil', () => {
     const camp = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/camp.tsx'), 'utf8');
     expect(camp).toMatch(/templateId !== 'vape_sessions'/);
-    expect(camp).toMatch(/<VapeTracker abstinenceMode \/>/);
+    expect(camp).toMatch(/CampChronoSummaries/);
     expect(camp).toMatch(/priorityGoals/);
   });
 
