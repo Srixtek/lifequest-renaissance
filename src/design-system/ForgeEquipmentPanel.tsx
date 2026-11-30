@@ -10,6 +10,8 @@ import {
   getForgeEquipmentDashboard,
 } from '../domain/services/forgeEquipmentService';
 import { getDb } from '../data/db/client';
+import { COMBAT_POTIONS } from '../data/content/combatPotions';
+import { craftCombatPotion } from '../domain/services/potionService';
 
 type Props = {
   busy: boolean;
@@ -156,6 +158,29 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
           ) : (
             <Body muted>Amélioration maximale.</Body>
           )}
+        </FantasyPanel>
+      ))}
+      <Text style={[styles.title, { marginTop: spacing.md }]}>Alchimie — potions</Text>
+      <Text style={styles.meta}>3 usages max par combat (hors entraînement : inventaire simulé).</Text>
+      {COMBAT_POTIONS.map((p) => (
+        <FantasyPanel key={p.id} style={styles.card}>
+          <Text style={styles.title}>{p.name}</Text>
+          <Body muted>{p.description}</Body>
+          <Text style={styles.meta}>
+            {p.craftGold} or{p.craftShards ? ` · ${p.craftShards} éclats` : ''}
+          </Text>
+          <Button
+            label="Brasser"
+            compact
+            disabled={busy}
+            onPress={() =>
+              run(async () => {
+                const db = await getDb();
+                const res = await craftCombatPotion(db, p.id);
+                onMessage(res.message);
+              })
+            }
+          />
         </FantasyPanel>
       ))}
     </View>

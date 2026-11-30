@@ -105,6 +105,27 @@ export const ITEMS: Record<string, ItemDef> = {
     slot: null,
     usefulEffect: null,
   },
+  potion_heal: {
+    id: 'potion_heal',
+    name: 'Potion de soin',
+    description: 'Consommable de combat — restaure des PV.',
+    slot: null,
+    usefulEffect: 'combat_potion',
+  },
+  potion_focus: {
+    id: 'potion_focus',
+    name: 'Élixir de concentration',
+    description: 'Consommable de combat — regagne de la concentration.',
+    slot: null,
+    usefulEffect: 'combat_potion',
+  },
+  potion_guard: {
+    id: 'potion_guard',
+    name: 'Tincture de protection',
+    description: 'Consommable de combat — réduit les dégâts ce tour.',
+    slot: null,
+    usefulEffect: 'combat_potion',
+  },
 };
 
 export const STARTER_ITEM_ID = 'lantern';

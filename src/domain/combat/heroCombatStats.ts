@@ -37,6 +37,7 @@ export function resolveHeroCombatStats(
   bonuses: KingdomCombatBonuses,
   equipment: EquipmentCombatTotals,
   classId: ClassId,
+  skillModifiers?: import('../../data/content/heroSkillTree').SkillNodeEffect,
 ): CombatDerivedStats {
   return {
     baseDamage: HERO_BASE_DAMAGE,
@@ -49,6 +50,7 @@ export function resolveHeroCombatStats(
     bastionHpBonus: bonuses.bastionLevel * 2,
     trainingLevel: bonuses.trainingLevel,
     classId,
+    skillModifiers,
   };
 }
 

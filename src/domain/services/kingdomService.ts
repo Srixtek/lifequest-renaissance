@@ -33,10 +33,15 @@ import {
   createInitialCombat,
   enemyDisplayName,
   skillAffordable,
+  ultimateReady,
   type CombatAction,
   type CombatDerivedStats,
   previewForgeDamageBonus,
 } from '../combat/combatEngine';
+import { getHeroSkillBoard } from './heroSkillService';
+import { grantMissingBossTrophies } from './campaignTrophyRetroService';
+import { COMBAT_POTION_LIMIT } from '../../data/content/heroSkillTree';
+import { consumePotionFromInventory } from './potionService';
 import { resolveHeroCombatStats, sumEquipmentStats } from '../combat/heroCombatStats';
 import { listEquippedForgePieces } from './forgeEquipmentService';
 import {
@@ -66,6 +71,7 @@ export async function getKingdomCombatBonuses(db: Conn) {
 export async function getKingdomView(db: Conn) {
   await kingdomRepo.ensureKingdomDefaults(db);
   await campaignRepo.ensureCampaignDefaults(db);
+  await grantMissingBossTrophies(db);
   const forge = await kingdomRepo.getForgeLevel(db);
   const gold = await rpgRepo.getGoldBalance(db);
   const buildingLevels = await kingdomRepo.listBuildingLevels(db);
@@ -226,7 +232,8 @@ async function buildCombatStatsSnapshot(db: Conn, classId: ClassId): Promise<Com
   const equipment = sumEquipmentStats(
     equipped.map((e) => ({ catalogId: e.catalogId, upgradeLevel: e.upgradeLevel })),
   );
-  return resolveHeroCombatStats(bonuses, equipment, classId);
+  const board = await getHeroSkillBoard(db, classId);
+  return resolveHeroCombatStats(bonuses, equipment, classId, board.aggregatedEffect);
 }
 
 function combatStatsForTurn(stored: Awaited<ReturnType<typeof kingdomRepo.getCombatState>>, classId: ClassId): CombatDerivedStats {
@@ -284,6 +291,7 @@ export async function startTrainingCombat(db: Db): Promise<{ ok: boolean; code?:
     await kingdomRepo.saveCombatState(tx, {
       ...snap,
       active: true,
+      potionsUsed: 0,
       firstWinRewarded: stored.firstWinRewarded,
       combatMode: 'training',
       campaignStageId: null,
@@ -330,6 +338,7 @@ export async function startCombat(db: Db, enemyId?: ArenaEnemyId): Promise<{ ok:
     await kingdomRepo.saveCombatState(tx, {
       ...snap,
       active: true,
+      potionsUsed: 0,
       firstWinRewarded: stored.firstWinRewarded,
       combatMode: 'arena',
       campaignStageId: null,
@@ -408,6 +417,7 @@ export async function startCampaignCombat(
     await kingdomRepo.saveCombatState(tx, {
       ...snap,
       active: true,
+      potionsUsed: 0,
       firstWinRewarded: stored.firstWinRewarded,
       combatMode: 'campaign',
       campaignStageId: stageId,
@@ -473,6 +483,28 @@ export async function performCombatAction(
     }
     const classId = await resolveProfileClass(tx);
     const stats = combatStatsForTurn(stored, classId);
+    if (action === 'ultimate' && !ultimateReady(stored, stats)) {
+      result = { ok: false, code: 'ultimate_locked', message: 'Ultime indisponible — remplis la jauge et débloque-le dans l’arbre.' };
+      return;
+    }
+    const potionActions = new Set(['potion_heal', 'potion_focus', 'potion_guard']);
+    let potionsUsed = stored.potionsUsed ?? 0;
+    if (potionActions.has(action)) {
+      if (potionsUsed >= COMBAT_POTION_LIMIT) {
+        result = { ok: false, code: 'potion_limit', message: `Limite de ${COMBAT_POTION_LIMIT} potions par combat.` };
+        return;
+      }
+      if (stored.combatMode === 'training') {
+        potionsUsed += 1;
+      } else {
+        const consumed = await consumePotionFromInventory(tx, action as 'potion_heal' | 'potion_focus' | 'potion_guard');
+        if (!consumed) {
+          result = { ok: false, code: 'no_potion', message: 'Inventaire vide — craft une potion à la forge.' };
+          return;
+        }
+        potionsUsed += 1;
+      }
+    }
     const updated = applyPlayerAction(stored, action, stats);
     const now = new Date().toISOString();
     const next = {
@@ -481,6 +513,7 @@ export async function performCombatAction(
       firstWinRewarded: stored.firstWinRewarded,
       combatMode: stored.combatMode,
       campaignStageId: stored.campaignStageId,
+      potionsUsed,
       updatedAt: now,
       combatStats: stored.combatStats ?? stats,
     };
@@ -537,6 +570,7 @@ export async function dismissCombat(db: Db): Promise<void> {
       await kingdomRepo.saveCombatState(tx, {
         ...createInitialCombat(stats, stored.enemyId, undefined, classId),
         active: false,
+        potionsUsed: 0,
         firstWinRewarded: stored.firstWinRewarded,
         combatMode: 'campaign',
         campaignStageId: stored.campaignStageId,
@@ -547,6 +581,7 @@ export async function dismissCombat(db: Db): Promise<void> {
       await kingdomRepo.saveCombatState(tx, {
         ...createInitialCombat(stats, stored.enemyId as ArenaEnemyId, undefined, classId),
         active: false,
+        potionsUsed: 0,
         firstWinRewarded: stored.firstWinRewarded,
         combatMode: 'training',
         campaignStageId: null,
@@ -557,6 +592,7 @@ export async function dismissCombat(db: Db): Promise<void> {
       await kingdomRepo.saveCombatState(tx, {
         ...createInitialCombat(stats, stored.enemyId as ArenaEnemyId, undefined, classId),
         active: false,
+        potionsUsed: 0,
         firstWinRewarded: stored.firstWinRewarded,
         combatMode: 'arena',
         campaignStageId: null,

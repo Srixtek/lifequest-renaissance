@@ -21,9 +21,15 @@ import {
   type EnemyId,
 } from '../../data/content/kingdom';
 import type { KingdomCombatBonuses } from '../../data/content/kingdomBuildings';
+import {
+  ULTIMATE_GAUGE_COST,
+  ULTIMATE_GAUGE_MAX,
+  type SkillNodeEffect,
+  ULTIMATE_LABEL,
+} from '../../data/content/heroSkillTree';
 
 export type EnemyIntent = 'normal' | 'heavy' | 'brace';
-export type CombatAction = 'attack' | 'defend' | 'skill';
+export type CombatAction = 'attack' | 'defend' | 'skill' | 'ultimate' | 'potion_heal' | 'potion_focus' | 'potion_guard';
 export type CombatOutcome = 'victory' | 'defeat' | null;
 
 export interface CombatSnapshot {
@@ -37,6 +43,8 @@ export interface CombatSnapshot {
   enemyId: EnemyId;
   enemyPhase: number;
   concentration: number;
+  ultimateGauge: number;
+  potionGuardTurns: number;
   heroGuarding: boolean;
   outcome: CombatOutcome;
   log: string[];
@@ -57,6 +65,7 @@ export interface CombatDerivedStats {
   equipmentDefense?: number;
   equipmentConcentration?: number;
   classId: ClassId;
+  skillModifiers?: SkillNodeEffect;
 }
 
 function normalizeBonuses(input: number | KingdomCombatBonuses): KingdomCombatBonuses {
@@ -158,8 +167,9 @@ export function createInitialCombat(
           );
           return derived;
         })();
+  const skillHp = stats.skillModifiers?.hpBonus ?? 0;
   const heroHpMax =
-    HERO_BASE_HP + (stats.bastionHpBonus ?? 0) + (stats.equipmentHp ?? 0);
+  HERO_BASE_HP + (stats.bastionHpBonus ?? 0) + (stats.equipmentHp ?? 0) + skillHp;
   const def = enemyDef(enemyId);
   const firstIntent = def.intentPattern[0] ?? 'normal';
   const intro =
@@ -179,8 +189,13 @@ export function createInitialCombat(
     enemyPhase: 0,
     concentration: Math.min(
       CONCENTRATION_MAX,
-      CONCENTRATION_START + (stats.trainingLevel ?? 0) + (stats.equipmentConcentration ?? 0),
+      CONCENTRATION_START +
+        (stats.trainingLevel ?? 0) +
+        (stats.equipmentConcentration ?? 0) +
+        (stats.skillModifiers?.concentrationBonus ?? 0),
     ),
+    ultimateGauge: 0,
+    potionGuardTurns: 0,
     heroGuarding: false,
     outcome: null,
     log: [`${intro} Intention : ${intentLabel(firstIntent)}.`],
@@ -188,8 +203,14 @@ export function createInitialCombat(
 }
 
 function heroDamage(stats: CombatDerivedStats, skill: boolean): number {
-  let dmg = stats.baseDamage + stats.forgeLevel + (stats.equipmentAttack ?? 0);
+  const mod = stats.skillModifiers;
+  let dmg =
+    stats.baseDamage +
+    stats.forgeLevel +
+    (stats.equipmentAttack ?? 0) +
+    (mod?.attackBonus ?? 0);
   if (skill) {
+    dmg += mod?.skillDamageBonus ?? 0;
     switch (stats.classId) {
       case 'rodeur':
         dmg += 4;
@@ -250,6 +271,29 @@ export function skillAffordable(state: CombatSnapshot): boolean {
   return state.concentration >= SKILL_CONCENTRATION_COST;
 }
 
+export function ultimateReady(state: CombatSnapshot, stats: CombatDerivedStats): boolean {
+  return !!(stats.skillModifiers?.ultimateUnlock && state.ultimateGauge >= ULTIMATE_GAUGE_COST);
+}
+
+function ultimateGain(action: CombatAction): number {
+  switch (action) {
+    case 'attack':
+      return 18;
+    case 'defend':
+      return 12;
+    case 'skill':
+      return 22;
+    default:
+      return 0;
+  }
+}
+
+function applyBracePenetration(raw: number, intent: EnemyIntent, penetration: number): number {
+  if (intent !== 'brace' || penetration <= 0) return raw;
+  const factor = Math.min(1, 1 + penetration * 0.12);
+  return Math.floor(raw * factor);
+}
+
 export function applyPlayerAction(
   state: CombatSnapshot,
   action: CombatAction,
@@ -266,8 +310,75 @@ export function applyPlayerAction(
 
   let guardianSkillGuard = false;
   let lastFx: 'hit' | 'defend' | null = null;
+  const penetration = stats.skillModifiers?.penetrationBonus ?? 0;
+  const potionGuardActive = next.potionGuardTurns > 0;
+  if (potionGuardActive) next.potionGuardTurns -= 1;
 
-  if (action === 'attack') {
+  if (action === 'potion_heal' || action === 'potion_focus' || action === 'potion_guard') {
+    if (action === 'potion_heal') {
+      const heal = 18;
+      const before = next.heroHp;
+      next.heroHp = Math.min(next.heroHpMax, next.heroHp + heal);
+      next.log.push(`Potion de soin : +${next.heroHp - before} PV.`);
+    } else if (action === 'potion_focus') {
+      const before = next.concentration;
+      next.concentration = Math.min(CONCENTRATION_MAX, next.concentration + 2);
+      next.log.push(`Élixir de concentration : +${next.concentration - before}.`);
+    } else {
+      next.potionGuardTurns = 1;
+      next.heroGuarding = true;
+      next.log.push('Tincture de protection : garde renforcée ce tour.');
+      lastFx = 'defend';
+    }
+  } else if (action === 'ultimate') {
+    if (!ultimateReady(next, stats)) {
+      return { ...state, log: [...state.log, 'Ultime non prêt — débloque-le et remplis la jauge.'] };
+    }
+    next.ultimateGauge -= ULTIMATE_GAUGE_COST;
+    const label = ULTIMATE_LABEL[stats.classId] ?? 'Ultime';
+    switch (stats.classId) {
+      case 'rodeur': {
+        let total = 0;
+        for (let i = 0; i < 3; i += 1) {
+          const dmg = heroDamage(stats, true) + 3;
+          const res = applyDamageToEnemy(next.enemyHp, applyBracePenetration(dmg, next.enemyIntent, penetration + 1), next.enemyIntent);
+          next.enemyHp = res.hp;
+          total += res.dealt;
+        }
+        next.log.push(`${label} : ${total} dégâts cumulés.`);
+        lastFx = 'hit';
+        break;
+      }
+      case 'gardien':
+        guardianSkillGuard = true;
+        next.heroGuarding = true;
+        next.log.push(`${label} : quasi invulnérable ce tour.`);
+        lastFx = 'defend';
+        break;
+      case 'sage': {
+        const heal = 16 + (stats.skillModifiers?.skillHealBonus ?? 0);
+        const before = next.heroHp;
+        next.heroHp = Math.min(next.heroHpMax, next.heroHp + heal);
+        next.concentration = Math.min(CONCENTRATION_MAX, next.concentration + 2);
+        next.log.push(`${label} : +${next.heroHp - before} PV et concentration.`);
+        break;
+      }
+      case 'artisan': {
+        const dmg = heroDamage(stats, true) + stats.forgeLevel + 6;
+        const res = applyDamageToEnemy(
+          next.enemyHp,
+          applyBracePenetration(dmg, next.enemyIntent, penetration + 2),
+          'normal',
+        );
+        next.enemyHp = res.hp;
+        next.log.push(`${label} : ${res.dealt} dégâts (défense brisée).`);
+        lastFx = 'hit';
+        break;
+      }
+      default:
+        next.log.push(`${label} déclenché.`);
+    }
+  } else if (action === 'attack') {
     const dmg = heroDamage(stats, false);
     const res = applyDamageToEnemy(next.enemyHp, dmg, next.enemyIntent);
     next.enemyHp = res.hp;
@@ -286,7 +397,7 @@ export function applyPlayerAction(
     const label = skillLabel(stats.classId);
     switch (stats.classId) {
       case 'rodeur': {
-        const dmg = heroDamage(stats, true);
+        const dmg = applyBracePenetration(heroDamage(stats, true), next.enemyIntent, penetration);
         const res = applyDamageToEnemy(next.enemyHp, dmg, next.enemyIntent);
         next.enemyHp = res.hp;
         next.log.push(`${label} : ${res.dealt} dégâts précis.`);
@@ -300,14 +411,14 @@ export function applyPlayerAction(
         lastFx = 'defend';
         break;
       case 'sage': {
-        const heal = 8;
+        const heal = 8 + (stats.skillModifiers?.skillHealBonus ?? 0);
         const before = next.heroHp;
         next.heroHp = Math.min(next.heroHpMax, next.heroHp + heal);
         next.log.push(`${label} : +${next.heroHp - before} PV.`);
         break;
       }
       case 'artisan': {
-        const dmg = heroDamage(stats, true);
+        const dmg = applyBracePenetration(heroDamage(stats, true), next.enemyIntent, penetration);
         const res = applyDamageToEnemy(next.enemyHp, dmg, next.enemyIntent);
         next.enemyHp = res.hp;
         next.log.push(`${label} : ${res.dealt} dégâts (bonus forge).`);
@@ -326,14 +437,26 @@ export function applyPlayerAction(
   }
 
   const resolvingIntent = next.enemyIntent;
+  const skillDefense = stats.skillModifiers?.defenseBonus ?? 0;
   let enemyDmg = enemyDamage(
     def,
     resolvingIntent,
-    next.heroGuarding,
+    next.heroGuarding || potionGuardActive,
     guardianSkillGuard,
     stats.rempartsLevel ?? 0,
-    stats.equipmentDefense ?? 0,
+    (stats.equipmentDefense ?? 0) + skillDefense,
   );
+  if (potionGuardActive) {
+    enemyDmg = Math.max(1, Math.floor(enemyDmg * 0.65));
+  }
+  if (
+    action !== 'potion_heal' &&
+    action !== 'potion_focus' &&
+    action !== 'potion_guard' &&
+    action !== 'ultimate'
+  ) {
+    next.ultimateGauge = Math.min(ULTIMATE_GAUGE_MAX, next.ultimateGauge + ultimateGain(action));
+  }
   if (action === 'attack' && resolvingIntent === 'heavy') {
     enemyDmg += RECKLESS_HEAVY_BONUS;
     next.log.push("Tu ignores l'avertissement : la frappe est encore plus violente.");

@@ -38,7 +38,7 @@ suite('Preview.16 — migration schéma 028 rempli → final', () => {
     expect(fk).toEqual([]);
 
     const progress = await campaignRepo.getCampaignProgress(t.db);
-    expect(progress.highestUnlocked).toBe(10);
+    expect(progress.highestUnlocked).toBe(11);
     expect(progress.clearedStageIds).toContain('eloria_forest_10');
     const beaten10 = campaignRepo.recordStageOutcome(
       progress,

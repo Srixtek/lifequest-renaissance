@@ -271,6 +271,14 @@ export async function confirmSellForgedEquipment(db: Db, catalogId: string): Pro
         return;
       }
       const resale = await forgeResaleGoldForRow(tx, row, def);
+      if (resale === null) {
+        result = {
+          ok: false,
+          code: 'ledger_incomplete',
+          message: 'Revente refusée — historique d’achat introuvable pour ce cycle.',
+        };
+        return;
+      }
       if (resale <= 0) {
         result = { ok: false, code: 'no_resale', message: 'Cette pièce n’est pas revendable.' };
         return;
@@ -278,7 +286,12 @@ export async function confirmSellForgedEquipment(db: Db, catalogId: string): Pro
       const slots = await rpgRepo.listEquipment(tx);
       const equipped = slots.find((s) => s.itemId === catalogId);
       if (equipped) {
-        await rpgRepo.equipItem(tx, equipped.slot, null);
+        result = {
+          ok: false,
+          code: 'equipped',
+          message: 'Retire cette pièce avant de la vendre.',
+        };
+        return;
       }
       const sellKey = forgeSellKey(row.acquisitionCycleId);
       const credited = await rpgRepo.addGold(tx, resale, `Revente — ${def.name}`, sellKey, new Date().toISOString());

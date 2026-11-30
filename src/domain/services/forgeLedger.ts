@@ -48,15 +48,18 @@ export async function forgeResaleGoldForRow(
   db: Conn,
   row: ForgedEquipmentRow,
   def: ForgeEquipmentDef,
-): Promise<number> {
-  if (def.rarity === 'rare') return 0;
-  if (def.resaleGold != null) return def.resaleGold;
+): Promise<number | null> {
+  if (def.resaleGold === 0) return 0;
+  if (def.resaleGold != null && def.resaleGold > 0) return def.resaleGold;
 
-  let invested = await sumForgeCycleGoldInvested(db, row.acquisitionCycleId, row.catalogId);
+  const invested = await sumForgeCycleGoldInvested(db, row.acquisitionCycleId, row.catalogId);
   if (invested <= 0) {
-    invested = estimateForgeCatalogInvestment(def, row.upgradeLevel);
+    if (row.acquisitionCycleId.startsWith('legacy:')) {
+      const legacyInvest = estimateForgeCatalogInvestment(def, row.upgradeLevel);
+      if (legacyInvest > 0) return Math.max(1, Math.floor(legacyInvest * RESALE_RATIO));
+    }
+    return null;
   }
-  if (invested <= 0) return 0;
   return Math.max(1, Math.floor(invested * RESALE_RATIO));
 }
 
@@ -69,7 +72,12 @@ export async function forgeResaleGoldForCatalog(
   const def = FORGE_EQUIPMENT_BY_ID[catalogId];
   if (!def) return 0;
   if (acquisitionCycleId) {
-    return forgeResaleGoldForRow(db, { catalogId, upgradeLevel, acquisitionCycleId } as ForgedEquipmentRow, def);
+    const rowResale = await forgeResaleGoldForRow(
+      db,
+      { catalogId, upgradeLevel, acquisitionCycleId } as ForgedEquipmentRow,
+      def,
+    );
+    return rowResale ?? 0;
   }
   if (def.rarity === 'rare' || def.resaleGold != null) return def.resaleGold ?? 0;
   return Math.max(1, Math.floor(estimateForgeCatalogInvestment(def, upgradeLevel) * RESALE_RATIO));
