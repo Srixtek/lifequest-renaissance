@@ -17,6 +17,8 @@ export const ELORIA_ASSET_REGISTRY = {
     portrait: 'design-system/art/HeroPortraitArt.tsx',
     equipment: 'design-system/art/equipment/*',
     paperDoll: 'design-system/hero/HeroPaperDoll.tsx',
+    skillTree: 'data/content/heroSkillTree.ts',
+    potions: 'data/content/combatPotions.ts',
   },
   buildings: {
     levels: 'BastionSceneArt ForgeMark / CampMark / ArenaMark — 3 paliers visuels par bâtiment',

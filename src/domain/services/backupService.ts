@@ -32,6 +32,7 @@ const TABLES = [
   'adaptive_challenge_records',
   'kingdom_buildings',
   'forged_equipment',
+  'hero_skill_unlocks',
   'kingdom_combat',
   'kingdom_campaign',
   'renewable_quest_instances',
