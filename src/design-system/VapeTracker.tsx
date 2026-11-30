@@ -212,6 +212,7 @@ export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boole
       if (r.newRecord) parts.push('Nouveau record !');
       if (r.unclaimedSteps > 0) parts.push(`${r.unclaimedSteps} palier(s) à confirmer.`);
       setMsg(parts.join(' '));
+      notifyChronoGoldClaim('💨', 'Session vape terminée', 0, { detail: parts.join(' ') });
     });
 
   const vaped = (minutesAgo = 0) =>
