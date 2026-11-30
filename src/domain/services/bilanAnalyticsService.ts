@@ -15,6 +15,10 @@ import * as profileRepo from '../../data/db/repositories/profileRepo';
 import * as prochesRepo from '../../data/db/repositories/prochesRepo';
 import { formatReps } from '../rules/sport';
 import { DIVERS_ACTIVITY_BY_ID } from '../../data/content/diversActivities';
+import { chartBuckets, chunk, bucketLabel, bilanChartUnitLabel, type BilanChartUnit } from '../rules/bilanChartUnits';
+
+export type { BilanChartUnit } from '../rules/bilanChartUnits';
+export { chartBuckets, chunk, bucketLabel, bilanChartUnitLabel };
 
 export type BilanDayVisual = 'future' | 'unknown' | 'success' | 'partial' | 'fail' | 'paused' | 'neutral' | 'observation';
 
@@ -44,6 +48,7 @@ export interface ChartBucket {
   endDate: string;
   value: number | null;
   statusMix?: TrackingStatus;
+  unit?: BilanChartUnit;
 }
 
 export interface BilanOpts {
@@ -170,19 +175,6 @@ export function periodRange(period: BilanPeriod, anchorDate: string, today: stri
   return datesInMonth(year, month);
 }
 
-export function chartBuckets(dates: string[]): { size: number; groups: string[][] } {
-  const n = dates.length;
-  if (n <= 14) return { size: 1, groups: dates.map((d) => [d]) };
-  if (n <= 60) return { size: 7, groups: chunk(dates, 7) };
-  if (n <= 120) return { size: 14, groups: chunk(dates, 14) };
-  return { size: 30, groups: chunk(dates, 30) };
-}
-
-function chunk(dates: string[], size: number): string[][] {
-  const out: string[][] = [];
-  for (let i = 0; i < dates.length; i += size) out.push(dates.slice(i, i + size));
-  return out;
-}
 
 export async function bucketedMeasureSeries(
   db: Db,

@@ -4,7 +4,6 @@ import { useFocusEffect } from 'expo-router';
 import { Body, Button } from './ui';
 import { spacing, typography, useColors, useThemedStyles } from './theme';
 import { FantasyPanel } from './FantasyPanel';
-import { RewardFeedback } from './RewardFeedback';
 import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
 import { getDb } from '../data/db/client';
 import type { ChallengeSession } from '../domain/models/challengeSession';
@@ -214,13 +213,10 @@ export function WalkChronoPanel({
           </View>
         </View>
       )}
-      {feedback ? (
-        <RewardFeedback
-          actionLabel={feedback.actionLabel}
-          realAction={feedback.realAction}
-          detail={feedback.detail}
-          info={feedback.info}
-        />
+      {feedback?.info ? (
+        <View style={{ marginTop: 8 }}>
+          <Body muted>{feedback.info}</Body>
+        </View>
       ) : null}
     </FantasyPanel>
   );

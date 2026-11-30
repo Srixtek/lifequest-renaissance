@@ -5,7 +5,7 @@ import { Body, Button } from './ui';
 import { spacing, typography, useThemedStyles } from './theme';
 import { AbstinenceChronoPanel } from './AbstinenceChronoPanel';
 import { CollapsibleSection } from './CollapsibleSection';
-import { RewardFeedback } from './RewardFeedback';
+import { notifyChronoGoldClaim } from '../domain/services/rewardNotificationBridge';
 import { getDb } from '../data/db/client';
 import {
   claimAlcoholAbstinenceRewards,
@@ -38,7 +38,6 @@ export function AlcoholAbstinencePanel() {
   const [dash, setDash] = useState<AlcoholAbstinenceDashboard | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [msg, setMsg] = useState<string | null>(null);
-  const [rewardUi, setRewardUi] = useState<Parameters<typeof RewardFeedback>[0] | null>(null);
   const [busy, setBusy] = useState(false);
   const [claimsOpen, setClaimsOpen] = useState(false);
   const [confirmSessionId, setConfirmSessionId] = useState<string | null>(null);
@@ -82,11 +81,8 @@ export function AlcoholAbstinencePanel() {
       const r = await claimAlcoholAbstinenceRewards(db, { confirmed: true, sessionId });
       setConfirmSessionId(null);
       if (r.ok) {
-        setMsg(null);
-        setRewardUi({
-          actionLabel: 'Paliers abstinence alcool',
-          detail: r.message,
-        });
+        setMsg(r.message);
+        notifyChronoGoldClaim('🍷', 'Abstinence alcool', r.grantedGold, { capReached: r.capReached, detail: r.message });
       } else if (r.code === 'nothing_to_claim') setMsg('Rien de nouveau à récupérer pour cette période.');
       else setMsg('Validation impossible pour le moment.');
     });
@@ -116,7 +112,6 @@ export function AlcoholAbstinencePanel() {
             const db = await getDb();
             const r = await startAlcoholAbstinenceSession(db);
             setMsg(r.alreadyActive ? 'Le chrono tourne déjà.' : 'Chrono abstinence lancé.');
-            setRewardUi(null);
           })
         }
         busy={busy}
@@ -140,13 +135,12 @@ export function AlcoholAbstinencePanel() {
               onlyStep: step,
             });
             if (r.ok) {
-              setMsg(null);
-              setRewardUi({ actionLabel: 'Palier validé', detail: r.message });
+              setMsg(r.message);
+              notifyChronoGoldClaim('🍷', 'Palier abstinence', r.grantedGold, { capReached: r.capReached, detail: r.message });
             } else setMsg('Ce palier ne peut pas être validé pour le moment.');
           })
         }
       />
-      {rewardUi ? <RewardFeedback {...rewardUi} /> : null}
       {active ? (
         <View style={styles.actions}>
           <View style={styles.actionCell}>
@@ -164,8 +158,7 @@ export function AlcoholAbstinencePanel() {
                     const parts = [`Période : ${formatDuration(r.durationSec)}.`];
                     if (r.newRecord) parts.push('Nouveau record !');
                     if (r.unclaimedSteps > 0) parts.push(`${r.unclaimedSteps} palier(s) à confirmer.`);
-                    setRewardUi({ actionLabel: 'Période terminée', detail: parts.join(' ') });
-                    setMsg(null);
+                    setMsg(parts.join(' '));
                   } else {
                     setMsg(r.code === 'no_active' ? 'Aucun chrono actif.' : 'Horloge incohérente.');
                   }
@@ -184,7 +177,6 @@ export function AlcoholAbstinencePanel() {
                   const db = await getDb();
                   const r = await voidAlcoholAbstinenceSession(db, active.id);
                   setMsg(r.ok ? 'Chrono annulé (hors record).' : 'Annulation impossible.');
-                  setRewardUi(null);
                 })
               }
             />

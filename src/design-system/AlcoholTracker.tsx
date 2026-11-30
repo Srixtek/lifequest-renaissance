@@ -42,6 +42,7 @@ import {
   type DaySummary,
   type WeekSummary,
 } from '../domain/services/alcoholTrackerService';
+import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
 import { addDays } from '../domain/rules/dates';
 import { createId } from '../utils/id';
 import { friendlyDbError } from '../utils/dbErrors';
@@ -318,6 +319,9 @@ export function AlcoholTracker() {
     run(async () => {
       const db = await getDb();
       const r = await declareZeroDay(db, localDate);
+      if (r.ok && !r.alreadyDeclared && r.realAction) {
+        notifyRealActionReward({ icon: '🍺', actionLabel: 'Journée sans alcool', realAction: r.realAction });
+      }
       const reward = r.ok && r.realAction ? formatRealActionToast('Journée sans alcool', r.realAction) : null;
       setMsg(
         r.ok

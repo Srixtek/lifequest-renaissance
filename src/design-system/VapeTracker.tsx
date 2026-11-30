@@ -30,7 +30,7 @@ import {
   stepsReached,
   VAPE_STEP_GOLD,
 } from '../domain/rules/vapeMain';
-import { RewardFeedback } from './RewardFeedback';
+import { notifyChronoGoldClaim } from '../domain/services/rewardNotificationBridge';
 import { friendlyDbError } from '../utils/dbErrors';
 
 function formatWhen(iso: string): string {
@@ -117,11 +117,6 @@ export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boole
   const [confirmSessionId, setConfirmSessionId] = useState<string | null>(null);
   const [cravingChoice, setCravingChoice] = useState(false);
   const [claimsOpen, setClaimsOpen] = useState(false);
-  const [rewardUi, setRewardUi] = useState<{
-    actionLabel: string;
-    detail?: string;
-    info?: string;
-  } | null>(null);
   const lock = useRef(false);
 
   useEffect(() => {
@@ -216,8 +211,7 @@ export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boole
       const parts = [`Période : ${formatDuration(r.durationSec)}.`];
       if (r.newRecord) parts.push('Nouveau record !');
       if (r.unclaimedSteps > 0) parts.push(`${r.unclaimedSteps} palier(s) à confirmer.`);
-      setRewardUi({ actionLabel: 'Période terminée', detail: parts.join(' ') });
-      setMsg(null);
+      setMsg(parts.join(' '));
     });
 
   const vaped = (minutesAgo = 0) =>
@@ -288,8 +282,10 @@ export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boole
       const db = await getDb();
       const r = await claimVapeRewards(db, { confirmed: true, sessionId });
       setConfirmSessionId(null);
-      if (r.ok) setMsg(r.message);
-      else if (r.code === 'nothing_to_claim') setMsg('Rien de nouveau à récupérer pour cette période.');
+      if (r.ok) {
+        setMsg(r.message);
+        notifyChronoGoldClaim('💨', 'Palier vape', r.grantedGold, { capReached: r.capReached, detail: r.message });
+      } else if (r.code === 'nothing_to_claim') setMsg('Rien de nouveau à récupérer pour cette période.');
       else if (r.code === 'session_unavailable') setMsg('Cette période a changé entre-temps : vérifie-la puis réessaie.');
       else setMsg('Horloge incohérente : rien n\'a été crédité.');
     });
@@ -390,16 +386,14 @@ export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boole
               sessionId: activeClaim.sessionId,
               onlyStep: step,
             });
-            if (r.ok) setMsg(r.message);
-            else if (r.code === 'nothing_to_claim') setMsg('Ce palier est déjà validé ou pas encore atteint.');
+            if (r.ok) {
+              setMsg(r.message);
+              notifyChronoGoldClaim('💨', 'Palier vape', r.grantedGold, { capReached: r.capReached, detail: r.message });
+            } else if (r.code === 'nothing_to_claim') setMsg('Ce palier est déjà validé ou pas encore atteint.');
             else setMsg('Validation impossible pour ce palier.');
           });
         }}
       />
-
-      {rewardUi ? (
-        <RewardFeedback actionLabel={rewardUi.actionLabel} detail={rewardUi.detail} info={rewardUi.info} />
-      ) : null}
 
       {active ? (
         <View style={styles.actions}>

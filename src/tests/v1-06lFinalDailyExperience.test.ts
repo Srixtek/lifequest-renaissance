@@ -1,7 +1,11 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { confirmDiversActivity, getDiversDashboard } from '../domain/services/diversTrackerService';
+import { __setPolicyActivatedAtForTests } from '../domain/services/realActionPolicyActivation';
+import * as rpgRepo from '../data/db/repositories/rpgRepo';
 import { nodeSqliteAvailable, openNodeSqliteDb, type TestDb } from './helpers/nodeSqliteDb';
+
+const POLICY_AT = '2026-03-01T00:00:00.000Z';
 
 const suite = nodeSqliteAvailable() ? describe : describe.skip;
 
@@ -13,9 +17,13 @@ const o = (iso: string) => ({ now: at(iso), timeZone: TZ, dayStartHour: 4 });
 suite('V1-06L — expérience quotidienne', () => {
   let t: TestDb;
   beforeEach(async () => {
+    __setPolicyActivatedAtForTests(POLICY_AT);
     t = await openNodeSqliteDb();
   });
-  afterEach(() => t.close());
+  afterEach(() => {
+    t.close();
+    __setPolicyActivatedAtForTests('2099-01-01T00:00:00.000Z');
+  });
 
   test('§2 overlay global au-dessus des tabs', () => {
     const layout = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/_layout.tsx'), 'utf8');
@@ -45,7 +53,9 @@ suite('V1-06L — expérience quotidienne', () => {
     const c1 = await confirmDiversActivity(t.db, act, 'g1', o(`${DAY}T09:00:00.000Z`));
   const c2 = await confirmDiversActivity(t.db, act, 'g2', { ...o(`${DAY}T09:05:00.000Z`), explicitNew: true });
     if (!c1.ok || !c2.ok) throw new Error('confirm');
-    expect(c1.realAction?.baseGold ?? 0).toBe(c2.realAction?.baseGold ?? 0);
+    expect(c1.realAction?.baseGold).toBeGreaterThan(0);
+    expect(c2.realAction?.baseGold ?? 0).toBe(0);
+    expect(await rpgRepo.getGoldBalance(t.db)).toBe(c1.realAction!.baseGold);
   });
 
   test('§4 Divers UI — pas Suggestion 1/2, carte Autre quête', () => {

@@ -12,8 +12,10 @@ import {
   type ChartBucket,
   bilanPeriodAnchor,
   chartBuckets,
+  bucketLabel,
   periodRange,
   type BilanOpts,
+  type BilanChartUnit,
   sumWalkDistanceMDeduped,
   bestWalkDistanceM,
 } from './bilanAnalyticsService';
@@ -286,15 +288,25 @@ export async function getEvolutionSeries(
   const { groups } = chartBuckets(dates);
   const buckets: ChartBucket[] = [];
   for (const grp of groups) {
-    const value = await bucketMetricForCategory(db, category, grp[0], grp[grp.length - 1]);
+    const metric = await bucketMetricForCategory(db, category, grp[0]!, grp[grp.length - 1]!);
     buckets.push({
-      label: grp.length === 1 ? grp[0].slice(5) : `${grp[0].slice(5)}→${grp[grp.length - 1].slice(5)}`,
-      startDate: grp[0],
-      endDate: grp[grp.length - 1],
-      value,
+      label: bucketLabel(grp),
+      startDate: grp[0]!,
+      endDate: grp[grp.length - 1]!,
+      value: metric.value,
+      unit: metric.unit,
     });
   }
   return buckets;
+}
+
+export function evolutionSeriesUnit(buckets: ChartBucket[], category: BilanCategoryFilter): BilanChartUnit | null {
+  const hit = buckets.find((b) => b.value != null && b.value > 0 && b.unit);
+  if (hit?.unit) return hit.unit;
+  if (category === 'sport') return 'min';
+  if (category === 'alcool') return 'g';
+  if (category == null) return 'count';
+  return null;
 }
 
 async function bucketMetricForCategory(
@@ -302,17 +314,17 @@ async function bucketMetricForCategory(
   category: BilanCategoryFilter,
   from: string,
   to: string,
-): Promise<number | null> {
+): Promise<{ value: number | null; unit: BilanChartUnit }> {
   if (category == null) {
     const n = await countRealActionProofsInPeriod(db, from, to);
-    return n > 0 ? n : null;
+    return { value: n > 0 ? n : null, unit: 'count' };
   }
   switch (category) {
     case 'sport': {
       const walkM = await sumWalkDistanceMDeduped(db, from, to);
-      if (walkM > 0) return Math.round(walkM / 100) / 10;
+      if (walkM > 0) return { value: Math.round(walkM / 100) / 10, unit: 'km' };
       const min = await sumSportMinutesDeduped(db, from, to);
-      return min > 0 ? min : null;
+      return { value: min > 0 ? min : null, unit: 'min' };
     }
     case 'alcool': {
       const abst = await db.getFirstAsync<{ m: number }>(
@@ -323,7 +335,7 @@ async function bucketMetricForCategory(
         to,
       );
       const min = Math.round(Number(abst?.m ?? 0) / 60);
-      if (min > 0) return min;
+      if (min > 0) return { value: min, unit: 'min' };
       const r = await db.getFirstAsync<{ mg: number }>(
         `SELECT COALESCE(SUM(alcohol_mg), 0) AS mg FROM alcohol_consumptions
          WHERE status = 'active' AND local_date BETWEEN ? AND ?`,
@@ -331,7 +343,7 @@ async function bucketMetricForCategory(
         to,
       );
       const mg = Number(r?.mg ?? 0);
-      return mg > 0 ? Math.round(mg / 1000) : null;
+      return { value: mg > 0 ? Math.round(mg / 1000) : null, unit: 'g' };
     }
     case 'proches': {
       const r = await db.getFirstAsync<{ c: number }>(
@@ -341,7 +353,7 @@ async function bucketMetricForCategory(
         to,
       );
       const c = Number(r?.c ?? 0);
-      return c > 0 ? c : null;
+      return { value: c > 0 ? c : null, unit: 'count' };
     }
     case 'divers': {
       const r = await db.getFirstAsync<{ c: number }>(
@@ -350,7 +362,7 @@ async function bucketMetricForCategory(
         to,
       );
       const c = Number(r?.c ?? 0);
-      return c > 0 ? c : null;
+      return { value: c > 0 ? c : null, unit: 'count' };
     }
     case 'vape':
     case 'porn': {
@@ -363,7 +375,7 @@ async function bucketMetricForCategory(
         to,
       );
       const min = Math.round(Number(r?.m ?? 0) / 60);
-      return min > 0 ? min : null;
+      return { value: min > 0 ? min : null, unit: 'min' };
     }
   case 'sans_ecran': {
       const r = await db.getFirstAsync<{ sec: number }>(
@@ -375,10 +387,10 @@ async function bucketMetricForCategory(
         to,
       );
       const min = Math.floor(Number(r?.sec ?? 0) / 60);
-      return min > 0 ? min : null;
+      return { value: min > 0 ? min : null, unit: 'min' };
     }
     default:
-      return null;
+      return { value: null, unit: 'count' };
   }
 }
 

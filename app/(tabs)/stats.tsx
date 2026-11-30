@@ -28,6 +28,7 @@ import {
   getBilanRecords,
   getCategoryDistribution,
   getEvolutionSeries,
+  evolutionSeriesUnit,
   getPornCategoryKpis,
   getPornMonthDayVisuals,
   type BilanDistributionSlice,
@@ -35,6 +36,7 @@ import {
   type BilanRecordLine,
 } from '@/src/domain/services/bilanAdvancedService';
 import { parseYearMonth } from '@/src/domain/rules/bilanCalendar';
+import { bilanChartUnitLabel } from '@/src/domain/services/bilanAnalyticsService';
 import type { ChartBucket } from '@/src/domain/services/bilanAnalyticsService';
 
 type BilanViewTab = 'overview' | 'calendar' | 'category';
@@ -145,6 +147,11 @@ export default function StatsScreen() {
   }, [categoryFilter, habitCategoryId]);
 
   const evolutionPoints = evolution.map((b) => ({ label: b.label, value: b.value }));
+  const evolutionUnit = useMemo(
+    () => evolutionSeriesUnit(evolution, categoryFilter),
+    [evolution, categoryFilter],
+  );
+  const evolutionUnitHint = evolutionUnit ? ` · ${bilanChartUnitLabel(evolutionUnit)}` : '';
 
   return (
     <TabScrollView>
@@ -203,7 +210,7 @@ export default function StatsScreen() {
           ) : null}
           {evolutionPoints.some((p) => p.value != null && p.value > 0) ? (
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>Évolution</Text>
+              <Text style={styles.cardTitle}>Évolution{evolutionUnitHint}</Text>
               <BilanLineChart points={evolutionPoints} accent={accent} />
             </View>
           ) : null}
@@ -268,7 +275,7 @@ export default function StatsScreen() {
           ) : null}
           {evolutionPoints.some((p) => p.value != null && p.value > 0) ? (
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>Histogramme</Text>
+              <Text style={styles.cardTitle}>Histogramme{evolutionUnitHint}</Text>
               <BilanBarChart points={evolutionPoints} accent={accent} />
             </View>
           ) : null}

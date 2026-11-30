@@ -21,3 +21,23 @@ export function notifyRealActionReward(opts: {
     !opts.realAction?.capReached;
   showRewardNotification({ ...opts, zeroGain });
 }
+
+/** Paliers chrono (vape / porn / alcool) : or net crédité cette validation. */
+export function notifyChronoGoldClaim(
+  icon: string,
+  actionLabel: string,
+  grantedGold: number,
+  opts?: { capReached?: boolean; detail?: string | null },
+) {
+  const capReached = !!opts?.capReached;
+  if (grantedGold <= 0 && !capReached) return;
+  notifyRealActionReward({
+    icon,
+    actionLabel,
+    realAction: {
+      baseGold: grantedGold,
+      capReached: capReached && grantedGold <= 0,
+    },
+    detail: opts?.detail,
+  });
+}
