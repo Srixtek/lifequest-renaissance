@@ -1,4 +1,7 @@
 import type { EnemyDef } from './kingdom';
+import { ELORIA_CAMPAIGN_MAX_STAGE, ELORIA_REGIONS, generateExtendedCampaign, regionForStageNumber } from './eloriaHundredTrials';
+
+export { ELORIA_CAMPAIGN_MAX_STAGE, ELORIA_REGIONS, regionForStageNumber };
 
 export const ELORIA_CAMPAIGN_ZONE = 'La Forêt des Brumes';
 export const CAMPAIGN_TROPHY_ITEM_ID = 'forest_mist_emblem';
@@ -22,8 +25,8 @@ export interface CampaignStageDef {
   firstWinGold: number;
 }
 
-/** Ennemis dédiés à la campagne (ids stables, distincts de l'arène historique). */
-export const CAMPAIGN_ENEMY_IDS = [
+/** Ennemis région forêt (legacy V1-05A). */
+export const CAMPAIGN_ENEMY_IDS_FOREST = [
   'forest_mossling',
   'forest_thornscout',
   'forest_mistwisp',
@@ -36,8 +39,6 @@ export const CAMPAIGN_ENEMY_IDS = [
   'forest_mist_sovereign',
 ] as const;
 
-export type CampaignEnemyId = (typeof CAMPAIGN_ENEMY_IDS)[number];
-
 export interface BossPhaseShift {
   hpRatio: number;
   intentPattern: ReadonlyArray<'normal' | 'heavy' | 'brace'>;
@@ -46,7 +47,10 @@ export interface BossPhaseShift {
 
 export type CampaignEnemyDef = EnemyDef & { bossPhaseShift?: BossPhaseShift };
 
-export const CAMPAIGN_ENEMY_DEFS: Record<CampaignEnemyId, CampaignEnemyDef> = {
+export const CAMPAIGN_ENEMY_DEFS_FOREST: Record<
+  (typeof CAMPAIGN_ENEMY_IDS_FOREST)[number],
+  CampaignEnemyDef
+> = {
   forest_mossling: {
     id: 'forest_mossling',
     name: 'Mousse rampante',
@@ -135,7 +139,7 @@ export const CAMPAIGN_ENEMY_DEFS: Record<CampaignEnemyId, CampaignEnemyDef> = {
   },
 };
 
-export const ELORIA_CAMPAIGN_STAGES: CampaignStageDef[] = [
+const FOREST_STAGES: CampaignStageDef[] = [
   {
     id: 'eloria_forest_01',
     number: 1,
@@ -237,6 +241,21 @@ export const ELORIA_CAMPAIGN_STAGES: CampaignStageDef[] = [
     firstWinGold: CAMPAIGN_BOSS_GOLD,
   },
 ];
+
+const { enemies: generatedEnemies, stages: generatedStages } = generateExtendedCampaign();
+
+export const ELORIA_CAMPAIGN_STAGES: CampaignStageDef[] = [...FOREST_STAGES, ...generatedStages];
+
+const GENERATED_ENEMY_IDS = Object.keys(generatedEnemies) as readonly string[];
+
+export const CAMPAIGN_ENEMY_IDS = [...CAMPAIGN_ENEMY_IDS_FOREST, ...GENERATED_ENEMY_IDS] as const;
+
+export type CampaignEnemyId = (typeof CAMPAIGN_ENEMY_IDS)[number];
+
+export const CAMPAIGN_ENEMY_DEFS: Record<string, CampaignEnemyDef> = {
+  ...CAMPAIGN_ENEMY_DEFS_FOREST,
+  ...generatedEnemies,
+};
 
 export function stageById(stageId: string): CampaignStageDef | undefined {
   return ELORIA_CAMPAIGN_STAGES.find((s) => s.id === stageId);

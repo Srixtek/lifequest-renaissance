@@ -33,6 +33,7 @@ import migration027 from './migrations/027_alcohol_abstinence';
 import migration028 from './migrations/028_weekly_bonus_shares';
 import migration029 from './migrations/029_kingdom_buildings_catalog';
 import migration030 from './migrations/030_forge_equipment';
+import migration031 from './migrations/031_campaign_hundred';
 
 export type Db = SQLite.SQLiteDatabase;
 
@@ -67,6 +68,7 @@ const MIGRATIONS: Array<{ version: number; sql: string }> = [
   { version: 28, sql: migration028 },
   { version: 29, sql: migration029 },
   { version: 30, sql: migration030 },
+  { version: 31, sql: migration031 },
 ];
 
 let dbPromise: Promise<Db> | null = null;
