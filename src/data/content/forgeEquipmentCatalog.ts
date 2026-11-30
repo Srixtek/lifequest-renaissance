@@ -21,6 +21,8 @@ export interface ForgeEquipmentDef {
   /** Niveau bâtiment forge requis (0–2). */
   minForgeBuilding: number;
   minBastionBuilding: number;
+  /** Palier campagne débloqué requis (highest_unlocked). */
+  minCampaignStage?: number;
   baseStats: ForgeEquipmentStats;
   /** Coûts or pour améliorations +1, +2, +3. */
   upgradeGold: readonly [number, number, number];
@@ -65,6 +67,7 @@ export const FORGE_EQUIPMENT: ForgeEquipmentDef[] = [
     craftShards: 1,
     minForgeBuilding: 1,
     minBastionBuilding: 0,
+    minCampaignStage: 15,
     baseStats: { attack: 2 },
     upgradeGold: [10, 18, 25],
   },
@@ -78,6 +81,7 @@ export const FORGE_EQUIPMENT: ForgeEquipmentDef[] = [
     craftShards: 2,
     minForgeBuilding: 1,
     minBastionBuilding: 0,
+    minCampaignStage: 25,
     baseStats: { attack: 2, defense: 1 },
     upgradeGold: [12, 20, 28],
   },
@@ -91,6 +95,7 @@ export const FORGE_EQUIPMENT: ForgeEquipmentDef[] = [
     craftShards: 3,
     minForgeBuilding: 2,
     minBastionBuilding: 1,
+    minCampaignStage: 50,
     baseStats: { attack: 2, hp: 2 },
     upgradeGold: [15, 25, 40],
   },
@@ -130,6 +135,7 @@ export const FORGE_EQUIPMENT: ForgeEquipmentDef[] = [
     craftShards: 1,
     minForgeBuilding: 1,
     minBastionBuilding: 0,
+    minCampaignStage: 20,
     baseStats: { hp: 1, concentration: 1 },
     upgradeGold: [10, 16, 22],
   },
@@ -143,6 +149,7 @@ export const FORGE_EQUIPMENT: ForgeEquipmentDef[] = [
     craftShards: 2,
     minForgeBuilding: 1,
     minBastionBuilding: 1,
+    minCampaignStage: 30,
     baseStats: { hp: 3 },
     upgradeGold: [12, 20, 30],
   },
@@ -156,6 +163,7 @@ export const FORGE_EQUIPMENT: ForgeEquipmentDef[] = [
     craftShards: 2,
     minForgeBuilding: 2,
     minBastionBuilding: 0,
+    minCampaignStage: 45,
     baseStats: { hp: 2, defense: 2 },
     upgradeGold: [15, 28, 38],
   },
@@ -195,6 +203,7 @@ export const FORGE_EQUIPMENT: ForgeEquipmentDef[] = [
     craftShards: 2,
     minForgeBuilding: 1,
     minBastionBuilding: 0,
+    minCampaignStage: 35,
     baseStats: { attack: 1, concentration: 1 },
     upgradeGold: [10, 15, 20],
   },
@@ -208,6 +217,7 @@ export const FORGE_EQUIPMENT: ForgeEquipmentDef[] = [
     craftShards: 1,
     minForgeBuilding: 1,
     minBastionBuilding: 1,
+    minCampaignStage: 55,
     baseStats: { concentration: 2 },
     upgradeGold: [10, 18, 24],
   },
@@ -221,6 +231,7 @@ export const FORGE_EQUIPMENT: ForgeEquipmentDef[] = [
     craftShards: 4,
     minForgeBuilding: 2,
     minBastionBuilding: 2,
+    minCampaignStage: 80,
     baseStats: { hp: 2, defense: 1, concentration: 1 },
     upgradeGold: [18, 30, 45],
   },
