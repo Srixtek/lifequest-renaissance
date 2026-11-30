@@ -37,7 +37,10 @@ cursor:
 
 - Workflow `.github/workflows/android-qa.yml` : branche `v1/qa-preview16-release`, `versionCode` **17**, tag **`v0.2.0-preview.16-qa`**
 - Cert attendue : `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`
-- APK : `lifequest-preview16-qa.apk` sur release GitHub (URL à compléter après CI verte)
+- APK : https://github.com/Srixtek/lifequest-renaissance/releases/download/v0.2.0-preview.16-qa/lifequest-preview16-qa.apk
+- APK SHA-256 : `b772ce01a43dc2a0fe075d7cc9fcb4f907baa7ac133fdd1d0fc638c4f1035f6c`
+- Workflow : https://github.com/Srixtek/lifequest-renaissance/actions/runs/46420777499 (success)
+- Cert APK SHA-256 vérifié : `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c` · versionCode **17**
 
 ## Checklist manuelle
 
