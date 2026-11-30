@@ -4,7 +4,7 @@
 |---------|--------|
 | **Branche** | `v1/09b-ux-overhaul` |
 | **Base PR** | `v1/09a-clean-and-playable` |
-| **HEAD** | `8bcee45` (série 298acf9 · 0f17a68 · a5b6eb2 · 8bcee45) |
+| **HEAD** | `90c8349` (série 298acf9 · 0f17a68 · a5b6eb2 · 90c8349) |
 | **Migration** | **034** (inchangée) |
 | **Tests** | **815** pass · **1** skip (`vapeTrackerUi`) · +10 `v1-09bUxOverhaul` |
 | **Gates** | `npm run typecheck` OK · `jest --runInBand` OK · `npx expo export --platform android` OK |
