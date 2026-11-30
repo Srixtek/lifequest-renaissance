@@ -14,7 +14,10 @@ import {
   toggleForgedProtected,
   confirmSellForgedEquipment,
   listEquippedForgePieces,
+  type ForgeSellConfirmation,
 } from '@/src/domain/services/forgeEquipmentService';
+import { forgeResaleGoldForRow } from '@/src/domain/services/forgeLedger';
+import { FORGE_EQUIPMENT_BY_ID } from '@/src/data/content/forgeEquipmentCatalog';
 import { getKingdomCombatBonuses } from '@/src/domain/services/kingdomService';
 import { friendlyDbError } from '@/src/utils/dbErrors';
 import { ITEMS } from '@/src/data/content/items';
@@ -72,6 +75,7 @@ export default function CharacterScreen() {
   const [inv, setInv] = useState<InventoryItem[]>([]);
   const [eq, setEq] = useState<EquipmentSlot[]>([]);
   const [forged, setForged] = useState<ForgedEquipmentRow[]>([]);
+  const [resaleByCatalog, setResaleByCatalog] = useState<Record<string, number>>({});
   const [bonuses, setBonuses] = useState<KingdomCombatBonuses | null>(null);
   const [heroMsg, setHeroMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -84,7 +88,16 @@ export default function CharacterScreen() {
     const db = await getDb();
     setInv(await listInventory(db));
     setEq(await listEquipment(db));
-    setForged(await forgeEquipmentRepo.listForgedEquipment(db));
+    const forgedRows = await forgeEquipmentRepo.listForgedEquipment(db);
+    setForged(forgedRows);
+    const resaleMap: Record<string, number> = {};
+    for (const row of forgedRows) {
+      const def = FORGE_EQUIPMENT_BY_ID[row.catalogId];
+      if (!def) continue;
+      const price = await forgeResaleGoldForRow(db, row, def);
+      if (price != null && price > 0) resaleMap[row.catalogId] = price;
+    }
+    setResaleByCatalog(resaleMap);
     setBonuses(await getKingdomCombatBonuses(db));
     setSkillBoard(await getHeroSkillBoard(db, classId));
     await refreshApp();
@@ -183,6 +196,7 @@ export default function CharacterScreen() {
             equipment={eq}
             busy={busy}
             pendingSlot={pendingSlot}
+            resaleByCatalog={resaleByCatalog}
             onEquip={(catalogId) =>
               run(async () => {
                 const db = await getDb();
@@ -192,10 +206,10 @@ export default function CharacterScreen() {
                 await listEquippedForgePieces(db);
               })
             }
-            onSell={(catalogId) =>
+            onSell={(catalogId, expected: ForgeSellConfirmation) =>
               run(async () => {
                 const db = await getDb();
-                const r = await confirmSellForgedEquipment(db, catalogId);
+                const r = await confirmSellForgedEquipment(db, catalogId, expected);
                 setHeroMsg(r.message);
               })
             }

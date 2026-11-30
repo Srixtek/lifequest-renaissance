@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Body, Button, Chip } from './ui';
 import { FantasyPanel } from './FantasyPanel';
@@ -12,6 +12,8 @@ import {
 import { getDb } from '../data/db/client';
 import { COMBAT_POTIONS } from '../data/content/combatPotions';
 import { craftCombatPotion } from '../domain/services/potionService';
+import { createId } from '../utils/id';
+import type { CombatPotionId } from '../data/content/combatPotions';
 
 type Props = {
   busy: boolean;
@@ -32,6 +34,18 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
   const [dash, setDash] = useState<Awaited<ReturnType<typeof getForgeEquipmentDashboard>> | null>(null);
   const [confirmCraft, setConfirmCraft] = useState<string | null>(null);
   const [confirmUpgrade, setConfirmUpgrade] = useState<string | null>(null);
+  const [confirmPotion, setConfirmPotion] = useState<CombatPotionId | null>(null);
+  const potionCraftNonce = useRef<string | null>(null);
+
+  const beginPotionConfirm = (id: CombatPotionId) => {
+    potionCraftNonce.current = createId('pot');
+    setConfirmPotion(id);
+  };
+
+  const cancelPotionConfirm = () => {
+    potionCraftNonce.current = null;
+    setConfirmPotion(null);
+  };
 
   const load = useCallback(async () => {
     const db = await getDb();
@@ -134,7 +148,13 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
                   onPress={() =>
                     run(async () => {
                       const db = await getDb();
-                      const res = await confirmForgeUpgrade(db, r.catalogId, r.upgradeLevel);
+                      const owned = dash.recipes.find((x) => x.catalogId === r.catalogId);
+                      const res = await confirmForgeUpgrade(
+                        db,
+                        r.catalogId,
+                        r.upgradeLevel,
+                        owned?.acquisitionCycleId,
+                      );
                       setConfirmUpgrade(null);
                       onMessage(res.message);
                     })
@@ -169,18 +189,30 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
           <Text style={styles.meta}>
             {p.craftGold} or{p.craftShards ? ` · ${p.craftShards} éclats` : ''}
           </Text>
-          <Button
-            label="Brasser"
-            compact
-            disabled={busy}
-            onPress={() =>
-              run(async () => {
-                const db = await getDb();
-                const res = await craftCombatPotion(db, p.id);
-                onMessage(res.message);
-              })
-            }
-          />
+          {confirmPotion === p.id ? (
+            <View style={styles.row}>
+              <Body>
+                Brasser {p.name} pour {p.craftGold} or{p.craftShards ? ` et ${p.craftShards} éclats` : ''} ?
+              </Body>
+              <Button
+                label="Confirmer"
+                compact
+                disabled={busy}
+                onPress={() =>
+                  run(async () => {
+                    const db = await getDb();
+                    const nonce = potionCraftNonce.current ?? createId('pot');
+                    const res = await craftCombatPotion(db, p.id, nonce);
+                    cancelPotionConfirm();
+                    onMessage(res.message);
+                  })
+                }
+              />
+              <Button label="Annuler" variant="ghost" compact onPress={cancelPotionConfirm} />
+            </View>
+          ) : (
+            <Button label="Brasser" compact disabled={busy} onPress={() => beginPotionConfirm(p.id)} />
+          )}
         </FantasyPanel>
       ))}
     </View>

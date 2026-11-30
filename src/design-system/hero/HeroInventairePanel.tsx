@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import { Body, Button } from '../ui';
 import { FantasyPanel } from '../FantasyPanel';
@@ -12,6 +13,7 @@ import {
 import { EquipmentItemArt } from '../art/equipment/EquipmentItemArt';
 import type { ForgedEquipmentRow } from '../../data/db/repositories/forgeEquipmentRepo';
 import type { EquipmentSlot } from '../../domain/models/types';
+import type { ForgeSellConfirmation } from '../../domain/services/forgeEquipmentService';
 
 type Props = {
   forged: ForgedEquipmentRow[];
@@ -19,7 +21,8 @@ type Props = {
   busy: boolean;
   pendingSlot: ForgeEquipSlot | null;
   onEquip: (catalogId: string) => void;
-  onSell: (catalogId: string) => void;
+  onSell: (catalogId: string, expected: ForgeSellConfirmation) => void;
+  resaleByCatalog: Record<string, number>;
   onToggleFavorite: (catalogId: string) => void;
   onToggleProtected: (catalogId: string) => void;
 };
@@ -33,9 +36,11 @@ export function HeroInventairePanel({
   pendingSlot,
   onEquip,
   onSell,
+  resaleByCatalog,
   onToggleFavorite,
   onToggleProtected,
 }: Props) {
+  const [confirmSellId, setConfirmSellId] = useState<string | null>(null);
   const styles = useThemedStyles((colors) => ({
     hint: { ...typography.caption, color: colors.muted, marginBottom: spacing.sm },
     cell: {
@@ -81,7 +86,7 @@ export function HeroInventairePanel({
           if (!def) return null;
           const equipped = equipment.some((e) => e.itemId === item.catalogId);
           const st = effectiveForgeStats(def, item.upgradeLevel);
-          const resale = forgeResaleGold(def, item.upgradeLevel);
+          const resale = resaleByCatalog[item.catalogId] ?? forgeResaleGold(def, item.upgradeLevel);
           const slotOk = !pendingSlot || def.slot === pendingSlot;
           return (
             <View style={[styles.cell, item.isFavorite && styles.cellFav, { width: '31%' }]}>
@@ -122,13 +127,39 @@ export function HeroInventairePanel({
                   onPress={() => onToggleProtected(item.catalogId)}
                 />
                 {resale > 0 ? (
-                  <Button
-                    label={`Vendre (+${resale})`}
-                    variant="ghost"
-                    compact
-                    disabled={busy || item.isProtected || equipped}
-                    onPress={() => onSell(item.catalogId)}
-                  />
+                  confirmSellId === item.catalogId ? (
+                    <View style={{ gap: 4 }}>
+                      <Body>Confirmer revente · +{resale} or (50 %) ?</Body>
+                      <Button
+                        label="Vendre"
+                        variant="secondary"
+                        compact
+                        disabled={busy}
+                        onPress={() => {
+                          onSell(item.catalogId, {
+                            expectedUpgradeLevel: item.upgradeLevel,
+                            expectedAcquisitionCycleId: item.acquisitionCycleId,
+                            expectedResaleGold: resale,
+                          });
+                          setConfirmSellId(null);
+                        }}
+                      />
+                      <Button
+                        label="Annuler"
+                        variant="ghost"
+                        compact
+                        onPress={() => setConfirmSellId(null)}
+                      />
+                    </View>
+                  ) : (
+                    <Button
+                      label={`Vendre (+${resale})`}
+                      variant="ghost"
+                      compact
+                      disabled={busy || item.isProtected || equipped}
+                      onPress={() => setConfirmSellId(item.catalogId)}
+                    />
+                  )
                 ) : null}
               </View>
             </View>
