@@ -56,13 +56,25 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
     <View>
       <Text style={styles.title}>Forge d&apos;Eloria — équipement</Text>
       <Text style={styles.meta}>
-        {dash.gold} or · {dash.shards} éclats · Bâtiment forge niv. {dash.forgeLv} — pas de revente, objets permanents.
+        {dash.gold} or · {dash.shards} éclats · Forge niv. {dash.forgeLv} — revente possible depuis l&apos;onglet Héros (cycle d&apos;acquisition).
       </Text>
       <View style={styles.filters}>
-        {(['all', 'hand', 'body', 'trinket'] as const).map((f) => (
+        {(['all', 'hand', 'body', 'trinket', 'head', 'feet'] as const).map((f) => (
           <Chip
             key={f}
-            label={f === 'all' ? 'Tout' : f === 'hand' ? 'Armes' : f === 'body' ? 'Armures' : 'Charmes'}
+            label={
+              f === 'all'
+                ? 'Tout'
+                : f === 'hand'
+                  ? 'Armes'
+                  : f === 'body'
+                    ? 'Armures'
+                    : f === 'trinket'
+                      ? 'Charmes'
+                      : f === 'head'
+                        ? 'Tête'
+                        : 'Pieds'
+            }
             selected={filter === f}
             onPress={() => {
               setFilter(f);
