@@ -56,6 +56,7 @@ suite('VapeTracker (UI)', () => {
     );
 
     await render(<VapeTracker />);
+    fireEvent.press(await screen.findByText(/Paliers à confirmer/));
     const open = await screen.findByText(/Valider/);
     fireEvent.press(open);
     const confirm = await screen.findByText(/Oui, valider/);

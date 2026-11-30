@@ -32,6 +32,11 @@ export type EnemyIntent = 'normal' | 'heavy' | 'brace';
 export type CombatAction = 'attack' | 'defend' | 'skill' | 'ultimate' | 'potion_heal' | 'potion_focus' | 'potion_guard';
 export type CombatOutcome = 'victory' | 'defeat' | null;
 
+export type CombatFxPulse = {
+  kind: 'player_strike' | 'player_guard' | 'enemy_strike';
+  damage?: number;
+};
+
 export interface CombatSnapshot {
   heroHp: number;
   heroHpMax: number;
@@ -48,6 +53,8 @@ export interface CombatSnapshot {
   heroGuarding: boolean;
   outcome: CombatOutcome;
   log: string[];
+  /** Dernier signal visuel/audio structuré (persisté dans log_json via codec). */
+  lastFx?: CombatFxPulse | null;
 }
 
 export interface CombatDerivedStats {
@@ -199,6 +206,7 @@ export function createInitialCombat(
     heroGuarding: false,
     outcome: null,
     log: [`${intro} Intention : ${intentLabel(firstIntent)}.`],
+    lastFx: null,
   };
 }
 
@@ -311,7 +319,7 @@ export function applyPlayerAction(
   };
 
   let guardianSkillGuard = false;
-  let lastFx: 'hit' | 'defend' | null = null;
+  let pendingFx: 'hit' | 'defend' | null = null;
   const penetration = stats.skillModifiers?.penetrationBonus ?? 0;
   let potionGuardThisTurn = false;
 
@@ -330,7 +338,7 @@ export function applyPlayerAction(
       next.heroGuarding = true;
       potionGuardThisTurn = true;
       next.log.push('Tincture de protection : garde renforcée ce tour.');
-      lastFx = 'defend';
+      pendingFx = 'defend';
     }
   } else if (action === 'ultimate') {
     if (!ultimateReady(next, stats)) {
@@ -348,14 +356,14 @@ export function applyPlayerAction(
           total += res.dealt;
         }
         next.log.push(`${label} : ${total} dégâts cumulés.`);
-        lastFx = 'hit';
+        pendingFx = 'hit';
         break;
       }
       case 'gardien':
         guardianSkillGuard = true;
         next.heroGuarding = true;
         next.log.push(`${label} : quasi invulnérable ce tour.`);
-        lastFx = 'defend';
+        pendingFx = 'defend';
         break;
       case 'sage': {
         const heal = 16 + (stats.skillModifiers?.skillHealBonus ?? 0);
@@ -374,7 +382,7 @@ export function applyPlayerAction(
         );
         next.enemyHp = res.hp;
         next.log.push(`${label} : ${res.dealt} dégâts (défense brisée).`);
-        lastFx = 'hit';
+        pendingFx = 'hit';
         break;
       }
       default:
@@ -385,12 +393,12 @@ export function applyPlayerAction(
     const res = applyDamageToEnemy(next.enemyHp, dmg, next.enemyIntent);
     next.enemyHp = res.hp;
     next.log.push(`Tu frappes pour ${res.dealt} dégâts.`);
-    lastFx = 'hit';
+    pendingFx = 'hit';
   } else if (action === 'defend') {
     next.heroGuarding = true;
     next.concentration = Math.min(CONCENTRATION_MAX, next.concentration + DEFEND_CONCENTRATION_GAIN);
     next.log.push(`Tu te mets en défense (+${DEFEND_CONCENTRATION_GAIN} concentration).`);
-    lastFx = 'defend';
+    pendingFx = 'defend';
   } else if (action === 'skill') {
     if (next.concentration < SKILL_CONCENTRATION_COST) {
       return { ...state, log: [...state.log, `Pas assez de concentration (${SKILL_CONCENTRATION_COST} requise).`] };
@@ -403,14 +411,14 @@ export function applyPlayerAction(
         const res = applyDamageToEnemy(next.enemyHp, dmg, next.enemyIntent);
         next.enemyHp = res.hp;
         next.log.push(`${label} : ${res.dealt} dégâts précis.`);
-        lastFx = 'hit';
+        pendingFx = 'hit';
         break;
       }
       case 'gardien':
         next.heroGuarding = true;
         guardianSkillGuard = true;
         next.log.push(`${label} : tu encaisses bien moins ce tour.`);
-        lastFx = 'defend';
+        pendingFx = 'defend';
         break;
       case 'sage': {
         const heal = 8 + (stats.skillModifiers?.skillHealBonus ?? 0);
@@ -424,7 +432,7 @@ export function applyPlayerAction(
         const res = applyDamageToEnemy(next.enemyHp, dmg, next.enemyIntent);
         next.enemyHp = res.hp;
         next.log.push(`${label} : ${res.dealt} dégâts (bonus forge).`);
-        lastFx = 'hit';
+        pendingFx = 'hit';
         break;
       }
       default:
@@ -435,6 +443,7 @@ export function applyPlayerAction(
   if (next.enemyHp <= 0) {
     next.outcome = 'victory';
     next.log.push(`${def.name} cède. Victoire !`);
+    next.lastFx = pendingFx === 'hit' ? { kind: 'player_strike' } : pendingFx === 'defend' ? { kind: 'player_guard' } : null;
     return next;
   }
 
@@ -475,7 +484,7 @@ export function applyPlayerAction(
       resolvingIntent === 'heavy' ? 'frappe lourde' : resolvingIntent === 'brace' ? 'morsure' : 'attaque';
     next.heroHp = Math.max(0, next.heroHp - enemyDmg);
     next.log.push(`${def.name} — ${intentWord} : ${enemyDmg} dégâts.`);
-    if (lastFx === 'defend' && enemyDmg < def.heavyDamage) {
+    if (pendingFx === 'defend' && enemyDmg < def.heavyDamage) {
       next.log.push('La défense a absorbé une partie des dégâts.');
     }
   }
@@ -483,6 +492,12 @@ export function applyPlayerAction(
   if (next.heroHp <= 0) {
     next.outcome = 'defeat';
     next.log.push('Tu tombes. Le bastion résiste encore…');
+    next.lastFx =
+      enemyDmg > 0
+        ? { kind: 'enemy_strike', damage: enemyDmg }
+        : pendingFx === 'defend'
+          ? { kind: 'player_guard' }
+          : null;
     return next;
   }
 
@@ -499,6 +514,16 @@ export function applyPlayerAction(
     next.enemyIntentIndex = advanced.index;
   }
   next.log.push(`Prochaine intention : ${intentLabel(next.enemyIntent)}.`);
+
+  let fxPulse: CombatFxPulse | null = null;
+  if (enemyDmg > 0) {
+    fxPulse = { kind: 'enemy_strike', damage: enemyDmg };
+  } else if (pendingFx === 'hit') {
+    fxPulse = { kind: 'player_strike' };
+  } else if (pendingFx === 'defend') {
+    fxPulse = { kind: 'player_guard' };
+  }
+  next.lastFx = fxPulse;
 
   return next;
 }

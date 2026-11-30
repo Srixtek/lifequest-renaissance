@@ -10,6 +10,8 @@ type Props = {
   disabled?: boolean;
   badge?: string;
   art?: React.ReactNode;
+  /** Tuile visuelle : art + libellé court, sans sous-texte par défaut. */
+  compact?: boolean;
   onPress: () => void;
   onLongPress?: () => void;
   testID?: string;
@@ -23,6 +25,7 @@ export function ItemTile({
   disabled,
   badge,
   art,
+  compact,
   onPress,
   onLongPress,
   testID,
@@ -50,16 +53,28 @@ export function ItemTile({
       borderRadius: 6,
       paddingHorizontal: 4,
       paddingVertical: 2,
+      maxWidth: '72%',
     },
     badgeText: { fontSize: 9, fontWeight: '700', color: colors.muted },
-    label: { ...typography.caption, color: colors.ink, fontWeight: '700', textAlign: 'center', marginTop: 4 },
+    artSlot: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: compact ? 40 : 0 },
+    label: {
+      ...typography.caption,
+      color: colors.ink,
+      fontWeight: '700',
+      textAlign: 'center',
+      marginTop: compact && art ? 2 : 4,
+      fontSize: compact ? 10 : undefined,
+    },
     sub: { ...typography.caption, color: colors.muted, fontSize: 10, textAlign: 'center', marginTop: 2 },
   }));
+
+  const showSub = sublabel && !(compact && art);
 
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled, selected: !!selected }}
       disabled={disabled}
       onPress={onPress}
@@ -74,15 +89,17 @@ export function ItemTile({
     >
       {badge ? (
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>{badge}</Text>
+          <Text style={styles.badgeText} numberOfLines={1}>
+            {badge}
+          </Text>
         </View>
       ) : null}
-      {art}
-      <Text style={styles.label} numberOfLines={2}>
+      {art ? <View style={styles.artSlot}>{art}</View> : null}
+      <Text style={styles.label} numberOfLines={art ? 1 : 2}>
         {label}
       </Text>
-      {sublabel ? (
-        <Text style={styles.sub} numberOfLines={2}>
+      {showSub ? (
+        <Text style={styles.sub} numberOfLines={1}>
           {sublabel}
         </Text>
       ) : null}

@@ -211,6 +211,7 @@ export function HeroInventairePanel({
           return (
             <View style={colStyle}>
               <ItemTile
+                compact
                 label={def.name}
                 sublabel={`+${row.upgradeLevel}`}
                 highlight={row.isFavorite}

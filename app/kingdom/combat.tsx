@@ -37,7 +37,10 @@ export default function KingdomCombatScreen() {
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
-  const run = async (fn: (db: Awaited<ReturnType<typeof getDb>>) => Promise<{ message: string }>) => {
+  const run = async (
+    fn: (db: Awaited<ReturnType<typeof getDb>>) => Promise<{ message: string }>,
+    opts?: { syncGlobal?: boolean },
+  ) => {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
@@ -45,8 +48,12 @@ export default function KingdomCombatScreen() {
       const db = await getDb();
       const r = await fn(db);
       setMsg(r.message);
-      await refresh();
       await load();
+      const view = await getKingdomView(await getDb());
+      const ended = !!view.combat.outcome || !view.combat.active;
+      if (ended || opts?.syncGlobal) {
+        await refresh();
+      }
     } catch (e) {
       setMsg(friendlyDbError(e));
     } finally {
@@ -113,24 +120,36 @@ export default function KingdomCombatScreen() {
     onPotionHeal: () => {
       const turn = kingdom.combat.turnNumber;
       const rev = kingdom.combat.updatedAt;
-      return run((db) => performCombatAction(db, 'potion_heal', turn, rev).then((r) => ({ message: r.message })));
+      return run(
+        (db) => performCombatAction(db, 'potion_heal', turn, rev).then((r) => ({ message: r.message })),
+        { syncGlobal: true },
+      );
     },
     onPotionFocus: () => {
       const turn = kingdom.combat.turnNumber;
       const rev = kingdom.combat.updatedAt;
-      return run((db) => performCombatAction(db, 'potion_focus', turn, rev).then((r) => ({ message: r.message })));
+      return run(
+        (db) => performCombatAction(db, 'potion_focus', turn, rev).then((r) => ({ message: r.message })),
+        { syncGlobal: true },
+      );
     },
     onPotionGuard: () => {
       const turn = kingdom.combat.turnNumber;
       const rev = kingdom.combat.updatedAt;
-      return run((db) => performCombatAction(db, 'potion_guard', turn, rev).then((r) => ({ message: r.message })));
+      return run(
+        (db) => performCombatAction(db, 'potion_guard', turn, rev).then((r) => ({ message: r.message })),
+        { syncGlobal: true },
+      );
     },
     onLeave: () =>
-      run(async (db) => {
-        await dismissCombat(db);
-        router.back();
-        return { message: 'Combat terminé.' };
-      }),
+      run(
+        async (db) => {
+          await dismissCombat(db);
+          router.back();
+          return { message: 'Combat terminé.' };
+        },
+        { syncGlobal: true },
+      ),
   };
 
   return (

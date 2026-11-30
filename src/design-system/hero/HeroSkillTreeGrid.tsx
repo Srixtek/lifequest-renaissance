@@ -115,17 +115,14 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
                 key={n.id}
                 onLayout={registerAnchor(n.id)}
                 accessibilityRole="button"
-                accessibilityState={{ disabled: n.state !== 'available', selected: n.state === 'acquired' }}
+                accessibilityState={{ selected: n.state === 'acquired' }}
                 style={[
                   styles.node,
                   n.state === 'locked' && styles.locked,
                   n.state === 'available' && styles.available,
                   n.state === 'acquired' && styles.acquired,
                 ]}
-                onPress={() => {
-                  if (n.state === 'available') onSelect(n.id);
-                }}
-                disabled={n.state !== 'available'}
+                onPress={() => onSelect(n.id)}
               >
                 <Text style={styles.name} numberOfLines={2}>
                   {n.name}

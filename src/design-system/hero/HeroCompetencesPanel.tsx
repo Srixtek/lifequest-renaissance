@@ -40,6 +40,7 @@ export function HeroCompetencesPanel({
   }));
 
   const [msg, setMsg] = useState<string | null>(null);
+  const [inspectId, setInspectId] = useState<string | null>(null);
 
   const handleUnlock = useCallback(
     async (nodeId: string) => {
@@ -50,6 +51,7 @@ export function HeroCompetencesPanel({
   );
 
   const pendingNode = pendingUnlock && board ? board.nodes.find((n) => n.id === pendingUnlock) : null;
+  const inspectNode = inspectId && board ? board.nodes.find((n) => n.id === inspectId) : null;
 
   return (
     <View>
@@ -67,7 +69,32 @@ export function HeroCompetencesPanel({
         ) : (
           <Text style={styles.badge}>Ultime : {ULTIMATE_LABEL[classId]} (verrouillé)</Text>
         )}
-        {board ? <HeroSkillTreeGrid board={board} onSelect={onConfirmUnlock} /> : null}
+        {board ? (
+          <HeroSkillTreeGrid
+            board={board}
+            onSelect={(nodeId) => {
+              const node = board.nodes.find((n) => n.id === nodeId);
+              if (!node) return;
+              setInspectId(null);
+              if (node.state === 'available') onConfirmUnlock(nodeId);
+              else setInspectId(nodeId);
+            }}
+          />
+        ) : null}
+        {inspectNode && !pendingNode ? (
+          <View style={styles.confirmBox}>
+            <Text style={styles.nodeTitle}>{inspectNode.name}</Text>
+            <Text style={styles.nodeDesc}>{inspectNode.description}</Text>
+            <Text style={styles.badge}>
+              {inspectNode.state === 'acquired'
+                ? 'Acquis'
+                : inspectNode.state === 'locked'
+                  ? 'Verrouillé — prérequis manquants'
+                  : 'Disponible'}
+            </Text>
+            <Button label="Fermer" variant="ghost" compact onPress={() => setInspectId(null)} />
+          </View>
+        ) : null}
         {pendingNode ? (
           <View style={styles.confirmBox}>
             <Text style={styles.nodeTitle}>Débloquer « {pendingNode.name} » ?</Text>

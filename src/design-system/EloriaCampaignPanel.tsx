@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { CampaignRegionPathArt } from './art/CampaignRegionPathArt';
 import type { getKingdomView } from '../domain/services/kingdomService';
 import { enemyDisplayName } from '../domain/combat/combatEngine';
@@ -49,21 +49,31 @@ export function EloriaCampaignPanel({ campaign, busy, combatOpen, onStartStage, 
     },
     regionTitle: { color: colors.ink, fontWeight: '700', fontSize: 13, flex: 1 },
     regionMeta: { color: colors.muted, fontSize: 11 },
-    steps: { gap: spacing.xs, marginLeft: spacing.xs },
-    step: {
-      flexDirection: 'row',
+    steps: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
+    stepChip: {
+      minWidth: 44,
+      paddingVertical: 6,
+      paddingHorizontal: 8,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: colors.line,
       alignItems: 'center',
-      gap: spacing.xs,
-      paddingVertical: spacing.xs,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.line,
     },
-    stepDone: { opacity: 0.85 },
-    stepOpen: { backgroundColor: 'rgba(46, 90, 78, 0.15)' },
-    stepBoss: { borderLeftWidth: 2, borderLeftColor: colors.warn, paddingLeft: spacing.xs },
-    stepNum: { width: 36, color: colors.muted, fontWeight: '600' },
-    stepName: { flex: 1, color: colors.ink, fontSize: 13 },
-    lockedHint: { color: colors.muted, fontSize: 12, width: 72, textAlign: 'right' },
+    stepDone: { opacity: 0.7 },
+    stepOpen: { borderColor: colors.emerald, backgroundColor: 'rgba(46, 90, 78, 0.18)' },
+    stepBoss: { borderColor: colors.warn },
+    stepNum: { color: colors.ink, fontWeight: '800', fontSize: 12 },
+    stepName: { color: colors.muted, fontSize: 9, marginTop: 2, maxWidth: 56, textAlign: 'center' },
+    stepDetail: {
+      marginTop: spacing.sm,
+      padding: spacing.sm,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: colors.lineBright,
+      gap: spacing.xs,
+    },
+    stepDetailTitle: { ...typography.subtitle, color: colors.ink, fontSize: 14 },
+    lockedHint: { color: colors.muted, fontSize: 11 },
   }));
 
   const defaultRegion = regionIdForCampaignFight(
@@ -73,6 +83,7 @@ export function EloriaCampaignPanel({ campaign, busy, combatOpen, onStartStage, 
     campaign.highestUnlocked,
   );
   const [openRegion, setOpenRegion] = useState(defaultRegion);
+  const [pickedStage, setPickedStage] = useState<string | null>(null);
 
   const stagesByRegion = useMemo(() => {
     const map = new Map<string, typeof campaign.stages>();
@@ -136,37 +147,57 @@ export function EloriaCampaignPanel({ campaign, busy, combatOpen, onStartStage, 
                 />
               </View>
               {open && r.unlocked ? (
-                <View style={styles.steps}>
-                  {stages.map((s) => (
-                    <View
-                      key={s.stageId}
-                      style={[
-                        styles.step,
-                        s.status === 'cleared' && styles.stepDone,
-                        s.status === 'unlocked' && styles.stepOpen,
-                        s.isBoss && styles.stepBoss,
-                      ]}
-                    >
-                      <Text style={styles.stepNum}>
-                        {statusLabel(s.status)} {s.number}
-                      </Text>
-                      <Text style={styles.stepName} numberOfLines={1}>
-                        {s.name}
-                      </Text>
-                      {s.status !== 'locked' ? (
-                        <Button
-                          label={s.status === 'cleared' ? 'Rejouer' : 'Combattre'}
-                          variant={s.isBoss ? 'primary' : 'secondary'}
-                          compact
-                          disabled={busy || (campaign.activeStageId != null && !combatOpen)}
-                          onPress={() => onStartStage(s.stageId)}
-                        />
-                      ) : (
-                        <Text style={styles.lockedHint}>Verrouillé</Text>
-                      )}
-                    </View>
-                  ))}
-                </View>
+                <>
+                  <View style={styles.steps}>
+                    {stages.map((s) => (
+                      <Pressable
+                        key={s.stageId}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Étape ${s.number} ${s.name}`}
+                        onPress={() => setPickedStage((cur) => (cur === s.stageId ? null : s.stageId))}
+                        style={[
+                          styles.stepChip,
+                          s.status === 'cleared' && styles.stepDone,
+                          s.status === 'unlocked' && styles.stepOpen,
+                          s.isBoss && styles.stepBoss,
+                        ]}
+                      >
+                        <Text style={styles.stepNum}>
+                          {statusLabel(s.status)}
+                          {s.number}
+                        </Text>
+                        {s.isBoss ? <Text style={styles.stepName}>Boss</Text> : null}
+                      </Pressable>
+                    ))}
+                  </View>
+                  {pickedStage
+                    ? (() => {
+                        const s = stages.find((x) => x.stageId === pickedStage);
+                        if (!s) return null;
+                        return (
+                          <View style={styles.stepDetail}>
+                            <Text style={styles.stepDetailTitle}>
+                              {s.number}. {s.name}
+                            </Text>
+                            <Text style={styles.stepName}>
+                              {enemyDisplayName(s.enemyId as EnemyId)}
+                            </Text>
+                            {s.status !== 'locked' ? (
+                              <Button
+                                label={s.status === 'cleared' ? 'Rejouer' : 'Combattre'}
+                                variant={s.isBoss ? 'primary' : 'secondary'}
+                                compact
+                                disabled={busy || (campaign.activeStageId != null && !combatOpen)}
+                                onPress={() => onStartStage(s.stageId)}
+                              />
+                            ) : (
+                              <Text style={styles.lockedHint}>Étape verrouillée</Text>
+                            )}
+                          </View>
+                        );
+                      })()
+                    : null}
+                </>
               ) : null}
               {!open ? (
                 <Text style={styles.regionMeta}>
