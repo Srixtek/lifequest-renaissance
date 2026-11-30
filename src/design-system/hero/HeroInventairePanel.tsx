@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
-import { Body } from '../ui';
+import { Body, Chip } from '../ui';
 import { FantasyPanel } from '../FantasyPanel';
 import { spacing, typography, useThemedStyles } from '../theme';
 import { ItemTile } from '../ux/ItemTile';
 import { DetailSheet } from '../ux/DetailSheet';
 import { UXEmptyState } from '../ux/EmptyErrorStates';
+import { useInventoryGridColumns } from '../ux/adaptiveGrid';
 import {
   effectiveForgeStats,
   FORGE_EQUIPMENT_BY_ID,
@@ -15,12 +16,14 @@ import {
 } from '../../data/content/forgeEquipmentCatalog';
 import { EquipmentItemArt } from '../art/equipment/EquipmentItemArt';
 import type { ForgedEquipmentRow } from '../../data/db/repositories/forgeEquipmentRepo';
-import type { EquipmentSlot } from '../../domain/models/types';
+import type { EquipmentSlot, InventoryItem } from '../../domain/models/types';
 import type { ForgeSellConfirmation } from '../../domain/services/forgeEquipmentService';
+import { COMBAT_POTION_BY_ID, COMBAT_POTIONS, type CombatPotionId } from '../../data/content/combatPotions';
 
 type Props = {
   forged: ForgedEquipmentRow[];
   equipment: EquipmentSlot[];
+  inventory: InventoryItem[];
   busy: boolean;
   pendingSlot: ForgeEquipSlot | null;
   onEquip: (catalogId: string) => void;
@@ -31,11 +34,16 @@ type Props = {
   onClearPendingSlot?: () => void;
 };
 
-const GRID_COLUMNS = 4;
+type InvFilter = 'all' | 'potions' | 'favorites' | ForgeEquipSlot;
+
+type GridRow =
+  | { kind: 'forge'; key: string; row: ForgedEquipmentRow }
+  | { kind: 'potion'; key: string; potionId: CombatPotionId; quantity: number };
 
 export function HeroInventairePanel({
   forged,
   equipment,
+  inventory,
   busy,
   pendingSlot,
   onEquip,
@@ -46,28 +54,65 @@ export function HeroInventairePanel({
   onClearPendingSlot,
 }: Props) {
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [detailPotion, setDetailPotion] = useState<CombatPotionId | null>(null);
   const [confirmSell, setConfirmSell] = useState(false);
+  const sellFrozen = useRef<ForgeSellConfirmation | null>(null);
+  const [filter, setFilter] = useState<InvFilter>(pendingSlot ?? 'all');
+  const columns = useInventoryGridColumns();
   const styles = useThemedStyles((colors) => ({
     hint: { ...typography.caption, color: colors.muted, marginBottom: spacing.sm },
+    filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.sm },
     grid: { marginTop: spacing.xs },
   }));
 
-  const visibleForged = useMemo(
-    () =>
-      pendingSlot
-        ? forged.filter((row) => FORGE_EQUIPMENT_BY_ID[row.catalogId]?.slot === pendingSlot)
-        : forged,
-    [forged, pendingSlot],
-  );
+  const potionQty = useMemo(() => {
+    const map = new Map<CombatPotionId, number>();
+    for (const p of COMBAT_POTIONS) map.set(p.id, 0);
+    for (const row of inventory) {
+      if (map.has(row.itemId as CombatPotionId)) {
+        map.set(row.itemId as CombatPotionId, row.quantity);
+      }
+    }
+    return map;
+  }, [inventory]);
+
+  const visibleForged = useMemo(() => {
+    let list = forged;
+    if (pendingSlot) {
+      list = list.filter((row) => FORGE_EQUIPMENT_BY_ID[row.catalogId]?.slot === pendingSlot);
+    } else if (filter !== 'all' && filter !== 'potions' && filter !== 'favorites') {
+      list = list.filter((row) => FORGE_EQUIPMENT_BY_ID[row.catalogId]?.slot === filter);
+    } else if (filter === 'favorites') {
+      list = list.filter((row) => row.isFavorite);
+    }
+    return list;
+  }, [forged, pendingSlot, filter]);
+
+  const gridRows: GridRow[] = useMemo(() => {
+    const showPotions = !pendingSlot && (filter === 'all' || filter === 'potions');
+    const potionRows: GridRow[] = showPotions
+      ? COMBAT_POTIONS.filter((p) => (potionQty.get(p.id) ?? 0) > 0).map((p) => ({
+          kind: 'potion',
+          key: `pot-${p.id}`,
+          potionId: p.id,
+          quantity: potionQty.get(p.id) ?? 0,
+        }))
+      : [];
+    const gearRows: GridRow[] =
+      filter === 'potions'
+        ? []
+        : visibleForged.map((row) => ({ kind: 'forge', key: `eq-${row.catalogId}`, row }));
+    return [...potionRows, ...gearRows];
+  }, [visibleForged, filter, pendingSlot, potionQty]);
 
   const detailRow = detailId ? forged.find((f) => f.catalogId === detailId) ?? null : null;
   const detailDef = detailId ? FORGE_EQUIPMENT_BY_ID[detailId] : null;
 
-  if (forged.length === 0) {
+  if (forged.length === 0 && [...potionQty.values()].every((q) => q <= 0)) {
     return (
       <UXEmptyState
         title="Inventaire vide"
-        hint="Visite la forge au Royaume pour forger ta première pièce."
+        hint="Visite la forge au Royaume pour forger ta première pièce ou brasser une potion."
       />
     );
   }
@@ -89,25 +134,72 @@ export function HeroInventairePanel({
       ? resaleByCatalog[detailId] ?? forgeResaleGold(detailDef, detailRow.upgradeLevel)
       : 0;
 
+  const closeDetail = () => {
+    setDetailId(null);
+    setDetailPotion(null);
+    setConfirmSell(false);
+    sellFrozen.current = null;
+  };
+
+  const filterChips: { id: InvFilter; label: string }[] = pendingSlot
+    ? []
+    : [
+        { id: 'all', label: 'Tout' },
+        { id: 'potions', label: 'Potions' },
+        { id: 'favorites', label: 'Favoris' },
+        { id: 'hand', label: 'Armes' },
+        { id: 'body', label: 'Armures' },
+        { id: 'trinket', label: 'Charmes' },
+        { id: 'head', label: 'Tête' },
+        { id: 'feet', label: 'Pieds' },
+      ];
+
   return (
     <View style={{ flex: 1 }}>
       <Text style={styles.hint}>
         {pendingSlot
-          ? `Sélection pour : ${EQUIP_SLOT_LABELS[pendingSlot]} — seules les pièces compatibles sont affichées.`
-          : 'Grille carrée — touche une pièce pour ouvrir la fiche (équiper, favori, protection, revente).'}
+          ? `Sélection pour : ${EQUIP_SLOT_LABELS[pendingSlot]} — pièces compatibles uniquement.`
+          : 'Touche une tuile pour la fiche. Vente en deux confirmations (montant figé).'}
       </Text>
+      {filterChips.length > 0 ? (
+        <View style={styles.filters}>
+          {filterChips.map((c) => (
+            <Chip key={c.id} label={c.label} selected={filter === c.id} onPress={() => setFilter(c.id)} />
+          ))}
+        </View>
+      ) : null}
       <FlatList
-        data={visibleForged}
-        keyExtractor={(item) => item.catalogId}
-        numColumns={GRID_COLUMNS}
+        data={gridRows}
+        key={columns}
+        keyExtractor={(item) => item.key}
+        numColumns={columns}
         scrollEnabled={false}
         style={styles.grid}
-        columnWrapperStyle={{ gap: spacing.xs, marginBottom: spacing.xs }}
+        columnWrapperStyle={columns > 1 ? { gap: spacing.xs, marginBottom: spacing.xs } : undefined}
         renderItem={({ item }) => {
-          const def = FORGE_EQUIPMENT_BY_ID[item.catalogId];
+          const colStyle = { flex: 1, maxWidth: columns > 1 ? `${100 / columns}%` : '100%' };
+          if (item.kind === 'potion') {
+            const def = COMBAT_POTION_BY_ID[item.potionId];
+            return (
+              <View style={colStyle}>
+                <ItemTile
+                  label={def.name}
+                  sublabel={`×${item.quantity}`}
+                  badge="Potion"
+                  onPress={() => {
+                    closeDetail();
+                    setDetailPotion(item.potionId);
+                  }}
+                  testID={`inv-potion-${item.potionId}`}
+                />
+              </View>
+            );
+          }
+          const row = item.row;
+          const def = FORGE_EQUIPMENT_BY_ID[row.catalogId];
           if (!def) return null;
-          const equipped = equipment.some((e) => e.itemId === item.catalogId);
-          const st = effectiveForgeStats(def, item.upgradeLevel);
+          const equipped = equipment.some((e) => e.itemId === row.catalogId);
+          const st = effectiveForgeStats(def, row.upgradeLevel);
           const statLine =
             [
               st.attack ? `+${st.attack} att` : null,
@@ -117,19 +209,21 @@ export function HeroInventairePanel({
               .filter(Boolean)
               .join(' · ') || '—';
           return (
-            <View style={{ flex: 1, maxWidth: `${100 / GRID_COLUMNS}%` }}>
+            <View style={colStyle}>
               <ItemTile
                 label={def.name}
-                sublabel={`+${item.upgradeLevel}`}
-                highlight={item.isFavorite}
+                sublabel={`+${row.upgradeLevel}`}
+                highlight={row.isFavorite}
                 selected={equipped}
-                badge={equipped ? 'Équipé' : item.isProtected ? 'Protégé' : undefined}
-                art={<EquipmentItemArt catalogId={item.catalogId} size={44} highlight={item.isFavorite} />}
+                badge={equipped ? 'Équipé' : row.isProtected ? 'Protégé' : undefined}
+                art={<EquipmentItemArt catalogId={row.catalogId} size={44} highlight={row.isFavorite} />}
                 onPress={() => {
+                  setDetailPotion(null);
                   setConfirmSell(false);
-                  setDetailId(item.catalogId);
+                  sellFrozen.current = null;
+                  setDetailId(row.catalogId);
                 }}
-                testID={`inv-tile-${item.catalogId}`}
+                testID={`inv-tile-${row.catalogId}`}
               />
               <Text style={{ ...typography.caption, fontSize: 9, color: '#8a8070', textAlign: 'center' }} numberOfLines={1}>
                 {statLine}
@@ -143,18 +237,15 @@ export function HeroInventairePanel({
         <DetailSheet
           visible={!!detailId}
           title={`${detailDef.name} (+${detailRow.upgradeLevel})`}
-          subtitle={`${EQUIP_SLOT_LABELS[detailDef.slot]} · cycle ${detailRow.acquisitionCycleId.slice(-6)}`}
-          onClose={() => {
-            setDetailId(null);
-            setConfirmSell(false);
-          }}
+          subtitle={EQUIP_SLOT_LABELS[detailDef.slot]}
+          onClose={closeDetail}
           actions={[
             {
               label: detailEquipped ? 'Déjà équipé' : 'Équiper',
               disabled: busy || detailEquipped,
               onPress: () => {
                 onEquip(detailId!);
-                setDetailId(null);
+                closeDetail();
               },
             },
             {
@@ -172,21 +263,25 @@ export function HeroInventairePanel({
             ...(detailResale > 0 && !detailRow.isProtected && !detailEquipped
               ? [
                   {
-                    label: confirmSell ? `Confirmer vente (+${detailResale} or)` : `Vendre (+${detailResale} or)`,
+                    label: confirmSell
+                      ? `Confirmer (+${sellFrozen.current?.expectedResaleGold ?? detailResale} or)`
+                      : `Vendre (+${detailResale} or)`,
                     variant: confirmSell ? ('primary' as const) : ('ghost' as const),
                     disabled: busy,
                     onPress: () => {
                       if (!confirmSell) {
+                        sellFrozen.current = {
+                          expectedUpgradeLevel: detailRow.upgradeLevel,
+                          expectedAcquisitionCycleId: detailRow.acquisitionCycleId,
+                          expectedResaleGold: detailResale,
+                        };
                         setConfirmSell(true);
                         return;
                       }
-                      onSell(detailId!, {
-                        expectedUpgradeLevel: detailRow.upgradeLevel,
-                        expectedAcquisitionCycleId: detailRow.acquisitionCycleId,
-                        expectedResaleGold: detailResale,
-                      });
-                      setDetailId(null);
-                      setConfirmSell(false);
+                      const frozen = sellFrozen.current;
+                      if (!frozen) return;
+                      onSell(detailId!, frozen);
+                      closeDetail();
                     },
                   },
                 ]
@@ -209,6 +304,25 @@ export function HeroInventairePanel({
               })()}
             </Body>
           </FantasyPanel>
+        </DetailSheet>
+      ) : null}
+
+      {detailPotion ? (
+        <DetailSheet
+          visible
+          title={COMBAT_POTION_BY_ID[detailPotion].name}
+          subtitle={`Stock : ×${potionQty.get(detailPotion) ?? 0}`}
+          onClose={closeDetail}
+          actions={[
+            {
+              label: 'Fermer',
+              variant: 'secondary',
+              onPress: closeDetail,
+            },
+          ]}
+        >
+          <Body muted>{COMBAT_POTION_BY_ID[detailPotion].description}</Body>
+          <Body>Brasse des potions à la forge du Royaume. Consommation en combat uniquement.</Body>
         </DetailSheet>
       ) : null}
     </View>

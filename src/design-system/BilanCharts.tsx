@@ -20,9 +20,23 @@ export function BilanBarChart({ points, accent, height = 72 }: BarProps) {
     <Svg width="100%" height={height} viewBox={`0 0 ${w} ${height}`}>
       {points.map((p, i) => {
         const val = p.value;
-        const h =
-          val != null ? Math.max(val > 0 ? 4 : 2, (val / max) * (height - 22)) : 2;
-        const fill = val != null ? (val > 0 ? accent : colors.line) : colors.line;
+        if (val == null) {
+          return (
+            <Rect
+              key={p.label + i}
+              x={i * 16 + 2}
+              y={height - 16}
+              width={12}
+              height={3}
+              fill={colors.bgElevated}
+              stroke={colors.line}
+              strokeWidth={1}
+              rx={1}
+            />
+          );
+        }
+        const h = Math.max(val > 0 ? 4 : 3, (val / max) * (height - 22));
+        const fill = val > 0 ? accent : colors.muted;
         return (
           <Rect key={p.label + i} x={i * 16 + 2} y={height - 14 - h} width={12} height={h} fill={fill} rx={2} />
         );

@@ -134,12 +134,18 @@ export default function GoalsScreen() {
 }));
 
   const router = useRouter();
-  const params = useLocalSearchParams<{ instanceId?: string | string[] }>();
+  const params = useLocalSearchParams<{ instanceId?: string | string[]; habitCategory?: string | string[] }>();
   const paramInstanceId = useMemo(() => {
     const raw = params.instanceId;
     if (!raw) return null;
     return Array.isArray(raw) ? raw[0] ?? null : raw;
   }, [params.instanceId]);
+  const paramHabitCategory = useMemo(() => {
+    const raw = params.habitCategory;
+    const id = Array.isArray(raw) ? raw[0] : raw;
+    if (!id) return null;
+    return HABIT_CATEGORY_BY_ID[id as HabitCategoryId] ? (id as HabitCategoryId) : null;
+  }, [params.habitCategory]);
   const [visualHighlightId, setVisualHighlightId] = useState<string | null>(null);
   const [otherQuestsOpen, setOtherQuestsOpen] = useState(false);
   const scrollRef = useRef<{ scrollTo: (options: { y: number; animated?: boolean }) => void } | null>(null);
@@ -183,6 +189,11 @@ export default function GoalsScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      if (paramHabitCategory) {
+        setMode('habitudes');
+        setCategoryId(paramHabitCategory);
+        return undefined;
+      }
       if (paramInstanceId) {
         setMode('missions');
         setCategoryId(null);
@@ -192,7 +203,7 @@ export default function GoalsScreen() {
         return () => clearTimeout(t);
       }
       return undefined;
-    }, [paramInstanceId]),
+    }, [paramInstanceId, paramHabitCategory]),
   );
 
   const [activityIntent, setActivityIntent] = useState<ActivityIntent | null>(null);

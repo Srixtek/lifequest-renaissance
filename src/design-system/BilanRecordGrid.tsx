@@ -11,8 +11,8 @@ export function BilanRecordGrid({
   categoryLabel?: string | null;
 }) {
   const { width } = useWindowDimensions();
-  const minCard = 148;
-  const columns = width >= 360 ? 2 : 1;
+  const minCard = 132;
+  const columns = width >= 400 ? 3 : width >= 320 ? 2 : 1;
   const styles = useThemedStyles((c) => ({
     grid: {
       flexDirection: 'row' as const,
@@ -21,10 +21,11 @@ export function BilanRecordGrid({
       marginTop: spacing.xs,
     },
     card: {
-      flexBasis: columns === 2 ? '47%' : '100%',
+      flexBasis: columns === 3 ? '31%' : columns === 2 ? '47%' : '100%',
       flexGrow: 1,
       minWidth: minCard,
-      padding: spacing.sm,
+      padding: spacing.xs,
+      paddingHorizontal: spacing.sm,
       borderRadius: 10,
       borderWidth: 1,
       borderColor: c.line,

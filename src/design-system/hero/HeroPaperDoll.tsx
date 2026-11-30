@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { HeroPortraitArt } from '../art/HeroPortraitArt';
 import { EquipmentItemArt } from '../art/equipment/EquipmentItemArt';
@@ -5,6 +6,8 @@ import { spacing, typography, useThemedStyles } from '../theme';
 import { FORGE_EQUIPMENT_BY_ID, type ForgeEquipSlot } from '../../data/content/forgeEquipmentCatalog';
 import type { ClassId } from '../../domain/models/types';
 import { slotLabel, type mergeSlotView } from './heroScreenModel';
+import { DetailSheet } from '../ux/DetailSheet';
+import { Body, Button } from '../ui';
 
 type DollView = ReturnType<typeof mergeSlotView>;
 
@@ -17,6 +20,7 @@ type Props = {
 };
 
 export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: Props) {
+  const [sheetSlot, setSheetSlot] = useState<ForgeEquipSlot | null>(null);
   const styles = useThemedStyles((colors) => ({
     frame: {
       alignItems: 'center',
@@ -26,13 +30,13 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: spacing.md,
+      gap: spacing.sm,
     },
     centerCol: { alignItems: 'center', gap: spacing.xs },
     slotBtn: {
       alignItems: 'center',
       padding: spacing.xs,
-      minWidth: 72,
+      minWidth: 68,
     },
     slotRing: {
       borderWidth: 1,
@@ -41,39 +45,51 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
       padding: 4,
       backgroundColor: 'rgba(7,15,14,0.35)',
     },
-    slotLabel: { ...typography.caption, color: colors.copper, fontWeight: '700', marginTop: 2 },
-    slotEmpty: { ...typography.caption, color: colors.muted, fontSize: 10, textAlign: 'center' },
+    slotLabel: { ...typography.caption, color: colors.copper, fontWeight: '700', marginTop: 2, fontSize: 10 },
+    slotEmpty: { ...typography.caption, color: colors.muted, fontSize: 9, textAlign: 'center' },
     silhouette: {
       position: 'absolute',
-      width: 88,
-      height: 120,
-      borderRadius: 44,
+      width: 76,
+      height: 108,
+      borderRadius: 38,
       borderWidth: 1,
       borderColor: `${colors.emerald}33`,
-      top: 28,
+      top: 32,
     },
   }));
+
+  const onSlotPress = (slot: ForgeEquipSlot) => {
+    const view = doll[slot];
+    if (view.itemId) setSheetSlot(slot);
+    else onEquipSlot(slot);
+  };
 
   const renderSlot = (slot: ForgeEquipSlot, compact?: boolean) => {
     const view = doll[slot];
     const def = view.itemId ? FORGE_EQUIPMENT_BY_ID[view.itemId] : null;
-    const size = compact ? 44 : 48;
+    const size = compact ? 42 : 46;
     return (
       <Pressable
         key={slot}
         accessibilityRole="button"
         accessibilityLabel={`Emplacement ${slotLabel(slot)}`}
         style={styles.slotBtn}
-        onPress={() => onEquipSlot(slot)}
-        onLongPress={() => {
-          if (view.itemId && !busy) onUnequip(slot);
-        }}
+        onPress={() => onSlotPress(slot)}
       >
         <View style={styles.slotRing}>
           {view.itemId ? (
             <EquipmentItemArt catalogId={view.itemId} size={size} highlight />
           ) : (
-            <View style={{ width: size, height: size, borderRadius: 8, borderStyle: 'dashed', borderWidth: 1, borderColor: '#6B5E4A55' }} />
+            <View
+              style={{
+                width: size,
+                height: size,
+                borderRadius: 8,
+                borderStyle: 'dashed',
+                borderWidth: 1,
+                borderColor: '#6B5E4A55',
+              }}
+            />
           )}
         </View>
         <Text style={styles.slotLabel}>{slotLabel(slot)}</Text>
@@ -88,6 +104,9 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
     );
   };
 
+  const sheetView = sheetSlot ? doll[sheetSlot] : null;
+  const sheetDef = sheetView?.itemId ? FORGE_EQUIPMENT_BY_ID[sheetView.itemId] : null;
+
   return (
     <View style={styles.frame}>
       <View style={styles.silhouette} pointerEvents="none" />
@@ -95,12 +114,44 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
       <View style={styles.row}>
         {renderSlot('hand', true)}
         <View style={styles.centerCol}>
-          <HeroPortraitArt classId={classId} size={108} />
+          <HeroPortraitArt classId={classId} size={100} />
           {renderSlot('body', true)}
         </View>
         {renderSlot('trinket', true)}
       </View>
       {renderSlot('feet')}
+
+      {sheetSlot && sheetView?.itemId && sheetDef ? (
+        <DetailSheet
+          visible
+          title={sheetDef.name}
+          subtitle={slotLabel(sheetSlot)}
+          onClose={() => setSheetSlot(null)}
+          actions={[
+            {
+              label: 'Changer',
+              variant: 'secondary',
+              disabled: busy,
+              onPress: () => {
+                setSheetSlot(null);
+                onEquipSlot(sheetSlot);
+              },
+            },
+            {
+              label: 'Retirer',
+              variant: 'ghost',
+              disabled: busy,
+              onPress: () => {
+                onUnequip(sheetSlot);
+                setSheetSlot(null);
+              },
+            },
+          ]}
+        >
+          <Body muted>{sheetDef.name} équipé sur {slotLabel(sheetSlot).toLowerCase()}.</Body>
+          <Button label="Fermer" variant="ghost" compact onPress={() => setSheetSlot(null)} />
+        </DetailSheet>
+      ) : null}
     </View>
   );
 }

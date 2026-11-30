@@ -22,7 +22,6 @@ import { forgeResaleGoldForRow } from '@/src/domain/services/forgeLedger';
 import { FORGE_EQUIPMENT_BY_ID } from '@/src/data/content/forgeEquipmentCatalog';
 import { getKingdomCombatBonuses } from '@/src/domain/services/kingdomService';
 import { friendlyDbError } from '@/src/utils/dbErrors';
-import { ITEMS } from '@/src/data/content/items';
 import { XP_PER_LEVEL } from '@/src/domain/rules/xp';
 import type { ClassId, InventoryItem } from '@/src/domain/models/types';
 import type { ForgeEquipSlot } from '@/src/data/content/forgeEquipmentCatalog';
@@ -225,6 +224,7 @@ export default function CharacterScreen() {
           <HeroInventairePanel
             forged={forged}
             equipment={eq}
+            inventory={inv}
             busy={busy}
             pendingSlot={pendingSlot}
             resaleByCatalog={resaleByCatalog}
@@ -263,19 +263,6 @@ export default function CharacterScreen() {
               setHeroMsg(null);
             }}
           />
-          {inv.length > 0 ? (
-            <View style={styles.invLegacy}>
-              <Text style={styles.section}>Sac d&apos;exploration</Text>
-              {inv.map((i) => (
-                <View key={i.id} style={styles.invCard}>
-                  <View style={styles.invHeader}>
-                    <Text style={styles.itemName}>{ITEMS[i.itemId]?.name ?? i.itemId}</Text>
-                    <Text style={styles.qty}>×{i.quantity}</Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-          ) : null}
         </>
       ) : null}
 

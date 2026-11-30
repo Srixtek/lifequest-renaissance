@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 import { Body, Button, Chip } from './ui';
-import { FantasyPanel } from './FantasyPanel';
 import { spacing, typography, useThemedStyles } from './theme';
 import type { ForgeFilterSlot } from '../data/content/forgeEquipmentCatalog';
 import {
@@ -10,10 +9,13 @@ import {
   getForgeEquipmentDashboard,
 } from '../domain/services/forgeEquipmentService';
 import { getDb } from '../data/db/client';
-import { COMBAT_POTIONS } from '../data/content/combatPotions';
+import { COMBAT_POTIONS, COMBAT_POTION_BY_ID, type CombatPotionId } from '../data/content/combatPotions';
 import { craftCombatPotion } from '../domain/services/potionService';
 import { createId } from '../utils/id';
-import type { CombatPotionId } from '../data/content/combatPotions';
+import { ItemTile } from './ux/ItemTile';
+import { DetailSheet } from './ux/DetailSheet';
+import { EquipmentItemArt } from './art/equipment/EquipmentItemArt';
+import { useInventoryGridColumns } from './ux/adaptiveGrid';
 
 type Props = {
   busy: boolean;
@@ -21,31 +23,25 @@ type Props = {
   onRefresh: () => Promise<void>;
 };
 
+type ForgeTab = 'equipment' | 'potions';
+
 export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
+  const columns = useInventoryGridColumns();
   const styles = useThemedStyles((colors) => ({
     title: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.xs },
     meta: { ...typography.caption, color: colors.muted, marginBottom: spacing.sm, lineHeight: 18 },
     filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.sm },
-    card: { marginBottom: spacing.sm },
-    row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
+    tabRow: { flexDirection: 'row', gap: spacing.xs, marginBottom: spacing.sm },
   }));
 
+  const [tab, setTab] = useState<ForgeTab>('equipment');
   const [filter, setFilter] = useState<ForgeFilterSlot>('all');
   const [dash, setDash] = useState<Awaited<ReturnType<typeof getForgeEquipmentDashboard>> | null>(null);
-  const [confirmCraft, setConfirmCraft] = useState<string | null>(null);
-  const [confirmUpgrade, setConfirmUpgrade] = useState<string | null>(null);
-  const [confirmPotion, setConfirmPotion] = useState<CombatPotionId | null>(null);
+  const [detailRecipe, setDetailRecipe] = useState<string | null>(null);
+  const [detailPotion, setDetailPotion] = useState<CombatPotionId | null>(null);
+  const [confirmCraft, setConfirmCraft] = useState(false);
+  const [confirmUpgrade, setConfirmUpgrade] = useState(false);
   const potionCraftNonce = useRef<string | null>(null);
-
-  const beginPotionConfirm = (id: CombatPotionId) => {
-    potionCraftNonce.current = createId('pot');
-    setConfirmPotion(id);
-  };
-
-  const cancelPotionConfirm = () => {
-    potionCraftNonce.current = null;
-    setConfirmPotion(null);
-  };
 
   const load = useCallback(async () => {
     const db = await getDb();
@@ -68,153 +64,201 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
 
   if (!dash) return <Body muted>Chargement forge…</Body>;
 
+  const recipe = detailRecipe ? dash.recipes.find((r) => r.catalogId === detailRecipe) ?? null : null;
+  const potionDef = detailPotion ? COMBAT_POTION_BY_ID[detailPotion] : null;
+
   return (
     <View>
-      <Text style={styles.title}>Forge d&apos;Eloria — équipement</Text>
+      <Text style={styles.title}>Atelier</Text>
       <Text style={styles.meta}>
-        {dash.gold} or · {dash.shards} éclats · Forge niv. {dash.forgeLv} — revente possible depuis l&apos;onglet Héros (cycle d&apos;acquisition).
+        {dash.gold} or · {dash.shards} éclats · Forge niv. {dash.forgeLv} — revente depuis l&apos;inventaire héros.
       </Text>
-      <View style={styles.filters}>
-        {(['all', 'hand', 'body', 'trinket', 'head', 'feet'] as const).map((f) => (
-          <Chip
-            key={f}
-            label={
-              f === 'all'
-                ? 'Tout'
-                : f === 'hand'
-                  ? 'Armes'
-                  : f === 'body'
-                    ? 'Armures'
-                    : f === 'trinket'
-                      ? 'Charmes'
-                      : f === 'head'
-                        ? 'Tête'
-                        : 'Pieds'
-            }
-            selected={filter === f}
-            onPress={() => {
-              setFilter(f);
-              getDb().then((db) => getForgeEquipmentDashboard(db, f).then(setDash));
-            }}
-          />
-        ))}
+      <View style={styles.tabRow}>
+        <Chip label="Équipements" selected={tab === 'equipment'} onPress={() => setTab('equipment')} />
+        <Chip label="Potions" selected={tab === 'potions'} onPress={() => setTab('potions')} />
       </View>
-      {dash.recipes.map((r) => (
-        <FantasyPanel key={r.catalogId} style={styles.card}>
-          <Text style={styles.title}>
-            {r.name} {r.owned ? `(+${r.upgradeLevel})` : ''} · {r.rarity}
-          </Text>
-          <Text style={styles.meta}>
-            {r.statsPreview} · Prérequis : {r.prerequisiteText}
-          </Text>
-          {!r.owned ? (
-            confirmCraft === r.catalogId ? (
-              <View style={styles.row}>
-                <Body>Forger pour {r.craftGold} or{r.craftShards ? ` et ${r.craftShards} éclats` : ''} ?</Body>
-                <Button
-                  label="Confirmer"
-                  disabled={busy || !r.canCraft}
-                  onPress={() =>
-                    run(async () => {
-                      const db = await getDb();
-                      const res = await confirmForgeCraft(db, r.catalogId);
-                      setConfirmCraft(null);
-                      onMessage(res.message);
-                    })
-                  }
-                  compact
-                />
-                <Button label="Annuler" variant="ghost" onPress={() => setConfirmCraft(null)} compact />
-              </View>
-            ) : (
-              <Button
+
+      {tab === 'equipment' ? (
+        <>
+          <View style={styles.filters}>
+            {(['all', 'hand', 'body', 'trinket', 'head', 'feet'] as const).map((f) => (
+              <Chip
+                key={f}
                 label={
-                  r.canCraft
-                    ? `Forger · ${r.craftGold} or`
-                    : `Forger · ${r.craftGold} or (conditions)`
+                  f === 'all'
+                    ? 'Tout'
+                    : f === 'hand'
+                      ? 'Armes'
+                      : f === 'body'
+                        ? 'Armures'
+                        : f === 'trinket'
+                          ? 'Charmes'
+                          : f === 'head'
+                            ? 'Tête'
+                            : 'Pieds'
                 }
-                disabled={busy || !r.canCraft}
-                onPress={() => setConfirmCraft(r.catalogId)}
-                compact
+                selected={filter === f}
+                onPress={() => setFilter(f)}
               />
-            )
-          ) : r.nextUpgradeCost != null ? (
-            confirmUpgrade === r.catalogId ? (
-              <View style={styles.row}>
-                <Body>Améliorer +{r.upgradeLevel + 1} pour {r.nextUpgradeCost} or ?</Body>
-                <Button
-                  label="Confirmer"
-                  disabled={busy || !r.canUpgrade}
-                  onPress={() =>
-                    run(async () => {
-                      const db = await getDb();
-                      const owned = dash.recipes.find((x) => x.catalogId === r.catalogId);
-                      const res = await confirmForgeUpgrade(
-                        db,
-                        r.catalogId,
-                        r.upgradeLevel,
-                        owned?.acquisitionCycleId,
-                      );
-                      setConfirmUpgrade(null);
-                      onMessage(res.message);
-                    })
-                  }
-                  compact
+            ))}
+          </View>
+          <FlatList
+            data={dash.recipes}
+            key={columns}
+            numColumns={columns}
+            scrollEnabled={false}
+            keyExtractor={(r) => r.catalogId}
+            columnWrapperStyle={columns > 1 ? { gap: spacing.xs, marginBottom: spacing.xs } : undefined}
+            renderItem={({ item: r }) => (
+              <View style={{ flex: 1, maxWidth: columns > 1 ? `${100 / columns}%` : '100%' }}>
+                <ItemTile
+                  label={r.name}
+                  sublabel={r.owned ? `+${r.upgradeLevel}` : r.rarity}
+                  badge={r.owned ? 'Possédé' : undefined}
+                  art={<EquipmentItemArt catalogId={r.catalogId} size={40} />}
+                  onPress={() => {
+                    setConfirmCraft(false);
+                    setConfirmUpgrade(false);
+                    setDetailRecipe(r.catalogId);
+                  }}
+                  testID={`forge-tile-${r.catalogId}`}
                 />
-                <Button label="Annuler" variant="ghost" onPress={() => setConfirmUpgrade(null)} compact />
               </View>
-            ) : (
-              <Button
-                label={
-                  r.canUpgrade
-                    ? `Améliorer · ${r.nextUpgradeCost} or`
-                    : `Améliorer · ${r.nextUpgradeCost} or (or insuffisant)`
-                }
-                disabled={busy || !r.canUpgrade}
-                onPress={() => setConfirmUpgrade(r.catalogId)}
-                compact
+            )}
+          />
+        </>
+      ) : (
+        <FlatList
+          data={COMBAT_POTIONS}
+          numColumns={columns}
+          scrollEnabled={false}
+          keyExtractor={(p) => p.id}
+          columnWrapperStyle={columns > 1 ? { gap: spacing.xs, marginBottom: spacing.xs } : undefined}
+          renderItem={({ item: p }) => (
+            <View style={{ flex: 1, maxWidth: columns > 1 ? `${100 / columns}%` : '100%' }}>
+              <ItemTile
+                label={p.name}
+                sublabel={`${p.craftGold} or`}
+                badge="Potion"
+                onPress={() => {
+                  potionCraftNonce.current = null;
+                  setDetailPotion(p.id);
+                }}
+                testID={`forge-potion-${p.id}`}
               />
-            )
-          ) : (
-            <Body muted>Amélioration maximale.</Body>
-          )}
-        </FantasyPanel>
-      ))}
-      <Text style={[styles.title, { marginTop: spacing.md }]}>Alchimie — potions</Text>
-      <Text style={styles.meta}>3 usages max par combat (hors entraînement : inventaire simulé).</Text>
-      {COMBAT_POTIONS.map((p) => (
-        <FantasyPanel key={p.id} style={styles.card}>
-          <Text style={styles.title}>{p.name}</Text>
-          <Body muted>{p.description}</Body>
-          <Text style={styles.meta}>
-            {p.craftGold} or{p.craftShards ? ` · ${p.craftShards} éclats` : ''}
-          </Text>
-          {confirmPotion === p.id ? (
-            <View style={styles.row}>
-              <Body>
-                Brasser {p.name} pour {p.craftGold} or{p.craftShards ? ` et ${p.craftShards} éclats` : ''} ?
-              </Body>
-              <Button
-                label="Confirmer"
-                compact
-                disabled={busy}
-                onPress={() =>
-                  run(async () => {
-                    const db = await getDb();
-                    const nonce = potionCraftNonce.current ?? createId('pot');
-                    const res = await craftCombatPotion(db, p.id, nonce);
-                    cancelPotionConfirm();
-                    onMessage(res.message);
-                  })
-                }
-              />
-              <Button label="Annuler" variant="ghost" compact onPress={cancelPotionConfirm} />
             </View>
-          ) : (
-            <Button label="Brasser" compact disabled={busy} onPress={() => beginPotionConfirm(p.id)} />
           )}
-        </FantasyPanel>
-      ))}
+        />
+      )}
+
+      {recipe ? (
+        <DetailSheet
+          visible
+          title={recipe.name}
+          subtitle={recipe.owned ? `Niveau +${recipe.upgradeLevel}` : recipe.rarity}
+          onClose={() => {
+            setDetailRecipe(null);
+            setConfirmCraft(false);
+            setConfirmUpgrade(false);
+          }}
+          actions={[
+            ...(!recipe.owned
+              ? [
+                  {
+                    label: confirmCraft
+                      ? `Confirmer forger (${recipe.craftGold} or)`
+                      : `Forger · ${recipe.craftGold} or`,
+                    disabled: busy || !recipe.canCraft,
+                    onPress: () => {
+                      if (!confirmCraft) {
+                        setConfirmCraft(true);
+                        return;
+                      }
+                      void run(async () => {
+                        const db = await getDb();
+                        const res = await confirmForgeCraft(db, recipe.catalogId);
+                        setDetailRecipe(null);
+                        setConfirmCraft(false);
+                        onMessage(res.message);
+                      });
+                    },
+                  },
+                ]
+              : recipe.nextUpgradeCost != null
+                ? [
+                    {
+                      label: confirmUpgrade
+                        ? `Confirmer +${recipe.upgradeLevel + 1}`
+                        : `Améliorer · ${recipe.nextUpgradeCost} or`,
+                      variant: 'secondary' as const,
+                      disabled: busy || !recipe.canUpgrade,
+                      onPress: () => {
+                        if (!confirmUpgrade) {
+                          setConfirmUpgrade(true);
+                          return;
+                        }
+                        void run(async () => {
+                          const db = await getDb();
+                          const owned = dash.recipes.find((x) => x.catalogId === recipe.catalogId);
+                          const res = await confirmForgeUpgrade(
+                            db,
+                            recipe.catalogId,
+                            recipe.upgradeLevel,
+                            owned?.acquisitionCycleId,
+                          );
+                          setDetailRecipe(null);
+                          setConfirmUpgrade(false);
+                          onMessage(res.message);
+                        });
+                      },
+                    },
+                  ]
+                : [
+                    {
+                      label: 'Niveau max',
+                      disabled: true,
+                      onPress: () => undefined,
+                    },
+                  ]),
+          ]}
+        >
+          <EquipmentItemArt catalogId={recipe.catalogId} size={72} />
+          <Body muted>{recipe.statsPreview}</Body>
+          <Body muted>Prérequis : {recipe.prerequisiteText}</Body>
+        </DetailSheet>
+      ) : null}
+
+      {potionDef && detailPotion ? (
+        <DetailSheet
+          visible
+          title={potionDef.name}
+          subtitle={`${potionDef.craftGold} or${potionDef.craftShards ? ` · ${potionDef.craftShards} éclats` : ''}`}
+          onClose={() => {
+            setDetailPotion(null);
+            potionCraftNonce.current = null;
+          }}
+          actions={[
+            {
+              label: 'Brasser',
+              disabled: busy,
+              onPress: () => {
+                void run(async () => {
+                  const db = await getDb();
+                  const nonce = potionCraftNonce.current ?? createId('pot');
+                  potionCraftNonce.current = nonce;
+                  const res = await craftCombatPotion(db, detailPotion, nonce);
+                  setDetailPotion(null);
+                  potionCraftNonce.current = null;
+                  onMessage(res.message);
+                });
+              },
+            },
+          ]}
+        >
+          <Body muted>{potionDef.description}</Body>
+          <Body>3 usages max par combat.</Body>
+        </DetailSheet>
+      ) : null}
     </View>
   );
 }
