@@ -43,7 +43,7 @@ function rowToCombat(r: Record<string, unknown>): StoredCombat {
     enemyPhase: Number(r.enemy_phase ?? 0),
     concentration: Number(r.concentration ?? CONCENTRATION_START),
     ultimateGauge: Number(r.ultimate_gauge ?? 0),
-    potionGuardTurns: 0,
+    potionGuardTurns: Number(r.potion_guard_turns ?? 0),
     potionsUsed: Number(r.potions_used ?? 0),
     heroGuarding: !!r.hero_guarding,
     outcome: (r.outcome as CombatOutcome) ?? null,
@@ -139,7 +139,7 @@ export async function saveCombatState(db: Conn, state: StoredCombat): Promise<vo
     `UPDATE kingdom_combat SET
       active = ?, hero_hp = ?, hero_hp_max = ?, enemy_hp = ?, enemy_hp_max = ?,
       turn_number = ?, enemy_intent = ?, enemy_intent_index = ?, enemy_id = ?, enemy_phase = ?, concentration = ?,
-      ultimate_gauge = ?, potions_used = ?, hero_guarding = ?, outcome = ?, log_json = ?, first_win_rewarded = ?,
+      ultimate_gauge = ?, potion_guard_turns = ?, potions_used = ?, hero_guarding = ?, outcome = ?, log_json = ?, first_win_rewarded = ?,
       combat_mode = ?, campaign_stage_id = ?, updated_at = ?, combat_stats_json = ?
      WHERE id = 1`,
     state.active ? 1 : 0,
@@ -154,6 +154,7 @@ export async function saveCombatState(db: Conn, state: StoredCombat): Promise<vo
     state.enemyPhase,
     state.concentration,
     state.ultimateGauge ?? 0,
+    state.potionGuardTurns ?? 0,
     state.potionsUsed ?? 0,
     state.heroGuarding ? 1 : 0,
     state.outcome,

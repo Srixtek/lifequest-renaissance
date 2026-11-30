@@ -6,35 +6,59 @@ import {
   type CombatPotionId,
 } from '../../data/content/combatPotions';
 import * as rpgRepo from '../../data/db/repositories/rpgRepo';
+import { createId } from '../../utils/id';
 
 type Conn = Db | SqlRunner;
 
 export async function craftCombatPotion(
   db: Db,
   potionId: CombatPotionId,
+  craftNonce?: string,
 ): Promise<{ ok: boolean; code?: string; message: string }> {
   const def = COMBAT_POTION_BY_ID[potionId];
   if (!def) return { ok: false, code: 'unknown', message: 'Potion inconnue.' };
   let result: { ok: boolean; code?: string; message: string } = { ok: false, message: 'Échec.' };
-  await db.withExclusiveTransactionAsync(async (tx) => {
-    const key = potionCraftKey(potionId, new Date().toISOString());
-    const spent = await rpgRepo.spendGold(tx, def.craftGold, `Brassage — ${def.name}`, key);
-    if (spent === 'insufficient') {
-      result = { ok: false, code: 'gold', message: `Or insuffisant (${def.craftGold}).` };
-      return;
-    }
-    if (def.craftShards > 0) {
-      const ok = await rpgRepo.spendShards(tx, def.craftShards, `Brassage — ${def.name}`, `${key}:shards`);
-      if (!ok) {
+  try {
+    await db.withExclusiveTransactionAsync(async (tx) => {
+      const nonce = craftNonce ?? createId('pot');
+      const key = potionCraftKey(potionId, nonce);
+      const character = await rpgRepo.getCharacter(tx);
+      if (def.craftShards > 0 && character.shards < def.craftShards) {
         result = { ok: false, code: 'shards', message: `Éclats insuffisants (${def.craftShards}).` };
         return;
       }
+      const goldBal = await rpgRepo.getGoldBalance(tx);
+      if (goldBal < def.craftGold) {
+        result = { ok: false, code: 'gold', message: `Or insuffisant (${def.craftGold}).` };
+        return;
+      }
+      if (def.craftShards > 0) {
+        const shardOk = await rpgRepo.spendShards(
+          tx,
+          def.craftShards,
+          `Brassage — ${def.name}`,
+          `${key}:shards`,
+        );
+        if (!shardOk) {
+          result = { ok: false, code: 'shards', message: `Éclats insuffisants (${def.craftShards}).` };
+          return;
+        }
+      }
+      const spent = await rpgRepo.spendGold(tx, def.craftGold, `Brassage — ${def.name}`, key);
+      if (spent === 'insufficient') {
+        throw new Error('potion_craft_gold_rollback');
+      }
+      if (spent !== 'duplicate') {
+        await rpgRepo.grantItem(tx, potionId);
+      }
+      result = { ok: true, message: `${def.name} ajoutée à l'inventaire.` };
+    });
+  } catch (err) {
+    if (String((err as Error)?.message).includes('potion_craft_gold_rollback')) {
+      return { ok: false, code: 'gold', message: 'Or insuffisant — aucun éclat débité.' };
     }
-    if (spent !== 'duplicate') {
-      await rpgRepo.grantItem(tx, potionId);
-    }
-    result = { ok: true, message: `${def.name} ajoutée à l'inventaire.` };
-  });
+    throw err;
+  }
   return result;
 }
 

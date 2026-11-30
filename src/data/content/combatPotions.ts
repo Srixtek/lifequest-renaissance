@@ -31,7 +31,7 @@ export const COMBAT_POTIONS: CombatPotionDef[] = [
   {
     id: 'potion_guard',
     name: 'Tincture de protection',
-    description: 'Réduction accrue des dégâts reçus ce tour.',
+    description: 'Garde renforcée ce tour (dégâts ennemis atténués, inclut leur riposte).',
     craftGold: 7,
     craftShards: 1,
     guardTurns: 1,
