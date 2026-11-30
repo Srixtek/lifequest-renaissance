@@ -33,7 +33,7 @@ type Props = {
   inv: InventoryItem[];
   busy: boolean;
   onEquipSlot: (slot: string) => void;
-  onUnequip: (slot: string) => void;
+  onUnequip: (slot: string) => Promise<boolean>;
   onSelectTab: (tab: HeroTab) => void;
 };
 

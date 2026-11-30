@@ -15,7 +15,7 @@ type Props = {
   bonuses: KingdomCombatBonuses | null;
   board: HeroSkillBoard | null;
   busy: boolean;
-  onUnlock: (nodeId: string) => Promise<void>;
+  onUnlock: (nodeId: string) => Promise<boolean>;
   onConfirmUnlock: (nodeId: string | null) => void;
   pendingUnlock: string | null;
 };
@@ -45,7 +45,7 @@ export function HeroCompetencesPanel({
   const handleUnlock = useCallback(
     async (nodeId: string) => {
       setMsg(null);
-      await onUnlock(nodeId);
+      return onUnlock(nodeId);
     },
     [onUnlock],
   );
@@ -104,7 +104,11 @@ export function HeroCompetencesPanel({
                 label="Confirmer"
                 compact
                 disabled={busy}
-                onPress={() => handleUnlock(pendingNode.id).then(() => onConfirmUnlock(null))}
+                onPress={() => {
+                  void handleUnlock(pendingNode.id).then((ok) => {
+                    if (ok) onConfirmUnlock(null);
+                  });
+                }}
               />
               <Button label="Annuler" variant="ghost" compact disabled={busy} onPress={() => onConfirmUnlock(null)} />
             </View>

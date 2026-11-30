@@ -6,11 +6,10 @@ import { spacing, typography, useThemedStyles } from '../theme';
 import { ItemTile } from '../ux/ItemTile';
 import { DetailSheet } from '../ux/DetailSheet';
 import { UXEmptyState } from '../ux/EmptyErrorStates';
-import { useInventoryGridColumns } from '../ux/adaptiveGrid';
+import { useContainerGridColumns } from '../ux/adaptiveGrid';
 import {
   effectiveForgeStats,
   FORGE_EQUIPMENT_BY_ID,
-  forgeResaleGold,
   EQUIP_SLOT_LABELS,
   type ForgeEquipSlot,
 } from '../../data/content/forgeEquipmentCatalog';
@@ -26,8 +25,8 @@ type Props = {
   inventory: InventoryItem[];
   busy: boolean;
   pendingSlot: ForgeEquipSlot | null;
-  onEquip: (catalogId: string) => void;
-  onSell: (catalogId: string, expected: ForgeSellConfirmation) => void;
+  onEquip: (catalogId: string) => Promise<boolean>;
+  onSell: (catalogId: string, expected: ForgeSellConfirmation) => Promise<boolean>;
   resaleByCatalog: Record<string, number>;
   onToggleFavorite: (catalogId: string) => void;
   onToggleProtected: (catalogId: string) => void;
@@ -57,8 +56,9 @@ export function HeroInventairePanel({
   const [detailPotion, setDetailPotion] = useState<CombatPotionId | null>(null);
   const [confirmSell, setConfirmSell] = useState(false);
   const sellFrozen = useRef<ForgeSellConfirmation | null>(null);
+  const sellBusy = useRef(false);
   const [filter, setFilter] = useState<InvFilter>(pendingSlot ?? 'all');
-  const columns = useInventoryGridColumns();
+  const { columns, onGridLayout } = useContainerGridColumns();
   const styles = useThemedStyles((colors) => ({
     hint: { ...typography.caption, color: colors.muted, marginBottom: spacing.sm },
     filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.sm },
@@ -108,6 +108,19 @@ export function HeroInventairePanel({
   const detailRow = detailId ? forged.find((f) => f.catalogId === detailId) ?? null : null;
   const detailDef = detailId ? FORGE_EQUIPMENT_BY_ID[detailId] : null;
 
+  const equippedInSlot = useMemo(() => {
+    if (!detailDef) return null;
+    const slotItem = equipment.find((e) => {
+      if (!e.itemId) return false;
+      return FORGE_EQUIPMENT_BY_ID[e.itemId]?.slot === detailDef.slot;
+    });
+    if (!slotItem?.itemId || slotItem.itemId === detailId) return null;
+    const row = forged.find((f) => f.catalogId === slotItem.itemId);
+    const def = FORGE_EQUIPMENT_BY_ID[slotItem.itemId];
+    if (!row || !def) return null;
+    return { row, def };
+  }, [detailDef, detailId, equipment, forged]);
+
   if (forged.length === 0 && [...potionQty.values()].every((q) => q <= 0)) {
     return (
       <UXEmptyState
@@ -130,9 +143,7 @@ export function HeroInventairePanel({
 
   const detailEquipped = detailId ? equipment.some((e) => e.itemId === detailId) : false;
   const detailResale =
-    detailId && detailRow && detailDef
-      ? resaleByCatalog[detailId] ?? forgeResaleGold(detailDef, detailRow.upgradeLevel)
-      : 0;
+    detailId && detailRow && detailDef && resaleByCatalog[detailId] != null ? resaleByCatalog[detailId] : 0;
 
   const closeDetail = () => {
     setDetailId(null);
@@ -154,8 +165,33 @@ export function HeroInventairePanel({
         { id: 'feet', label: 'Pieds' },
       ];
 
+  const statDeltaLine = (() => {
+    if (!detailDef || !detailRow) return null;
+    const next = effectiveForgeStats(detailDef, detailRow.upgradeLevel);
+    const cur = equippedInSlot ? effectiveForgeStats(equippedInSlot.def, equippedInSlot.row.upgradeLevel) : null;
+  const fmt = (key: 'attack' | 'hp' | 'defense' | 'concentration', label: string) => {
+      const n = next[key] ?? 0;
+      const c = cur?.[key] ?? 0;
+      const d = n - c;
+      if (!cur && n <= 0) return null;
+      if (!cur) return `+${n} ${label}`;
+      if (d === 0) return null;
+      return `${d > 0 ? '+' : ''}${d} ${label}`;
+    };
+    const parts = [
+      fmt('attack', 'att'),
+      fmt('hp', 'PV'),
+      fmt('defense', 'déf'),
+      fmt('concentration', 'conc'),
+    ].filter(Boolean);
+    return parts.length ? (cur ? `Vs équipé : ${parts.join(' · ')}` : `Bonus : ${parts.join(' · ')}`) : null;
+  })();
+
   return (
-    <View style={{ flex: 1 }}>
+    <View
+      style={{ flex: 1 }}
+      onLayout={({ nativeEvent }) => onGridLayout(nativeEvent.layout.width)}
+    >
       <Text style={styles.hint}>
         {pendingSlot
           ? `Sélection pour : ${EQUIP_SLOT_LABELS[pendingSlot]} — pièces compatibles uniquement.`
@@ -245,8 +281,10 @@ export function HeroInventairePanel({
               label: detailEquipped ? 'Déjà équipé' : 'Équiper',
               disabled: busy || detailEquipped,
               onPress: () => {
-                onEquip(detailId!);
-                closeDetail();
+                if (busy) return;
+                void onEquip(detailId!).then((ok) => {
+                  if (ok) closeDetail();
+                });
               },
             },
             {
@@ -270,6 +308,7 @@ export function HeroInventairePanel({
                     variant: confirmSell ? ('primary' as const) : ('ghost' as const),
                     disabled: busy,
                     onPress: () => {
+                      if (busy || sellBusy.current) return;
                       if (!confirmSell) {
                         sellFrozen.current = {
                           expectedUpgradeLevel: detailRow.upgradeLevel,
@@ -281,8 +320,15 @@ export function HeroInventairePanel({
                       }
                       const frozen = sellFrozen.current;
                       if (!frozen) return;
-                      onSell(detailId!, frozen);
-                      closeDetail();
+                      sellBusy.current = true;
+                      void onSell(detailId!, frozen)
+                        .then((ok) => {
+                          if (ok) closeDetail();
+                          else setConfirmSell(false);
+                        })
+                        .finally(() => {
+                          sellBusy.current = false;
+                        });
                     },
                   },
                 ]
@@ -304,6 +350,7 @@ export function HeroInventairePanel({
                   .join(' · ') || 'Aucun bonus';
               })()}
             </Body>
+            {statDeltaLine ? <Body muted>{statDeltaLine}</Body> : null}
           </FantasyPanel>
         </DetailSheet>
       ) : null}

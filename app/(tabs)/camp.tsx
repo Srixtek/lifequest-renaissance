@@ -51,14 +51,15 @@ export default function CampScreen() {
   },
   settingsBtnText: { ...typography.caption, color: colors.ink, fontWeight: '700' },
   heroOverlay: {
-    marginTop: -spacing.sm,
+    marginTop: -spacing.md,
     paddingTop: 0,
+    marginBottom: spacing.xs,
   },
   realm: { ...typography.label, color: colors.gold },
   pseudo: { ...typography.hero, color: colors.ink, marginTop: 4 },
   classLine: { ...typography.caption, color: colors.muted, marginTop: 2, marginBottom: spacing.xs },
-  sectionTitle: { ...typography.title, color: colors.ink, marginTop: spacing.lg, fontSize: 20 },
-  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginBottom: spacing.xs },
+  sectionTitle: { ...typography.title, color: colors.ink, marginTop: spacing.md, fontSize: 18, lineHeight: 24 },
+  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xs },
 }));
 
   const router = useRouter();

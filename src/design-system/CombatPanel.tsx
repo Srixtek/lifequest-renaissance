@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { EnemyId } from '../data/content/kingdom';
 import { SKILL_CONCENTRATION_COST, CONCENTRATION_MAX } from '../data/content/kingdom';
@@ -7,7 +7,8 @@ import { enemyDisplayName } from '../domain/combat/combatEngine';
 import { CombatArenaArt } from './art/CombatArenaArt';
 import { RegionCombatBackdropArt } from './art/RegionCombatBackdropArt';
 import { CombatFighterArt } from './art/CombatFighterArt';
-import type { CombatSnapshot } from '../domain/combat/combatEngine';
+import type { CombatAction, CombatFxPulse, CombatSnapshot } from '../domain/combat/combatEngine';
+import { COMBAT_POTIONS } from '../data/content/combatPotions';
 import type { ClassId } from '../domain/models/types';
 import { Button, Body } from './ui';
 import { colors, spacing, typography } from './theme';
@@ -30,9 +31,7 @@ type Props = {
   onDefend: () => void;
   onSkill: () => void;
   onUltimate?: () => void;
-  onPotionHeal?: () => void;
-  onPotionFocus?: () => void;
-  onPotionGuard?: () => void;
+  onPotion?: (action: Extract<CombatAction, 'potion_heal' | 'potion_focus' | 'potion_guard'>) => void;
   onLeave?: () => void;
   regionId?: string;
   combatMode?: 'arena' | 'campaign' | 'training';
@@ -69,9 +68,7 @@ export function CombatPanel({
   onDefend,
   onSkill,
   onUltimate,
-  onPotionHeal,
-  onPotionFocus,
-  onPotionGuard,
+  onPotion,
   onLeave,
   regionId,
   combatMode = 'arena',
@@ -86,6 +83,8 @@ export function CombatPanel({
   const [flash, setFlash] = useState<'hit' | 'defend' | null>(null);
   const [logExpanded, setLogExpanded] = useState(false);
   const [floatHint, setFloatHint] = useState<string | null>(null);
+  const [potionOpen, setPotionOpen] = useState(false);
+  const fxPlaybackKey = useRef<string | null>(null);
   const { width: screenWidth } = useWindowDimensions();
   const [stageWidth, setStageWidth] = useState<number | null>(null);
   // Screen horizontal padding + FantasyPanel inner padding/borders.
@@ -98,28 +97,60 @@ export function CombatPanel({
   );
 
   useEffect(() => {
-    const fx = combat.lastFx;
-    if (!fx || combat.outcome) return;
-    if (fx.kind === 'enemy_strike' || fx.kind === 'player_strike') {
-      if (!visualFxMuted) {
-        setFlash('hit');
-        if (fx.kind === 'enemy_strike' && fx.damage != null) setFloatHint(`-${fx.damage}`);
+    const seq =
+      combat.fxSequence?.length
+        ? combat.fxSequence
+        : combat.lastFx
+          ? [combat.lastFx]
+          : [];
+    if (!seq.length || combat.outcome) return;
+    const turnKey = `${combat.updatedAt}|${combat.turnNumber}`;
+    if (fxPlaybackKey.current === turnKey) return;
+    fxPlaybackKey.current = turnKey;
+
+    let cancelled = false;
+    const timeouts: ReturnType<typeof setTimeout>[] = [];
+
+    const playPulse = (fx: CombatFxPulse) => {
+      if (fx.kind === 'enemy_strike' || fx.kind === 'player_strike') {
+        if (!visualFxMuted) {
+          setFlash('hit');
+          if (fx.kind === 'enemy_strike' && fx.damage != null) setFloatHint(`-${fx.damage}`);
+          else setFloatHint(null);
+        }
+        if (soundEnabled) void playEloriaSfx('hit');
+        if (vibrationEnabled) vibrateCombatPulse('hit');
+        timeouts.push(
+          setTimeout(() => {
+            setFlash(null);
+            setFloatHint(null);
+          }, 220),
+        );
+      } else if (fx.kind === 'player_guard') {
+        if (!visualFxMuted) setFlash('defend');
+        if (vibrationEnabled) vibrateCombatPulse('defend');
+        timeouts.push(setTimeout(() => setFlash(null), 220));
       }
-      if (soundEnabled) void playEloriaSfx('hit');
-      if (vibrationEnabled) vibrateCombatPulse('hit');
-      const t = setTimeout(() => {
-        setFlash(null);
-        setFloatHint(null);
-      }, 220);
-      return () => clearTimeout(t);
-    }
-    if (fx.kind === 'player_guard') {
-      if (!visualFxMuted) setFlash('defend');
-      if (vibrationEnabled) vibrateCombatPulse('defend');
-      const t = setTimeout(() => setFlash(null), 220);
-      return () => clearTimeout(t);
-    }
-  }, [combat.updatedAt, combat.lastFx, visualFxMuted, soundEnabled, vibrationEnabled, combat.outcome]);
+    };
+
+    seq.forEach((pulse, index) => {
+      timeouts.push(setTimeout(() => !cancelled && playPulse(pulse), index * 260));
+    });
+
+    return () => {
+      cancelled = true;
+      for (const t of timeouts) clearTimeout(t);
+    };
+  }, [
+    combat.updatedAt,
+    combat.turnNumber,
+    combat.fxSequence,
+    combat.lastFx,
+    visualFxMuted,
+    soundEnabled,
+    vibrationEnabled,
+    combat.outcome,
+  ]);
 
   return (
     <FantasyPanel>
@@ -225,17 +256,33 @@ export function CombatPanel({
                 compact
               />
             ) : null}
-            {onPotionHeal && potionsLeft > 0 ? (
-              <View style={styles.actionRow}>
-                <View style={styles.actionHalf}>
-                  <Button label="Soin" variant="ghost" onPress={onPotionHeal} disabled={busy} compact />
-                </View>
-                <View style={styles.actionHalf}>
-                  <Button label="Concentration" variant="ghost" onPress={onPotionFocus!} disabled={busy} compact />
-                </View>
-                <View style={styles.actionHalf}>
-                  <Button label="Protection" variant="ghost" onPress={onPotionGuard!} disabled={busy} compact />
-                </View>
+            {onPotion && potionsLeft > 0 ? (
+              <View style={styles.potionBlock}>
+                <Button
+                  label={potionOpen ? 'Fermer potions' : `Potion · ${potionsLeft} restante${potionsLeft > 1 ? 's' : ''}`}
+                  variant="ghost"
+                  onPress={() => setPotionOpen((v) => !v)}
+                  disabled={busy}
+                  compact
+                />
+                {potionOpen ? (
+                  <View style={styles.potionPicker}>
+                    {COMBAT_POTIONS.map((p) => (
+                      <View key={p.id} style={styles.potionChoice}>
+                        <Button
+                          label={p.name}
+                          variant="secondary"
+                          compact
+                          disabled={busy}
+                          onPress={() => {
+                            setPotionOpen(false);
+                            onPotion(p.id);
+                          }}
+                        />
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
               </View>
             ) : null}
             {potionsLeft <= 0 ? <Text style={styles.logLine}>Potions épuisées pour ce combat.</Text> : null}
@@ -413,6 +460,9 @@ const styles = StyleSheet.create({
   hpNumeric: { ...typography.caption, color: colors.muted, fontWeight: '700', flex: 1, minWidth: 120 },
   actionRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'stretch', marginTop: spacing.xs },
   actionHalf: { flex: 1, minWidth: 0 },
+  potionBlock: { marginTop: spacing.xs, gap: spacing.xs },
+  potionPicker: { gap: spacing.xs },
+  potionChoice: { width: '100%' },
   fighters: {
     flexDirection: 'row',
     alignItems: 'flex-end',

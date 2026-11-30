@@ -49,8 +49,8 @@ function rowToCombat(r: Record<string, unknown>): StoredCombat {
     heroGuarding: !!r.hero_guarding,
     outcome: (r.outcome as CombatOutcome) ?? null,
     ...(() => {
-      const { lines, lastFx } = parseCombatLogJson(String(r.log_json || '[]'));
-      return { log: lines, lastFx };
+      const { lines, lastFx, fxSequence } = parseCombatLogJson(String(r.log_json || '[]'));
+      return { log: lines, lastFx, fxSequence };
     })(),
     firstWinRewarded: !!r.first_win_rewarded,
     combatMode:
@@ -162,7 +162,7 @@ export async function saveCombatState(db: Conn, state: StoredCombat): Promise<vo
     state.potionsUsed ?? 0,
     state.heroGuarding ? 1 : 0,
     state.outcome,
-    serializeCombatLogJson(state.log, state.lastFx ?? null),
+    serializeCombatLogJson(state.log, state.lastFx ?? null, state.fxSequence ?? null),
     state.firstWinRewarded ? 1 : 0,
     state.combatMode,
     state.campaignStageId,

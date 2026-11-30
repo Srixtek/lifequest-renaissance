@@ -12,7 +12,12 @@ import {
   performCombatAction,
   skillNameForClass,
 } from '@/src/domain/services/kingdomService';
-import { combatStatsFromBonuses, skillAffordable, ultimateReady } from '@/src/domain/combat/combatEngine';
+import {
+  combatStatsFromBonuses,
+  skillAffordable,
+  ultimateReady,
+  type CombatAction,
+} from '@/src/domain/combat/combatEngine';
 import { COMBAT_POTION_LIMIT } from '@/src/data/content/heroSkillTree';
 import { regionIdForCampaignFight } from '@/src/domain/rules/campaignRegion';
 import { useAppStore } from '@/src/state/appStore';
@@ -117,27 +122,11 @@ export default function KingdomCombatScreen() {
       const rev = kingdom.combat.updatedAt;
       return run((db) => performCombatAction(db, 'ultimate', turn, rev).then((r) => ({ message: r.message })));
     },
-    onPotionHeal: () => {
+    onPotion: (action: Extract<CombatAction, 'potion_heal' | 'potion_focus' | 'potion_guard'>) => {
       const turn = kingdom.combat.turnNumber;
       const rev = kingdom.combat.updatedAt;
       return run(
-        (db) => performCombatAction(db, 'potion_heal', turn, rev).then((r) => ({ message: r.message })),
-        { syncGlobal: true },
-      );
-    },
-    onPotionFocus: () => {
-      const turn = kingdom.combat.turnNumber;
-      const rev = kingdom.combat.updatedAt;
-      return run(
-        (db) => performCombatAction(db, 'potion_focus', turn, rev).then((r) => ({ message: r.message })),
-        { syncGlobal: true },
-      );
-    },
-    onPotionGuard: () => {
-      const turn = kingdom.combat.turnNumber;
-      const rev = kingdom.combat.updatedAt;
-      return run(
-        (db) => performCombatAction(db, 'potion_guard', turn, rev).then((r) => ({ message: r.message })),
+        (db) => performCombatAction(db, action, turn, rev).then((r) => ({ message: r.message })),
         { syncGlobal: true },
       );
     },
