@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { EnemyId } from '../data/content/kingdom';
 import { SKILL_CONCENTRATION_COST, CONCENTRATION_MAX } from '../data/content/kingdom';
 import { enemyDisplayName } from '../domain/combat/combatEngine';
 import { CombatArenaArt } from './art/CombatArenaArt';
+import { RegionCombatBackdropArt } from './art/RegionCombatBackdropArt';
 import { CombatFighterArt } from './art/CombatFighterArt';
 import type { CombatSnapshot } from '../domain/combat/combatEngine';
 import type { ClassId } from '../domain/models/types';
@@ -24,6 +25,8 @@ type Props = {
   onDefend: () => void;
   onSkill: () => void;
   onLeave?: () => void;
+  regionId?: string;
+  combatMode?: 'arena' | 'campaign' | 'training';
 };
 
 const CLASS_LABELS: Record<ClassId, string> = {
@@ -55,24 +58,37 @@ export function CombatPanel({
   onDefend,
   onSkill,
   onLeave,
+  regionId,
+  combatMode = 'arena',
 }: Props) {
   const reduceHook = useReduceMotion();
   const reduceMotion = reduceProp ?? reduceHook;
   const intent = intentCopy(combat.enemyIntent);
   const [flash, setFlash] = useState<'hit' | 'defend' | null>(null);
+  const [logExpanded, setLogExpanded] = useState(false);
+  const [floatHint, setFloatHint] = useState<string | null>(null);
   const { width: screenWidth } = useWindowDimensions();
   const [stageWidth, setStageWidth] = useState<number | null>(null);
   // Screen horizontal padding + FantasyPanel inner padding/borders.
   const estimatedWidth = Math.max(180, screenWidth - spacing.lg * 2 - spacing.md * 2 - 4);
   const visual = computeCombatVisualLayout(stageWidth ?? estimatedWidth);
   const enemyId = (combat.enemyId ?? 'thorn_guardian') as EnemyId;
+  const logLines = useMemo(
+    () => (logExpanded ? combat.log : combat.log.slice(-4)),
+    [combat.log, logExpanded],
+  );
 
   useEffect(() => {
     const last = combat.log[combat.log.length - 1] ?? '';
     if (reduceMotion || combat.outcome) return;
     if (last.includes('frappe') || last.includes('dégâts')) {
       setFlash('hit');
-      const t = setTimeout(() => setFlash(null), 220);
+      const dmg = last.match(/(\d+)\s*dégâts/i);
+      if (dmg) setFloatHint(`-${dmg[1]}`);
+      const t = setTimeout(() => {
+        setFlash(null);
+        setFloatHint(null);
+      }, 220);
       return () => clearTimeout(t);
     }
     if (last.includes('défense')) {
@@ -91,7 +107,16 @@ export function CombatPanel({
           if (w > 0 && w !== stageWidth) setStageWidth(w);
         }}
       >
-        <CombatArenaArt height={visual.stageHeight} />
+        {combatMode === 'campaign' && regionId ? (
+          <RegionCombatBackdropArt regionId={regionId} width={stageWidth ?? estimatedWidth} height={visual.stageHeight} />
+        ) : combatMode === 'training' ? (
+          <RegionCombatBackdropArt regionId="wind" width={stageWidth ?? estimatedWidth} height={visual.stageHeight} />
+        ) : (
+          <CombatArenaArt height={visual.stageHeight} />
+        )}
+        {floatHint && !reduceMotion ? (
+          <Text style={styles.floatDamage}>{floatHint}</Text>
+        ) : null}
         <View style={styles.fighters}>
           <FighterSlot label={CLASS_LABELS[classId]} side="left">
             <CombatFighterArt kind="hero" classId={classId} size={visual.fighterSize} pulse={!combat.outcome} />
@@ -173,9 +198,13 @@ export function CombatPanel({
       {combat.outcome && onLeave ? (
         <Button label="Revenir au bastion" variant="ghost" onPress={onLeave} disabled={busy} />
       ) : null}
-      <Text style={styles.logHeading}>Journal du combat</Text>
-      <ScrollView style={styles.log} nestedScrollEnabled>
-        {combat.log.slice(-8).map((line, i) => (
+      <Pressable onPress={() => setLogExpanded((v) => !v)} accessibilityRole="button">
+        <Text style={styles.logHeading}>
+          Journal du combat {logExpanded ? '(réduit)' : '(étendu)'}
+        </Text>
+      </Pressable>
+      <ScrollView style={[styles.log, logExpanded && styles.logExpanded]} nestedScrollEnabled>
+        {logLines.map((line, i) => (
           <Text key={`${i}-${line.slice(0, 12)}`} style={styles.logLine}>
             {line}
           </Text>
@@ -365,7 +394,19 @@ const styles = StyleSheet.create({
   hpFill: { height: '100%', borderRadius: 4 },
   actions: { marginVertical: spacing.sm, gap: spacing.xs },
   logHeading: { ...typography.caption, color: colors.copper, marginTop: spacing.sm, fontWeight: '700' },
-  log: { maxHeight: 96, marginTop: spacing.xs },
+  log: { maxHeight: 72, marginTop: spacing.xs },
+  logExpanded: { maxHeight: 140 },
+  floatDamage: {
+    position: 'absolute',
+    right: '28%',
+    top: '32%',
+    color: colors.warn,
+    fontWeight: '800',
+    fontSize: 16,
+    textShadowColor: '#000',
+    textShadowRadius: 3,
+    textShadowOffset: { width: 0, height: 1 },
+  },
   logLine: { ...typography.caption, color: colors.muted, marginBottom: 2, fontSize: 11 },
   outcome: { borderRadius: 8, padding: spacing.md, marginVertical: spacing.sm, gap: spacing.xs },
   winStage: { backgroundColor: 'rgba(212,175,55,0.12)' },

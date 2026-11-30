@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { CampaignRegionPathArt } from './art/CampaignRegionPathArt';
 import type { getKingdomView } from '../domain/services/kingdomService';
 import { enemyDisplayName } from '../domain/combat/combatEngine';
 import { ELORIA_CAMPAIGN_MAX_STAGE } from '../data/content/eloriaCampaign';
@@ -21,15 +22,16 @@ type Props = {
 function statusLabel(status: string): string {
   switch (status) {
     case 'cleared':
-      return '✓';
+      return 'OK';
     case 'unlocked':
-      return '•';
+      return '>>';
     default:
-      return '🔒';
+      return '--';
   }
 }
 
 export function EloriaCampaignPanel({ campaign, busy, combatOpen, onStartStage, onResume }: Props) {
+  const { width } = useWindowDimensions();
   const styles = useThemedStyles((colors) => ({
     panel: { gap: spacing.sm },
     title: { ...typography.title, color: colors.gold },
@@ -100,6 +102,17 @@ export function EloriaCampaignPanel({ campaign, busy, combatOpen, onStartStage, 
           Prochain : {nextStage.number}. {nextStage.name} — {enemyDisplayName(nextStage.enemyId as EnemyId)}
         </Text>
       ) : null}
+      <CampaignRegionPathArt
+        width={Math.max(280, width - 48)}
+        regions={campaign.regions.map((r, index) => ({
+          id: r.id,
+          index,
+          unlocked: r.unlocked,
+          cleared: r.cleared,
+          current:
+            campaign.highestUnlocked >= r.stageStart && campaign.highestUnlocked <= r.stageEnd,
+        }))}
+      />
       <View style={styles.regions}>
         {campaign.regions.map((r) => {
           const stages = stagesByRegion.get(r.id) ?? [];

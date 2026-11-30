@@ -81,7 +81,7 @@ export function HeroInventairePanel({
           if (!def) return null;
           const equipped = equipment.some((e) => e.itemId === item.catalogId);
           const st = effectiveForgeStats(def, item.upgradeLevel);
-          const resale = forgeResaleGold(def);
+          const resale = forgeResaleGold(def, item.upgradeLevel);
           const slotOk = !pendingSlot || def.slot === pendingSlot;
           return (
             <View style={[styles.cell, item.isFavorite && styles.cellFav, { width: '31%' }]}>

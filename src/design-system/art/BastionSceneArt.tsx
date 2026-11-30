@@ -107,7 +107,7 @@ export function BastionSceneArt({
         />
 
         {/* zones */}
-        <ArenaMark cx={centers.combat} baseY={groundY} scale={scale} />
+        <ArenaMark cx={centers.combat} baseY={groundY} scale={scale} trainingLevel={trainingLevel} />
         <CampMark cx={centers.camp} baseY={groundY} scale={scale} level={bastionLevel} remparts={rempartsLevel} training={trainingLevel} />
         <ForgeMark cx={centers.forge} baseY={groundY} scale={scale} level={forgeLevel} />
 
@@ -116,7 +116,12 @@ export function BastionSceneArt({
         <Path d={`M0 ${groundY + 22} L${width} ${groundY + 22} L${width} ${height} L0 ${height} Z`} fill="#070F0E" opacity="0.9" />
 
         {/* labels */}
-        <ZoneLabel x={centers.combat} y={labelY} text="Arène" accent={colors.goldBright} />
+        <ZoneLabel
+          x={centers.combat}
+          y={labelY}
+          text={trainingLevel >= 1 ? 'Arène & entraînement' : 'Arène'}
+          accent={colors.goldBright}
+        />
         <ZoneLabel
           x={centers.camp}
           y={labelY}
@@ -158,7 +163,17 @@ function Bush({ x, baseY }: { x: number; baseY: number }) {
   return <Ellipse cx={x} cy={baseY - 6} rx="14" ry="8" fill={ep.moss} opacity="0.7" />;
 }
 
-function ArenaMark({ cx, baseY, scale }: { cx: number; baseY: number; scale: number }) {
+function ArenaMark({
+  cx,
+  baseY,
+  scale,
+  trainingLevel,
+}: {
+  cx: number;
+  baseY: number;
+  scale: number;
+  trainingLevel: number;
+}) {
   const w = 52 * scale;
   const h = 38 * scale;
   return (
@@ -173,6 +188,23 @@ function ArenaMark({ cx, baseY, scale }: { cx: number; baseY: number; scale: num
       />
       <Path d={`M${cx - 6} ${baseY - h * 0.5} L${cx + 6} ${baseY - h * 0.5}`} stroke={colors.goldBright} strokeWidth="1.2" opacity="0.7" />
       <Circle cx={cx} cy={baseY - h * 0.62} r={3 * scale} fill={colors.goldBright} opacity="0.5" />
+      {trainingLevel >= 1 ? (
+        <Path
+          d={`M${cx - w * 0.15} ${baseY - h * 0.35} H${cx + w * 0.15} V${baseY - h * 0.2} H${cx - w * 0.15} Z`}
+          fill={colors.emerald}
+          opacity={trainingLevel >= 2 ? 0.85 : 0.65}
+        />
+      ) : null}
+      {trainingLevel >= 2 ? (
+        <Rect
+          x={cx - w * 0.35}
+          y={baseY - h * 0.18}
+          width={w * 0.7}
+          height={h * 0.08}
+          fill={ep.stoneDark}
+          opacity={0.9}
+        />
+      ) : null}
     </G>
   );
 }

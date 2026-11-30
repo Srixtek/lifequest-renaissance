@@ -20,6 +20,7 @@ import {
   skillNameForClass,
   startCampaignCombat,
   startCombat,
+  startTrainingCombat,
 } from '@/src/domain/services/kingdomService';
 import { skillAffordable } from '@/src/domain/combat/combatEngine';
 import { MIST_WOLF_ID, THORN_GUARDIAN_ID, type ArenaEnemyId } from '@/src/data/content/kingdom';
@@ -48,6 +49,7 @@ export default function AdventureScreen() {
   const [bastionOpen, setBastionOpen] = useState(false);
   const [buildingConfirm, setBuildingConfirm] = useState<KingdomBuildingId | null>(null);
   const [combatOpen, setCombatOpen] = useState(false);
+  const [trainingOpen, setTrainingOpen] = useState(false);
   const [campaignOpen, setCampaignOpen] = useState(false);
   const [pickedEnemy, setPickedEnemy] = useState<ArenaEnemyId>(THORN_GUARDIAN_ID);
   const [kingdomBusy, setKingdomBusy] = useState(false);
@@ -80,10 +82,25 @@ export default function AdventureScreen() {
   };
 
   const onZone = async (zone: KingdomZone) => {
+    if (zone === 'training') {
+      setTrainingOpen(true);
+      setBastionOpen(false);
+      setForgeOpen(false);
+      setCombatOpen(false);
+      setCampaignOpen(false);
+      if (
+        kingdom?.combat.combatMode === 'training' &&
+        (kingdom.combat.active || kingdom.combat.outcome)
+      ) {
+        setCombatOpen(true);
+      }
+      return;
+    }
     if (zone === 'bastion') {
       setBastionOpen(true);
       setForgeOpen(false);
       setCombatOpen(false);
+      setTrainingOpen(false);
       setCampaignOpen(false);
       return;
     }
@@ -166,10 +183,20 @@ export default function AdventureScreen() {
   const campaignCombatVisible =
     kingdom.combat.combatMode === 'campaign' && (kingdom.combat.active || !!kingdom.combat.outcome);
   const arenaCombatActive = kingdom.combat.combatMode === 'arena' && kingdom.combat.active;
+  const trainingCombatActive = kingdom.combat.combatMode === 'training' && kingdom.combat.active;
+  const trainingCombatVisible =
+    kingdom.combat.combatMode === 'training' && (kingdom.combat.active || !!kingdom.combat.outcome);
   const arenaOutcomePending =
     kingdom.combat.combatMode === 'arena' && !kingdom.combat.active && !!kingdom.combat.outcome;
   const campaignBlocksArena =
     kingdom.combat.combatMode === 'campaign' && kingdom.combat.active && !kingdom.combat.outcome;
+
+  const activeRegionId =
+    kingdom.campaign?.regions.find(
+      (r) =>
+        kingdom.campaign!.highestUnlocked >= r.stageStart &&
+        kingdom.campaign!.highestUnlocked <= r.stageEnd,
+    )?.id ?? 'forest';
 
   const combatPanelProps = {
     combat: kingdom.combat,
@@ -177,6 +204,8 @@ export default function AdventureScreen() {
     skillLabel: skillNameForClass(kingdom.classId),
     skillReady,
     busy: kingdomBusy,
+    combatMode: kingdom.combat.combatMode,
+    regionId: kingdom.combat.combatMode === 'campaign' ? activeRegionId : undefined,
     onAttack: () => {
       const turn = kingdom.combat.turnNumber;
       const rev = kingdom.combat.updatedAt;
@@ -233,6 +262,41 @@ export default function AdventureScreen() {
         </Body>
       ) : null}
       {kingdomMsg ? <Body muted>{kingdomMsg}</Body> : null}
+      {trainingOpen ? (
+        <FantasyPanel style={styles.forgePanel}>
+          <Text style={styles.forgeTitle}>Cour d&apos;entraînement</Text>
+          <Text style={styles.forgeMeta}>
+            Combat d&apos;entraînement sans or ni progression campagne — idéal pour la concentration.
+          </Text>
+          {trainingCombatVisible && combatOpen ? (
+            <CombatPanel {...combatPanelProps} />
+          ) : (
+            <Button
+              label="Commencer l'entraînement"
+              variant="primary"
+              onPress={() =>
+                runKingdom(async (db) => {
+                  const r = await startTrainingCombat(db);
+                  if (r.ok) {
+                    setCombatOpen(true);
+                  }
+                  return { message: r.message };
+                })
+              }
+              disabled={kingdomBusy || campaignBlocksArena}
+            />
+          )}
+          <Button
+            label="Aller à l'arène officielle"
+            variant="secondary"
+            compact
+            onPress={() => {
+              setTrainingOpen(false);
+              void onZone('combat');
+            }}
+          />
+        </FantasyPanel>
+      ) : null}
       {bastionOpen ? (
         <FantasyPanel style={styles.forgePanel}>
           <Text style={styles.forgeTitle}>Bâtiments du bastion</Text>
@@ -374,11 +438,12 @@ export default function AdventureScreen() {
               }}
             />
           </FantasyPanel>
-        ) : arenaCombatActive ? (
+        ) : arenaCombatActive || trainingCombatActive ? (
           <CombatPanel {...combatPanelProps} />
         ) : (
           <FantasyPanel>
-            <Text style={styles.section}>Choisir l&apos;adversaire</Text>
+            <Text style={styles.section}>Arène — choisir l&apos;adversaire</Text>
+            <Body muted>Pour t&apos;entraîner sans récompense, ouvre la cour via le bastion (gym niv. 1+).</Body>
             {arenaOutcomePending ? (
               <View style={styles.forgeActions}>
                 <Body muted>Dernier combat terminé — tu peux enchaîner ou fermer le résultat.</Body>

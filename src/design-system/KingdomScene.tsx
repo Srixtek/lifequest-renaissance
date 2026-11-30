@@ -4,7 +4,7 @@ import { BastionSceneArt } from './art/BastionSceneArt';
 import { computeKingdomSceneLayout, computeKingdomSceneLayoutFromWidth } from './kingdomSceneLayout';
 import { spacing, typography, useThemedStyles } from './theme';
 
-export type KingdomZone = 'forge' | 'combat' | 'forest' | 'bastion';
+export type KingdomZone = 'forge' | 'combat' | 'forest' | 'bastion' | 'training';
 
 type Props = {
   forgeLevel: number;
@@ -114,6 +114,22 @@ export function KingdomScene({
         accessibilityRole="button"
         accessibilityLabel="Bastion — améliorations"
       />
+      {trainingLevel >= 1 ? (
+        <Pressable
+          style={[
+            styles.hit,
+            {
+              left: hitboxes.camp.left + hitboxes.camp.width * 0.58,
+              top: hitboxes.camp.top,
+              width: hitboxes.camp.width * 0.42,
+              height: hitboxes.camp.height,
+            },
+          ]}
+          onPress={() => onZone('training')}
+          accessibilityRole="button"
+          accessibilityLabel="Cour d'entraînement"
+        />
+      ) : null}
       <Pressable
         style={[styles.hit, hitboxes.forge]}
         onPress={() => onZone('forge')}
