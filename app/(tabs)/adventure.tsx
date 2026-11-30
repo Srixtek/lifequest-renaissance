@@ -4,6 +4,7 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Body, Button, Chip, Screen, TabScrollView } from '@/src/design-system/ui';
 import { FantasyPanel } from '@/src/design-system/FantasyPanel';
 import { KingdomScene, type KingdomZone } from '@/src/design-system/KingdomScene';
+import { ForgeEquipmentPanel } from '@/src/design-system/ForgeEquipmentPanel';
 import { CombatPanel } from '@/src/design-system/CombatPanel';
 import { EloriaCampaignPanel } from '@/src/design-system/EloriaCampaignPanel';
 import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
@@ -219,7 +220,13 @@ export default function AdventureScreen() {
           }`}
         </Body>
       </FantasyPanel>
-      <KingdomScene forgeLevel={kingdom.forge.level} onZone={onZone} />
+      <KingdomScene
+        forgeLevel={kingdom.forge.level}
+        bastionLevel={kingdom.buildings.find((b) => b.id === 'bastion')?.level ?? 0}
+        rempartsLevel={kingdom.buildings.find((b) => b.id === 'remparts')?.level ?? 0}
+        trainingLevel={kingdom.buildings.find((b) => b.id === 'training')?.level ?? 0}
+        onZone={onZone}
+      />
       {kingdom.gold === 0 && !kingdom.combat.active && !forgeOpen && !combatOpen ? (
         <Body muted>
           L&apos;or vient des actions réelles : onglet Quêtes (missions du jour, sport, proches…), pas du combat.
@@ -317,6 +324,12 @@ export default function AdventureScreen() {
               />
             )
           ) : null}
+          <ForgeEquipmentPanel
+            busy={kingdomBusy}
+            onMessage={setKingdomMsg}
+            onRefresh={load}
+          />
+          <Button label="Fermer la forge" variant="ghost" onPress={() => setForgeOpen(false)} />
         </FantasyPanel>
       ) : null}
       {campaignOpen ? (

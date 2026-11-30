@@ -137,7 +137,7 @@ export async function computeFrozenWeeklyShares(
   return out;
 }
 
-async function legacyWeeklyShare(
+export async function legacyWeeklyShare(
   tx: Conn,
   evidenceKey: string,
   instanceId: string,

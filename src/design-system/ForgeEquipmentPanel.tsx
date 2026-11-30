@@ -1,0 +1,151 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+import { Body, Button, Chip } from './ui';
+import { FantasyPanel } from './FantasyPanel';
+import { spacing, typography, useThemedStyles } from './theme';
+import type { ForgeFilterSlot } from '../data/content/forgeEquipmentCatalog';
+import {
+  confirmForgeCraft,
+  confirmForgeUpgrade,
+  getForgeEquipmentDashboard,
+} from '../domain/services/forgeEquipmentService';
+import { getDb } from '../data/db/client';
+
+type Props = {
+  busy: boolean;
+  onMessage: (msg: string) => void;
+  onRefresh: () => Promise<void>;
+};
+
+export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
+  const styles = useThemedStyles((colors) => ({
+    title: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.xs },
+    meta: { ...typography.caption, color: colors.muted, marginBottom: spacing.sm, lineHeight: 18 },
+    filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.sm },
+    card: { marginBottom: spacing.sm },
+    row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
+  }));
+
+  const [filter, setFilter] = useState<ForgeFilterSlot>('all');
+  const [dash, setDash] = useState<Awaited<ReturnType<typeof getForgeEquipmentDashboard>> | null>(null);
+  const [confirmCraft, setConfirmCraft] = useState<string | null>(null);
+  const [confirmUpgrade, setConfirmUpgrade] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const db = await getDb();
+    setDash(await getForgeEquipmentDashboard(db, filter));
+  }, [filter]);
+
+  useEffect(() => {
+    load().catch(() => undefined);
+  }, [load]);
+
+  const run = async (fn: () => Promise<void>) => {
+    try {
+      await fn();
+      await load();
+      await onRefresh();
+    } catch {
+      onMessage('Erreur forge — réessaie.');
+    }
+  };
+
+  if (!dash) return <Body muted>Chargement forge…</Body>;
+
+  return (
+    <View>
+      <Text style={styles.title}>Forge d&apos;Eloria — équipement</Text>
+      <Text style={styles.meta}>
+        {dash.gold} or · {dash.shards} éclats · Bâtiment forge niv. {dash.forgeLv} — pas de revente, objets permanents.
+      </Text>
+      <View style={styles.filters}>
+        {(['all', 'hand', 'body', 'trinket'] as const).map((f) => (
+          <Chip
+            key={f}
+            label={f === 'all' ? 'Tout' : f === 'hand' ? 'Armes' : f === 'body' ? 'Armures' : 'Charmes'}
+            selected={filter === f}
+            onPress={() => {
+              setFilter(f);
+              getDb().then((db) => getForgeEquipmentDashboard(db, f).then(setDash));
+            }}
+          />
+        ))}
+      </View>
+      {dash.recipes.map((r) => (
+        <FantasyPanel key={r.catalogId} style={styles.card}>
+          <Text style={styles.title}>
+            {r.name} {r.owned ? `(+${r.upgradeLevel})` : ''} · {r.rarity}
+          </Text>
+          <Text style={styles.meta}>
+            {r.statsPreview} · Prérequis : {r.prerequisiteText}
+          </Text>
+          {!r.owned ? (
+            confirmCraft === r.catalogId ? (
+              <View style={styles.row}>
+                <Body>Forger pour {r.craftGold} or{r.craftShards ? ` et ${r.craftShards} éclats` : ''} ?</Body>
+                <Button
+                  label="Confirmer"
+                  disabled={busy || !r.canCraft}
+                  onPress={() =>
+                    run(async () => {
+                      const db = await getDb();
+                      const res = await confirmForgeCraft(db, r.catalogId);
+                      setConfirmCraft(null);
+                      onMessage(res.message);
+                    })
+                  }
+                  compact
+                />
+                <Button label="Annuler" variant="ghost" onPress={() => setConfirmCraft(null)} compact />
+              </View>
+            ) : (
+              <Button
+                label={
+                  r.canCraft
+                    ? `Forger · ${r.craftGold} or`
+                    : `Forger · ${r.craftGold} or (conditions)`
+                }
+                disabled={busy || !r.canCraft}
+                onPress={() => setConfirmCraft(r.catalogId)}
+                compact
+              />
+            )
+          ) : r.nextUpgradeCost != null ? (
+            confirmUpgrade === r.catalogId ? (
+              <View style={styles.row}>
+                <Body>Améliorer +{r.upgradeLevel + 1} pour {r.nextUpgradeCost} or ?</Body>
+                <Button
+                  label="Confirmer"
+                  disabled={busy || !r.canUpgrade}
+                  onPress={() =>
+                    run(async () => {
+                      const db = await getDb();
+                      const res = await confirmForgeUpgrade(db, r.catalogId);
+                      setConfirmUpgrade(null);
+                      onMessage(res.message);
+                    })
+                  }
+                  compact
+                />
+                <Button label="Annuler" variant="ghost" onPress={() => setConfirmUpgrade(null)} compact />
+              </View>
+            ) : (
+              <Button
+                label={
+                  r.canUpgrade
+                    ? `Améliorer · ${r.nextUpgradeCost} or`
+                    : `Améliorer · ${r.nextUpgradeCost} or (or insuffisant)`
+                }
+                disabled={busy || !r.canUpgrade}
+                onPress={() => setConfirmUpgrade(r.catalogId)}
+                compact
+              />
+            )
+          ) : (
+            <Body muted>Amélioration maximale.</Body>
+          )}
+        </FantasyPanel>
+      ))}
+    </View>
+  );
+}

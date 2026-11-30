@@ -10,6 +10,14 @@ import { useAppStore } from '@/src/state/appStore';
 import { getDb } from '@/src/data/db/client';
 import { listEquipment, listInventory } from '@/src/data/db/repositories/rpgRepo';
 import { ITEMS } from '@/src/data/content/items';
+import { FORGE_EQUIPMENT_BY_ID, effectiveForgeStats } from '@/src/data/content/forgeEquipmentCatalog';
+import * as forgeEquipmentRepo from '@/src/data/db/repositories/forgeEquipmentRepo';
+import {
+  equipForgeItem,
+  unequipForgeSlot,
+} from '@/src/domain/services/forgeEquipmentService';
+import { friendlyDbError } from '@/src/utils/dbErrors';
+import { Button } from '@/src/design-system/ui';
 import { CLASSES } from '@/src/data/content/classes';
 import { XP_PER_LEVEL } from '@/src/domain/rules/xp';
 import type { ClassId, EquipmentSlot, InventoryItem } from '@/src/domain/models/types';
@@ -49,15 +57,21 @@ export default function CharacterScreen() {
   const goldBalance = useAppStore((s) => s.goldBalance);
   const [inv, setInv] = useState<InventoryItem[]>([]);
   const [eq, setEq] = useState<EquipmentSlot[]>([]);
+  const [forged, setForged] = useState<Awaited<ReturnType<typeof forgeEquipmentRepo.listForgedEquipment>>>([]);
+  const [heroMsg, setHeroMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const reload = useCallback(async () => {
+    const db = await getDb();
+    setInv(await listInventory(db));
+    setEq(await listEquipment(db));
+    setForged(await forgeEquipmentRepo.listForgedEquipment(db));
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      (async () => {
-        const db = await getDb();
-        setInv(await listInventory(db));
-        setEq(await listEquipment(db));
-      })();
-    }, []),
+      reload().catch(() => undefined);
+    }, [reload]),
   );
 
   const classDef = CLASSES.find((c) => c.id === profile?.classId);
@@ -94,6 +108,7 @@ export default function CharacterScreen() {
           </View>
         </FantasyPanel>
 
+        {heroMsg ? <Body muted>{heroMsg}</Body> : null}
         <Text style={styles.section}>Équipement</Text>
         {eq.length === 0 ? (
           <FantasyPanel>
@@ -101,22 +116,110 @@ export default function CharacterScreen() {
           </FantasyPanel>
         ) : (
           eq.map((s) => {
+            const forgeDef = s.itemId ? FORGE_EQUIPMENT_BY_ID[s.itemId] : null;
             const item = s.itemId ? ITEMS[s.itemId] : null;
+            const forgedRow = s.itemId ? forged.find((f) => f.catalogId === s.itemId) : null;
+            const forgeStats = forgeDef && forgedRow ? effectiveForgeStats(forgeDef, forgedRow.upgradeLevel) : null;
             return (
               <FantasyPanel key={s.slot} style={styles.slotCard}>
                 <Text style={styles.slotLabel}>{SLOT_LABELS[s.slot] ?? s.slot}</Text>
-                {item ? (
+                {forgeDef && forgedRow ? (
+                  <>
+                    <Text style={styles.itemName}>
+                      {forgeDef.name} (+{forgedRow.upgradeLevel})
+                    </Text>
+                    <Text style={styles.hint}>
+                      {[
+                        forgeStats?.attack ? `+${forgeStats.attack} attaque` : null,
+                        forgeStats?.hp ? `+${forgeStats.hp} PV` : null,
+                        forgeStats?.defense ? `+${forgeStats.defense} déf.` : null,
+                        forgeStats?.concentration ? `+${forgeStats.concentration} conc.` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || forgeDef.description}
+                    </Text>
+                    <Button
+                      label="Retirer"
+                      variant="ghost"
+                      compact
+                      disabled={busy}
+                      onPress={async () => {
+                        setBusy(true);
+                        try {
+                          const db = await getDb();
+                          const r = await unequipForgeSlot(db, s.slot as 'hand' | 'body' | 'trinket');
+                          setHeroMsg(r.message);
+                          await reload();
+                        } catch (e) {
+                          setHeroMsg(friendlyDbError(e));
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    />
+                  </>
+                ) : item ? (
                   <>
                     <Text style={styles.itemName}>{item.name}</Text>
                     <Text style={styles.hint}>{item.description ?? item.usefulEffect ?? ''}</Text>
                   </>
                 ) : (
-                  <Body muted>Emplacement vide — rien d&apos;équipé ici.</Body>
+                  <Body muted>Emplacement vide — forge un objet au Royaume.</Body>
                 )}
               </FantasyPanel>
             );
           })
         )}
+
+        {forged.length > 0 ? (
+          <>
+            <Text style={styles.section}>Forge — inventaire</Text>
+            {forged.map((f) => {
+              const def = FORGE_EQUIPMENT_BY_ID[f.catalogId];
+              if (!def) return null;
+              const equipped = eq.some((s) => s.itemId === f.catalogId);
+              const st = effectiveForgeStats(def, f.upgradeLevel);
+              return (
+                <FantasyPanel key={f.catalogId} style={styles.invCard}>
+                  <View style={styles.invHeader}>
+                    <Text style={styles.itemName}>
+                      {def.name} (+{f.upgradeLevel})
+                    </Text>
+                  </View>
+                  <Text style={styles.hint}>
+                    {def.slot === 'hand' ? 'Arme' : def.slot === 'body' ? 'Armure' : 'Charme'} ·{' '}
+                    {[
+                      st.attack ? `+${st.attack} att` : null,
+                      st.hp ? `+${st.hp} PV` : null,
+                      st.defense ? `+${st.defense} déf` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                  <Button
+                    label={equipped ? 'Équipé' : 'Équiper'}
+                    variant={equipped ? 'secondary' : 'primary'}
+                    compact
+                    disabled={busy || equipped}
+                    onPress={async () => {
+                      setBusy(true);
+                      try {
+                        const db = await getDb();
+                        const r = await equipForgeItem(db, f.catalogId);
+                        setHeroMsg(r.message);
+                        await reload();
+                      } catch (e) {
+                        setHeroMsg(friendlyDbError(e));
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  />
+                </FantasyPanel>
+              );
+            })}
+          </>
+        ) : null}
 
         <View style={styles.resourceRow}>
           <FantasyPanel style={styles.resourceCard}>

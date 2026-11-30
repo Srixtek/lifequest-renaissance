@@ -159,6 +159,9 @@ export function AlcoholAbstinencePanel() {
                     if (r.newRecord) parts.push('Nouveau record !');
                     if (r.unclaimedSteps > 0) parts.push(`${r.unclaimedSteps} palier(s) à confirmer.`);
                     setMsg(parts.join(' '));
+                    notifyChronoGoldClaim('🍷', 'Abstinence terminée', 0, {
+                      detail: parts.join(' '),
+                    });
                   } else {
                     setMsg(r.code === 'no_active' ? 'Aucun chrono actif.' : 'Horloge incohérente.');
                   }
