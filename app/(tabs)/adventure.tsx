@@ -3,7 +3,9 @@ import { View, Text, StyleSheet } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Body, Button, Chip, Screen, TabScrollView } from '@/src/design-system/ui';
 import { FantasyPanel } from '@/src/design-system/FantasyPanel';
-import { KingdomScene, type KingdomZone } from '@/src/design-system/KingdomScene';
+import { type KingdomZone } from '@/src/design-system/KingdomScene';
+import { KingdomZoneGrid } from '@/src/design-system/KingdomZoneGrid';
+import { CollapsibleSection } from '@/src/design-system/CollapsibleSection';
 import { ForgeEquipmentPanel } from '@/src/design-system/ForgeEquipmentPanel';
 import { CombatPanel } from '@/src/design-system/CombatPanel';
 import { EloriaCampaignPanel } from '@/src/design-system/EloriaCampaignPanel';
@@ -280,7 +282,7 @@ export default function AdventureScreen() {
 
   return (
     <TabScrollView>
-      <Body muted>Touche une zone : bastion (améliorations), forge, arène ou forêt-campagne.</Body>
+      <Body muted>Royaume d&apos;Eloria — choisis une zone ci-dessous.</Body>
       <FantasyPanel accent>
         <Text style={styles.goldValue}>{kingdom.gold} or</Text>
         <Body muted>
@@ -289,13 +291,22 @@ export default function AdventureScreen() {
           }`}
         </Body>
       </FantasyPanel>
-      <KingdomScene
-        forgeLevel={kingdom.forge.level}
-        bastionLevel={kingdom.buildings.find((b) => b.id === 'bastion')?.level ?? 0}
-        rempartsLevel={kingdom.buildings.find((b) => b.id === 'remparts')?.level ?? 0}
-        trainingLevel={kingdom.buildings.find((b) => b.id === 'training')?.level ?? 0}
+      <KingdomZoneGrid
+        trainingUnlocked={(kingdom.buildings.find((b) => b.id === 'training')?.level ?? 0) >= 1}
         onZone={onZone}
       />
+      <CollapsibleSection title="Vue du bastion" hint="Aperçu décoratif" defaultOpen={false}>
+        <Body muted>
+          Forge {kingdom.forge.label} · Remparts niv.{' '}
+          {kingdom.buildings.find((b) => b.id === 'remparts')?.level ?? 0}
+        </Body>
+      </CollapsibleSection>
+      {kingdom.combat.active ? (
+        <FantasyPanel style={styles.forgePanel}>
+          <Text style={styles.forgeTitle}>Combat en cours</Text>
+          <Body muted>Ton affrontement reprend ici — les stats sont figées depuis le début du combat.</Body>
+        </FantasyPanel>
+      ) : null}
       {kingdom.gold === 0 && !kingdom.combat.active && !forgeOpen && !combatOpen ? (
         <Body muted>
           L&apos;or vient des actions réelles : onglet Quêtes (missions du jour, sport, proches…), pas du combat.

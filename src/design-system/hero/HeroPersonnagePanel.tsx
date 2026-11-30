@@ -59,6 +59,14 @@ export function HeroPersonnagePanel(props: Props) {
     statLine: { ...typography.caption, color: colors.ink, marginTop: 4, fontSize: 14 },
     resources: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
     resCard: { flex: 1, minWidth: 120 },
+    panelTitle: { ...typography.title, color: colors.ink },
+    panelMuted: { ...typography.caption, color: colors.muted, marginBottom: spacing.xs },
+    goldAccent: { ...typography.caption, color: colors.gold, marginTop: spacing.xs },
+    sectionLabel: { ...typography.label, color: colors.gold, marginTop: spacing.md, marginBottom: spacing.xs },
+    resGoldLabel: { ...typography.label, color: colors.gold },
+    resGoldValue: { ...typography.hero, color: colors.goldBright, fontSize: 22 },
+    resShardLabel: { ...typography.label, color: colors.success },
+    resShardValue: { ...typography.hero, color: colors.success, fontSize: 22 },
   }));
 
   const classDef = CLASSES.find((c) => c.id === classId);
@@ -67,8 +75,8 @@ export function HeroPersonnagePanel(props: Props) {
   return (
     <View>
       <FantasyPanel accent>
-        <Text style={{ ...typography.title, color: '#E8DFD0' }}>{pseudo}</Text>
-        <Text style={{ ...typography.caption, color: '#9A8F7E', marginBottom: spacing.xs }}>
+        <Text style={styles.panelTitle}>{pseudo}</Text>
+        <Text style={styles.panelMuted}>
           {classDef?.name ?? classId} · Niveau {level}
         </Text>
         <ProgressBar
@@ -77,7 +85,7 @@ export function HeroPersonnagePanel(props: Props) {
           height={10}
         />
         {classDef ? (
-          <Text style={{ ...typography.caption, color: '#C9A84C', marginTop: spacing.xs }} numberOfLines={2}>
+          <Text style={styles.goldAccent} numberOfLines={2}>
             {classDef.theme}
           </Text>
         ) : null}
@@ -91,9 +99,7 @@ export function HeroPersonnagePanel(props: Props) {
         </FantasyPanel>
       ) : null}
 
-      <Text style={{ ...typography.label, color: '#C9A84C', marginTop: spacing.md, marginBottom: spacing.xs }}>
-        Équipement
-      </Text>
+      <Text style={styles.sectionLabel}>Équipement</Text>
       <FantasyPanel>
         <HeroPaperDoll
           classId={classId}
@@ -110,12 +116,12 @@ export function HeroPersonnagePanel(props: Props) {
 
       <View style={styles.resources}>
         <FantasyPanel style={styles.resCard}>
-          <Text style={{ ...typography.label, color: '#C9A84C' }}>Or</Text>
-          <Text style={{ ...typography.hero, color: '#F0D78C', fontSize: 22 }}>{goldBalance}</Text>
+          <Text style={styles.resGoldLabel}>Or</Text>
+          <Text style={styles.resGoldValue}>{goldBalance}</Text>
         </FantasyPanel>
         <FantasyPanel style={styles.resCard}>
-          <Text style={{ ...typography.label, color: '#6BBF8A' }}>Éclats</Text>
-          <Text style={{ ...typography.hero, color: '#6BBF8A', fontSize: 22 }}>{shards}</Text>
+          <Text style={styles.resShardLabel}>Éclats</Text>
+          <Text style={styles.resShardValue}>{shards}</Text>
         </FantasyPanel>
       </View>
 

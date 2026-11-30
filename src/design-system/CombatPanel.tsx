@@ -90,7 +90,7 @@ export function CombatPanel({
   const visual = computeCombatVisualLayout(stageWidth ?? estimatedWidth);
   const enemyId = (combat.enemyId ?? 'thorn_guardian') as EnemyId;
   const logLines = useMemo(
-    () => (logExpanded ? combat.log : combat.log.slice(-4)),
+    () => (logExpanded ? combat.log : combat.log.slice(-1)),
     [combat.log, logExpanded],
   );
 
@@ -243,10 +243,13 @@ export function CombatPanel({
       ) : null}
       <Pressable onPress={() => setLogExpanded((v) => !v)} accessibilityRole="button">
         <Text style={styles.logHeading}>
-          Journal du combat {logExpanded ? '(réduit)' : '(étendu)'}
+          Journal du combat {logExpanded ? '(replier)' : '(déplier)'}
         </Text>
       </Pressable>
-      <ScrollView style={[styles.log, logExpanded && styles.logExpanded]} nestedScrollEnabled>
+      <ScrollView
+        style={[styles.log, logExpanded ? styles.logExpanded : styles.logCollapsed]}
+        nestedScrollEnabled
+      >
         {logLines.map((line, i) => (
           <Text key={`${i}-${line.slice(0, 12)}`} style={styles.logLine}>
             {line}
@@ -462,6 +465,7 @@ const styles = StyleSheet.create({
   actions: { marginVertical: spacing.sm, gap: spacing.xs },
   logHeading: { ...typography.caption, color: colors.copper, marginTop: spacing.sm, fontWeight: '700' },
   log: { maxHeight: 72, marginTop: spacing.xs },
+  logCollapsed: { maxHeight: 36 },
   logExpanded: { maxHeight: 140 },
   floatDamage: {
     position: 'absolute',
