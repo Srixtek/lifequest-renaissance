@@ -56,6 +56,7 @@ export function CampChronoSummaries() {
   const goals = useAppStore((s) => s.goals);
   const [baseRows, setBaseRows] = useState<Omit<ChronoRow, 'tickLabel'>[]>([]);
   const [display, setDisplay] = useState<ChronoRow[]>([]);
+  const [tickLive, setTickLive] = useState(false);
 
   const load = useCallback(async () => {
     const active = goals.filter((g) => g.status === 'active');
@@ -103,11 +104,16 @@ export function CampChronoSummaries() {
 
   useFocusEffect(
     useCallback(() => {
+      setTickLive(true);
       void load();
+      return () => setTickLive(false);
     }, [load]),
   );
 
   useEffect(() => {
+    if (!tickLive) {
+      return undefined;
+    }
     const tick = () => {
       const now = Date.now();
       setDisplay(
@@ -120,7 +126,7 @@ export function CampChronoSummaries() {
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [baseRows]);
+  }, [baseRows, tickLive]);
 
   if (display.length === 0) return null;
 

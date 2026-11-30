@@ -78,7 +78,10 @@ export function CombatPanel({
 }: Props) {
   const reduceHook = useReduceMotion();
   const visualFxEnabled = useFeedbackPrefsStore((s) => s.visualFxEnabled);
-  const reduceMotion = reduceProp ?? (reduceHook || !visualFxEnabled);
+  const soundEnabled = useFeedbackPrefsStore((s) => s.soundEnabled);
+  const vibrationEnabled = useFeedbackPrefsStore((s) => s.vibrationEnabled);
+  const motionReduced = reduceProp ?? reduceHook;
+  const visualFxMuted = motionReduced || !visualFxEnabled;
   const intent = intentCopy(combat.enemyIntent);
   const [flash, setFlash] = useState<'hit' | 'defend' | null>(null);
   const [logExpanded, setLogExpanded] = useState(false);
@@ -95,32 +98,33 @@ export function CombatPanel({
   );
 
   useEffect(() => {
-    const last = combat.log[combat.log.length - 1] ?? '';
-    if (reduceMotion || combat.outcome) return;
-    if (last.includes('frappe') || last.includes('dégâts')) {
-      setFlash('hit');
-      void playEloriaSfx('hit');
-      vibrateCombatPulse('hit');
-      const dmg = last.match(/(\d+)\s*dégâts/i);
-      if (dmg) setFloatHint(`-${dmg[1]}`);
+    const fx = combat.lastFx;
+    if (!fx || combat.outcome) return;
+    if (fx.kind === 'enemy_strike' || fx.kind === 'player_strike') {
+      if (!visualFxMuted) {
+        setFlash('hit');
+        if (fx.kind === 'enemy_strike' && fx.damage != null) setFloatHint(`-${fx.damage}`);
+      }
+      if (soundEnabled) void playEloriaSfx('hit');
+      if (vibrationEnabled) vibrateCombatPulse('hit');
       const t = setTimeout(() => {
         setFlash(null);
         setFloatHint(null);
       }, 220);
       return () => clearTimeout(t);
     }
-    if (last.includes('défense') || last.includes('protection') || last.includes('garde')) {
-      setFlash('defend');
-      vibrateCombatPulse('defend');
+    if (fx.kind === 'player_guard') {
+      if (!visualFxMuted) setFlash('defend');
+      if (vibrationEnabled) vibrateCombatPulse('defend');
       const t = setTimeout(() => setFlash(null), 220);
       return () => clearTimeout(t);
     }
-  }, [combat.log.length, combat.updatedAt, reduceMotion, combat.outcome]);
+  }, [combat.updatedAt, combat.lastFx, visualFxMuted, soundEnabled, vibrationEnabled, combat.outcome]);
 
   return (
     <FantasyPanel>
       <View
-        style={[styles.stage, { minHeight: visual.stageHeight }, flash === 'hit' && !reduceMotion && styles.flashHit, flash === 'defend' && !reduceMotion && styles.flashDefend]}
+        style={[styles.stage, { minHeight: visual.stageHeight }, flash === 'hit' && !visualFxMuted && styles.flashHit, flash === 'defend' && !visualFxMuted && styles.flashDefend]}
         onLayout={({ nativeEvent }) => {
           const w = Math.round(nativeEvent.layout.width);
           if (w > 0 && w !== stageWidth) setStageWidth(w);
@@ -133,7 +137,7 @@ export function CombatPanel({
         ) : (
           <CombatArenaArt height={visual.stageHeight} />
         )}
-        {floatHint && !reduceMotion ? (
+        {floatHint && !visualFxMuted ? (
           <Text style={styles.floatDamage}>{floatHint}</Text>
         ) : null}
         <View style={styles.fighters}>

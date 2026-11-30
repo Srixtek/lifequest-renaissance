@@ -8,6 +8,7 @@ import {
 } from '../../../data/content/kingdom';
 import type { CombatDerivedStats, CombatOutcome, CombatSnapshot, EnemyIntent } from '../../../domain/combat/combatEngine';
 import { parseCombatStats, serializeCombatStats } from '../../../domain/combat/heroCombatStats';
+import { parseCombatLogJson, serializeCombatLogJson } from '../../../domain/combat/combatLogCodec';
 
 type Conn = Db | SqlRunner;
 
@@ -47,7 +48,10 @@ function rowToCombat(r: Record<string, unknown>): StoredCombat {
     potionsUsed: Number(r.potions_used ?? 0),
     heroGuarding: !!r.hero_guarding,
     outcome: (r.outcome as CombatOutcome) ?? null,
-    log: JSON.parse(String(r.log_json || '[]')),
+    ...(() => {
+      const { lines, lastFx } = parseCombatLogJson(String(r.log_json || '[]'));
+      return { log: lines, lastFx };
+    })(),
     firstWinRewarded: !!r.first_win_rewarded,
     combatMode:
       r.combat_mode === 'campaign'
@@ -158,7 +162,7 @@ export async function saveCombatState(db: Conn, state: StoredCombat): Promise<vo
     state.potionsUsed ?? 0,
     state.heroGuarding ? 1 : 0,
     state.outcome,
-    JSON.stringify(state.log),
+    serializeCombatLogJson(state.log, state.lastFx ?? null),
     state.firstWinRewarded ? 1 : 0,
     state.combatMode,
     state.campaignStageId,

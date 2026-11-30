@@ -101,8 +101,12 @@ export default function CharacterScreen() {
     setResaleByCatalog(resaleMap);
     setBonuses(await getKingdomCombatBonuses(db));
     setSkillBoard(await getHeroSkillBoard(db, classId));
+  }, [classId]);
+
+  const reloadWithStore = useCallback(async () => {
+    await reload();
     await refreshApp();
-  }, [refreshApp, classId]);
+  }, [reload, refreshApp]);
 
   useFocusEffect(
     useCallback(() => {
@@ -153,7 +157,7 @@ export default function CharacterScreen() {
     setBusy(true);
     try {
       await fn();
-      await reload();
+      await reloadWithStore();
     } catch (e) {
       setHeroMsg(friendlyDbError(e));
     } finally {
