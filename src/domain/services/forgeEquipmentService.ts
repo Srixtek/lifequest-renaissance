@@ -36,6 +36,7 @@ export interface ForgeRecipeView {
   nextUpgradeCost: number | null;
   statsPreview: string;
   prerequisiteText: string;
+  acquisitionCycleId?: string;
 }
 
 export async function getForgeEquipmentDashboard(db: Conn, filter: ForgeFilterSlot = 'all') {
@@ -91,6 +92,7 @@ export async function getForgeEquipmentDashboard(db: Conn, filter: ForgeFilterSl
       nextUpgradeCost: nextCost,
       statsPreview: statsParts.length ? statsParts.join(' · ') : '—',
       prerequisiteText: prereq.length ? prereq.join(' · ') : 'Aucun',
+      acquisitionCycleId: row?.acquisitionCycleId,
     });
   }
   return { gold, shards: character.shards, forgeLv, bastionLv, recipes };
@@ -170,6 +172,7 @@ export async function confirmForgeUpgrade(
   db: Db,
   catalogId: string,
   expectedCurrentLevel: number,
+  expectedAcquisitionCycleId?: string,
 ): Promise<ForgeActionResult> {
   const def = FORGE_EQUIPMENT_BY_ID[catalogId];
   if (!def) return { ok: false, code: 'unknown', message: 'Objet inconnu.' };
@@ -192,6 +195,17 @@ export async function confirmForgeUpgrade(
         ok: false,
         code: 'level_mismatch',
         message: `${def.name} : +${row.upgradeLevel} (attendu +${expectedCurrentLevel}). Rafraîchis et réessaie.`,
+      };
+      return;
+    }
+    if (
+      expectedAcquisitionCycleId != null &&
+      row.acquisitionCycleId !== expectedAcquisitionCycleId
+    ) {
+      result = {
+        ok: false,
+        code: 'cycle_mismatch',
+        message: `${def.name} : cycle d'acquisition changé — rafraîchis et réessaie.`,
       };
       return;
     }
@@ -255,7 +269,17 @@ export async function toggleForgedProtected(db: Db, catalogId: string): Promise<
   return { ok: true, message: next ? 'Objet protégé — revente bloquée.' : 'Protection retirée.' };
 }
 
-export async function confirmSellForgedEquipment(db: Db, catalogId: string): Promise<ForgeActionResult> {
+export type ForgeSellConfirmation = {
+  expectedUpgradeLevel: number;
+  expectedAcquisitionCycleId: string;
+  expectedResaleGold: number;
+};
+
+export async function confirmSellForgedEquipment(
+  db: Db,
+  catalogId: string,
+  expected?: ForgeSellConfirmation,
+): Promise<ForgeActionResult> {
   const def = FORGE_EQUIPMENT_BY_ID[catalogId];
   if (!def) return { ok: false, code: 'unknown', message: 'Objet inconnu.' };
   let result: ForgeActionResult = { ok: false, message: 'Revente impossible.' };
@@ -270,6 +294,24 @@ export async function confirmSellForgedEquipment(db: Db, catalogId: string): Pro
         result = { ok: false, code: 'protected', message: 'Pièce protégée — désactive la protection d’abord.' };
         return;
       }
+      if (expected) {
+        if (row.upgradeLevel !== expected.expectedUpgradeLevel) {
+          result = {
+            ok: false,
+            code: 'level_mismatch',
+            message: `${def.name} : niveau +${row.upgradeLevel} (attendu +${expected.expectedUpgradeLevel}). Rafraîchis et réessaie.`,
+          };
+          return;
+        }
+        if (row.acquisitionCycleId !== expected.expectedAcquisitionCycleId) {
+          result = {
+            ok: false,
+            code: 'cycle_mismatch',
+            message: `${def.name} : cycle d'acquisition changé — confirmation obsolète.`,
+          };
+          return;
+        }
+      }
       const resale = await forgeResaleGoldForRow(tx, row, def);
       if (resale === null) {
         result = {
@@ -281,6 +323,14 @@ export async function confirmSellForgedEquipment(db: Db, catalogId: string): Pro
       }
       if (resale <= 0) {
         result = { ok: false, code: 'no_resale', message: 'Cette pièce n’est pas revendable.' };
+        return;
+      }
+      if (expected && resale !== expected.expectedResaleGold) {
+        result = {
+          ok: false,
+          code: 'price_mismatch',
+          message: `Revente refusée — prix actuel ${resale} or (attendu ${expected.expectedResaleGold}). Rafraîchis.`,
+        };
         return;
       }
       const slots = await rpgRepo.listEquipment(tx);
@@ -306,7 +356,7 @@ export async function confirmSellForgedEquipment(db: Db, catalogId: string): Pro
       if (!deleted) {
         throw new Error('forge_sell_delete_failed');
       }
-      result = { ok: true, message: `${def.name} vendu · +${resale} or (50 % investi · cycle ${row.acquisitionCycleId.slice(0, 10)}…).` };
+      result = { ok: true, message: `${def.name} vendu · +${resale} or (50 % de l'investissement).` };
     });
   } catch (err) {
     if (String((err as Error)?.message).includes('forge_sell_delete_failed')) {

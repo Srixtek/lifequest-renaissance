@@ -90,6 +90,10 @@ export async function confirmUnlockHeroSkill(
     const rows = await heroSkillsRepo.listHeroSkillUnlocks(tx, classId);
     const board = buildSkillBoard(classId, char.level, rows.map((r) => r.nodeId));
     const view = board.nodes.find((n) => n.id === nodeId);
+    if (view?.state === 'acquired') {
+      result = { ok: true, message: `${node.name} déjà acquise.` };
+      return;
+    }
     if (!view || view.state !== 'available') {
       result = { ok: false, code: 'locked', message: 'Prérequis ou points insuffisants.' };
       return;

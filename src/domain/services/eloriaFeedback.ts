@@ -10,6 +10,12 @@ const SFX_MODULES = {
 } as const;
 
 let audioReady = false;
+/** QA : l’audio ne force pas la lecture en mode silencieux système. */
+export const ELORIA_PLAYS_IN_SILENT_MODE = false;
+
+export function eloriaFeedbackSilentRespected(): boolean {
+  return ELORIA_PLAYS_IN_SILENT_MODE === false;
+}
 
 async function getAudioModule() {
   if (Platform.OS === 'web' || process.env.JEST_WORKER_ID) return null;
@@ -25,7 +31,7 @@ async function ensureAudio(): Promise<boolean> {
   const mod = await getAudioModule();
   if (!mod) return false;
   try {
-    await mod.setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' });
+    await mod.setAudioModeAsync({ playsInSilentMode: ELORIA_PLAYS_IN_SILENT_MODE, interruptionMode: 'duckOthers' });
     audioReady = true;
     return true;
   } catch {

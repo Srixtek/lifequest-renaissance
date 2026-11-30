@@ -288,10 +288,12 @@ function ultimateGain(action: CombatAction): number {
   }
 }
 
-function applyBracePenetration(raw: number, intent: EnemyIntent, penetration: number): number {
+/** Réduit l'effet de la posture brace ennemie ; plafond = dégâts pleins à penetration×0.25 ≥ 1. */
+export function applyBracePenetration(raw: number, intent: EnemyIntent, penetration: number): number {
   if (intent !== 'brace' || penetration <= 0) return raw;
-  const factor = Math.min(1, 1 + penetration * 0.12);
-  return Math.floor(raw * factor);
+  const penStrength = Math.min(1, penetration * 0.25);
+  const effectiveFactor = ENEMY_BRACE_DAMAGE_FACTOR + (1 - ENEMY_BRACE_DAMAGE_FACTOR) * penStrength;
+  return Math.floor(raw * effectiveFactor);
 }
 
 export function applyPlayerAction(
@@ -311,8 +313,7 @@ export function applyPlayerAction(
   let guardianSkillGuard = false;
   let lastFx: 'hit' | 'defend' | null = null;
   const penetration = stats.skillModifiers?.penetrationBonus ?? 0;
-  const potionGuardActive = next.potionGuardTurns > 0;
-  if (potionGuardActive) next.potionGuardTurns -= 1;
+  let potionGuardThisTurn = false;
 
   if (action === 'potion_heal' || action === 'potion_focus' || action === 'potion_guard') {
     if (action === 'potion_heal') {
@@ -325,8 +326,9 @@ export function applyPlayerAction(
       next.concentration = Math.min(CONCENTRATION_MAX, next.concentration + 2);
       next.log.push(`Élixir de concentration : +${next.concentration - before}.`);
     } else {
-      next.potionGuardTurns = 1;
+      next.potionGuardTurns = 0;
       next.heroGuarding = true;
+      potionGuardThisTurn = true;
       next.log.push('Tincture de protection : garde renforcée ce tour.');
       lastFx = 'defend';
     }
@@ -441,12 +443,12 @@ export function applyPlayerAction(
   let enemyDmg = enemyDamage(
     def,
     resolvingIntent,
-    next.heroGuarding || potionGuardActive,
+    next.heroGuarding || potionGuardThisTurn,
     guardianSkillGuard,
     stats.rempartsLevel ?? 0,
     (stats.equipmentDefense ?? 0) + skillDefense,
   );
-  if (potionGuardActive) {
+  if (potionGuardThisTurn) {
     enemyDmg = Math.max(1, Math.floor(enemyDmg * 0.65));
   }
   if (

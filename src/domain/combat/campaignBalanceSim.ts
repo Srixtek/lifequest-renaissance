@@ -4,8 +4,11 @@ import {
   applyPlayerAction,
   createInitialCombat,
   skillAffordable,
+  ultimateReady,
   type CombatDerivedStats,
 } from './combatEngine';
+import { FORGE_EQUIPMENT } from '../../data/content/forgeEquipmentCatalog';
+import { sumEquipmentStats } from './heroCombatStats';
 import type { KingdomCombatBonuses } from '../../data/content/kingdomBuildings';
 import { resolveHeroCombatStats } from './heroCombatStats';
 import { buildSkillBoard } from '../services/heroSkillService';
@@ -28,14 +31,35 @@ function autoUnlockedNodes(classId: ClassId, level: number): string[] {
   return unlocked;
 }
 
-function statsForLevel(classId: ClassId, level: number, bonuses: KingdomCombatBonuses): CombatDerivedStats {
-  const board = buildSkillBoard(classId, level, autoUnlockedNodes(classId, level));
-  return resolveHeroCombatStats(bonuses, {}, classId, board.aggregatedEffect);
+function accessibleGearForLevel(level: number) {
+  const upgradeLevel = Math.min(3, Math.max(0, Math.floor(level / 12)));
+  const pieces = FORGE_EQUIPMENT.filter(
+    (def) => (def.minCampaignStage ?? 0) <= level && def.rarity !== 'rare',
+  )
+    .slice(0, 6)
+    .map((def) => ({ catalogId: def.id, upgradeLevel }));
+  return sumEquipmentStats(pieces);
 }
 
-function pickAction(classId: ClassId, state: ReturnType<typeof createInitialCombat>) {
+function statsForLevel(classId: ClassId, level: number, bonuses: KingdomCombatBonuses): CombatDerivedStats {
+  const board = buildSkillBoard(classId, level, autoUnlockedNodes(classId, level));
+  const equipment = accessibleGearForLevel(level);
+  return resolveHeroCombatStats(bonuses, equipment, classId, board.aggregatedEffect);
+}
+
+function pickAction(
+  classId: ClassId,
+  state: ReturnType<typeof createInitialCombat>,
+  stats: CombatDerivedStats,
+  potionsLeft: { n: number },
+) {
+  if (ultimateReady(state, stats)) return 'ultimate' as const;
+  if (potionsLeft.n > 0 && state.heroHp < state.heroHpMax * 0.38) {
+    potionsLeft.n -= 1;
+    return 'potion_heal' as const;
+  }
   if (state.enemyIntent === 'heavy' && state.heroHp < state.heroHpMax * 0.45) return 'defend' as const;
-  if (skillAffordable(state) && (classId === 'sage' ? state.heroHp < 20 : true)) return 'skill' as const;
+  if (skillAffordable(state) && (classId === 'sage' ? state.heroHp < 28 : true)) return 'skill' as const;
   return state.enemyIntent === 'brace' ? ('defend' as const) : ('attack' as const);
 }
 
@@ -51,9 +75,10 @@ export function simulateStageClears(
   for (const stage of ELORIA_CAMPAIGN_STAGES) {
     if (stage.number > maxStages) break;
     let state = createInitialCombat(stats, stage.enemyId as any, undefined, classId);
+    const potionsLeft = { n: 3 };
     let guard = 0;
     while (!state.outcome && guard < 80) {
-      state = applyPlayerAction(state, pickAction(classId, state), stats);
+      state = applyPlayerAction(state, pickAction(classId, state, stats, potionsLeft), stats);
       guard += 1;
     }
     if (state.outcome === 'victory') {
