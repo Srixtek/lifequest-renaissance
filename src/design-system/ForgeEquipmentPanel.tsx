@@ -15,7 +15,7 @@ import { createId } from '../utils/id';
 import { ItemTile } from './ux/ItemTile';
 import { DetailSheet } from './ux/DetailSheet';
 import { EquipmentItemArt } from './art/equipment/EquipmentItemArt';
-import { useInventoryGridColumns } from './ux/adaptiveGrid';
+import { useContainerGridColumns } from './ux/adaptiveGrid';
 
 type Props = {
   busy: boolean;
@@ -26,7 +26,7 @@ type Props = {
 type ForgeTab = 'equipment' | 'potions';
 
 export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
-  const columns = useInventoryGridColumns();
+  const { columns, onGridLayout } = useContainerGridColumns();
   const styles = useThemedStyles((colors) => ({
     title: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.xs },
     meta: { ...typography.caption, color: colors.muted, marginBottom: spacing.sm, lineHeight: 18 },
@@ -68,7 +68,7 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
   const potionDef = detailPotion ? COMBAT_POTION_BY_ID[detailPotion] : null;
 
   return (
-    <View>
+    <View onLayout={({ nativeEvent }) => onGridLayout(nativeEvent.layout.width)}>
       <Text style={styles.title}>Atelier</Text>
       <Text style={styles.meta}>
         {dash.gold} or · {dash.shards} éclats · Forge niv. {dash.forgeLv} — revente depuis l&apos;inventaire héros.
@@ -177,9 +177,13 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
                       void run(async () => {
                         const db = await getDb();
                         const res = await confirmForgeCraft(db, recipe.catalogId);
-                        setDetailRecipe(null);
-                        setConfirmCraft(false);
                         onMessage(res.message);
+                        if (res.ok) {
+                          setDetailRecipe(null);
+                          setConfirmCraft(false);
+                        } else {
+                          setConfirmCraft(false);
+                        }
                       });
                     },
                   },
@@ -206,9 +210,13 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
                             recipe.upgradeLevel,
                             owned?.acquisitionCycleId,
                           );
-                          setDetailRecipe(null);
-                          setConfirmUpgrade(false);
                           onMessage(res.message);
+                          if (res.ok) {
+                            setDetailRecipe(null);
+                            setConfirmUpgrade(false);
+                          } else {
+                            setConfirmUpgrade(false);
+                          }
                         });
                       },
                     },
@@ -247,9 +255,11 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
                   const nonce = potionCraftNonce.current ?? createId('pot');
                   potionCraftNonce.current = nonce;
                   const res = await craftCombatPotion(db, detailPotion, nonce);
-                  setDetailPotion(null);
-                  potionCraftNonce.current = null;
                   onMessage(res.message);
+                  if (res.ok) {
+                    setDetailPotion(null);
+                    potionCraftNonce.current = null;
+                  }
                 });
               },
             },

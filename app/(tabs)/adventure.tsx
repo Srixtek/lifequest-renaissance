@@ -21,8 +21,12 @@ export default function AdventureScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      if (params.openForge === '1') router.push('/kingdom/forge');
-      if (params.openCombat === '1') router.push('/kingdom/combat');
+      const openForge = params.openForge === '1';
+      const openCombat = params.openCombat === '1';
+      if (!openForge && !openCombat) return;
+      router.setParams({ openForge: undefined, openCombat: undefined });
+      if (openForge) router.push('/kingdom/forge');
+      if (openCombat) router.push('/kingdom/combat');
     }, [params.openCombat, params.openForge, router]),
   );
 

@@ -1,31 +1,54 @@
 import type { CombatFxPulse } from './combatEngine';
 
+function normalizeFxPulse(fx: unknown): CombatFxPulse | null {
+  if (!fx || typeof fx !== 'object') return null;
+  const kind = (fx as CombatFxPulse).kind;
+  if (kind !== 'player_strike' && kind !== 'player_guard' && kind !== 'enemy_strike') return null;
+  const damage = (fx as CombatFxPulse).damage;
+  return {
+    kind,
+    ...(typeof damage === 'number' ? { damage } : {}),
+  };
+}
+
+function normalizeFxSequence(raw: unknown): CombatFxPulse[] | null {
+  if (!Array.isArray(raw)) return null;
+  const seq = raw.map(normalizeFxPulse).filter((p): p is CombatFxPulse => p != null);
+  return seq.length > 0 ? seq : null;
+}
+
 /** JSON stocké dans kingdom_combat.log_json — rétrocompatible avec un tableau de lignes. */
-export function parseCombatLogJson(raw: string): { lines: string[]; lastFx: CombatFxPulse | null } {
+export function parseCombatLogJson(raw: string): {
+  lines: string[];
+  lastFx: CombatFxPulse | null;
+  fxSequence: CombatFxPulse[] | null;
+} {
   try {
     const parsed = JSON.parse(raw || '[]');
     if (Array.isArray(parsed)) {
-      return { lines: parsed.map(String), lastFx: null };
+      return { lines: parsed.map(String), lastFx: null, fxSequence: null };
     }
     if (parsed && typeof parsed === 'object' && Array.isArray((parsed as { lines?: unknown }).lines)) {
-      const obj = parsed as { lines: unknown[]; lastFx?: CombatFxPulse | null };
-      const fx = obj.lastFx;
-      const lastFx =
-        fx &&
-        (fx.kind === 'player_strike' || fx.kind === 'player_guard' || fx.kind === 'enemy_strike')
-          ? { kind: fx.kind, ...(typeof fx.damage === 'number' ? { damage: fx.damage } : {}) }
-          : null;
-      return { lines: obj.lines.map(String), lastFx };
+      const obj = parsed as { lines: unknown[]; lastFx?: unknown; fxSequence?: unknown };
+      const fxSequence = normalizeFxSequence(obj.fxSequence);
+      const lastFx = normalizeFxPulse(obj.lastFx) ?? (fxSequence?.length ? fxSequence[fxSequence.length - 1]! : null);
+      return { lines: obj.lines.map(String), lastFx, fxSequence: fxSequence ?? (lastFx ? [lastFx] : null) };
     }
   } catch {
     /* garde-fou */
   }
-  return { lines: [], lastFx: null };
+  return { lines: [], lastFx: null, fxSequence: null };
 }
 
-export function serializeCombatLogJson(lines: string[], lastFx?: CombatFxPulse | null): string {
-  if (lastFx) {
-    return JSON.stringify({ lines, lastFx });
+export function serializeCombatLogJson(
+  lines: string[],
+  lastFx?: CombatFxPulse | null,
+  fxSequence?: CombatFxPulse[] | null,
+): string {
+  const seq = fxSequence?.length ? fxSequence : lastFx ? [lastFx] : null;
+  if (seq && seq.length) {
+    const tail = seq[seq.length - 1]!;
+    return JSON.stringify({ lines, lastFx: tail, fxSequence: seq });
   }
   return JSON.stringify(lines);
 }

@@ -20,7 +20,7 @@ describe('V1-09C — Lot A inventaire & personnage', () => {
     expect(src).toMatch(/potions/);
     expect(src).toMatch(/sellFrozen/);
     expect(src).not.toMatch(/acquisitionCycleId\.slice/);
-    expect(src).toMatch(/useInventoryGridColumns/);
+    expect(src).toMatch(/useContainerGridColumns|useInventoryGridColumns/);
   });
 
   test('paper doll — fiche au tap (pas long press seul)', () => {

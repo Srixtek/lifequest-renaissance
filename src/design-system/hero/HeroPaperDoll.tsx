@@ -16,7 +16,7 @@ type Props = {
   doll: DollView;
   busy: boolean;
   onEquipSlot: (slot: string) => void;
-  onUnequip: (slot: string) => void;
+  onUnequip: (slot: string) => Promise<boolean>;
 };
 
 export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: Props) {
@@ -49,12 +49,12 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
     slotEmpty: { ...typography.caption, color: colors.muted, fontSize: 9, textAlign: 'center' },
     silhouette: {
       position: 'absolute',
-      width: 76,
-      height: 108,
-      borderRadius: 38,
+      width: 84,
+      height: 118,
+      borderRadius: 42,
       borderWidth: 1,
       borderColor: `${colors.emerald}33`,
-      top: 32,
+      top: 28,
     },
   }));
 
@@ -67,7 +67,7 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
   const renderSlot = (slot: ForgeEquipSlot, compact?: boolean) => {
     const view = doll[slot];
     const def = view.itemId ? FORGE_EQUIPMENT_BY_ID[view.itemId] : null;
-    const size = compact ? 42 : 46;
+    const size = compact ? 44 : 50;
     return (
       <Pressable
         key={slot}
@@ -114,7 +114,7 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
       <View style={styles.row}>
         {renderSlot('hand', true)}
         <View style={styles.centerCol}>
-          <HeroPortraitArt classId={classId} size={100} />
+          <HeroPortraitArt classId={classId} size={112} />
           {renderSlot('body', true)}
         </View>
         {renderSlot('trinket', true)}
@@ -142,8 +142,9 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
               variant: 'ghost',
               disabled: busy,
               onPress: () => {
-                onUnequip(sheetSlot);
-                setSheetSlot(null);
+                void onUnequip(sheetSlot).then((ok) => {
+                  if (ok) setSheetSlot(null);
+                });
               },
             },
           ]}

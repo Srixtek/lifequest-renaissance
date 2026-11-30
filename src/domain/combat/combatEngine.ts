@@ -55,6 +55,8 @@ export interface CombatSnapshot {
   log: string[];
   /** Dernier signal visuel/audio structuré (persisté dans log_json via codec). */
   lastFx?: CombatFxPulse | null;
+  /** Séquence ordonnée du dernier tour (héros puis riposte ennemie). */
+  fxSequence?: CombatFxPulse[] | null;
 }
 
 export interface CombatDerivedStats {
@@ -207,6 +209,7 @@ export function createInitialCombat(
     outcome: null,
     log: [`${intro} Intention : ${intentLabel(firstIntent)}.`],
     lastFx: null,
+    fxSequence: null,
   };
 }
 
@@ -297,6 +300,19 @@ function ultimateGain(action: CombatAction): number {
 }
 
 /** Réduit l'effet de la posture brace ennemie ; plafond = dégâts pleins à penetration×0.25 ≥ 1. */
+export function buildTurnFxSequence(pendingFx: 'hit' | 'defend' | null, enemyDmg: number): CombatFxPulse[] {
+  const seq: CombatFxPulse[] = [];
+  if (pendingFx === 'hit') seq.push({ kind: 'player_strike' });
+  else if (pendingFx === 'defend') seq.push({ kind: 'player_guard' });
+  if (enemyDmg > 0) seq.push({ kind: 'enemy_strike', damage: enemyDmg });
+  return seq;
+}
+
+function applyFxToSnapshot(next: CombatSnapshot, seq: CombatFxPulse[]): void {
+  next.fxSequence = seq.length > 0 ? seq : null;
+  next.lastFx = seq.length > 0 ? seq[seq.length - 1]! : null;
+}
+
 export function applyBracePenetration(raw: number, intent: EnemyIntent, penetration: number): number {
   if (intent !== 'brace' || penetration <= 0) return raw;
   const penStrength = Math.min(1, penetration * 0.25);
@@ -443,7 +459,7 @@ export function applyPlayerAction(
   if (next.enemyHp <= 0) {
     next.outcome = 'victory';
     next.log.push(`${def.name} cède. Victoire !`);
-    next.lastFx = pendingFx === 'hit' ? { kind: 'player_strike' } : pendingFx === 'defend' ? { kind: 'player_guard' } : null;
+    applyFxToSnapshot(next, buildTurnFxSequence(pendingFx, 0));
     return next;
   }
 
@@ -492,12 +508,12 @@ export function applyPlayerAction(
   if (next.heroHp <= 0) {
     next.outcome = 'defeat';
     next.log.push('Tu tombes. Le bastion résiste encore…');
-    next.lastFx =
+    applyFxToSnapshot(
+      next,
       enemyDmg > 0
-        ? { kind: 'enemy_strike', damage: enemyDmg }
-        : pendingFx === 'defend'
-          ? { kind: 'player_guard' }
-          : null;
+        ? buildTurnFxSequence(pendingFx, enemyDmg)
+        : buildTurnFxSequence(pendingFx, 0),
+    );
     return next;
   }
 
@@ -515,15 +531,7 @@ export function applyPlayerAction(
   }
   next.log.push(`Prochaine intention : ${intentLabel(next.enemyIntent)}.`);
 
-  let fxPulse: CombatFxPulse | null = null;
-  if (enemyDmg > 0) {
-    fxPulse = { kind: 'enemy_strike', damage: enemyDmg };
-  } else if (pendingFx === 'hit') {
-    fxPulse = { kind: 'player_strike' };
-  } else if (pendingFx === 'defend') {
-    fxPulse = { kind: 'player_guard' };
-  }
-  next.lastFx = fxPulse;
+  applyFxToSnapshot(next, buildTurnFxSequence(pendingFx, enemyDmg));
 
   return next;
 }

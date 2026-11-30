@@ -3,6 +3,8 @@ import { Animated, Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing, typography, useThemedStyles } from './theme';
 import { useRewardNotificationStore } from '../state/rewardNotificationStore';
+import { useFeedbackPrefsStore } from '../state/feedbackPrefsStore';
+import { playEloriaSfx } from '../domain/services/eloriaFeedback';
 
 export function GlobalRewardOverlay() {
   const insets = useSafeAreaInsets();
@@ -10,19 +12,28 @@ export function GlobalRewardOverlay() {
   const current = useRewardNotificationStore((s) => s.current);
   const opacity = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(-12)).current;
+  const scale = useRef(new Animated.Value(1)).current;
+  const soundEnabled = useFeedbackPrefsStore((s) => s.soundEnabled);
+  const visualFxEnabled = useFeedbackPrefsStore((s) => s.visualFxEnabled);
 
   useEffect(() => {
     if (visible) {
+      if (soundEnabled) void playEloriaSfx('reward');
       opacity.setValue(0);
       translateY.setValue(-12);
-      Animated.parallel([
+      scale.setValue(visualFxEnabled ? 0.9 : 1);
+      const motion = [
         Animated.timing(opacity, { toValue: 1, duration: 220, useNativeDriver: true }),
         Animated.spring(translateY, { toValue: 0, useNativeDriver: true, speed: 18, bounciness: 6 }),
-      ]).start();
+      ];
+      if (visualFxEnabled) {
+        motion.push(Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 7 }));
+      }
+      Animated.parallel(motion).start();
     } else {
       Animated.timing(opacity, { toValue: 0, duration: 200, useNativeDriver: true }).start();
     }
-  }, [visible, current?.id, opacity, translateY]);
+  }, [visible, current?.id, opacity, translateY, scale, soundEnabled, visualFxEnabled]);
 
   const styles = useThemedStyles((c) => ({
     host: {
@@ -64,6 +75,7 @@ export function GlobalRewardOverlay() {
 
   const base = current.realAction?.baseGold ?? 0;
   const bonus = current.questBonusGold ?? current.realAction?.questBonusGold ?? 0;
+  const netGold = base + bonus;
   const cap = current.realAction?.capReached;
   const showZero =
     current.zeroGain ||
@@ -71,15 +83,19 @@ export function GlobalRewardOverlay() {
 
   return (
     <View style={styles.host} pointerEvents="none" accessibilityLiveRegion="polite">
-      <Animated.View style={[styles.card, { opacity, transform: [{ translateY }] }]}>
+      <Animated.View style={[styles.card, { opacity, transform: [{ translateY }, { scale }] }]}>
         <View style={styles.row}>
           {current.icon ? <Text style={styles.icon}>{current.icon}</Text> : null}
           <View style={{ flex: 1 }}>
             <Text style={styles.title} numberOfLines={2}>
               {current.actionLabel}
             </Text>
-            {base > 0 ? <Text style={styles.gold}>+{base} or</Text> : null}
-            {bonus > 0 ? <Text style={styles.bonus}>Bonus quête · +{bonus} or</Text> : null}
+            {netGold > 0 ? <Text style={styles.gold}>Gain net · +{netGold} or</Text> : null}
+            {base > 0 && bonus > 0 ? (
+              <Text style={styles.meta}>
+                Détail · {base} base + {bonus} bonus
+              </Text>
+            ) : null}
             {current.shards && current.shards > 0 ? (
               <Text style={styles.bonus}>+{current.shards} éclats</Text>
             ) : null}

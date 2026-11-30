@@ -165,6 +165,22 @@ export default function CharacterScreen() {
     }
   };
 
+  const runHeroTx = async (fn: () => Promise<{ ok: boolean; message: string }>): Promise<boolean> => {
+    setBusy(true);
+    try {
+      const r = await fn();
+      setHeroMsg(r.message);
+      if (r.ok) await reloadWithStore();
+      else await reload();
+      return r.ok;
+    } catch (e) {
+      setHeroMsg(friendlyDbError(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const onEquipSlot = (slot: string) => {
     setPendingSlot(slot as ForgeEquipSlot);
     setTab('inventaire');
@@ -212,11 +228,11 @@ export default function CharacterScreen() {
           busy={busy}
           onEquipSlot={onEquipSlot}
           onUnequip={(slot) =>
-            run(async () => {
+            runHeroTx(async () => {
               const db = await getDb();
               const r = await unequipForgeSlot(db, slot as ForgeEquipSlot);
-              setHeroMsg(r.message);
-              setPendingSlot(null);
+              if (r.ok) setPendingSlot(null);
+              return r;
             })
           }
           onSelectTab={setTab}
@@ -233,19 +249,18 @@ export default function CharacterScreen() {
             pendingSlot={pendingSlot}
             resaleByCatalog={resaleByCatalog}
             onEquip={(catalogId) =>
-              run(async () => {
+              runHeroTx(async () => {
                 const db = await getDb();
                 const r = await equipForgeItem(db, catalogId);
-                setHeroMsg(r.message);
-                setPendingSlot(null);
+                if (r.ok) setPendingSlot(null);
                 await listEquippedForgePieces(db);
+                return r;
               })
             }
             onSell={(catalogId, expected: ForgeSellConfirmation) =>
-              run(async () => {
+              runHeroTx(async () => {
                 const db = await getDb();
-                const r = await confirmSellForgedEquipment(db, catalogId, expected);
-                setHeroMsg(r.message);
+                return await confirmSellForgedEquipment(db, catalogId, expected);
               })
             }
             onToggleFavorite={(catalogId) =>
@@ -282,7 +297,8 @@ export default function CharacterScreen() {
             const db = await getDb();
             const r = await confirmUnlockHeroSkill(db, classId, nodeId);
             setHeroMsg(r.message);
-            setSkillBoard(await getHeroSkillBoard(db, classId));
+            if (r.ok) setSkillBoard(await getHeroSkillBoard(db, classId));
+            return r.ok;
           }}
         />
       ) : null}
