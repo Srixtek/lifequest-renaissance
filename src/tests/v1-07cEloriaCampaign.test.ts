@@ -167,6 +167,6 @@ suite('V1-07C — Cent Épreuves d’Eloria', () => {
   test('gated recipes count', () => {
     const gated = Object.values(FORGE_EQUIPMENT_BY_ID).filter((d) => (d.minCampaignStage ?? 0) > 0);
     expect(gated.length).toBeGreaterThanOrEqual(6);
-    expect(gated.length).toBeLessThanOrEqual(10);
+    expect(gated.length).toBeLessThanOrEqual(18);
   });
 });

@@ -81,9 +81,9 @@ suite('V1-07B — Forge & équipement', () => {
     expect(st2.combatStats?.forgeLevel).toBe(forgeBefore);
   });
 
-  test('catalogue — 15 pièces', () => {
+  test('catalogue — base 5/5/5 + extensions head/feet', () => {
     const ids = Object.keys(FORGE_EQUIPMENT_BY_ID);
-    expect(ids.length).toBe(15);
+    expect(ids.length).toBeGreaterThanOrEqual(31);
     const hands = ids.filter((id) => FORGE_EQUIPMENT_BY_ID[id]!.slot === 'hand');
     const bodies = ids.filter((id) => FORGE_EQUIPMENT_BY_ID[id]!.slot === 'body');
     const trinkets = ids.filter((id) => FORGE_EQUIPMENT_BY_ID[id]!.slot === 'trinket');
