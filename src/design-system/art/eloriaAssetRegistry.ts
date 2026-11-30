@@ -1,6 +1,6 @@
 /**
- * Registre des assets visuels Eloria (procédural SVG / Kenney) — V1-08B.
- * Référencer ici toute illustration ou pack sous licence documenté dans docs/graphic-assets-licenses.md.
+ * Registre des assets visuels Eloria (Kenney CC0 + SVG maison) — V1-08D.
+ * Licences : docs/art-assets-v1-08d.md, docs/graphic-assets-licenses.md
  */
 export const ELORIA_ASSET_REGISTRY = {
   kingdom: {
@@ -14,12 +14,17 @@ export const ELORIA_ASSET_REGISTRY = {
     fighters: 'design-system/art/CombatFighterArt.tsx',
   },
   hero: {
-    portrait: 'design-system/art/HeroPortraitArt.tsx',
+    portrait: 'design-system/art/HeroPortraitArt.tsx → kingdomAssets.heroSprite',
     equipment: 'design-system/art/equipment/*',
     paperDoll: 'design-system/hero/HeroPaperDoll.tsx',
     skillTree: 'data/content/heroSkillTree.ts',
-    potions: 'data/content/combatPotions.ts',
+    potions: 'data/content/combatPotions.ts + Kenney potion_icon',
   },
+  audio: {
+    sfx: 'assets/sfx (Kenney CC0) + eloriaFeedback.ts',
+    prefs: 'FeedbackPrefsSection + settings keys fx_*',
+  },
+  kenneyBitmaps: 'assets/kingdom/kenney/*',
   buildings: {
     levels: 'BastionSceneArt ForgeMark / CampMark / ArenaMark — 3 paliers visuels par bâtiment',
   },

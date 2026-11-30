@@ -71,3 +71,24 @@ export function balanceReportForClasses(level: number) {
   const classes: ClassId[] = ['rodeur', 'gardien', 'sage', 'artisan'];
   return Object.fromEntries(classes.map((c) => [c, simulateStageClears(c, level, bonuses)]));
 }
+
+/** Feasibility campagne 100 — équip/compétences via arbre auto au niveau indiqué. */
+export function campaignEndFeasibilitySummary(): {
+  levels: number[];
+  maxCleared: number;
+  byClass: Record<ClassId, number>;
+} {
+  const levels = [20, 30, 40, 50];
+  const bonuses: KingdomCombatBonuses = { forgeLevel: 2, bastionLevel: 2, rempartsLevel: 2, trainingLevel: 2 };
+  const classes: ClassId[] = ['rodeur', 'gardien', 'sage', 'artisan'];
+  const byClass = Object.fromEntries(classes.map((c) => [c, 0])) as Record<ClassId, number>;
+  let maxCleared = 0;
+  for (const level of levels) {
+    for (const c of classes) {
+      const { cleared } = simulateStageClears(c, level, bonuses, 100);
+      byClass[c] = Math.max(byClass[c] ?? 0, cleared);
+      maxCleared = Math.max(maxCleared, cleared);
+    }
+  }
+  return { levels, maxCleared, byClass };
+}

@@ -14,6 +14,8 @@ import { colors, spacing, typography } from './theme';
 import { FantasyPanel } from './FantasyPanel';
 import { computeCombatVisualLayout } from './combatVisualLayout';
 import { useReduceMotion } from './useReduceMotion';
+import { playEloriaSfx, vibrateCombatPulse } from '../domain/services/eloriaFeedback';
+import { useFeedbackPrefsStore } from '../state/feedbackPrefsStore';
 
 type Props = {
   combat: CombatSnapshot & { active: boolean; updatedAt: string };
@@ -75,7 +77,8 @@ export function CombatPanel({
   combatMode = 'arena',
 }: Props) {
   const reduceHook = useReduceMotion();
-  const reduceMotion = reduceProp ?? reduceHook;
+  const visualFxEnabled = useFeedbackPrefsStore((s) => s.visualFxEnabled);
+  const reduceMotion = reduceProp ?? (reduceHook || !visualFxEnabled);
   const intent = intentCopy(combat.enemyIntent);
   const [flash, setFlash] = useState<'hit' | 'defend' | null>(null);
   const [logExpanded, setLogExpanded] = useState(false);
@@ -96,6 +99,8 @@ export function CombatPanel({
     if (reduceMotion || combat.outcome) return;
     if (last.includes('frappe') || last.includes('dégâts')) {
       setFlash('hit');
+      void playEloriaSfx('hit');
+      vibrateCombatPulse('hit');
       const dmg = last.match(/(\d+)\s*dégâts/i);
       if (dmg) setFloatHint(`-${dmg[1]}`);
       const t = setTimeout(() => {
@@ -104,8 +109,9 @@ export function CombatPanel({
       }, 220);
       return () => clearTimeout(t);
     }
-    if (last.includes('défense')) {
+    if (last.includes('défense') || last.includes('protection') || last.includes('garde')) {
       setFlash('defend');
+      vibrateCombatPulse('defend');
       const t = setTimeout(() => setFlash(null), 220);
       return () => clearTimeout(t);
     }

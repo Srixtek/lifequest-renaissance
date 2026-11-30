@@ -135,6 +135,7 @@ const WIPE_ORDER: readonly string[] = [
   'quest_instances',
   'story_flags',
   'combat_victory_log',
+  'hero_skill_unlocks',
   'forged_equipment',
   'renewable_quest_history',
   'renewable_quest_instances',
