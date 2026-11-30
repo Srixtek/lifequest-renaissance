@@ -48,13 +48,19 @@ function rowToCombat(r: Record<string, unknown>): StoredCombat {
   };
 }
 
+const DEFAULT_BUILDINGS = ['bastion', 'forge', 'remparts', 'training'] as const;
+
 export async function ensureKingdomDefaults(db: Conn): Promise<void> {
-  const forge = await db.getFirstAsync('SELECT 1 AS ok FROM kingdom_buildings WHERE building_id = ?', 'forge');
-  if (!forge) {
-    await db.runAsync(
-      `INSERT INTO kingdom_buildings (building_id, level, updated_at) VALUES ('forge', 0, ?)`,
-      new Date().toISOString(),
-    );
+  const now = new Date().toISOString();
+  for (const buildingId of DEFAULT_BUILDINGS) {
+    const row = await db.getFirstAsync('SELECT 1 AS ok FROM kingdom_buildings WHERE building_id = ?', buildingId);
+    if (!row) {
+      await db.runAsync(
+        `INSERT INTO kingdom_buildings (building_id, level, updated_at) VALUES (?, 0, ?)`,
+        buildingId,
+        now,
+      );
+    }
   }
   const combat = await db.getFirstAsync('SELECT 1 AS ok FROM kingdom_combat WHERE id = 1');
   if (!combat) {
@@ -70,6 +76,33 @@ export async function ensureKingdomDefaults(db: Conn): Promise<void> {
   }
 }
 
+export async function getBuildingLevel(db: Conn, buildingId: string): Promise<ForgeState> {
+  const r = await db.getFirstAsync<Record<string, unknown>>(
+    `SELECT level, updated_at FROM kingdom_buildings WHERE building_id = ?`,
+    buildingId,
+  );
+  if (!r) return { level: 0, updatedAt: new Date().toISOString() };
+  return { level: Number(r.level ?? 0), updatedAt: String(r.updated_at) };
+}
+
+export async function setBuildingLevel(db: Conn, buildingId: string, level: number, updatedAt: string): Promise<void> {
+  await db.runAsync(
+    `UPDATE kingdom_buildings SET level = ?, updated_at = ? WHERE building_id = ?`,
+    level,
+    updatedAt,
+    buildingId,
+  );
+}
+
+export async function listBuildingLevels(db: Conn): Promise<Record<string, number>> {
+  const rows = await db.getAllAsync<{ building_id: string; level: number }>(
+    `SELECT building_id, level FROM kingdom_buildings`,
+  );
+  const out: Record<string, number> = {};
+  for (const r of rows) out[r.building_id] = Number(r.level);
+  return out;
+}
+
 export async function getForgeLevel(db: Conn): Promise<ForgeState> {
   const r = await db.getFirstAsync<Record<string, unknown>>(
     `SELECT level, updated_at FROM kingdom_buildings WHERE building_id = 'forge'`,
@@ -79,11 +112,7 @@ export async function getForgeLevel(db: Conn): Promise<ForgeState> {
 }
 
 export async function setForgeLevel(db: Conn, level: number, updatedAt: string): Promise<void> {
-  await db.runAsync(
-    `UPDATE kingdom_buildings SET level = ?, updated_at = ? WHERE building_id = 'forge'`,
-    level,
-    updatedAt,
-  );
+  await setBuildingLevel(db, 'forge', level, updatedAt);
 }
 
 export async function getCombatState(db: Conn): Promise<StoredCombat> {

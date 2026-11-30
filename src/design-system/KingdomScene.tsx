@@ -4,7 +4,7 @@ import { BastionSceneArt } from './art/BastionSceneArt';
 import { computeKingdomSceneLayout, computeKingdomSceneLayoutFromWidth } from './kingdomSceneLayout';
 import { spacing, typography, useThemedStyles } from './theme';
 
-export type KingdomZone = 'forge' | 'combat' | 'forest';
+export type KingdomZone = 'forge' | 'combat' | 'forest' | 'bastion';
 
 type Props = {
   forgeLevel: number;
@@ -94,6 +94,12 @@ export function KingdomScene({ forgeLevel, onZone, height = 276 }: Props) {
         onPress={() => onZone('combat')}
         accessibilityRole="button"
         accessibilityLabel="Arène de combat"
+      />
+      <Pressable
+        style={[styles.hit, hitboxes.camp]}
+        onPress={() => onZone('bastion')}
+        accessibilityRole="button"
+        accessibilityLabel="Bastion — améliorations"
       />
       <Pressable
         style={[styles.hit, hitboxes.forge]}

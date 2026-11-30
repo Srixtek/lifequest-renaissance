@@ -11,6 +11,7 @@ import { FORGE_LEVEL_LABELS } from '@/src/data/content/kingdom';
 import { getDb } from '@/src/data/db/client';
 import { friendlyDbError } from '@/src/utils/dbErrors';
 import {
+  confirmBuildingUpgrade,
   confirmForgeUpgrade,
   dismissCombat,
   getKingdomView,
@@ -21,6 +22,7 @@ import {
 } from '@/src/domain/services/kingdomService';
 import { skillAffordable } from '@/src/domain/combat/combatEngine';
 import { MIST_WOLF_ID, THORN_GUARDIAN_ID, type ArenaEnemyId } from '@/src/data/content/kingdom';
+import type { KingdomBuildingId } from '@/src/data/content/kingdomBuildings';
 import { useAppStore } from '@/src/state/appStore';
 
 export default function AdventureScreen() {
@@ -42,6 +44,8 @@ export default function AdventureScreen() {
   const [kingdomMsg, setKingdomMsg] = useState<string | null>(null);
   const [forgeOpen, setForgeOpen] = useState(false);
   const [forgeConfirm, setForgeConfirm] = useState(false);
+  const [bastionOpen, setBastionOpen] = useState(false);
+  const [buildingConfirm, setBuildingConfirm] = useState<KingdomBuildingId | null>(null);
   const [combatOpen, setCombatOpen] = useState(false);
   const [campaignOpen, setCampaignOpen] = useState(false);
   const [pickedEnemy, setPickedEnemy] = useState<ArenaEnemyId>(THORN_GUARDIAN_ID);
@@ -75,8 +79,16 @@ export default function AdventureScreen() {
   };
 
   const onZone = async (zone: KingdomZone) => {
+    if (zone === 'bastion') {
+      setBastionOpen(true);
+      setForgeOpen(false);
+      setCombatOpen(false);
+      setCampaignOpen(false);
+      return;
+    }
     if (zone === 'forge') {
       setForgeOpen(true);
+      setBastionOpen(false);
       setCombatOpen(false);
       setCampaignOpen(false);
       return;
@@ -198,7 +210,7 @@ export default function AdventureScreen() {
 
   return (
     <TabScrollView>
-      <Body muted>Touche une zone sur la carte du bastion : forge, arène ou campagne.</Body>
+      <Body muted>Touche une zone : bastion (améliorations), forge, arène ou forêt-campagne.</Body>
       <FantasyPanel accent>
         <Text style={styles.goldValue}>{kingdom.gold} or</Text>
         <Body muted>
@@ -214,6 +226,55 @@ export default function AdventureScreen() {
         </Body>
       ) : null}
       {kingdomMsg ? <Body muted>{kingdomMsg}</Body> : null}
+      {bastionOpen ? (
+        <FantasyPanel style={styles.forgePanel}>
+          <Text style={styles.forgeTitle}>Bâtiments du bastion</Text>
+          <Text style={styles.forgeMeta}>
+            Améliorations permanentes — or dépensé uniquement (aucun revenu passif).
+          </Text>
+          {kingdom.buildings.map((b) => (
+            <View key={b.id} style={{ marginBottom: spacing.sm }}>
+              <Text style={styles.forgeTitle}>
+                {b.label} · {b.levelLabel} (niv. {b.level})
+              </Text>
+              <Text style={styles.forgeMeta}>{b.effectSummary}</Text>
+              {b.nextLevel && b.upgradeCost ? (
+                buildingConfirm === b.id ? (
+                  <View style={styles.forgeActions}>
+                    <Text style={styles.forgeConfirm}>Dépenser {b.upgradeCost} or ?</Text>
+                    <Button
+                      label="Confirmer"
+                      disabled={kingdomBusy || !b.canUpgrade}
+                      onPress={() =>
+                        runKingdom(async (db) => {
+                          const r = await confirmBuildingUpgrade(db, b.id, b.level);
+                          setBuildingConfirm(null);
+                          return { message: r.message };
+                        })
+                      }
+                    />
+                    <Button label="Annuler" variant="ghost" onPress={() => setBuildingConfirm(null)} />
+                  </View>
+                ) : (
+                  <Button
+                    label={
+                      b.canUpgrade
+                        ? `Améliorer · ${b.upgradeCost} or`
+                        : `Améliorer · ${b.upgradeCost} or (insuffisant)`
+                    }
+                    variant={b.canUpgrade ? 'primary' : 'secondary'}
+                    disabled={kingdomBusy || !b.canUpgrade}
+                    onPress={() => setBuildingConfirm(b.id)}
+                  />
+                )
+              ) : (
+                <Body muted>Niveau maximum.</Body>
+              )}
+            </View>
+          ))}
+          <Button label="Fermer" variant="ghost" onPress={() => setBastionOpen(false)} />
+        </FantasyPanel>
+      ) : null}
       {forgeOpen ? (
         <FantasyPanel style={styles.forgePanel}>
           <Text style={styles.forgeTitle}>

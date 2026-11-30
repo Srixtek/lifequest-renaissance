@@ -31,6 +31,7 @@ import migration025 from './migrations/025_policy_v2_activation';
 import migration026, { migration026VoluntaryMainCloseSql } from './migrations/026_voluntary_main_close';
 import migration027 from './migrations/027_alcohol_abstinence';
 import migration028 from './migrations/028_weekly_bonus_shares';
+import migration029 from './migrations/029_kingdom_buildings_catalog';
 
 export type Db = SQLite.SQLiteDatabase;
 
@@ -63,6 +64,7 @@ const MIGRATIONS: Array<{ version: number; sql: string }> = [
   { version: 26, sql: migration026 },
   { version: 27, sql: migration027 },
   { version: 28, sql: migration028 },
+  { version: 29, sql: migration029 },
 ];
 
 let dbPromise: Promise<Db> | null = null;

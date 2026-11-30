@@ -25,26 +25,60 @@ import * as profileRepo from '../../data/db/repositories/profileRepo';
 import * as rpgRepo from '../../data/db/repositories/rpgRepo';
 import {
   applyPlayerAction,
+  combatStatsFromBonuses,
   createInitialCombat,
   enemyDisplayName,
   skillAffordable,
   type CombatAction,
   previewForgeDamageBonus,
 } from '../combat/combatEngine';
+import {
+  KINGDOM_BUILDINGS,
+  KINGDOM_BUILDING_IDS,
+  buildingUpgradeKey,
+  combatBonusesFromLevels,
+  type KingdomBuildingId,
+} from '../../data/content/kingdomBuildings';
 import type { ClassId } from '../models/types';
 
 type Conn = Db | SqlRunner;
 
 export function forgeUpgradeKey(level: number): string {
-  return `building:${FORGE_BUILDING_ID}:level:${level}`;
+  return buildingUpgradeKey('forge', level);
+}
+
+export async function getKingdomCombatBonuses(db: Conn) {
+  await kingdomRepo.ensureKingdomDefaults(db);
+  const levels = await kingdomRepo.listBuildingLevels(db);
+  const filled = Object.fromEntries(
+    KINGDOM_BUILDING_IDS.map((id) => [id, levels[id] ?? 0]),
+  ) as Record<KingdomBuildingId, number>;
+  return combatBonusesFromLevels(filled);
 }
 
 export async function getKingdomView(db: Conn) {
   await kingdomRepo.ensureKingdomDefaults(db);
   await campaignRepo.ensureCampaignDefaults(db);
   const forge = await kingdomRepo.getForgeLevel(db);
-  const combat = await kingdomRepo.getCombatState(db);
   const gold = await rpgRepo.getGoldBalance(db);
+  const buildingLevels = await kingdomRepo.listBuildingLevels(db);
+  const buildings = KINGDOM_BUILDING_IDS.map((id) => {
+    const def = KINGDOM_BUILDINGS[id];
+    const level = buildingLevels[id] ?? 0;
+    const nextLevel = level < def.maxLevel ? ((level + 1) as 1 | 2) : null;
+    const upgradeCost = nextLevel ? def.upgradeCost[nextLevel] : null;
+    return {
+      id,
+      label: def.label,
+      level,
+      levelLabel: def.levelLabels[level] ?? def.levelLabels[0]!,
+      nextLevel,
+      upgradeCost,
+      canUpgrade: !!(nextLevel && upgradeCost !== null && gold >= upgradeCost),
+      effectSummary: def.effectSummary(level),
+    };
+  });
+  const combat = await kingdomRepo.getCombatState(db);
   const profile = await profileRepo.getProfile(db);
   const classId = (profile?.classId ?? 'rodeur') as ClassId;
   const nextLevel = forge.level < FORGE_MAX_LEVEL ? ((forge.level + 1) as 1 | 2) : null;
@@ -64,6 +98,8 @@ export async function getKingdomView(db: Conn) {
       damageBonus: forge.level * FORGE_DAMAGE_PER_LEVEL,
       baseDamagePreview: previewForgeDamageBonus(forge.level),
     },
+    buildings,
+    combatBonuses: await getKingdomCombatBonuses(db),
     gold,
     combat,
     classId,
@@ -90,44 +126,49 @@ export type ForgeUpgradeResult = {
   status?: 'spent' | 'duplicate' | 'inconsistent';
 };
 
-export async function confirmForgeUpgrade(
+export async function confirmBuildingUpgrade(
   db: Db,
+  buildingId: KingdomBuildingId,
   expectedCurrentLevel: number,
 ): Promise<ForgeUpgradeResult> {
-  if (!Number.isInteger(expectedCurrentLevel) || expectedCurrentLevel < 0 || expectedCurrentLevel > FORGE_MAX_LEVEL) {
-    return { ok: false, code: 'invalid_level', message: 'Niveau de forge invalide.', status: 'inconsistent' };
+  const def = KINGDOM_BUILDINGS[buildingId];
+  if (!def) {
+    return { ok: false, code: 'invalid_level', message: 'Bâtiment inconnu.', status: 'inconsistent' };
+  }
+  if (!Number.isInteger(expectedCurrentLevel) || expectedCurrentLevel < 0 || expectedCurrentLevel > def.maxLevel) {
+    return { ok: false, code: 'invalid_level', message: 'Niveau invalide.', status: 'inconsistent' };
   }
   let result: ForgeUpgradeResult = { ok: false, message: 'Impossible.' };
   await db.withExclusiveTransactionAsync(async (tx) => {
-    const forge = await kingdomRepo.getForgeLevel(tx);
-    if (forge.level !== expectedCurrentLevel) {
+    const state = await kingdomRepo.getBuildingLevel(tx, buildingId);
+    if (state.level !== expectedCurrentLevel) {
       result = {
         ok: false,
         code: 'level_mismatch',
-        message: `La forge est au niveau ${forge.level} (attendu ${expectedCurrentLevel}). Rafraîchis et réessaie.`,
+        message: `${def.label} : niveau ${state.level} (attendu ${expectedCurrentLevel}). Rafraîchis et réessaie.`,
         status: 'inconsistent',
       };
       return;
     }
-    if (forge.level >= FORGE_MAX_LEVEL) {
-      result = { ok: false, code: 'max_level', message: 'La forge est déjà au maximum.' };
+    if (state.level >= def.maxLevel) {
+      result = { ok: false, code: 'max_level', message: `${def.label} est déjà au maximum.` };
       return;
     }
-    const next = (forge.level + 1) as 1 | 2;
-    const cost = FORGE_UPGRADE_COST[next];
-    const key = forgeUpgradeKey(next);
-    const spent = await rpgRepo.spendGold(tx, cost, `forge upgrade ${next}`, key);
+    const next = (state.level + 1) as 1 | 2;
+    const cost = def.upgradeCost[next];
+    const key = buildingUpgradeKey(buildingId, next);
+    const spent = await rpgRepo.spendGold(tx, cost, `${buildingId} upgrade ${next}`, key);
     if (spent === 'insufficient') {
       result = { ok: false, code: 'insufficient', message: `Il manque de l'or (${cost} requis).` };
       return;
     }
     if (spent === 'duplicate') {
-      const current = await kingdomRepo.getForgeLevel(tx);
+      const current = await kingdomRepo.getBuildingLevel(tx, buildingId);
       if (current.level >= next) {
         result = {
           ok: true,
           code: 'duplicate',
-          message: `Forge déjà au niveau ${current.level}.`,
+          message: `${def.label} déjà au niveau ${current.level}.`,
           status: 'duplicate',
         };
         return;
@@ -135,20 +176,27 @@ export async function confirmForgeUpgrade(
       result = {
         ok: false,
         code: 'inconsistent',
-        message: 'Dépense déjà enregistrée mais le niveau de forge est incohérent.',
+        message: 'Dépense déjà enregistrée mais le niveau est incohérent.',
         status: 'inconsistent',
       };
       return;
     }
     const now = new Date().toISOString();
-    await kingdomRepo.setForgeLevel(tx, next, now);
+    await kingdomRepo.setBuildingLevel(tx, buildingId, next, now);
     result = {
       ok: true,
-      message: `${FORGE_LEVEL_LABELS[next]} — +${FORGE_DAMAGE_PER_LEVEL} dégât de base au combat.`,
+      message: `${def.levelLabels[next]} — ${def.effectSummary(next)}.`,
       status: 'spent',
     };
   });
   return result;
+}
+
+export async function confirmForgeUpgrade(
+  db: Db,
+  expectedCurrentLevel: number,
+): Promise<ForgeUpgradeResult> {
+  return confirmBuildingUpgrade(db, 'forge', expectedCurrentLevel);
 }
 
 async function resolveProfileClass(db: Conn): Promise<ClassId> {
@@ -184,8 +232,8 @@ export async function startCombat(db: Db, enemyId?: ArenaEnemyId): Promise<{ ok:
       };
       return;
     }
-    const forge = await kingdomRepo.getForgeLevel(tx);
-    const snap = createInitialCombat(forge.level, target);
+    const bonuses = await getKingdomCombatBonuses(tx);
+    const snap = createInitialCombat(bonuses, target);
     const now = new Date().toISOString();
     await kingdomRepo.saveCombatState(tx, {
       ...snap,
@@ -252,9 +300,9 @@ export async function startCampaignCombat(
       return;
     }
 
-    const forge = await kingdomRepo.getForgeLevel(tx);
+    const bonuses = await getKingdomCombatBonuses(tx);
     const snap = createInitialCombat(
-      forge.level,
+      bonuses,
       stage.enemyId as EnemyId,
       `${stage.name} — ${enemyDisplayName(stage.enemyId as EnemyId)}.`,
     );
@@ -323,13 +371,9 @@ export async function performCombatAction(
       result = { ok: false, code: 'no_concentration', message: 'Concentration insuffisante pour la compétence.' };
       return;
     }
-    const forge = await kingdomRepo.getForgeLevel(tx);
+    const bonuses = await getKingdomCombatBonuses(tx);
     const classId = await resolveProfileClass(tx);
-    const updated = applyPlayerAction(stored, action, {
-      baseDamage: HERO_BASE_DAMAGE,
-      forgeLevel: forge.level,
-      classId,
-    });
+    const updated = applyPlayerAction(stored, action, combatStatsFromBonuses(bonuses, classId));
     const now = new Date().toISOString();
     const next = {
       ...updated,
@@ -380,10 +424,10 @@ export async function dismissCombat(db: Db): Promise<void> {
     const stored = await kingdomRepo.getCombatState(tx);
     if (!stored.outcome) return;
     const now = new Date().toISOString();
-    const forge = await kingdomRepo.getForgeLevel(tx);
+    const bonuses = await getKingdomCombatBonuses(tx);
     if (stored.combatMode === 'campaign' && stored.campaignStageId) {
       await kingdomRepo.saveCombatState(tx, {
-        ...createInitialCombat(forge.level, stored.enemyId),
+        ...createInitialCombat(bonuses, stored.enemyId),
         active: false,
         firstWinRewarded: stored.firstWinRewarded,
         combatMode: 'campaign',
@@ -392,7 +436,7 @@ export async function dismissCombat(db: Db): Promise<void> {
       });
     } else {
       await kingdomRepo.saveCombatState(tx, {
-        ...createInitialCombat(forge.level, stored.enemyId as ArenaEnemyId),
+        ...createInitialCombat(bonuses, stored.enemyId as ArenaEnemyId),
         active: false,
         firstWinRewarded: stored.firstWinRewarded,
         combatMode: 'arena',

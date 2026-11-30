@@ -20,6 +20,7 @@ import {
   THORN_GUARDIAN_ID,
   type EnemyId,
 } from '../../data/content/kingdom';
+import type { KingdomCombatBonuses } from '../../data/content/kingdomBuildings';
 
 export type EnemyIntent = 'normal' | 'heavy' | 'brace';
 export type CombatAction = 'attack' | 'defend' | 'skill';
@@ -44,7 +45,25 @@ export interface CombatSnapshot {
 export interface CombatDerivedStats {
   baseDamage: number;
   forgeLevel: number;
+  /** Remparts du bastion — réduit les dégâts encaissés (défaut 0). */
+  rempartsLevel?: number;
   classId: ClassId;
+}
+
+function normalizeBonuses(input: number | KingdomCombatBonuses): KingdomCombatBonuses {
+  if (typeof input === 'number') {
+    return { forgeLevel: input, bastionLevel: 0, rempartsLevel: 0, trainingLevel: 0 };
+  }
+  return input;
+}
+
+export function combatStatsFromBonuses(bonuses: KingdomCombatBonuses, classId: ClassId): CombatDerivedStats {
+  return {
+    baseDamage: HERO_BASE_DAMAGE,
+    forgeLevel: bonuses.forgeLevel,
+    rempartsLevel: bonuses.rempartsLevel,
+    classId,
+  };
 }
 
 function enemyDef(id: EnemyId) {
@@ -109,10 +128,12 @@ function intentLabel(intent: EnemyIntent): string {
 }
 
 export function createInitialCombat(
-  forgeLevel: number,
+  bonusesOrForge: number | KingdomCombatBonuses,
   enemyId: EnemyId = THORN_GUARDIAN_ID,
   introHint?: string,
 ): CombatSnapshot {
+  const bonuses = normalizeBonuses(bonusesOrForge);
+  const heroHpMax = HERO_BASE_HP + bonuses.bastionLevel * 2;
   const def = enemyDef(enemyId);
   const firstIntent = def.intentPattern[0] ?? 'normal';
   const intro =
@@ -121,8 +142,8 @@ export function createInitialCombat(
       ? `${def.name} bloque l'entrée du bastion.`
       : `${def.name} t'attend dans la forêt.`);
   return {
-    heroHp: HERO_BASE_HP,
-    heroHpMax: HERO_BASE_HP,
+    heroHp: heroHpMax,
+    heroHpMax,
     enemyHp: def.baseHp,
     enemyHpMax: def.baseHp,
     turnNumber: 1,
@@ -130,7 +151,7 @@ export function createInitialCombat(
     enemyIntentIndex: 0,
     enemyId,
     enemyPhase: 0,
-    concentration: CONCENTRATION_START,
+    concentration: Math.min(CONCENTRATION_MAX, CONCENTRATION_START + bonuses.trainingLevel),
     heroGuarding: false,
     outcome: null,
     log: [`${intro} Intention : ${intentLabel(firstIntent)}.`],
@@ -176,12 +197,14 @@ function enemyDamage(
   intent: EnemyIntent,
   heroGuarding: boolean,
   guardianSkill: boolean,
+  rempartsLevel = 0,
 ): number {
   if (intent === 'brace') return ENEMY_BRACE_CHIP_DAMAGE;
   const raw = intent === 'heavy' ? def.heavyDamage : def.normalDamage;
-  if (guardianSkill) return Math.max(1, Math.floor(raw * GUARDIAN_DEFEND_FACTOR));
-  if (heroGuarding) return Math.max(1, Math.floor(raw * DEFEND_DAMAGE_FACTOR));
-  return raw;
+  const rempartsFactor = Math.max(0.75, 1 - rempartsLevel * 0.08);
+  if (guardianSkill) return Math.max(1, Math.floor(raw * GUARDIAN_DEFEND_FACTOR * rempartsFactor));
+  if (heroGuarding) return Math.max(1, Math.floor(raw * DEFEND_DAMAGE_FACTOR * rempartsFactor));
+  return Math.max(1, Math.floor(raw * (rempartsLevel > 0 ? Math.max(0.92, 1 - rempartsLevel * 0.04) : 1)));
 }
 
 function advanceIntent(
@@ -273,7 +296,7 @@ export function applyPlayerAction(
   }
 
   const resolvingIntent = next.enemyIntent;
-  let enemyDmg = enemyDamage(def, resolvingIntent, next.heroGuarding, guardianSkillGuard);
+  let enemyDmg = enemyDamage(def, resolvingIntent, next.heroGuarding, guardianSkillGuard, stats.rempartsLevel ?? 0);
   if (action === 'attack' && resolvingIntent === 'heavy') {
     enemyDmg += RECKLESS_HEAVY_BONUS;
     next.log.push("Tu ignores l'avertissement : la frappe est encore plus violente.");
