@@ -185,6 +185,24 @@ export async function bestClosedDurationBefore(
   return Number(r?.m ?? 0);
 }
 
+/** Jour calendaire (UTC iso bornes) recoupé par une session avec palier/record déjà payé. */
+export async function hasGrantedClaimsOverlappingDay(
+  db: Conn,
+  dayStartIso: string,
+  dayEndIso: string,
+): Promise<boolean> {
+  const r = await db.getFirstAsync<{ c: number }>(
+    `SELECT COUNT(*) AS c FROM alcohol_abstinence_claims c
+     INNER JOIN alcohol_abstinence_sessions s ON s.id = c.session_id
+     WHERE c.granted_gold > 0
+       AND s.started_at < ?
+       AND (s.status = 'active' OR s.ended_at IS NULL OR s.ended_at >= ?)`,
+    dayEndIso,
+    dayStartIso,
+  );
+  return Number(r?.c ?? 0) > 0;
+}
+
 export async function listClaimCandidateSessions(
   db: Conn,
   minUnclaimedRecordSec: number,

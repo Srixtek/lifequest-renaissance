@@ -122,7 +122,7 @@ suite('V1-07C — Cent Épreuves d’Eloria', () => {
         evidenceKey: ev,
         evidenceGroup: ev,
         source: 'sport',
-        actionKind: 'sport_session',
+        actionKind: 'sport_achieved',
         occurredAt: '2026-03-11T09:00:00.000Z',
       },
       new Date('2026-03-11T09:00:00.000Z'),

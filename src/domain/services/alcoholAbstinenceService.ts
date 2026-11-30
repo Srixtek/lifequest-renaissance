@@ -68,7 +68,10 @@ export interface AlcoholAbstinenceDashboard {
 
 function sessionDurationSec(s: AlcoholAbstinenceSession, nowMs: number): { sec: number; anomaly: boolean } {
   if (s.status === 'active') return safeElapsedSec(s.startedAt, nowMs);
-  if (s.status === 'closed' && s.endedAt) return safeElapsedSec(s.startedAt, Date.parse(s.endedAt));
+  if (s.status === 'closed') {
+    if (s.durationSec != null && s.durationSec > 0) return { sec: s.durationSec, anomaly: false };
+    if (s.endedAt) return safeElapsedSec(s.startedAt, Date.parse(s.endedAt));
+  }
   return { sec: 0, anomaly: false };
 }
 
