@@ -55,6 +55,6 @@ suite('Adventure — arène avec campagne active', () => {
     expect(forestBtn).toBeTruthy();
     await waitFor(() => expect(screen.queryByText('Engager le combat')).toBeNull());
     fireEvent.press(forestBtn);
-    await waitFor(() => expect(screen.getByText(/Campagne d'Eloria/i)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Cent Épreuves d'Eloria/i)).toBeTruthy());
   });
 });

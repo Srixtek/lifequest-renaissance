@@ -143,6 +143,9 @@ export function CombatPanel({
               {intent.label}
             </Text>
           </View>
+          {combat.enemyPhase > 0 ? (
+            <Text style={styles.bossPhase}>Phase boss — rythme accru</Text>
+          ) : null}
           <View style={styles.turnLine}>
             <Body muted>
               Tour {combat.turnNumber} · compétence : {SKILL_CONCENTRATION_COST} concentration
@@ -344,6 +347,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   intentText: { ...typography.caption, fontWeight: '700' },
+  bossPhase: { ...typography.caption, color: colors.warn, fontWeight: '700', marginBottom: spacing.xs },
   concRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   concLabel: { ...typography.caption, color: colors.muted },
   concDots: { flexDirection: 'row', gap: 6 },
