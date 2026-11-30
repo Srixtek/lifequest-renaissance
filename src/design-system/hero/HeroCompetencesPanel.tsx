@@ -1,59 +1,131 @@
-import { Text, View } from 'react-native';
-import { Body } from '../ui';
+import { useCallback, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { Body, Button } from '../ui';
 import { FantasyPanel } from '../FantasyPanel';
 import { spacing, typography, useThemedStyles } from '../theme';
-import { CLASSES } from '../../data/content/classes';
 import type { ClassId } from '../../domain/models/types';
 import type { KingdomCombatBonuses } from '../../data/content/kingdomBuildings';
+import type { HeroSkillBoard } from '../../domain/services/heroSkillService';
+import { ULTIMATE_LABEL } from '../../data/content/heroSkillTree';
 
 type Props = {
   classId: ClassId;
   bonuses: KingdomCombatBonuses | null;
+  board: HeroSkillBoard | null;
+  busy: boolean;
+  onUnlock: (nodeId: string) => Promise<void>;
+  onConfirmUnlock: (nodeId: string | null) => void;
+  pendingUnlock: string | null;
 };
 
-const CLASS_TRAITS: Record<ClassId, string[]> = {
-  rodeur: ['Frappe rapide en combat (action Attaque).', 'Bonus narration : exploration et patience.'],
-  gardien: ['Tenue défensive — action Défendre renforcée.', 'Bonus narration : protection du quotidien.'],
-  sage: ['Concentration — repos et régénération en combat.', 'Bonus narration : observation et respiration.'],
-  artisan: ['Forge et bâtiments — effets du niveau Forge en bastion.', 'Bonus narration : construction progressive.'],
-};
-
-export function HeroCompetencesPanel({ classId, bonuses }: Props) {
+export function HeroCompetencesPanel({
+  classId,
+  bonuses,
+  board,
+  busy,
+  onUnlock,
+  onConfirmUnlock,
+  pendingUnlock,
+}: Props) {
   const styles = useThemedStyles((colors) => ({
     section: { ...typography.label, color: colors.gold, marginTop: spacing.md, marginBottom: spacing.sm },
-    line: { ...typography.caption, color: colors.ink, marginTop: spacing.xs, fontSize: 14 },
-    meta: { ...typography.caption, color: colors.muted, marginTop: 2 },
+    points: { ...typography.caption, color: colors.copper, marginBottom: spacing.sm },
+    node: {
+      borderWidth: 1,
+      borderRadius: 8,
+      padding: spacing.sm,
+      marginBottom: spacing.xs,
+    },
+    nodeLocked: { borderColor: colors.line, opacity: 0.55 },
+    nodeAvailable: { borderColor: colors.gold, backgroundColor: colors.card },
+    nodeAcquired: { borderColor: colors.emerald, backgroundColor: colors.bgElevated },
+    nodeTitle: { ...typography.subtitle, fontSize: 14, color: colors.ink },
+    nodeDesc: { ...typography.caption, color: colors.muted, marginTop: 2 },
+    badge: { ...typography.caption, fontWeight: '700', color: colors.muted, marginTop: 4 },
+    meta: { ...typography.caption, color: colors.muted, marginTop: spacing.sm },
+    confirmBox: { marginTop: spacing.sm, padding: spacing.sm, borderWidth: 1, borderColor: colors.gold, borderRadius: 8 },
   }));
 
-  const classDef = CLASSES.find((c) => c.id === classId);
-  const traits = CLASS_TRAITS[classId] ?? [];
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const handleUnlock = useCallback(
+    async (nodeId: string) => {
+      setMsg(null);
+      await onUnlock(nodeId);
+    },
+    [onUnlock],
+  );
+
+  const pendingNode = pendingUnlock && board ? board.nodes.find((n) => n.id === pendingUnlock) : null;
 
   return (
     <View>
       <FantasyPanel>
-        <Text style={styles.section}>Classe — {classDef?.name ?? classId}</Text>
-        <Body>{classDef?.blurb}</Body>
-        {traits.map((t) => (
-          <Text key={t} style={styles.line}>
-            · {t}
+        <Text style={styles.section}>Arbre de compétences</Text>
+        {board ? (
+          <Text style={styles.points}>
+            Points {board.pointsSpent}/{board.pointsBudget} · disponibles {board.pointsAvailable}
           </Text>
+        ) : (
+          <Body muted>Chargement de l’arbre…</Body>
+        )}
+        {board?.ultimateUnlocked ? (
+          <Text style={styles.badge}>Ultime : {ULTIMATE_LABEL[classId]} débloqué</Text>
+        ) : (
+          <Text style={styles.badge}>Ultime : {ULTIMATE_LABEL[classId]} (verrouillé)</Text>
+        )}
+        {board?.nodes.map((n) => (
+          <Pressable
+            key={n.id}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: n.state !== 'available' }}
+            style={[
+              styles.node,
+              n.state === 'locked' && styles.nodeLocked,
+              n.state === 'available' && styles.nodeAvailable,
+              n.state === 'acquired' && styles.nodeAcquired,
+            ]}
+            onPress={() => {
+              if (n.state === 'available') onConfirmUnlock(n.id);
+            }}
+            disabled={n.state !== 'available'}
+          >
+            <Text style={styles.nodeTitle}>
+              {n.name} {n.state === 'acquired' ? '✓' : n.state === 'available' ? '·' : '🔒'}
+            </Text>
+            <Text style={styles.nodeDesc}>{n.description}</Text>
+            <Text style={styles.badge}>
+              {n.kind} · coût {n.cost}
+            </Text>
+          </Pressable>
         ))}
-        <Text style={styles.meta}>Pas de compétences fictives : seules les actions de combat existantes s&apos;appliquent.</Text>
+        {pendingNode ? (
+          <View style={styles.confirmBox}>
+            <Text style={styles.nodeTitle}>Débloquer « {pendingNode.name} » ?</Text>
+            <Text style={styles.nodeDesc}>{pendingNode.description}</Text>
+            <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
+              <Button
+                label="Confirmer"
+                compact
+                disabled={busy}
+                onPress={() => handleUnlock(pendingNode.id).then(() => onConfirmUnlock(null))}
+              />
+              <Button label="Annuler" variant="ghost" compact disabled={busy} onPress={() => onConfirmUnlock(null)} />
+            </View>
+          </View>
+        ) : null}
+        {msg ? <Text style={styles.meta}>{msg}</Text> : null}
       </FantasyPanel>
 
       {bonuses ? (
         <FantasyPanel style={{ marginTop: spacing.sm }}>
           <Text style={styles.section}>Bonus bastion (réel)</Text>
-          <Text style={styles.line}>Forge niv. {bonuses.forgeLevel} — artisanat et dégâts de forge.</Text>
-          <Text style={styles.line}>Remparts niv. {bonuses.rempartsLevel} — réduction passive.</Text>
-          <Text style={styles.line}>Entraînement niv. {bonuses.trainingLevel} — précision des actions.</Text>
-          <Text style={styles.line}>Bastion niv. {bonuses.bastionLevel} — PV supplémentaires en mêlée.</Text>
+          <Text style={styles.nodeDesc}>Forge niv. {bonuses.forgeLevel}</Text>
+          <Text style={styles.nodeDesc}>Remparts niv. {bonuses.rempartsLevel}</Text>
+          <Text style={styles.nodeDesc}>Entraînement niv. {bonuses.trainingLevel}</Text>
+          <Text style={styles.nodeDesc}>Bastion niv. {bonuses.bastionLevel}</Text>
         </FantasyPanel>
-      ) : (
-        <FantasyPanel style={{ marginTop: spacing.sm }}>
-          <Body muted>Ouvre le Royaume pour construire des bâtiments et débloquer des bonus de combat.</Body>
-        </FantasyPanel>
-      )}
+      ) : null}
     </View>
   );
 }

@@ -30,6 +30,11 @@ import {
 import { HeroPersonnagePanel } from '@/src/design-system/hero/HeroPersonnagePanel';
 import { HeroInventairePanel } from '@/src/design-system/hero/HeroInventairePanel';
 import { HeroCompetencesPanel } from '@/src/design-system/hero/HeroCompetencesPanel';
+import {
+  confirmUnlockHeroSkill,
+  getHeroSkillBoard,
+  type HeroSkillBoard,
+} from '@/src/domain/services/heroSkillService';
 import type { ForgedEquipmentRow } from '@/src/data/db/repositories/forgeEquipmentRepo';
 import type { EquipmentSlot } from '@/src/domain/models/types';
 import type { KingdomCombatBonuses } from '@/src/data/content/kingdomBuildings';
@@ -71,6 +76,9 @@ export default function CharacterScreen() {
   const [heroMsg, setHeroMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pendingSlot, setPendingSlot] = useState<ForgeEquipSlot | null>(null);
+  const [skillBoard, setSkillBoard] = useState<HeroSkillBoard | null>(null);
+  const [pendingSkill, setPendingSkill] = useState<string | null>(null);
+  const classId = (profile?.classId ?? 'rodeur') as ClassId;
 
   const reload = useCallback(async () => {
     const db = await getDb();
@@ -78,8 +86,9 @@ export default function CharacterScreen() {
     setEq(await listEquipment(db));
     setForged(await forgeEquipmentRepo.listForgedEquipment(db));
     setBonuses(await getKingdomCombatBonuses(db));
+    setSkillBoard(await getHeroSkillBoard(db, classId));
     await refreshApp();
-  }, [refreshApp]);
+  }, [refreshApp, classId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -87,7 +96,6 @@ export default function CharacterScreen() {
     }, [reload]),
   );
 
-  const classId = (profile?.classId ?? 'rodeur') as ClassId;
   const level = character?.level ?? 1;
   const totalXp = character?.totalXp ?? 0;
   const inLevelXp = totalXp - (level - 1) * XP_PER_LEVEL;
@@ -222,7 +230,22 @@ export default function CharacterScreen() {
         </>
       ) : null}
 
-      {tab === 'competences' ? <HeroCompetencesPanel classId={classId} bonuses={bonuses} /> : null}
+      {tab === 'competences' ? (
+        <HeroCompetencesPanel
+          classId={classId}
+          bonuses={bonuses}
+          board={skillBoard}
+          busy={busy}
+          pendingUnlock={pendingSkill}
+          onConfirmUnlock={setPendingSkill}
+          onUnlock={async (nodeId) => {
+            const db = await getDb();
+            const r = await confirmUnlockHeroSkill(db, classId, nodeId);
+            setHeroMsg(r.message);
+            setSkillBoard(await getHeroSkillBoard(db, classId));
+          }}
+        />
+      ) : null}
 
       <Text style={[styles.section, { marginTop: spacing.md, color: '#7A6E5E' }]}>
         Camp · niveau {character?.campLevel ?? 0}
