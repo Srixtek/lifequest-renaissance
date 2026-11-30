@@ -1,7 +1,9 @@
-import { useCallback, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppState, BackHandler, Pressable, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Body, TabScrollView } from '@/src/design-system/ui';
+import { ToastBanner } from '@/src/design-system/ux/ToastBanner';
+import { CompactScreenHeader } from '@/src/design-system/ux/CompactScreenHeader';
 import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
 import { useAppStore } from '@/src/state/appStore';
 import { getDb } from '@/src/data/db/client';
@@ -109,6 +111,32 @@ export default function CharacterScreen() {
     }, [reload]),
   );
 
+  useFocusEffect(
+    useCallback(() => {
+      const onBack = () => {
+        if (pendingSlot) {
+          setPendingSlot(null);
+          setHeroMsg(null);
+          return true;
+        }
+        if (tab === 'inventaire') {
+          setTab('personnage');
+          return true;
+        }
+        return false;
+      };
+      const sub = BackHandler.addEventListener('hardwareBackPress', onBack);
+      return () => sub.remove();
+    }, [pendingSlot, tab]),
+  );
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') setPendingSlot(null);
+    });
+    return () => sub.remove();
+  }, []);
+
   const level = character?.level ?? 1;
   const totalXp = character?.totalXp ?? 0;
   const inLevelXp = totalXp - (level - 1) * XP_PER_LEVEL;
@@ -142,7 +170,7 @@ export default function CharacterScreen() {
 
   return (
     <TabScrollView>
-      <Body muted>Fiche héros — équipement, forge et progression Eloria.</Body>
+      <CompactScreenHeader title="Héros" subtitle="Équipement forge, stats combat et compétences." />
 
       <View style={styles.tabRow}>
         {HERO_TABS.map((t) => {
@@ -164,7 +192,7 @@ export default function CharacterScreen() {
         })}
       </View>
 
-      {heroMsg ? <Body muted>{heroMsg}</Body> : null}
+      <ToastBanner message={heroMsg ?? ''} variant={heroMsg?.includes('Erreur') ? 'error' : 'info'} />
 
       {tab === 'personnage' ? (
         <HeroPersonnagePanel
@@ -230,6 +258,10 @@ export default function CharacterScreen() {
                 setHeroMsg(r.message);
               })
             }
+            onClearPendingSlot={() => {
+              setPendingSlot(null);
+              setHeroMsg(null);
+            }}
           />
           {inv.length > 0 ? (
             <View style={styles.invLegacy}>

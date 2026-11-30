@@ -174,8 +174,11 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const lock = useRef(false);
+  const reloadInFlight = useRef(false);
 
   const reload = useCallback(async () => {
+    if (reloadInFlight.current) return;
+    reloadInFlight.current = true;
     try {
       setLoadError(null);
       const db = await getDb();
@@ -187,6 +190,7 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
       setMsg(friendly);
     } finally {
       setLoading(false);
+      reloadInFlight.current = false;
     }
   }, []);
 

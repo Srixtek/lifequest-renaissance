@@ -166,7 +166,8 @@ export default function GoalsScreen() {
   const [actionBusy, setActionBusy] = useState(false);
   const actionLockRef = useRef(false);
   const [categoryId, setCategoryId] = useState<HabitCategoryId | null>(null);
-  const [mode, setMode] = useState<'track' | 'challenges'>('track');
+  const [mode, setMode] = useState<'habitudes' | 'missions'>('habitudes');
+  const [chronoDefisOpen, setChronoDefisOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState<Record<string, boolean>>({});
 
   const activeGoals = useMemo(
@@ -183,7 +184,7 @@ export default function GoalsScreen() {
   useFocusEffect(
     useCallback(() => {
       if (paramInstanceId) {
-        setMode('track');
+        setMode('missions');
         setCategoryId(null);
         setOtherQuestsOpen(true);
         setVisualHighlightId(paramInstanceId);
@@ -207,14 +208,14 @@ export default function GoalsScreen() {
           : null,
       );
       setCategoryId(route.target);
-      setMode('track');
+      setMode('habitudes');
       return;
     }
     if (route.kind === 'goals' && route.instanceId) {
       setOtherQuestsOpen(true);
       setVisualHighlightId(route.instanceId);
       setTimeout(() => setVisualHighlightId(null), 5000);
-      setMode('track');
+      setMode('missions');
       setCategoryId(null);
       router.setParams({ instanceId: route.instanceId });
       return;
@@ -222,7 +223,7 @@ export default function GoalsScreen() {
     if (route.instanceId) {
       setVisualHighlightId(route.instanceId);
       setTimeout(() => setVisualHighlightId(null), 5000);
-      setMode('track');
+      setMode('missions');
       setCategoryId(null);
       router.setParams({ instanceId: route.instanceId });
     }
@@ -452,7 +453,7 @@ export default function GoalsScreen() {
     setDetailsOpen((d) => ({ ...d, [goalId]: !d[goalId] }));
   };
 
-  const inCategory = mode === 'track' && categoryId != null;
+  const inCategory = mode === 'habitudes' && categoryId != null;
   const categoryDef = categoryId ? HABIT_CATEGORY_BY_ID[categoryId] : null;
   const categoryTrackGoals = useMemo(() => {
     if (!categoryId) return [];
@@ -467,7 +468,12 @@ export default function GoalsScreen() {
     return list;
   }, [categoryId, goalsByCategory]);
 
-  const goalsToRender = mode === 'challenges' ? challengeGoals : categoryTrackGoals;
+  const goalsToRender =
+    mode === 'missions'
+      ? []
+      : chronoDefisOpen && !inCategory
+        ? challengeGoals
+        : categoryTrackGoals;
 
   const categoryHeader =
     inCategory && categoryDef ? (
@@ -500,18 +506,14 @@ export default function GoalsScreen() {
           <View style={styles.topRow}>
             <Text style={styles.screenTitle}>Quêtes</Text>
             <View style={styles.topRowChips}>
-              <Chip label="Suivre" selected={mode === 'track'} onPress={() => setMode('track')} />
-              <Chip label="Défis chrono" selected={mode === 'challenges'} onPress={() => setMode('challenges')} />
+              <Chip label="Habitudes" selected={mode === 'habitudes'} onPress={() => setMode('habitudes')} />
+              <Chip label="Missions" selected={mode === 'missions'} onPress={() => setMode('missions')} />
             </View>
           </View>
         )}
         {flash ? <Text style={styles.flash}>{flash}</Text> : null}
 
-        {mode === 'challenges' ? (
-          <Text style={styles.sectionHeading}>Défis liés à tes habitudes</Text>
-        ) : null}
-
-        {mode === 'track' && !inCategory ? (
+        {mode === 'habitudes' && !inCategory ? (
           <View style={styles.grid}>
             {HABIT_CATEGORIES.map((c) => {
               const count = goalsByCategory[c.id].length;
@@ -539,21 +541,33 @@ export default function GoalsScreen() {
           </View>
         ) : null}
 
-        {mode === 'track' && !inCategory ? (
+        {mode === 'habitudes' && !inCategory ? (
           <CollapsibleSection title="Ajouter une habitude" hint="Modèles guidés" defaultOpen={false}>
             <HabitSetupFlow disabled={actionBusy} onFeedback={showFeedback} onDone={refresh} />
           </CollapsibleSection>
         ) : null}
 
-        {mode === 'track' && !inCategory ? (
+        {mode === 'habitudes' && !inCategory ? (
+          <CollapsibleSection
+            title="Défis chronométrés"
+            hint="Vape, respiration, sport…"
+            defaultOpen={false}
+            open={chronoDefisOpen}
+            onOpenChange={setChronoDefisOpen}
+          >
+            <Body muted>Défis liés à tes habitudes actives — pas de mission or ici.</Body>
+          </CollapsibleSection>
+        ) : null}
+
+        {mode === 'missions' && !inCategory ? (
           <DailyQuestsBlock onOpenActivity={openDailyActivity} />
         ) : null}
 
-        {mode === 'track' && !inCategory ? (
+        {mode === 'missions' && !inCategory ? (
           <WeeklyQuestsBlock onOpenActivity={openDailyActivity} today={today} />
         ) : null}
 
-        {mode === 'track' && !inCategory ? (
+        {mode === 'missions' && !inCategory ? (
           <View
             onLayout={(e) => {
               otherQuestsAnchorY.current = e.nativeEvent.layout.y;
@@ -569,7 +583,7 @@ export default function GoalsScreen() {
           </View>
         ) : null}
 
-        {(mode === 'challenges' ||
+        {((chronoDefisOpen && mode === 'habitudes' && !inCategory) ||
           (inCategory &&
             categoryId !== 'alcool' &&
             categoryId !== 'sport' &&
@@ -579,16 +593,16 @@ export default function GoalsScreen() {
             categoryId !== 'personnel')) &&
         goalsToRender.length === 0 ? (
           <EmptyState
-            title={mode === 'track' ? 'Aucune habitude ici' : 'Aucun défi disponible'}
+            title={chronoDefisOpen && !inCategory ? 'Aucun défi disponible' : 'Aucune habitude ici'}
             hint={
-              mode === 'track'
-                ? 'Ajoute un modèle guidé depuis l\'écran Habitudes, ou crée la tienne dans Paramètres.'
-                : 'Active une habitude avec défi (ex. vape) depuis l\'onglet Suivre.'
+              chronoDefisOpen && !inCategory
+                ? 'Active une habitude avec défi (ex. vape) depuis Habitudes.'
+                : 'Ajoute un modèle guidé depuis l\'écran Habitudes, ou crée la tienne dans Paramètres.'
             }
           />
         ) : null}
 
-        {mode === 'track' && inCategory && goalsToRender.length > 0 ? (
+        {mode === 'habitudes' && inCategory && goalsToRender.length > 0 ? (
           <Text style={styles.sectionHeading}>
             {categoryId === 'sport' ? 'Mes habitudes Sport' : 'Suivi du jour'}
           </Text>
@@ -627,8 +641,8 @@ export default function GoalsScreen() {
           const challengeType = challengeTypeForTemplate(g.templateId);
           const displayTitle = presentation.title;
 
-          const showTrackControls = mode === 'track';
-          const showChallengeCtas = mode === 'challenges';
+          const showTrackControls = mode === 'habitudes' && (inCategory || !chronoDefisOpen);
+          const showChallengeCtas = mode === 'habitudes' && chronoDefisOpen && !inCategory;
 
           return (
             <QuestCard

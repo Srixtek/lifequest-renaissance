@@ -1,7 +1,9 @@
 import { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Body, Button } from '../ui';
 import { FantasyPanel } from '../FantasyPanel';
+import { HeroSkillTreeGrid } from './HeroSkillTreeGrid';
+import { CompactScreenHeader } from '../ux/CompactScreenHeader';
 import { spacing, typography, useThemedStyles } from '../theme';
 import type { ClassId } from '../../domain/models/types';
 import type { KingdomCombatBonuses } from '../../data/content/kingdomBuildings';
@@ -30,15 +32,6 @@ export function HeroCompetencesPanel({
   const styles = useThemedStyles((colors) => ({
     section: { ...typography.label, color: colors.gold, marginTop: spacing.md, marginBottom: spacing.sm },
     points: { ...typography.caption, color: colors.copper, marginBottom: spacing.sm },
-    node: {
-      borderWidth: 1,
-      borderRadius: 8,
-      padding: spacing.sm,
-      marginBottom: spacing.xs,
-    },
-    nodeLocked: { borderColor: colors.line, opacity: 0.55 },
-    nodeAvailable: { borderColor: colors.gold, backgroundColor: colors.card },
-    nodeAcquired: { borderColor: colors.emerald, backgroundColor: colors.bgElevated },
     nodeTitle: { ...typography.subtitle, fontSize: 14, color: colors.ink },
     nodeDesc: { ...typography.caption, color: colors.muted, marginTop: 2 },
     badge: { ...typography.caption, fontWeight: '700', color: colors.muted, marginTop: 4 },
@@ -60,8 +53,8 @@ export function HeroCompetencesPanel({
 
   return (
     <View>
+      <CompactScreenHeader title="Compétences" subtitle="Arbre de classe — 6 nœuds par voie" />
       <FantasyPanel>
-        <Text style={styles.section}>Arbre de compétences</Text>
         {board ? (
           <Text style={styles.points}>
             Points {board.pointsSpent}/{board.pointsBudget} · disponibles {board.pointsAvailable}
@@ -74,31 +67,7 @@ export function HeroCompetencesPanel({
         ) : (
           <Text style={styles.badge}>Ultime : {ULTIMATE_LABEL[classId]} (verrouillé)</Text>
         )}
-        {board?.nodes.map((n) => (
-          <Pressable
-            key={n.id}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: n.state !== 'available' }}
-            style={[
-              styles.node,
-              n.state === 'locked' && styles.nodeLocked,
-              n.state === 'available' && styles.nodeAvailable,
-              n.state === 'acquired' && styles.nodeAcquired,
-            ]}
-            onPress={() => {
-              if (n.state === 'available') onConfirmUnlock(n.id);
-            }}
-            disabled={n.state !== 'available'}
-          >
-            <Text style={styles.nodeTitle}>
-              {n.name} {n.state === 'acquired' ? '✓' : n.state === 'available' ? '·' : '🔒'}
-            </Text>
-            <Text style={styles.nodeDesc}>{n.description}</Text>
-            <Text style={styles.badge}>
-              {n.kind} · coût {n.cost}
-            </Text>
-          </Pressable>
-        ))}
+        {board ? <HeroSkillTreeGrid board={board} onSelect={onConfirmUnlock} /> : null}
         {pendingNode ? (
           <View style={styles.confirmBox}>
             <Text style={styles.nodeTitle}>Débloquer « {pendingNode.name} » ?</Text>

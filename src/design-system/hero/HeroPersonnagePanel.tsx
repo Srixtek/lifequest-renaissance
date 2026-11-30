@@ -3,6 +3,8 @@ import { Body, Button } from '../ui';
 import { FantasyPanel } from '../FantasyPanel';
 import { ProgressBar } from '../ProgressBar';
 import { HeroPaperDoll } from './HeroPaperDoll';
+import { CompactScreenHeader } from '../ux/CompactScreenHeader';
+import { ResourceBar } from '../ux/ResourceBar';
 import { spacing, typography, useThemedStyles } from '../theme';
 import { CLASSES } from '../../data/content/classes';
 import { XP_PER_LEVEL } from '../../domain/rules/xp';
@@ -57,16 +59,8 @@ export function HeroPersonnagePanel(props: Props) {
     statBlock: { marginTop: spacing.sm },
     statTitle: { ...typography.label, color: colors.gold },
     statLine: { ...typography.caption, color: colors.ink, marginTop: 4, fontSize: 14 },
-    resources: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
-    resCard: { flex: 1, minWidth: 120 },
-    panelTitle: { ...typography.title, color: colors.ink },
-    panelMuted: { ...typography.caption, color: colors.muted, marginBottom: spacing.xs },
     goldAccent: { ...typography.caption, color: colors.gold, marginTop: spacing.xs },
     sectionLabel: { ...typography.label, color: colors.gold, marginTop: spacing.md, marginBottom: spacing.xs },
-    resGoldLabel: { ...typography.label, color: colors.gold },
-    resGoldValue: { ...typography.hero, color: colors.goldBright, fontSize: 22 },
-    resShardLabel: { ...typography.label, color: colors.success },
-    resShardValue: { ...typography.hero, color: colors.success, fontSize: 22 },
   }));
 
   const classDef = CLASSES.find((c) => c.id === classId);
@@ -74,15 +68,23 @@ export function HeroPersonnagePanel(props: Props) {
 
   return (
     <View>
+      <CompactScreenHeader
+        kicker="Héros"
+        title={pseudo}
+        subtitle={`${classDef?.name ?? classId} · Niveau ${level}`}
+      />
+      <ResourceBar
+        items={[
+          { id: 'gold', label: 'Or', value: goldBalance, accent: 'gold' },
+          { id: 'shards', label: 'Éclats', value: shards, accent: 'shard' },
+          { id: 'xp', label: 'XP niveau', value: `${Math.round(inLevelXp)}/${XP_PER_LEVEL}`, accent: 'neutral' },
+        ]}
+      />
       <FantasyPanel accent>
-        <Text style={styles.panelTitle}>{pseudo}</Text>
-        <Text style={styles.panelMuted}>
-          {classDef?.name ?? classId} · Niveau {level}
-        </Text>
         <ProgressBar
           progress={inLevelXp / XP_PER_LEVEL}
           label={`${Math.round(inLevelXp)} / ${XP_PER_LEVEL} XP`}
-          height={10}
+          height={8}
         />
         {classDef ? (
           <Text style={styles.goldAccent} numberOfLines={2}>
@@ -109,21 +111,12 @@ export function HeroPersonnagePanel(props: Props) {
           onUnequip={onUnequip}
         />
         <View style={{ marginTop: spacing.sm }}>
-          <Body muted>Touche un emplacement vide puis choisis une pièce dans l&apos;onglet Inventaire.</Body>
+          <Body muted>
+            Touche un emplacement vide pour filtrer l&apos;inventaire. Appui long sur un emplacement équipé pour le vider.
+          </Body>
         </View>
         <Button label="Ouvrir l'inventaire forge" variant="secondary" compact onPress={() => onSelectTab('inventaire')} />
       </FantasyPanel>
-
-      <View style={styles.resources}>
-        <FantasyPanel style={styles.resCard}>
-          <Text style={styles.resGoldLabel}>Or</Text>
-          <Text style={styles.resGoldValue}>{goldBalance}</Text>
-        </FantasyPanel>
-        <FantasyPanel style={styles.resCard}>
-          <Text style={styles.resShardLabel}>Éclats</Text>
-          <Text style={styles.resShardValue}>{shards}</Text>
-        </FantasyPanel>
-      </View>
 
       <TrophyRoomPanel inv={inv} />
     </View>

@@ -4,7 +4,7 @@ import { BastionSceneArt } from './art/BastionSceneArt';
 import { computeKingdomSceneLayout, computeKingdomSceneLayoutFromWidth } from './kingdomSceneLayout';
 import { spacing, typography, useThemedStyles } from './theme';
 
-export type KingdomZone = 'forge' | 'combat' | 'forest' | 'bastion' | 'training';
+export type KingdomZone = 'forge' | 'combat' | 'forest' | 'bastion' | 'training' | 'remparts';
 
 type Props = {
   forgeLevel: number;

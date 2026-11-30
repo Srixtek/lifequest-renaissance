@@ -1,5 +1,4 @@
 import { Pressable, Text, View } from 'react-native';
-import { Button } from '../ui';
 import { HeroPortraitArt } from '../art/HeroPortraitArt';
 import { EquipmentItemArt } from '../art/equipment/EquipmentItemArt';
 import { spacing, typography, useThemedStyles } from '../theme';
@@ -66,6 +65,9 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
         accessibilityLabel={`Emplacement ${slotLabel(slot)}`}
         style={styles.slotBtn}
         onPress={() => onEquipSlot(slot)}
+        onLongPress={() => {
+          if (view.itemId && !busy) onUnequip(slot);
+        }}
       >
         <View style={styles.slotRing}>
           {view.itemId ? (
@@ -82,9 +84,6 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
         ) : (
           <Text style={styles.slotEmpty}>Vide</Text>
         )}
-        {view.itemId ? (
-          <Button label="Retirer" variant="ghost" compact disabled={busy} onPress={() => onUnequip(slot)} />
-        ) : null}
       </Pressable>
     );
   };

@@ -72,6 +72,24 @@ function RootStack() {
           headerTintColor: colors.ink,
         }}
       />
+      <Stack.Screen
+        name="kingdom/combat"
+        options={{
+          headerShown: true,
+          title: 'Combat',
+          headerStyle: { backgroundColor: colors.bgElevated },
+          headerTintColor: colors.ink,
+        }}
+      />
+      <Stack.Screen
+        name="kingdom/campaign"
+        options={{
+          headerShown: true,
+          title: 'Campagne',
+          headerStyle: { backgroundColor: colors.bgElevated },
+          headerTintColor: colors.ink,
+        }}
+      />
     </Stack>
   );
 }
