@@ -30,8 +30,11 @@ import {
   enemyDisplayName,
   skillAffordable,
   type CombatAction,
+  type CombatDerivedStats,
   previewForgeDamageBonus,
 } from '../combat/combatEngine';
+import { resolveHeroCombatStats, sumEquipmentStats } from '../combat/heroCombatStats';
+import { listEquippedForgePieces } from './forgeEquipmentService';
 import {
   KINGDOM_BUILDINGS,
   KINGDOM_BUILDING_IDS,
@@ -204,6 +207,23 @@ async function resolveProfileClass(db: Conn): Promise<ClassId> {
   return (p?.classId ?? 'rodeur') as ClassId;
 }
 
+async function buildCombatStatsSnapshot(db: Conn, classId: ClassId): Promise<CombatDerivedStats> {
+  const bonuses = await getKingdomCombatBonuses(db);
+  const equipped = await listEquippedForgePieces(db);
+  const equipment = sumEquipmentStats(
+    equipped.map((e) => ({ catalogId: e.catalogId, upgradeLevel: e.upgradeLevel })),
+  );
+  return resolveHeroCombatStats(bonuses, equipment, classId);
+}
+
+function combatStatsForTurn(stored: Awaited<ReturnType<typeof kingdomRepo.getCombatState>>, classId: ClassId): CombatDerivedStats {
+  if (stored.combatStats) return stored.combatStats;
+  return combatStatsFromBonuses(
+    { forgeLevel: 0, bastionLevel: 0, rempartsLevel: 0, trainingLevel: 0 },
+    classId,
+  );
+}
+
 function resolveArenaEnemyId(id?: string): ArenaEnemyId {
   return id === 'mist_wolf' ? 'mist_wolf' : THORN_GUARDIAN_ID;
 }
@@ -232,8 +252,9 @@ export async function startCombat(db: Db, enemyId?: ArenaEnemyId): Promise<{ ok:
       };
       return;
     }
-    const bonuses = await getKingdomCombatBonuses(tx);
-    const snap = createInitialCombat(bonuses, target);
+    const classId = await resolveProfileClass(tx);
+    const stats = await buildCombatStatsSnapshot(tx, classId);
+    const snap = createInitialCombat(stats, target, undefined, classId);
     const now = new Date().toISOString();
     await kingdomRepo.saveCombatState(tx, {
       ...snap,
@@ -242,6 +263,7 @@ export async function startCombat(db: Db, enemyId?: ArenaEnemyId): Promise<{ ok:
       combatMode: 'arena',
       campaignStageId: null,
       updatedAt: now,
+      combatStats: stats,
     });
     result = { ok: true, message: `${enemyDisplayName(target)} t'attend à l'arène.` };
   });
@@ -300,11 +322,13 @@ export async function startCampaignCombat(
       return;
     }
 
-    const bonuses = await getKingdomCombatBonuses(tx);
+    const classId = await resolveProfileClass(tx);
+    const stats = await buildCombatStatsSnapshot(tx, classId);
     const snap = createInitialCombat(
-      bonuses,
+      stats,
       stage.enemyId as EnemyId,
       `${stage.name} — ${enemyDisplayName(stage.enemyId as EnemyId)}.`,
+      classId,
     );
     const now = new Date().toISOString();
     await kingdomRepo.saveCombatState(tx, {
@@ -314,6 +338,7 @@ export async function startCampaignCombat(
       combatMode: 'campaign',
       campaignStageId: stageId,
       updatedAt: now,
+      combatStats: stats,
     });
     result = { ok: true, message: `Campagne : ${stage.name} — ${snap.log[0] ?? 'Combat engagé.'}` };
   });
@@ -371,9 +396,9 @@ export async function performCombatAction(
       result = { ok: false, code: 'no_concentration', message: 'Concentration insuffisante pour la compétence.' };
       return;
     }
-    const bonuses = await getKingdomCombatBonuses(tx);
     const classId = await resolveProfileClass(tx);
-    const updated = applyPlayerAction(stored, action, combatStatsFromBonuses(bonuses, classId));
+    const stats = combatStatsForTurn(stored, classId);
+    const updated = applyPlayerAction(stored, action, stats);
     const now = new Date().toISOString();
     const next = {
       ...updated,
@@ -382,6 +407,7 @@ export async function performCombatAction(
       combatMode: stored.combatMode,
       campaignStageId: stored.campaignStageId,
       updatedAt: now,
+      combatStats: stored.combatStats ?? stats,
     };
 
     let rewardExtra = '';
@@ -424,24 +450,27 @@ export async function dismissCombat(db: Db): Promise<void> {
     const stored = await kingdomRepo.getCombatState(tx);
     if (!stored.outcome) return;
     const now = new Date().toISOString();
-    const bonuses = await getKingdomCombatBonuses(tx);
+    const classId = await resolveProfileClass(tx);
+    const stats = await buildCombatStatsSnapshot(tx, classId);
     if (stored.combatMode === 'campaign' && stored.campaignStageId) {
       await kingdomRepo.saveCombatState(tx, {
-        ...createInitialCombat(bonuses, stored.enemyId),
+        ...createInitialCombat(stats, stored.enemyId, undefined, classId),
         active: false,
         firstWinRewarded: stored.firstWinRewarded,
         combatMode: 'campaign',
         campaignStageId: stored.campaignStageId,
         updatedAt: now,
+        combatStats: null,
       });
     } else {
       await kingdomRepo.saveCombatState(tx, {
-        ...createInitialCombat(bonuses, stored.enemyId as ArenaEnemyId),
+        ...createInitialCombat(stats, stored.enemyId as ArenaEnemyId, undefined, classId),
         active: false,
         firstWinRewarded: stored.firstWinRewarded,
         combatMode: 'arena',
         campaignStageId: null,
         updatedAt: now,
+        combatStats: null,
       });
     }
   });

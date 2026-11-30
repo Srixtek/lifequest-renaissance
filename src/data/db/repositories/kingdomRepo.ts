@@ -6,7 +6,8 @@ import {
   normalizeEnemyIntent,
   type EnemyId,
 } from '../../../data/content/kingdom';
-import type { CombatOutcome, CombatSnapshot, EnemyIntent } from '../../../domain/combat/combatEngine';
+import type { CombatDerivedStats, CombatOutcome, CombatSnapshot, EnemyIntent } from '../../../domain/combat/combatEngine';
+import { parseCombatStats, serializeCombatStats } from '../../../domain/combat/heroCombatStats';
 
 type Conn = Db | SqlRunner;
 
@@ -23,6 +24,8 @@ export interface StoredCombat extends CombatSnapshot {
   combatMode: CombatMode;
   campaignStageId: string | null;
   updatedAt: string;
+  /** Snapshot figé au début du combat — pas de recompute en cours de partie. */
+  combatStats: CombatDerivedStats | null;
 }
 
 function rowToCombat(r: Record<string, unknown>): StoredCombat {
@@ -45,6 +48,7 @@ function rowToCombat(r: Record<string, unknown>): StoredCombat {
     combatMode: r.combat_mode === 'campaign' ? 'campaign' : 'arena',
     campaignStageId: r.campaign_stage_id ? String(r.campaign_stage_id) : null,
     updatedAt: String(r.updated_at),
+    combatStats: parseCombatStats(r.combat_stats_json as string | null),
   };
 }
 
@@ -127,7 +131,7 @@ export async function saveCombatState(db: Conn, state: StoredCombat): Promise<vo
       active = ?, hero_hp = ?, hero_hp_max = ?, enemy_hp = ?, enemy_hp_max = ?,
       turn_number = ?, enemy_intent = ?, enemy_intent_index = ?, enemy_id = ?, enemy_phase = ?, concentration = ?,
       hero_guarding = ?, outcome = ?, log_json = ?, first_win_rewarded = ?,
-      combat_mode = ?, campaign_stage_id = ?, updated_at = ?
+      combat_mode = ?, campaign_stage_id = ?, updated_at = ?, combat_stats_json = ?
      WHERE id = 1`,
     state.active ? 1 : 0,
     state.heroHp,
@@ -147,5 +151,6 @@ export async function saveCombatState(db: Conn, state: StoredCombat): Promise<vo
     state.combatMode,
     state.campaignStageId,
     state.updatedAt,
+    state.combatStats ? serializeCombatStats(state.combatStats) : null,
   );
 }
