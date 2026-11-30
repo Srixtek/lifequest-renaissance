@@ -63,4 +63,4 @@ Voir `docs/art-assets-v1-08d.md`. **~0.17 MB** bitmaps (`kingdom` + `sfx` + plan
 
 ## HEAD / PR
 
-*(Rempli après push.)*
+**Commit :** `fe9579a4df739df52d961e575ee51b42cebb83b4` (local = origin)
