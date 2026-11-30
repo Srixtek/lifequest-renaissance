@@ -91,8 +91,10 @@ export interface InventoryItem {
   acquiredAt: string;
 }
 
+export type EquipSlotId = 'hand' | 'body' | 'trinket' | 'head' | 'feet';
+
 export interface EquipmentSlot {
-  slot: 'hand' | 'body' | 'trinket';
+  slot: EquipSlotId;
   itemId: string | null;
 }
 

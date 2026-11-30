@@ -32,7 +32,7 @@ suite('Preview.16 — migration schéma 028 rempli → final', () => {
 
     await migrate(t.db);
     const verFinal = await t.db.getFirstAsync<{ version: number }>(`SELECT MAX(version) AS version FROM schema_migrations`);
-    expect(Number(verFinal?.version)).toBeGreaterThanOrEqual(31);
+    expect(Number(verFinal?.version)).toBeGreaterThanOrEqual(32);
 
     const fk = await t.db.getAllAsync(`PRAGMA foreign_key_check`);
     expect(fk).toEqual([]);

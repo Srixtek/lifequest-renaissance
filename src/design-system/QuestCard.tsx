@@ -41,9 +41,10 @@ export function QuestCard({
   const palette = useColors();
   const styles = useThemedStyles((c) => ({
     card: {
-      marginTop: spacing.md,
-      padding: spacing.md,
-      borderRadius: radius.lg,
+      marginTop: spacing.sm,
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.md,
       borderWidth: 1,
       borderColor: c.lineBright,
       backgroundColor: c.card,
@@ -56,9 +57,9 @@ export function QuestCard({
     frame: { position: 'absolute' as const, top: 0, left: 0, right: 0 },
     header: { flexDirection: 'row' as const, alignItems: 'flex-start', gap: spacing.sm },
     iconWrap: {
-      width: 40,
-      height: 40,
-      borderRadius: radius.md,
+      width: 34,
+      height: 34,
+      borderRadius: radius.sm,
       backgroundColor: c.mist,
       alignItems: 'center' as const,
       justifyContent: 'center' as const,

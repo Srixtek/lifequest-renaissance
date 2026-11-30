@@ -6,9 +6,12 @@ import {
   FORGE_EQUIPMENT_MAX_UPGRADE,
   forgeCraftKey,
   forgeUpgradeKey,
+  forgeSellKey,
+  forgeResaleGold,
   effectiveForgeStats,
   type ForgeFilterSlot,
 } from '../../data/content/forgeEquipmentCatalog';
+import { createId } from '../../utils/id';
 import * as forgeEquipmentRepo from '../../data/db/repositories/forgeEquipmentRepo';
 import * as kingdomRepo from '../../data/db/repositories/kingdomRepo';
 import * as campaignRepo from '../../data/db/repositories/campaignRepo';
@@ -146,7 +149,8 @@ export async function confirmForgeCraft(db: Db, catalogId: string): Promise<Forg
       }
     }
     const now = new Date().toISOString();
-    const ins = await forgeEquipmentRepo.insertForgedEquipment(tx, catalogId, now);
+    const cycleId = createId('acq');
+    const ins = await forgeEquipmentRepo.insertForgedEquipment(tx, catalogId, now, cycleId);
     if (!ins) {
       result = { ok: true, message: `${def.name} déjà présente.` };
       return;
@@ -233,6 +237,63 @@ export async function equipForgeItem(db: Db, catalogId: string): Promise<ForgeAc
 export async function unequipForgeSlot(db: Db, slot: ForgeEquipSlot): Promise<ForgeActionResult> {
   await rpgRepo.equipItem(db, slot, null);
   return { ok: true, message: 'Emplacement vidé.' };
+}
+
+export async function toggleForgedFavorite(db: Db, catalogId: string): Promise<ForgeActionResult> {
+  const row = await forgeEquipmentRepo.getForgedEquipment(db, catalogId);
+  if (!row) return { ok: false, message: 'Objet introuvable.' };
+  const next = !row.isFavorite;
+  await forgeEquipmentRepo.setForgedFavorite(db, catalogId, next);
+  return { ok: true, message: next ? 'Ajouté aux favoris.' : 'Retiré des favoris.' };
+}
+
+export async function toggleForgedProtected(db: Db, catalogId: string): Promise<ForgeActionResult> {
+  const row = await forgeEquipmentRepo.getForgedEquipment(db, catalogId);
+  if (!row) return { ok: false, message: 'Objet introuvable.' };
+  const next = !row.isProtected;
+  await forgeEquipmentRepo.setForgedProtected(db, catalogId, next);
+  return { ok: true, message: next ? 'Objet protégé — revente bloquée.' : 'Protection retirée.' };
+}
+
+export async function confirmSellForgedEquipment(db: Db, catalogId: string): Promise<ForgeActionResult> {
+  const def = FORGE_EQUIPMENT_BY_ID[catalogId];
+  if (!def) return { ok: false, code: 'unknown', message: 'Objet inconnu.' };
+  const resale = forgeResaleGold(def);
+  if (resale <= 0) return { ok: false, code: 'no_resale', message: 'Cette pièce n’est pas revendable.' };
+
+  let result: ForgeActionResult = { ok: false, message: 'Revente impossible.' };
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    const row = await forgeEquipmentRepo.getForgedEquipment(tx, catalogId);
+    if (!row) {
+      result = { ok: false, code: 'missing', message: 'Tu ne possèdes pas cet objet.' };
+      return;
+    }
+    if (row.isProtected) {
+      result = { ok: false, code: 'protected', message: 'Pièce protégée — désactive la protection d’abord.' };
+      return;
+    }
+    const slots = await rpgRepo.listEquipment(tx);
+    const equipped = slots.find((s) => s.itemId === catalogId);
+    if (equipped) {
+      await rpgRepo.equipItem(tx, equipped.slot, null);
+    }
+    const sellKey = forgeSellKey(row.acquisitionCycleId);
+    const credited = await rpgRepo.addGold(tx, resale, `Revente — ${def.name}`, sellKey, new Date().toISOString());
+    if (credited === 'duplicate') {
+      const still = await forgeEquipmentRepo.getForgedEquipment(tx, catalogId);
+      result = still
+        ? { ok: false, code: 'ledger_inconsistent', message: 'Revente déjà enregistrée — contacte l’export si le doublon persiste.' }
+        : { ok: true, message: `${def.name} déjà revendu (+${resale} or).` };
+      return;
+    }
+  const deleted = await forgeEquipmentRepo.deleteForgedEquipment(tx, catalogId);
+    if (!deleted) {
+      result = { ok: false, code: 'delete_failed', message: 'Or crédité mais ligne équipement absente — rafraîchis.' };
+      return;
+    }
+    result = { ok: true, message: `${def.name} vendu · +${resale} or (cycle ${row.acquisitionCycleId.slice(0, 10)}…).` };
+  });
+  return result;
 }
 
 export async function listEquippedForgePieces(db: Conn) {
