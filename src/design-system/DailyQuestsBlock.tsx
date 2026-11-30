@@ -171,15 +171,22 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
   const [history, setHistory] = useState<DailyHistoryEntry[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const lock = useRef(false);
 
   const reload = useCallback(async () => {
     try {
+      setLoadError(null);
       const db = await getDb();
       setBlock(await getDailyQuestBlock(db));
       setHistory(await listDailyQuestHistory(db));
     } catch (err) {
-      setMsg(friendlyDbError(err));
+      const friendly = friendlyDbError(err);
+      setLoadError(friendly);
+      setMsg(friendly);
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -207,8 +214,31 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
     }
   };
 
+  if (loading && !block) {
+    return <Text style={styles.loading}>Chargement des missions…</Text>;
+  }
+
+  if (loadError && !block) {
+    return (
+      <View style={styles.block}>
+        <Text style={styles.heading}>Missions du jour</Text>
+        <Text style={styles.msg}>{loadError}</Text>
+        <Button
+          label="Réessayer"
+          variant="secondary"
+          compact
+          disabled={loading}
+          onPress={() => {
+            setLoading(true);
+            void reload();
+          }}
+        />
+      </View>
+    );
+  }
+
   if (!block) {
-    return <Text style={styles.loading}>Missions…</Text>;
+    return <Text style={styles.loading}>Missions indisponibles pour l&apos;instant.</Text>;
   }
 
   const accept = (c: DailyQuestCard) =>
@@ -251,6 +281,10 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
         {block.acceptedCount}/{block.maxAccepted} acceptées · encore {block.dailyGoldRemaining} or aujourd&apos;hui
       </Text>
       {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+
+      {block.cards.length === 0 ? (
+        <Body muted>Aucune mission proposée aujourd&apos;hui — reviens demain ou vérifie tes habitudes actives.</Body>
+      ) : null}
 
       {block.cards.map((c) => (
         <MissionCard

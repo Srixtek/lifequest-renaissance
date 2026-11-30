@@ -208,7 +208,7 @@ export default function StatsScreen() {
               <BilanPieChart slices={distribution} />
             </View>
           ) : null}
-          {evolutionPoints.some((p) => p.value != null && p.value > 0) ? (
+          {evolutionPoints.some((p) => p.value != null) ? (
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Évolution{evolutionUnitHint}</Text>
               <BilanLineChart points={evolutionPoints} accent={accent} />
@@ -273,7 +273,7 @@ export default function StatsScreen() {
           ) : categoryFilter == null ? (
             <Body muted>Choisis une catégorie pour voir les indicateurs détaillés.</Body>
           ) : null}
-          {evolutionPoints.some((p) => p.value != null && p.value > 0) ? (
+          {evolutionPoints.some((p) => p.value != null) ? (
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Histogramme{evolutionUnitHint}</Text>
               <BilanBarChart points={evolutionPoints} accent={accent} />
