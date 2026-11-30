@@ -1,7 +1,7 @@
 /** Catalogue forge V1-07B — objets permanents craftables, sans revente. */
 
 export type ForgeRarity = 'common' | 'uncommon' | 'rare';
-export type ForgeEquipSlot = 'hand' | 'body' | 'trinket';
+export type ForgeEquipSlot = 'hand' | 'body' | 'trinket' | 'head' | 'feet';
 
 export interface ForgeEquipmentStats {
   attack?: number;
@@ -26,6 +26,8 @@ export interface ForgeEquipmentDef {
   baseStats: ForgeEquipmentStats;
   /** Coûts or pour améliorations +1, +2, +3. */
   upgradeGold: readonly [number, number, number];
+  /** Or à la revente (0 = non revendable). Si omis, dérivé de la rareté. */
+  resaleGold?: number;
 }
 
 export const FORGE_EQUIPMENT_MAX_UPGRADE = 3;
@@ -234,6 +236,225 @@ export const FORGE_EQUIPMENT: ForgeEquipmentDef[] = [
     minCampaignStage: 80,
     baseStats: { hp: 2, defense: 1, concentration: 1 },
     upgradeGold: [18, 30, 45],
+    resaleGold: 0,
+  },
+  {
+    id: 'eq_capuche_voyage',
+    name: 'Capuche de voyage',
+    description: 'Toile épaisse — abrite du vent des landes.',
+    slot: 'head',
+    rarity: 'common',
+    craftGold: 6,
+    craftShards: 0,
+    minForgeBuilding: 0,
+    minBastionBuilding: 0,
+    baseStats: { defense: 1 },
+    upgradeGold: [4, 7, 10],
+  },
+  {
+    id: 'eq_bandeau_sage',
+    name: 'Bandeau du veilleur',
+    description: 'Bande de lin — focalise l\'attention.',
+    slot: 'head',
+    rarity: 'common',
+    craftGold: 7,
+    craftShards: 0,
+    minForgeBuilding: 0,
+    minBastionBuilding: 0,
+    baseStats: { concentration: 1 },
+    upgradeGold: [5, 8, 11],
+  },
+  {
+    id: 'eq_chaperon_rodeur',
+    name: 'Chaperon des sentiers',
+    description: 'Capuche à pointe — ombre discrète.',
+    slot: 'head',
+    rarity: 'common',
+    craftGold: 8,
+    craftShards: 0,
+    minForgeBuilding: 0,
+    minBastionBuilding: 0,
+    baseStats: { concentration: 1, defense: 1 },
+    upgradeGold: [5, 9, 12],
+  },
+  {
+    id: 'eq_heaume_bastion',
+    name: 'Heaume du bastion',
+    description: 'Casque riveté des remparts.',
+    slot: 'head',
+    rarity: 'common',
+    craftGold: 10,
+    craftShards: 1,
+    minForgeBuilding: 0,
+    minBastionBuilding: 1,
+    baseStats: { hp: 1, defense: 1 },
+    upgradeGold: [6, 10, 14],
+  },
+  {
+    id: 'eq_casque_forge',
+    name: 'Casque de forge',
+    description: 'Visière noircie par les braises.',
+    slot: 'head',
+    rarity: 'uncommon',
+    craftGold: 14,
+    craftShards: 1,
+    minForgeBuilding: 1,
+    minBastionBuilding: 0,
+    minCampaignStage: 18,
+    baseStats: { defense: 2 },
+    upgradeGold: [10, 16, 22],
+  },
+  {
+    id: 'eq_couronne_brume',
+    name: 'Couronne de brume',
+    description: 'Filigrane d\'argent — mémoire des brumes.',
+    slot: 'head',
+    rarity: 'uncommon',
+    craftGold: 16,
+    craftShards: 2,
+    minForgeBuilding: 1,
+    minBastionBuilding: 0,
+    minCampaignStage: 28,
+    baseStats: { concentration: 2 },
+    upgradeGold: [12, 18, 24],
+  },
+  {
+    id: 'eq_visor_citadelle',
+    name: 'Visière de citadelle',
+    description: 'Lame de métal forgé pour le siège.',
+    slot: 'head',
+    rarity: 'rare',
+    craftGold: 22,
+    craftShards: 3,
+    minForgeBuilding: 2,
+    minBastionBuilding: 1,
+    minCampaignStage: 55,
+    baseStats: { hp: 2, defense: 2 },
+    upgradeGold: [15, 28, 38],
+    resaleGold: 0,
+  },
+  {
+    id: 'eq_diademe_eloria',
+    name: 'Diadème d\'Eloria',
+    description: 'Gemme sombre — sceau des cents épreuves.',
+    slot: 'head',
+    rarity: 'rare',
+    craftGold: 26,
+    craftShards: 4,
+    minForgeBuilding: 2,
+    minBastionBuilding: 2,
+    minCampaignStage: 85,
+    baseStats: { concentration: 2, defense: 1 },
+    upgradeGold: [18, 30, 42],
+    resaleGold: 0,
+  },
+  {
+    id: 'eq_bottes_voyage',
+    name: 'Bottes de voyage',
+    description: 'Cuir souple — longues marches.',
+    slot: 'feet',
+    rarity: 'common',
+    craftGold: 6,
+    craftShards: 0,
+    minForgeBuilding: 0,
+    minBastionBuilding: 0,
+    baseStats: { hp: 1 },
+    upgradeGold: [4, 7, 10],
+  },
+  {
+    id: 'eq_souliers_brume',
+    name: 'Souliers des brumes',
+    description: 'Semelle feutrée — pas silencieux.',
+    slot: 'feet',
+    rarity: 'common',
+    craftGold: 7,
+    craftShards: 0,
+    minForgeBuilding: 0,
+    minBastionBuilding: 0,
+    baseStats: { attack: 1 },
+    upgradeGold: [5, 8, 11],
+  },
+  {
+    id: 'eq_greves_rempart',
+    name: 'Grèves des remparts',
+    description: 'Tibia renforcé pour la garde.',
+    slot: 'feet',
+    rarity: 'common',
+    craftGold: 10,
+    craftShards: 1,
+    minForgeBuilding: 0,
+    minBastionBuilding: 1,
+    baseStats: { defense: 1 },
+    upgradeGold: [6, 10, 14],
+  },
+  {
+    id: 'eq_mocassins_rodeur',
+    name: 'Mocassins du rôdeur',
+    description: 'Cuivre et cuir — foulée légère.',
+    slot: 'feet',
+    rarity: 'common',
+    craftGold: 8,
+    craftShards: 0,
+    minForgeBuilding: 0,
+    minBastionBuilding: 0,
+    baseStats: { attack: 1, concentration: 1 },
+    upgradeGold: [5, 9, 12],
+  },
+  {
+    id: 'eq_sandales_sage',
+    name: 'Sandales du sage',
+    description: 'Lanières tressées — ancrage calme.',
+    slot: 'feet',
+    rarity: 'common',
+    craftGold: 7,
+    craftShards: 0,
+    minForgeBuilding: 0,
+    minBastionBuilding: 0,
+    baseStats: { concentration: 1 },
+    upgradeGold: [5, 8, 11],
+  },
+  {
+    id: 'eq_bottes_forge',
+    name: 'Bottes de forge',
+    description: 'Plaques lourdes — tenue au choc.',
+    slot: 'feet',
+    rarity: 'uncommon',
+    craftGold: 14,
+    craftShards: 1,
+    minForgeBuilding: 1,
+    minBastionBuilding: 0,
+    minCampaignStage: 22,
+    baseStats: { hp: 2, defense: 1 },
+    upgradeGold: [10, 16, 22],
+  },
+  {
+    id: 'eq_sabots_citadelle',
+    name: 'Solerets de citadelle',
+    description: 'Fers martelés pour l\'assaut.',
+    slot: 'feet',
+    rarity: 'uncommon',
+    craftGold: 16,
+    craftShards: 2,
+    minForgeBuilding: 1,
+    minBastionBuilding: 1,
+    minCampaignStage: 35,
+    baseStats: { attack: 1, hp: 2 },
+    upgradeGold: [12, 18, 26],
+  },
+  {
+    id: 'eq_ecailles_eloria',
+    name: 'Écailles d\'Eloria',
+    description: 'Jambières runiques — marche des vainqueurs.',
+    slot: 'feet',
+    rarity: 'rare',
+    craftGold: 24,
+    craftShards: 3,
+    minForgeBuilding: 2,
+    minBastionBuilding: 1,
+    minCampaignStage: 75,
+    baseStats: { hp: 2, attack: 1, defense: 1 },
+    upgradeGold: [16, 28, 40],
+    resaleGold: 0,
   },
 ];
 
@@ -265,5 +486,23 @@ export function forgeUpgradeKey(catalogId: string, level: number): string {
   return `forge:upgrade:${catalogId}:+${level}`;
 }
 
-export const FORGE_FILTER_SLOTS = ['all', 'hand', 'body', 'trinket'] as const;
+export function forgeSellKey(acquisitionCycleId: string): string {
+  return `forge:sell:${acquisitionCycleId}`;
+}
+
+export function forgeResaleGold(def: ForgeEquipmentDef): number {
+  if (def.resaleGold != null) return def.resaleGold;
+  if (def.rarity === 'rare') return 0;
+  return Math.max(1, Math.floor(def.craftGold * 0.35));
+}
+
+export const EQUIP_SLOT_LABELS: Record<ForgeEquipSlot, string> = {
+  hand: 'Arme',
+  body: 'Armure',
+  trinket: 'Charme',
+  head: 'Tête',
+  feet: 'Pieds',
+};
+
+export const FORGE_FILTER_SLOTS = ['all', 'hand', 'body', 'trinket', 'head', 'feet'] as const;
 export type ForgeFilterSlot = (typeof FORGE_FILTER_SLOTS)[number];
