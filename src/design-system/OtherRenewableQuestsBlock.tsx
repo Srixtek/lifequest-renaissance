@@ -9,7 +9,7 @@ import { RenewableQuestCard } from './RenewableQuestCard';
 import { EmptyState } from './QuestCard';
 import { getDb } from '../data/db/client';
 import { friendlyDbError } from '../utils/dbErrors';
-import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
+import { notifyChronoGoldClaim } from '../domain/services/rewardNotificationBridge';
 import {
   abandonQuest,
   acceptQuest,
@@ -82,7 +82,13 @@ export function OtherRenewableQuestsBlock({
 
   const runRenewable = async (
     instanceId: string,
-    action: (db: Awaited<ReturnType<typeof getDb>>) => Promise<{ message: string; ok?: boolean; gold?: number }>,
+    action: (db: Awaited<ReturnType<typeof getDb>>) => Promise<{
+      message: string;
+      ok?: boolean;
+      gold?: number;
+      grossGold?: number;
+      debtSettled?: number;
+    }>,
     flashWin?: boolean,
   ) => {
     if (lock.current) return;
@@ -93,12 +99,15 @@ export function OtherRenewableQuestsBlock({
       await refreshRenewableState(db, instanceId);
       const r = await action(db);
       setMsg(r.message);
-      if (r.ok && (r.gold ?? 0) > 0) {
-        notifyRealActionReward({
-          icon: '⚔️',
-          actionLabel: 'Quête accomplie',
-          realAction: { baseGold: r.gold! },
-        });
+      if (r.ok) {
+        const net = r.gold ?? 0;
+        const debt = r.debtSettled ?? 0;
+        if (net > 0 || debt > 0) {
+          notifyChronoGoldClaim('⚔️', 'Quête accomplie', net, {
+            grossGold: r.grossGold ?? net + debt,
+            debtAbsorbed: debt > 0 ? debt : undefined,
+          });
+        }
       }
       if (flashWin && r.ok === true) {
         setWinFlashId(instanceId);
@@ -197,7 +206,13 @@ function SectionContent({
   onHighlightLayout?: (contentOffsetY: number) => void;
   runRenewable: (
     instanceId: string,
-    action: (db: Awaited<ReturnType<typeof getDb>>) => Promise<{ message: string; ok?: boolean; gold?: number }>,
+    action: (db: Awaited<ReturnType<typeof getDb>>) => Promise<{
+      message: string;
+      ok?: boolean;
+      gold?: number;
+      grossGold?: number;
+      debtSettled?: number;
+    }>,
     flashWin?: boolean,
   ) => Promise<void>;
   runLegend: (action: (db: Awaited<ReturnType<typeof getDb>>) => Promise<{ message: string }>) => Promise<void>;
