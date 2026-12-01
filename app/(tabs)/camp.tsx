@@ -58,8 +58,9 @@ export default function CampScreen() {
   realm: { ...typography.label, color: colors.gold },
   pseudo: { ...typography.hero, color: colors.ink, marginTop: 4 },
   classLine: { ...typography.caption, color: colors.muted, marginTop: 2, marginBottom: spacing.xs },
-  sectionTitle: { ...typography.title, color: colors.ink, marginTop: spacing.md, fontSize: 18, lineHeight: 24 },
+  sectionTitle: { ...typography.title, color: colors.ink, marginTop: spacing.sm, fontSize: 17, lineHeight: 22 },
   quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xs },
+  compactBlock: { gap: spacing.xs, marginBottom: spacing.sm },
 }));
 
   const router = useRouter();
@@ -181,21 +182,20 @@ export default function CampScreen() {
           </View>
         </View>
 
-        <Text style={styles.sectionTitle}>Que faire maintenant ?</Text>
-        <NextChallengeCard
-          title={whatToDo?.title ?? '…'}
-          subtitle={whatToDo?.subtitle ?? ''}
-          targetLine={whatToDo?.targetLine}
-          ctaLabel={whatToDo?.cta ?? 'Voir les quêtes'}
-          onPress={onWhatToDo}
-          empty={whatToDo?.kind === 'idle'}
-        />
-
-        {vapeAbstinenceMode || activeGoals.some((g) => g.templateId === 'porn_abstinence' || g.templateId === 'alcohol_limit') ? (
-          <CampChronoSummaries />
-        ) : null}
-
-        <Text style={styles.sectionTitle}>Priorités du jour</Text>
+        <View style={styles.compactBlock}>
+          <Text style={styles.sectionTitle}>Que faire maintenant ?</Text>
+          <NextChallengeCard
+            title={whatToDo?.title ?? '…'}
+            subtitle={whatToDo?.subtitle ?? ''}
+            targetLine={whatToDo?.targetLine}
+            ctaLabel={whatToDo?.cta ?? 'Voir les quêtes'}
+            onPress={onWhatToDo}
+            empty={whatToDo?.kind === 'idle'}
+          />
+          {vapeAbstinenceMode || activeGoals.some((g) => g.templateId === 'porn_abstinence' || g.templateId === 'alcohol_limit') ? (
+            <CampChronoSummaries />
+          ) : null}
+          <Text style={[styles.sectionTitle, { marginTop: spacing.xs }]}>Priorités du jour</Text>
         {priorityGoals.length === 0 ? (
           <EmptyState
             title="Rien à suivre pour l'instant"
@@ -238,6 +238,7 @@ export default function CampScreen() {
         {priorityGoals.length > 5 ? (
           <SecondaryLink label="Tout voir dans Quêtes" onPress={() => router.push('/(tabs)/goals')} />
         ) : null}
+        </View>
 
         <Text style={styles.sectionTitle}>Raccourcis</Text>
         <View style={styles.quickRow}>

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { RealActionFeedback } from '../domain/services/realActionRewardPolicy';
+import type { RealActionFeedback, RealActionGoldBreakdown } from '../domain/services/realActionRewardPolicy';
 
 export type RewardNotificationPayload = {
   id: string;
@@ -10,6 +10,12 @@ export type RewardNotificationPayload = {
   shards?: number;
   xp?: number;
   debtGold?: number;
+  /** Synthèse nette affichée (base+bonus nets, après dettes). */
+  netGoldTotal?: number;
+  debtAbsorbedTotal?: number;
+  grossGoldTotal?: number;
+  baseBreakdown?: RealActionGoldBreakdown;
+  bonusBreakdown?: RealActionGoldBreakdown;
   detail?: string | null;
   /** Gain nul mais action enregistrée */
   zeroGain?: boolean;

@@ -180,21 +180,25 @@ export async function spendGold(
   }
 }
 
-export async function addGold(
+export type GoldCreditResult =
+  | { status: 'duplicate' }
+  | { status: 'inserted'; gross: number; netCredited: number; debtSettled: number };
+
+export async function creditGold(
   db: Conn,
   amount: number,
   reason: string,
   idempotencyKey: string,
   createdAt: string = new Date().toISOString(),
-): Promise<'inserted' | 'duplicate'> {
+): Promise<GoldCreditResult> {
   if (!Number.isInteger(amount) || amount <= 0) throw new Error('Montant d\'or invalide');
   const existing = await db.getFirstAsync<{ id: string }>(
     'SELECT id FROM wallet_ledger WHERE idempotency_key = ?',
     idempotencyKey,
   );
-  if (existing) return 'duplicate';
+  if (existing) return { status: 'duplicate' };
   try {
-    const { netCredited } = await settleGoldDebtsFromCredit(db, amount, idempotencyKey, reason, createdAt);
+    const { netCredited, debtSettled } = await settleGoldDebtsFromCredit(db, amount, idempotencyKey, reason, createdAt);
     if (netCredited > 0) {
       await db.runAsync(
         `INSERT INTO wallet_ledger (id, resource, amount, reason, idempotency_key, created_at)
@@ -215,9 +219,20 @@ export async function addGold(
         createdAt,
       );
     }
-    return 'inserted';
+    return { status: 'inserted', gross: amount, netCredited, debtSettled };
   } catch (err: unknown) {
-    if (String((err as Error)?.message ?? err).toLowerCase().includes('unique')) return 'duplicate';
+    if (String((err as Error)?.message ?? err).toLowerCase().includes('unique')) return { status: 'duplicate' };
     throw err;
   }
+}
+
+export async function addGold(
+  db: Conn,
+  amount: number,
+  reason: string,
+  idempotencyKey: string,
+  createdAt: string = new Date().toISOString(),
+): Promise<'inserted' | 'duplicate'> {
+  const r = await creditGold(db, amount, reason, idempotencyKey, createdAt);
+  return r.status;
 }

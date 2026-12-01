@@ -21,6 +21,8 @@ import {
 import { COMBAT_POTION_LIMIT } from '@/src/data/content/heroSkillTree';
 import { regionIdForCampaignFight } from '@/src/domain/rules/campaignRegion';
 import { useAppStore } from '@/src/state/appStore';
+import { kingdomUiLock } from '@/src/state/kingdomUiLock';
+import type { CombatPotionId } from '@/src/data/content/combatPotions';
 import { CompactScreenHeader } from '@/src/design-system/ux/CompactScreenHeader';
 import { SecondaryLink } from '@/src/design-system/ui';
 
@@ -46,7 +48,7 @@ export default function KingdomCombatScreen() {
     fn: (db: Awaited<ReturnType<typeof getDb>>) => Promise<{ message: string }>,
     opts?: { syncGlobal?: boolean },
   ) => {
-    if (lock.current) return;
+    if (lock.current || !kingdomUiLock.tryAcquire()) return;
     lock.current = true;
     setBusy(true);
     try {
@@ -63,6 +65,7 @@ export default function KingdomCombatScreen() {
       setMsg(friendlyDbError(e));
     } finally {
       lock.current = false;
+      kingdomUiLock.release();
       setBusy(false);
     }
   };
@@ -84,6 +87,7 @@ export default function KingdomCombatScreen() {
     );
   const ultimateIsReady = ultimateReady(kingdom.combat, combatStats);
   const potionsLeft = Math.max(0, COMBAT_POTION_LIMIT - (kingdom.combat.potionsUsed ?? 0));
+  const potionStocks: Partial<Record<CombatPotionId, number>> = kingdom.potionStocks ?? {};
 
   const activeRegionId = regionIdForCampaignFight(
     kingdom.campaign.regions,
@@ -99,6 +103,7 @@ export default function KingdomCombatScreen() {
     skillReady,
     ultimateReady: ultimateIsReady,
     potionsLeft,
+    potionStocks,
     busy,
     combatMode: kingdom.combat.combatMode,
     regionId: kingdom.combat.combatMode === 'campaign' ? activeRegionId : undefined,

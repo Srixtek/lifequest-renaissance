@@ -16,6 +16,9 @@ import { ItemTile } from './ux/ItemTile';
 import { DetailSheet } from './ux/DetailSheet';
 import { EquipmentItemArt } from './art/equipment/EquipmentItemArt';
 import { useContainerGridColumns } from './ux/adaptiveGrid';
+import { UXErrorState } from './ux/EmptyErrorStates';
+import { kingdomUiLock } from '../state/kingdomUiLock';
+import { friendlyDbError } from '../utils/dbErrors';
 
 type Props = {
   busy: boolean;
@@ -41,26 +44,46 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
   const [detailPotion, setDetailPotion] = useState<CombatPotionId | null>(null);
   const [confirmCraft, setConfirmCraft] = useState(false);
   const [confirmUpgrade, setConfirmUpgrade] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadBusy, setLoadBusy] = useState(false);
   const potionCraftNonce = useRef<string | null>(null);
 
   const load = useCallback(async () => {
-    const db = await getDb();
-    setDash(await getForgeEquipmentDashboard(db, filter));
+    setLoadBusy(true);
+    setLoadError(null);
+    try {
+      const db = await getDb();
+      setDash(await getForgeEquipmentDashboard(db, filter));
+    } catch (err) {
+      setLoadError(friendlyDbError(err));
+      setDash(null);
+    } finally {
+      setLoadBusy(false);
+    }
   }, [filter]);
 
   useEffect(() => {
-    load().catch(() => undefined);
+    void load();
   }, [load]);
 
   const run = async (fn: () => Promise<void>) => {
+    if (busy || !kingdomUiLock.tryAcquire()) return;
     try {
       await fn();
       await load();
       await onRefresh();
-    } catch {
-      onMessage('Erreur forge — réessaie.');
+    } catch (err) {
+      onMessage(friendlyDbError(err));
+    } finally {
+      kingdomUiLock.release();
     }
   };
+
+  if (loadError) {
+    return (
+      <UXErrorState title="Forge indisponible" message={loadError} onRetry={() => void load()} retrying={loadBusy} />
+    );
+  }
 
   if (!dash) return <Body muted>Chargement forge…</Body>;
 

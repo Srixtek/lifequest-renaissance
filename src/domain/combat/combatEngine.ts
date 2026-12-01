@@ -33,8 +33,18 @@ export type CombatAction = 'attack' | 'defend' | 'skill' | 'ultimate' | 'potion_
 export type CombatOutcome = 'victory' | 'defeat' | null;
 
 export type CombatFxPulse = {
-  kind: 'player_strike' | 'player_guard' | 'enemy_strike';
+  kind:
+    | 'player_strike'
+    | 'player_guard'
+    | 'enemy_strike'
+    | 'player_skill'
+    | 'player_ultimate'
+    | 'player_heal'
+    | 'player_potion'
+    | 'outcome_win'
+    | 'outcome_lose';
   damage?: number;
+  heal?: number;
 };
 
 export interface CombatSnapshot {
@@ -299,13 +309,46 @@ function ultimateGain(action: CombatAction): number {
   }
 }
 
-/** Réduit l'effet de la posture brace ennemie ; plafond = dégâts pleins à penetration×0.25 ≥ 1. */
-export function buildTurnFxSequence(pendingFx: 'hit' | 'defend' | null, enemyDmg: number): CombatFxPulse[] {
+export type BuildCombatFxOpts = {
+  action: CombatAction;
+  pendingFx: 'hit' | 'defend' | null;
+  enemyDmg: number;
+  healAmount?: number;
+  outcome?: 'victory' | 'defeat';
+};
+
+/** Séquence FX d'un tour (héros → riposte → issue éventuelle). */
+export function buildCombatFxSequence(opts: BuildCombatFxOpts): CombatFxPulse[] {
+  const { action, pendingFx, enemyDmg, healAmount, outcome } = opts;
   const seq: CombatFxPulse[] = [];
-  if (pendingFx === 'hit') seq.push({ kind: 'player_strike' });
-  else if (pendingFx === 'defend') seq.push({ kind: 'player_guard' });
+  if (action === 'potion_heal' && healAmount && healAmount > 0) {
+    seq.push({ kind: 'player_heal', heal: healAmount });
+  } else if (action === 'potion_focus') {
+    seq.push({ kind: 'player_potion' });
+  } else if (action === 'potion_guard') {
+    seq.push({ kind: 'player_guard' });
+  } else if (action === 'ultimate') {
+    seq.push(pendingFx === 'defend' ? { kind: 'player_guard' } : { kind: 'player_ultimate' });
+  } else if (action === 'skill') {
+    if (healAmount && healAmount > 0) seq.push({ kind: 'player_heal', heal: healAmount });
+    else if (pendingFx === 'hit') seq.push({ kind: 'player_skill' });
+    else if (pendingFx === 'defend') seq.push({ kind: 'player_guard' });
+    else seq.push({ kind: 'player_skill' });
+  } else if (pendingFx === 'hit') {
+    seq.push({ kind: 'player_strike' });
+  } else if (pendingFx === 'defend') {
+    seq.push({ kind: 'player_guard' });
+  }
   if (enemyDmg > 0) seq.push({ kind: 'enemy_strike', damage: enemyDmg });
+  if (outcome === 'victory') seq.push({ kind: 'outcome_win' });
+  if (outcome === 'defeat') seq.push({ kind: 'outcome_lose' });
   return seq;
+}
+
+/** Rétrocompat tests V1-09E. */
+export function buildTurnFxSequence(pendingFx: 'hit' | 'defend' | null, enemyDmg: number): CombatFxPulse[] {
+  const action: CombatAction = pendingFx === 'defend' ? 'defend' : 'attack';
+  return buildCombatFxSequence({ action, pendingFx, enemyDmg });
 }
 
 function applyFxToSnapshot(next: CombatSnapshot, seq: CombatFxPulse[]): void {
@@ -338,13 +381,15 @@ export function applyPlayerAction(
   let pendingFx: 'hit' | 'defend' | null = null;
   const penetration = stats.skillModifiers?.penetrationBonus ?? 0;
   let potionGuardThisTurn = false;
+  let healFxAmount = 0;
 
   if (action === 'potion_heal' || action === 'potion_focus' || action === 'potion_guard') {
     if (action === 'potion_heal') {
       const heal = 18;
       const before = next.heroHp;
       next.heroHp = Math.min(next.heroHpMax, next.heroHp + heal);
-      next.log.push(`Potion de soin : +${next.heroHp - before} PV.`);
+      healFxAmount = next.heroHp - before;
+      next.log.push(`Potion de soin : +${healFxAmount} PV.`);
     } else if (action === 'potion_focus') {
       const before = next.concentration;
       next.concentration = Math.min(CONCENTRATION_MAX, next.concentration + 2);
@@ -385,8 +430,9 @@ export function applyPlayerAction(
         const heal = 16 + (stats.skillModifiers?.skillHealBonus ?? 0);
         const before = next.heroHp;
         next.heroHp = Math.min(next.heroHpMax, next.heroHp + heal);
+        healFxAmount = next.heroHp - before;
         next.concentration = Math.min(CONCENTRATION_MAX, next.concentration + 2);
-        next.log.push(`${label} : +${next.heroHp - before} PV et concentration.`);
+        next.log.push(`${label} : +${healFxAmount} PV et concentration.`);
         break;
       }
       case 'artisan': {
@@ -440,7 +486,8 @@ export function applyPlayerAction(
         const heal = 8 + (stats.skillModifiers?.skillHealBonus ?? 0);
         const before = next.heroHp;
         next.heroHp = Math.min(next.heroHpMax, next.heroHp + heal);
-        next.log.push(`${label} : +${next.heroHp - before} PV.`);
+        healFxAmount = next.heroHp - before;
+        next.log.push(`${label} : +${healFxAmount} PV.`);
         break;
       }
       case 'artisan': {
@@ -459,7 +506,16 @@ export function applyPlayerAction(
   if (next.enemyHp <= 0) {
     next.outcome = 'victory';
     next.log.push(`${def.name} cède. Victoire !`);
-    applyFxToSnapshot(next, buildTurnFxSequence(pendingFx, 0));
+    applyFxToSnapshot(
+      next,
+      buildCombatFxSequence({
+        action,
+        pendingFx,
+        enemyDmg: 0,
+        healAmount: healFxAmount,
+        outcome: 'victory',
+      }),
+    );
     return next;
   }
 
@@ -510,9 +566,13 @@ export function applyPlayerAction(
     next.log.push('Tu tombes. Le bastion résiste encore…');
     applyFxToSnapshot(
       next,
-      enemyDmg > 0
-        ? buildTurnFxSequence(pendingFx, enemyDmg)
-        : buildTurnFxSequence(pendingFx, 0),
+      buildCombatFxSequence({
+        action,
+        pendingFx,
+        enemyDmg,
+        healAmount: healFxAmount,
+        outcome: 'defeat',
+      }),
     );
     return next;
   }
@@ -531,7 +591,10 @@ export function applyPlayerAction(
   }
   next.log.push(`Prochaine intention : ${intentLabel(next.enemyIntent)}.`);
 
-  applyFxToSnapshot(next, buildTurnFxSequence(pendingFx, enemyDmg));
+  applyFxToSnapshot(
+    next,
+    buildCombatFxSequence({ action, pendingFx, enemyDmg, healAmount: healFxAmount }),
+  );
 
   return next;
 }

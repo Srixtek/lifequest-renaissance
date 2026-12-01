@@ -1,13 +1,27 @@
 import type { CombatFxPulse } from './combatEngine';
 
+const FX_KINDS = new Set<CombatFxPulse['kind']>([
+  'player_strike',
+  'player_guard',
+  'enemy_strike',
+  'player_skill',
+  'player_ultimate',
+  'player_heal',
+  'player_potion',
+  'outcome_win',
+  'outcome_lose',
+]);
+
 function normalizeFxPulse(fx: unknown): CombatFxPulse | null {
   if (!fx || typeof fx !== 'object') return null;
   const kind = (fx as CombatFxPulse).kind;
-  if (kind !== 'player_strike' && kind !== 'player_guard' && kind !== 'enemy_strike') return null;
+  if (!FX_KINDS.has(kind)) return null;
   const damage = (fx as CombatFxPulse).damage;
+  const heal = (fx as CombatFxPulse).heal;
   return {
     kind,
     ...(typeof damage === 'number' ? { damage } : {}),
+    ...(typeof heal === 'number' ? { heal } : {}),
   };
 }
 

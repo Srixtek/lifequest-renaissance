@@ -6,6 +6,7 @@ import {
   REAL_ACTION_BASE_GOLD,
   QUEST_BONUS_MULTIPLIER,
   type RealActionFeedback,
+  type RealActionGoldBreakdown,
   type RealActionKind,
 } from './realActionRewardPolicy';
 import { policyVersionAt } from './realActionPolicyActivation';
@@ -92,9 +93,17 @@ export async function creditRealActionBase(tx: Conn, input: BaseRewardInput, now
   const ledgerKey = realActionBaseLedgerKey(input.evidenceKey);
   const at = now.toISOString();
 
+  let baseBreakdown: RealActionGoldBreakdown | undefined;
   if (!skip && grant > 0) {
-    const ins = await rpgRepo.addGold(tx, grant, `Action réelle — ${input.actionKind}`, ledgerKey, at);
-    if (ins === 'duplicate') return null;
+    const ins = await rpgRepo.creditGold(tx, grant, `Action réelle — ${input.actionKind}`, ledgerKey, at);
+    if (ins.status === 'duplicate') return null;
+    if (ins.status === 'inserted') {
+      baseBreakdown = {
+        grossGold: ins.gross,
+        debtAbsorbed: ins.debtSettled,
+        netGold: ins.netCredited,
+      };
+    }
   }
 
   await tx.runAsync(
@@ -113,7 +122,10 @@ export async function creditRealActionBase(tx: Conn, input: BaseRewardInput, now
       version,
     );
 
-  if (grant > 0) return { baseGold: grant };
+  if (grant > 0) {
+    const net = baseBreakdown?.netGold ?? grant;
+    return { baseGold: net, baseBreakdown };
+  }
   return skip ? null : { baseGold: 0, capReached: true };
 }
 
@@ -141,14 +153,45 @@ export async function creditQuestBonus(
   if (grant <= 0) return 0;
 
   const key = realActionBonusLedgerKey(opts.instanceId);
-  const ins = await rpgRepo.addGold(
-    tx,
-    grant,
-    `Bonus quête — ${opts.questTitle}`,
-    key,
-    opts.now.toISOString(),
-  );
-  return ins === 'inserted' ? grant : 0;
+  const ins = await rpgRepo.creditGold(tx, grant, `Bonus quête — ${opts.questTitle}`, key, opts.now.toISOString());
+  return ins.status === 'inserted' ? ins.netCredited : 0;
+}
+
+export type QuestBonusCredit = {
+  netGold: number;
+  bonusBreakdown?: RealActionGoldBreakdown;
+};
+
+/** Variante structurée pour notifications (dette incluse). */
+export async function creditQuestBonusDetailed(
+  tx: Conn,
+  opts: {
+    instanceId: string;
+    evidenceKey: string;
+    questTitle: string;
+    now: Date;
+  },
+): Promise<QuestBonusCredit> {
+  const row = await getBaseRewardRow(tx, opts.evidenceKey);
+  const base = row?.baseGold ?? 0;
+  const bonus = Math.max(0, Math.floor(base * QUEST_BONUS_MULTIPLIER));
+  if (bonus <= 0) return { netGold: 0 };
+
+  const earned = await getSharedGoldEarnedToday(tx, utcDayStart(opts.now));
+  const grant = Math.max(0, computeSharedGoldGrant(base + bonus, Math.max(0, earned - base)) - base);
+  if (grant <= 0) return { netGold: 0 };
+
+  const key = realActionBonusLedgerKey(opts.instanceId);
+  const ins = await rpgRepo.creditGold(tx, grant, `Bonus quête — ${opts.questTitle}`, key, opts.now.toISOString());
+  if (ins.status !== 'inserted') return { netGold: 0 };
+  return {
+    netGold: ins.netCredited,
+    bonusBreakdown: {
+      grossGold: ins.gross,
+      debtAbsorbed: ins.debtSettled,
+      netGold: ins.netCredited,
+    },
+  };
 }
 
 /** Bonus potentiel pour une liste de preuves (même règle que le paiement : or de base réellement obtenu uniquement). */
