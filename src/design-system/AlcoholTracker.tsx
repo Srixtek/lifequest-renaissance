@@ -6,6 +6,7 @@ import { colors, spacing, typography } from './theme';
 import { FantasyPanel } from './FantasyPanel';
 import { ProgressBar } from './ProgressBar';
 import { CollapsibleSection } from './CollapsibleSection';
+import { TrackerMonthCalendarSection, alcoholMonthVisuals } from './TrackerMonthCalendarSection';
 import { getDb } from '../data/db/client';
 import { HELP_LINES } from '../data/content/helpLines';
 import type { AlcoholConsumption } from '../data/db/repositories/alcoholRepo';
@@ -676,6 +677,10 @@ export function AlcoholTracker() {
           </View>
         ) : null}
       </CollapsibleSection>
+
+      <FantasyPanel>
+        <TrackerMonthCalendarSection today={dash.today} loadDayVisuals={alcoholMonthVisuals} />
+      </FantasyPanel>
 
       <CollapsibleSection title="Repères santé" hint="À savoir, en toute discrétion">
         <Body>

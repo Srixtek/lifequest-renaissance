@@ -46,6 +46,7 @@ import { DiversTracker } from '@/src/design-system/DiversTracker';
 import { ScreenFreeTracker } from '@/src/design-system/ScreenFreeTracker';
 import { PersonnelCategoryIntro } from '@/src/design-system/PersonnelCategoryIntro';
 import { CategoryHeader } from '@/src/design-system/CategoryHeader';
+import { SharedWalletHeader } from '@/src/design-system/ux/SharedWalletHeader';
 import { DailyQuestsBlock } from '@/src/design-system/DailyQuestsBlock';
 import { WeeklyQuestsBlock } from '@/src/design-system/WeeklyQuestsBlock';
 import { OtherRenewableQuestsBlock } from '@/src/design-system/OtherRenewableQuestsBlock';
@@ -496,8 +497,18 @@ export default function GoalsScreen() {
       />
     ) : null;
 
+  const scrollHeader =
+    categoryHeader != null ? (
+      <>
+        <SharedWalletHeader />
+        {categoryHeader}
+      </>
+    ) : (
+      <SharedWalletHeader />
+    );
+
   return (
-    <TabScrollView scrollRef={scrollRef} header={categoryHeader}>
+    <TabScrollView scrollRef={scrollRef} header={scrollHeader}>
         {inCategory && categoryDef ? (
           <>
             {categoryId === 'vape' ? <VapeTracker abstinenceMode={vapeAbstinenceMode} /> : null}

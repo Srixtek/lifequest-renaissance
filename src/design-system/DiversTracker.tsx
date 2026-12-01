@@ -13,6 +13,7 @@ import { Chip } from './ui';
 import {
   cancelDiversCompletion,
   confirmDiversActivity,
+  DIVERS_MAX_CONFIRMATIONS_PER_DAY,
   getDiversDashboard,
   passDiversSuggestion,
   type DiversDashboard,
@@ -21,6 +22,7 @@ import {
 import { createId } from '../utils/id';
 import { friendlyDbError } from '../utils/dbErrors';
 import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
+import { TrackerMonthCalendarSection, diversMonthVisuals } from './TrackerMonthCalendarSection';
 
 function formatWhen(iso: string, timeZone?: string): string {
   const d = new Date(iso);
@@ -226,7 +228,9 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
       setMsg(
         r.code === 'passed'
           ? 'Suggestion ignorée — utilise Passer ou le catalogue.'
-          : 'Cette activité ne peut pas être confirmée pour le moment.',
+          : r.code === 'daily_limit'
+            ? `Limite du jour atteinte (${DIVERS_MAX_CONFIRMATIONS_PER_DAY} activités).`
+            : 'Cette activité ne peut pas être confirmée pour le moment.',
       );
       await reload();
       return;
@@ -377,6 +381,13 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
           ))}
         </FantasyPanel>
       ) : null}
+
+      <FantasyPanel>
+        <TrackerMonthCalendarSection today={dash.today} loadDayVisuals={diversMonthVisuals} />
+        <Text style={styles.small}>
+          {dash.todayCompletions.filter((c) => c.status === 'active').length}/{DIVERS_MAX_CONFIRMATIONS_PER_DAY} confirmations aujourd&apos;hui
+        </Text>
+      </FantasyPanel>
 
       <CollapsibleSection title="Historique récent" defaultOpen={false}>
         <FantasyPanel>

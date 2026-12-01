@@ -5,6 +5,7 @@ import { Body, Button, TabScrollView } from '@/src/design-system/ui';
 import { FantasyPanel } from '@/src/design-system/FantasyPanel';
 import { KingdomZoneGrid } from '@/src/design-system/KingdomZoneGrid';
 import { CompactScreenHeader } from '@/src/design-system/ux/CompactScreenHeader';
+import { SharedWalletHeader } from '@/src/design-system/ux/SharedWalletHeader';
 import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
 import type { KingdomZone } from '@/src/design-system/KingdomScene';
 import { useKingdomScreen } from '@/src/design-system/kingdom/useKingdomScreen';
@@ -14,8 +15,7 @@ export default function AdventureScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ openCombat?: string; openForge?: string }>();
   const { kingdom, msg, busy, load } = useKingdomScreen();
-  const styles = useThemedStyles((colors) => ({
-    goldValue: { ...typography.title, color: colors.gold, marginBottom: spacing.xs },
+  const styles = useThemedStyles(() => ({
     hint: { marginTop: spacing.sm },
   }));
 
@@ -31,8 +31,12 @@ export default function AdventureScreen() {
   );
 
   const onZone = (zone: KingdomZone) => {
-    if (zone === 'bastion' || zone === 'remparts') {
-      router.push(zone === 'remparts' ? '/kingdom/bastion?focus=remparts' : '/kingdom/bastion');
+    if (zone === 'remparts') {
+      router.push('/kingdom/remparts');
+      return;
+    }
+    if (zone === 'bastion') {
+      router.push('/kingdom/bastion');
       return;
     }
     if (zone === 'forge') {
@@ -63,24 +67,29 @@ export default function AdventureScreen() {
     );
   }
 
-  const combatResume =
-    kingdom.combat.active || !!kingdom.combat.outcome
-      ? kingdom.combat.combatMode === 'campaign'
-        ? 'Campagne'
-        : kingdom.combat.combatMode === 'training'
-          ? 'Entraînement'
-          : 'Arène'
-      : null;
+  const combatResume = kingdom.combat.active
+    ? kingdom.combat.combatMode === 'campaign'
+      ? 'Campagne'
+      : kingdom.combat.combatMode === 'training'
+        ? 'Entraînement'
+        : 'Arène'
+    : null;
+
+  const combatResumeHref = (() => {
+    if (!kingdom.combat.active) return null;
+    if (kingdom.combat.combatMode === 'campaign') return '/kingdom/campaign';
+    if (kingdom.combat.combatMode === 'training') return '/kingdom/training';
+    return '/kingdom/combat';
+  })();
 
   return (
-    <TabScrollView>
+    <TabScrollView header={<SharedWalletHeader />}>
       <CompactScreenHeader
         kicker="Eloria"
         title="Royaume"
         subtitle="Une sous-page par zone — combat sur écran dédié."
       />
       <FantasyPanel accent>
-        <Text style={styles.goldValue}>{kingdom.gold} or</Text>
         <Body muted>
           {`Forge : ${kingdom.forge.label} (+${kingdom.forge.damageBonus} dégâts). ${
             kingdom.hasTrophy ? 'Bannière du bastion obtenue.' : 'Première victoire arène : bannière.'
@@ -96,7 +105,12 @@ export default function AdventureScreen() {
       {combatResume ? (
         <FantasyPanel style={styles.hint}>
           <Body muted>Combat {combatResume.toLowerCase()} en cours.</Body>
-          <Button label="Reprendre le combat" onPress={() => router.push('/kingdom/combat')} disabled={busy} compact />
+          <Button
+            label="Reprendre le combat"
+            onPress={() => combatResumeHref && router.push(combatResumeHref)}
+            disabled={busy || !combatResumeHref}
+            compact
+          />
         </FantasyPanel>
       ) : null}
       {kingdom.gold === 0 && !kingdom.combat.active ? (

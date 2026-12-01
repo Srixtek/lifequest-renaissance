@@ -48,6 +48,8 @@ async function resolveCtx(db: SqlRunner, opts: DiversOpts): Promise<Ctx> {
 }
 
 const MAX_SLOTS = 2;
+/** Confirmations actives max par jour civil (hors idempotence client). */
+export const DIVERS_MAX_CONFIRMATIONS_PER_DAY = 3;
 
 /** Déterministe pour un jour donné (persistance stable après redémarrage). */
 function hashSeed(localDate: string, index: number): number {
@@ -356,7 +358,7 @@ export async function replaceDiversSuggestion(
 
 export type ConfirmActivityResult =
   | { ok: true; completion: DiversCompletionRow; duplicate: boolean; message: string; realAction?: RealActionFeedback | null }
-  | { ok: false; code: 'invalid_activity' | 'not_suggested' | 'passed' };
+  | { ok: false; code: 'invalid_activity' | 'not_suggested' | 'passed' | 'daily_limit' };
 
 export async function confirmDiversActivity(
   db: Db,
@@ -391,6 +393,11 @@ export async function confirmDiversActivity(
         };
         return;
       }
+    }
+    const activeToday = await diversRepo.listCompletionsForDay(tx, ctx.today, true);
+    if (activeToday.length >= DIVERS_MAX_CONFIRMATIONS_PER_DAY) {
+      result = { ok: false, code: 'daily_limit' };
+      return;
     }
     const slots = await ensureDaySlots(tx, ctx);
     const inSlots = activityId === slots.slot0ActivityId || activityId === slots.slot1ActivityId;

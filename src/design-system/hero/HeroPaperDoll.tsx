@@ -30,13 +30,15 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
       alignItems: 'center',
       paddingVertical: spacing.sm,
     },
-    row: {
+    threeCol: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       gap: spacing.sm,
+      width: '100%',
     },
-    centerCol: { alignItems: 'center', gap: spacing.xs },
+    sideCol: { flex: 1, alignItems: 'center', gap: spacing.xs, minWidth: 72 },
+    centerCol: { flex: 1.2, alignItems: 'center', gap: spacing.xs, minWidth: 100 },
     slotBtn: {
       alignItems: 'center',
       padding: spacing.xs,
@@ -120,16 +122,18 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
       }}
     >
       <View style={styles.silhouette} pointerEvents="none" />
-      {renderSlot('head')}
-      <View style={styles.row}>
-        {renderSlot('hand', true)}
+      <View style={styles.threeCol}>
+        <View style={styles.sideCol}>
+          {renderSlot('head')}
+          {renderSlot('hand', true)}
+          {renderSlot('feet')}
+        </View>
         <View style={styles.centerCol}>
           <HeroPortraitArt classId={classId} size={portraitSize} />
           {renderSlot('body', true)}
         </View>
-        {renderSlot('trinket', true)}
+        <View style={styles.sideCol}>{renderSlot('trinket', true)}</View>
       </View>
-      {renderSlot('feet')}
 
       {sheetSlot && sheetView?.itemId && sheetDef ? (
         <DetailSheet

@@ -152,17 +152,17 @@ export function HeroInventairePanel({
     sellFrozen.current = null;
   };
 
-  const filterChips: { id: InvFilter; label: string }[] = pendingSlot
+  const filterChips: { id: InvFilter; label: string; accessibilityLabel: string }[] = pendingSlot
     ? []
     : [
-        { id: 'all', label: 'Tout' },
-        { id: 'potions', label: 'Potions' },
-        { id: 'favorites', label: 'Favoris' },
-        { id: 'hand', label: 'Armes' },
-        { id: 'body', label: 'Armures' },
-        { id: 'trinket', label: 'Charmes' },
-        { id: 'head', label: 'Tête' },
-        { id: 'feet', label: 'Pieds' },
+        { id: 'all', label: '⊞', accessibilityLabel: 'Tout' },
+        { id: 'potions', label: '🧪', accessibilityLabel: 'Potions' },
+        { id: 'favorites', label: '★', accessibilityLabel: 'Favoris' },
+        { id: 'hand', label: '⚔', accessibilityLabel: 'Armes' },
+        { id: 'body', label: '🛡', accessibilityLabel: 'Armures' },
+        { id: 'trinket', label: '✦', accessibilityLabel: 'Charmes' },
+        { id: 'head', label: '⛑', accessibilityLabel: 'Tête' },
+        { id: 'feet', label: '👢', accessibilityLabel: 'Pieds' },
       ];
 
   const statDeltaLine = (() => {
@@ -200,7 +200,13 @@ export function HeroInventairePanel({
       {filterChips.length > 0 ? (
         <View style={styles.filters}>
           {filterChips.map((c) => (
-            <Chip key={c.id} label={c.label} selected={filter === c.id} onPress={() => setFilter(c.id)} />
+            <Chip
+              key={c.id}
+              label={c.label}
+              accessibilityLabel={c.accessibilityLabel}
+              selected={filter === c.id}
+              onPress={() => setFilter(c.id)}
+            />
           ))}
         </View>
       ) : null}

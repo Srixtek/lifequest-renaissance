@@ -22,6 +22,9 @@ import { SCREEN_TARGET_MINUTES } from '../domain/models/challengeSession';
 import { friendlyDbError } from '../utils/dbErrors';
 import { formatRealActionToast } from '../domain/services/realActionRewardPolicy';
 import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
+import { TrackerMonthCalendarSection, screenFreeMonthVisuals } from './TrackerMonthCalendarSection';
+import { alcoholLogicalDate } from '../domain/rules/alcohol';
+import * as profileRepo from '../data/db/repositories/profileRepo';
 
 export function ScreenFreeTracker() {
   const styles = useThemedStyles((colors) => ({
@@ -41,6 +44,7 @@ export function ScreenFreeTracker() {
   const [targetMin, setTargetMin] = useState(30);
   const [customMin, setCustomMin] = useState('');
   const [closePending, setClosePending] = useState(false);
+  const [today, setToday] = useState(alcoholLogicalDate(new Date(), undefined, 4));
   const startLock = useRef(false);
   const closeLock = useRef(false);
 
@@ -48,6 +52,8 @@ export function ScreenFreeTracker() {
     const db = await getDb();
     setRunning(await getActiveChallenge(db, 'no_screen'));
     setRecordMin(await challengeSessionRepo.bestValidatedMinutes(db, 'no_screen'));
+    const profile = await profileRepo.getProfile(db);
+    setToday(alcoholLogicalDate(new Date(), profile?.timezone, profile?.dayStartHour ?? 4));
   }, []);
 
   useFocusEffect(
@@ -207,6 +213,7 @@ export function ScreenFreeTracker() {
           )}
         </View>
       )}
+      <TrackerMonthCalendarSection today={today} loadDayVisuals={screenFreeMonthVisuals} />
     </FantasyPanel>
   );
 }

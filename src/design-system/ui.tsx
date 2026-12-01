@@ -286,10 +286,12 @@ export function Chip({
   label,
   selected,
   onPress,
+  accessibilityLabel,
 }: {
   label: string;
   selected?: boolean;
   onPress: () => void;
+  accessibilityLabel?: string;
 }) {
   const styles = useUiStyles();
   return (
@@ -298,6 +300,7 @@ export function Chip({
       style={[styles.chip, selected && styles.chipSelected]}
       accessibilityRole="button"
       accessibilityState={{ selected }}
+      accessibilityLabel={accessibilityLabel ?? label}
     >
       <Text
         style={[styles.chipText, selected && styles.chipTextSelected]}
