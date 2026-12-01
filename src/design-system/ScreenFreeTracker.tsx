@@ -27,6 +27,8 @@ import { friendlyDbError } from '../utils/dbErrors';
 import { formatRealActionToast } from '../domain/services/realActionRewardPolicy';
 import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
 import { TrackerMonthCalendarSection, screenFreeMonthVisuals } from './TrackerMonthCalendarSection';
+import { TrackerDayDetailBlock } from './TrackerDayDetailBlock';
+import { historicScreenFreeMilestones } from '@/src/domain/services/trackerDayDetailService';
 
 function formatMilestone(min: number): string {
   if (min >= 60) {
@@ -46,6 +48,7 @@ export function ScreenFreeTracker() {
     recordLine: { ...typography.caption, color: colors.muted, textAlign: 'center' },
     milestoneLine: { ...typography.caption, color: colors.muted, textAlign: 'center' },
     milestoneHit: { color: colors.goldBright, fontWeight: '700' },
+    historicTitle: { ...typography.label, color: colors.gold, marginBottom: spacing.xs },
   }));
 
   const [tick, setTick] = useState(0);
@@ -60,6 +63,8 @@ export function ScreenFreeTracker() {
   const [today, setToday] = useState(alcoholLogicalDate(new Date(), undefined, 4));
   const [tz, setTz] = useState<string | undefined>();
   const [dayStartHour, setDayStartHour] = useState(4);
+  const [calTick, setCalTick] = useState(0);
+  const [historicMilestones, setHistoricMilestones] = useState<number[]>([]);
   const startLock = useRef(false);
   const closeLock = useRef(false);
 
@@ -67,12 +72,14 @@ export function ScreenFreeTracker() {
     const db = await getDb();
     setRunning(await getActiveChallenge(db, 'no_screen'));
     setRecordMin(await challengeSessionRepo.bestValidatedMinutes(db, 'no_screen'));
+    setHistoricMilestones(await historicScreenFreeMilestones());
     const profile = await profileRepo.getProfile(db);
     const zone = profile?.timezone ?? undefined;
     const startHr = profile?.dayStartHour ?? 4;
     setTz(zone);
     setDayStartHour(startHr);
     setToday(alcoholLogicalDate(new Date(), zone, startHr));
+    setCalTick((n) => n + 1);
   }, []);
 
   useFocusEffect(
@@ -287,8 +294,34 @@ export function ScreenFreeTracker() {
           </View>
         )}
       </FantasyPanel>
+
       <FantasyPanel>
-        <TrackerMonthCalendarSection today={today} loadDayVisuals={loadScreenMonth} title="Calendrier sans écran" />
+        <Text style={styles.historicTitle}>Succès validés (historique)</Text>
+        <Body muted>Depuis tes sessions validées — annulées ou interrompues ne comptent pas.</Body>
+        <Text style={styles.milestoneLine}>
+          {SCREEN_FREE_MILESTONE_MINUTES.map((m, i) => (
+            <Text key={m}>
+              {i > 0 ? ' · ' : ''}
+              <Text style={historicMilestones.includes(m) ? styles.milestoneHit : undefined}>{formatMilestone(m)}</Text>
+            </Text>
+          ))}
+        </Text>
+        <ProgressBar
+          progress={historicMilestones.length / SCREEN_FREE_MILESTONE_MINUTES.length}
+          label={`${historicMilestones.length}/${SCREEN_FREE_MILESTONE_MINUTES.length} paliers validés (record ${recordMin} min)`}
+        />
+      </FantasyPanel>
+
+      <FantasyPanel>
+        <TrackerMonthCalendarSection
+          today={today}
+          loadDayVisuals={loadScreenMonth}
+          title="Calendrier sans écran"
+          refreshToken={calTick}
+          renderDayDetail={(d) => (
+            <TrackerDayDetailBlock category="screen_free" localDate={d} timeZone={tz} dayStartHour={dayStartHour} refreshToken={calTick} />
+          )}
+        />
       </FantasyPanel>
     </View>
   );

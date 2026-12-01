@@ -99,9 +99,11 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
             />
           )}
         </View>
-        <Text style={styles.slotLabel}>{slotLabel(slot)}</Text>
+        <Text style={styles.slotLabel} numberOfLines={1}>
+          {slotLabel(slot)}
+        </Text>
         {def ? (
-          <Text style={styles.slotEmpty} numberOfLines={1}>
+          <Text style={styles.slotEmpty} numberOfLines={1} ellipsizeMode="tail">
             {def.name}
           </Text>
         ) : (
@@ -130,11 +132,10 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
         </View>
         <View style={styles.centerCol}>
           <HeroPortraitArt classId={classId} size={portraitSize} />
-          {renderSlot('body', true)}
         </View>
         <View style={styles.sideCol}>
           {renderSlot('trinket', true)}
-          <View style={{ height: slotCompact + 24 }} />
+          {renderSlot('body', true)}
         </View>
       </View>
       <View style={styles.feetRow}>{renderSlot('feet')}</View>

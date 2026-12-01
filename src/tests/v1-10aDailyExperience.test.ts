@@ -45,8 +45,15 @@ describe('V1-10A — lot B en-tête partagé', () => {
 });
 
 describe('V1-10A — lot C divers & calendriers', () => {
-  test('MonthlyCalendar — trackers divers/alcool/sans écran', () => {
-    for (const file of ['DiversTracker.tsx', 'AlcoholTracker.tsx', 'ScreenFreeTracker.tsx']) {
+  test('MonthlyCalendar — trackers divers/alcool/sans écran/sport/vape/porn', () => {
+    for (const file of [
+      'DiversTracker.tsx',
+      'AlcoholTracker.tsx',
+      'ScreenFreeTracker.tsx',
+      'SportTracker.tsx',
+      'VapeTracker.tsx',
+      'PornTracker.tsx',
+    ]) {
       const src = fs.readFileSync(path.join(__dirname, `../design-system/${file}`), 'utf8');
       expect(src).toMatch(/TrackerMonthCalendarSection|MonthlyCalendar/);
     }

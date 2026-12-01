@@ -317,7 +317,6 @@ export default function CharacterScreen() {
       {tab === 'competences' ? (
         <HeroCompetencesPanel
           classId={classId}
-          bonuses={bonuses}
           board={skillBoard}
           busy={busy}
           pendingUnlock={pendingSkill}

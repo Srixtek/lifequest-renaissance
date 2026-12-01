@@ -53,7 +53,7 @@ export function TabWalletTitleBar({ title, leading }: Props) {
           <Text style={styles.gold}>{gold} or</Text>
         </Pressable>
         <Pressable style={styles.chip} onPress={explain} accessibilityLabel={`Éclats ${shards}`}>
-          <Text style={styles.shard}>{shards} ✧</Text>
+          <Text style={styles.shard}>{shards} éclats</Text>
         </Pressable>
       </View>
     </View>

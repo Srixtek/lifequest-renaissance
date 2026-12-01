@@ -6,13 +6,11 @@ import { HeroSkillTreeGrid } from './HeroSkillTreeGrid';
 import { CompactScreenHeader } from '../ux/CompactScreenHeader';
 import { spacing, typography, useThemedStyles } from '../theme';
 import type { ClassId } from '../../domain/models/types';
-import type { KingdomCombatBonuses } from '../../data/content/kingdomBuildings';
 import type { HeroSkillBoard } from '../../domain/services/heroSkillService';
 import { ULTIMATE_LABEL } from '../../data/content/heroSkillTree';
 
 type Props = {
   classId: ClassId;
-  bonuses: KingdomCombatBonuses | null;
   board: HeroSkillBoard | null;
   busy: boolean;
   onUnlock: (nodeId: string) => Promise<boolean>;
@@ -22,7 +20,6 @@ type Props = {
 
 export function HeroCompetencesPanel({
   classId,
-  bonuses,
   board,
   busy,
   onUnlock,
@@ -81,7 +78,7 @@ export function HeroCompetencesPanel({
             }}
           />
         ) : null}
-        {inspectNode && !pendingNode ? (
+        {inspectNode && board && !pendingNode ? (
           <View style={styles.confirmBox}>
             <Text style={styles.nodeTitle}>{inspectNode.name}</Text>
             <Text style={styles.nodeDesc}>{inspectNode.description}</Text>
@@ -89,9 +86,22 @@ export function HeroCompetencesPanel({
               {inspectNode.state === 'acquired'
                 ? 'Acquis'
                 : inspectNode.state === 'locked'
-                  ? 'Verrouillé — prérequis manquants'
+                  ? (() => {
+                      const reqsMet = inspectNode.requires.every(
+                        (id) => board.nodes.find((n) => n.id === id)?.state === 'acquired',
+                      );
+                      const needPoints = board.pointsAvailable < inspectNode.cost;
+                      if (reqsMet && needPoints) return 'Verrouillé — points insuffisants';
+                      if (!reqsMet) return 'Verrouillé — prérequis manquants';
+                      return 'Verrouillé';
+                    })()
                   : 'Disponible'}
             </Text>
+            {inspectNode.state !== 'acquired' ? (
+              <Text style={styles.nodeDesc}>
+                Coût : {inspectNode.cost} pt{inspectNode.cost > 1 ? 's' : ''} · effet décrit ci-dessus
+              </Text>
+            ) : null}
             <Button label="Fermer" variant="ghost" compact onPress={() => setInspectId(null)} />
           </View>
         ) : null}
@@ -117,15 +127,6 @@ export function HeroCompetencesPanel({
         {msg ? <Text style={styles.meta}>{msg}</Text> : null}
       </FantasyPanel>
 
-      {bonuses ? (
-        <FantasyPanel style={{ marginTop: spacing.sm }}>
-          <Text style={styles.section}>Bonus bastion (réel)</Text>
-          <Text style={styles.nodeDesc}>Forge niv. {bonuses.forgeLevel}</Text>
-          <Text style={styles.nodeDesc}>Remparts niv. {bonuses.rempartsLevel}</Text>
-          <Text style={styles.nodeDesc}>Entraînement niv. {bonuses.trainingLevel}</Text>
-          <Text style={styles.nodeDesc}>Bastion niv. {bonuses.bastionLevel}</Text>
-        </FantasyPanel>
-      ) : null}
     </View>
   );
 }

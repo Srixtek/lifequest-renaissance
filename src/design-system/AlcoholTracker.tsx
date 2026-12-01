@@ -151,6 +151,7 @@ export function AlcoholTracker() {
   const [startDate, setStartDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [goalDraft, setGoalDraft] = useState('');
+  const [calTick, setCalTick] = useState(0);
   const lock = useRef(false);
   const selectedRef = useRef<string | null>(null);
   selectedRef.current = selectedDate;
@@ -162,6 +163,7 @@ export function AlcoholTracker() {
       setDash(d);
       setEntries(await listDayEntries(db, selectedRef.current ?? d.today, true));
       setNowMs(Date.now());
+      setCalTick((n) => n + 1);
     } catch (err) {
       setMsg(friendlyDbError(err));
     }
@@ -679,7 +681,13 @@ export function AlcoholTracker() {
       </CollapsibleSection>
 
       <FantasyPanel>
-        <TrackerMonthCalendarSection today={dash.today} loadDayVisuals={alcoholMonthVisuals} />
+        <TrackerMonthCalendarSection
+          today={dash.today}
+          loadDayVisuals={alcoholMonthVisuals}
+          refreshToken={calTick}
+          selectedDate={shownDate}
+          onSelectDate={(d) => setSelectedDate(d === dash.today ? null : d)}
+        />
       </FantasyPanel>
 
       <Body muted>

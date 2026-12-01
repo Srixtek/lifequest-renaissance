@@ -85,7 +85,8 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
         const from = byId.get(req);
         const to = byId.get(n.id);
         if (from && to) {
-          lines.push({ x1: from.cx, y1: from.cy, x2: to.cx, y2: to.cy, key: `${req}->${n.id}` });
+          lines.push({ x1: from.cx, y1: from.cy, x2: to.cx, y2: from.cy, key: `${req}->${n.id}:h` });
+          lines.push({ x1: to.cx, y1: from.cy, x2: to.cx, y2: to.cy, key: `${req}->${n.id}:v` });
         }
       }
     }

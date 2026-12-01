@@ -23,6 +23,7 @@ import { createId } from '../utils/id';
 import { friendlyDbError } from '../utils/dbErrors';
 import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
 import { TrackerMonthCalendarSection, diversMonthVisuals } from './TrackerMonthCalendarSection';
+import { TrackerDayDetailBlock } from './TrackerDayDetailBlock';
 
 function formatWhen(iso: string, timeZone?: string): string {
   const d = new Date(iso);
@@ -84,6 +85,7 @@ function ActivityCard({
   onConfirm,
   onRedo,
   onPass,
+  onAtLimit,
 }: {
   slot: DiversSuggestionSlot;
   doneToday: number;
@@ -92,10 +94,12 @@ function ActivityCard({
   onConfirm: () => void;
   onRedo: () => void;
   onPass: () => void;
+  onAtLimit: () => void;
 }) {
   const a = slot.activity;
   const done = doneToday > 0;
   const atLimit = doneToday >= DIVERS_MAX_CONFIRMATIONS_PER_DAY;
+  const blocked = atLimit;
   return (
     <View style={styles.card}>
       <View style={styles.cardRow}>
@@ -105,22 +109,25 @@ function ActivityCard({
           <Text style={styles.meta}>
             {DIVERS_THEME_LABEL[a.theme]} · ~{a.durationMin} min
           </Text>
-          {done ? (
-            <Text style={styles.counter}>
-              {doneToday}/{DIVERS_MAX_CONFIRMATIONS_PER_DAY} aujourd&apos;hui
-            </Text>
-          ) : null}
+          <Text style={styles.counter}>
+            {doneToday}/{DIVERS_MAX_CONFIRMATIONS_PER_DAY} aujourd&apos;hui
+          </Text>
         </View>
       </View>
       <View style={styles.actions}>
         <View style={styles.actionMain}>
-          <Button
-            label={done ? 'Refaire' : 'Valider'}
-            onPress={done ? onRedo : onConfirm}
-            disabled={busy || atLimit}
-          />
+          {blocked ? (
+            <Button
+              label="Bloqué"
+              variant="secondary"
+              disabled={busy}
+              onPress={onAtLimit}
+            />
+          ) : (
+            <Button label={done ? 'Refaire' : 'Valider'} onPress={done ? onRedo : onConfirm} disabled={busy} />
+          )}
         </View>
-        <Button label="Passer" variant="ghost" compact onPress={onPass} disabled={busy} />
+        <Button label="Passer" variant="ghost" compact onPress={onPass} disabled={busy || blocked} />
       </View>
     </View>
   );
@@ -175,12 +182,14 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
   const confirmIds = useRef<Record<string, string>>({});
   const [catalogOpen, setCatalogOpen] = useState(false);
   const handledIntent = useRef<number | null>(null);
+  const [calTick, setCalTick] = useState(0);
   const lock = useRef(false);
 
   const reload = useCallback(async () => {
     try {
       const db = await getDb();
       setDash(await getDiversDashboard(db));
+      setCalTick((n) => n + 1);
     } catch (err) {
       setMsg(friendlyDbError(err));
     }
@@ -364,6 +373,7 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
             onConfirm={() => void confirm(s.activityId, s.slotIndex, false)}
             onRedo={() => void confirm(s.activityId, s.slotIndex, true)}
             onPass={() => void pass(s.slotIndex)}
+            onAtLimit={() => setMsg('Nombre maximum atteint aujourd\'hui.')}
           />
         ))}
       </FantasyPanel>
@@ -388,7 +398,14 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
       ) : null}
 
       <FantasyPanel>
-        <TrackerMonthCalendarSection today={dash.today} loadDayVisuals={diversMonthVisuals} />
+        <TrackerMonthCalendarSection
+          today={dash.today}
+          loadDayVisuals={diversMonthVisuals}
+          refreshToken={calTick}
+          renderDayDetail={(d) => (
+            <TrackerDayDetailBlock category="divers" localDate={d} timeZone={tz} refreshToken={calTick} />
+          )}
+        />
       </FantasyPanel>
 
       <CollapsibleSection title="Historique récent" defaultOpen={false}>

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import { Body, Chip } from '../ui';
 import { FantasyPanel } from '../FantasyPanel';
 import { spacing, typography, useThemedStyles } from '../theme';
@@ -61,7 +61,20 @@ export function HeroInventairePanel({
   const { columns, onGridLayout } = useContainerGridColumns();
   const styles = useThemedStyles((colors) => ({
     hint: { ...typography.caption, color: colors.muted, marginBottom: spacing.sm },
-    filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.sm },
+    filters: { marginBottom: spacing.sm },
+    filterChip: {
+      minWidth: 48,
+      minHeight: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: colors.line,
+      paddingHorizontal: spacing.sm,
+    },
+    filterChipOn: { borderColor: colors.gold, backgroundColor: colors.cardHighlight },
+    filterLabel: { ...typography.caption, color: colors.muted },
+    filterLabelOn: { color: colors.goldBright, fontWeight: '700' },
     grid: { marginTop: spacing.xs },
   }));
 
@@ -198,17 +211,28 @@ export function HeroInventairePanel({
           : 'Touche une tuile pour la fiche. Vente en deux confirmations (montant figé).'}
       </Text>
       {filterChips.length > 0 ? (
-        <View style={styles.filters}>
-          {filterChips.map((c) => (
-            <Chip
-              key={c.id}
-              label={c.label}
-              accessibilityLabel={c.accessibilityLabel}
-              selected={filter === c.id}
-              onPress={() => setFilter(c.id)}
-            />
-          ))}
-        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filters} contentContainerStyle={{ gap: spacing.xs, paddingVertical: 2 }}>
+          {filterChips.map((c) => {
+            const on = filter === c.id;
+            return (
+              <Pressable
+                key={c.id}
+                accessibilityRole="button"
+                accessibilityLabel={c.accessibilityLabel}
+                accessibilityState={{ selected: on }}
+                onPress={() => setFilter(c.id)}
+                style={[styles.filterChip, on && styles.filterChipOn]}
+              >
+                <Text style={[styles.filterLabel, on && styles.filterLabelOn]}>{c.label}</Text>
+                {on ? (
+                  <Text style={[styles.filterLabel, styles.filterLabelOn]} numberOfLines={1}>
+                    {c.accessibilityLabel}
+                  </Text>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       ) : null}
       <FlatList
         data={gridRows}
