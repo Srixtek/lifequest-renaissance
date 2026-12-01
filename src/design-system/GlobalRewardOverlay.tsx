@@ -20,10 +20,19 @@ export function GlobalRewardOverlay() {
   const reduceMotion = useReduceMotion();
   const motionReduced = reduceMotion || !visualFxEnabled;
 
+  const lastSoundId = useRef<string | null>(null);
+
   useEffect(() => {
-    if (visible) {
+    if (visible && current?.id && lastSoundId.current !== current.id) {
+      lastSoundId.current = current.id;
       if (soundEnabled) void playEloriaSfx('reward');
       if (vibrationEnabled) vibrateCombatPulse('reward');
+    }
+    if (!visible) lastSoundId.current = null;
+  }, [visible, current?.id, soundEnabled, vibrationEnabled]);
+
+  useEffect(() => {
+    if (visible) {
       opacity.setValue(0);
       translateY.setValue(motionReduced ? 0 : -12);
       scale.setValue(motionReduced ? 1 : 0.9);
@@ -40,7 +49,7 @@ export function GlobalRewardOverlay() {
     } else {
       Animated.timing(opacity, { toValue: 0, duration: 200, useNativeDriver: true }).start();
     }
-  }, [visible, current?.id, opacity, translateY, scale, soundEnabled, vibrationEnabled, motionReduced]);
+  }, [visible, current?.id, opacity, translateY, scale, motionReduced]);
 
   const styles = useThemedStyles((c) => ({
     host: {

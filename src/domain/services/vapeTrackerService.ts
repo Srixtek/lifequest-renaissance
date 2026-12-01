@@ -613,6 +613,8 @@ export type ClaimResult =
       balance: number;
       capReached: boolean;
       message: string;
+      grossGold?: number;
+      debtAbsorbed?: number;
     }
   | { ok: false; code: 'not_confirmed' | 'nothing_to_claim' | 'clock_anomaly' | 'session_unavailable' };
 
@@ -660,6 +662,8 @@ export async function claimVapeRewards(
     const lines: ClaimedLine[] = [];
     const recordBonuses: Array<{ minutes: number; gold: number }> = [];
     let granted = 0;
+    let grossGold = 0;
+    let debtAbsorbed = 0;
     let stepsValidated = 0;
 
     for (const rec of alloc.records) {
@@ -702,21 +706,24 @@ export async function claimVapeRewards(
 
     for (const st of alloc.paidSteps) {
       const key = stepLedgerKey(session.id, st.step);
-      const r = await rpgRepo.addGold(tx, st.gold, `Vape — palier ${stepLabel(st.step)} confirmé`, key, at);
-      if (r === 'duplicate') continue;
+      const r = await rpgRepo.creditGold(tx, st.gold, `Vape — palier ${stepLabel(st.step)} confirmé`, key, at);
+      if (r.status === 'duplicate') continue;
+      grossGold += r.status === 'inserted' ? r.gross : 0;
+      debtAbsorbed += r.status === 'inserted' ? r.debtSettled : 0;
+      const net = r.status === 'inserted' ? r.netCredited : 0;
       await vapeMainRepo.insertClaim(tx, {
         id: createId('vcl'),
         kind: 'step',
         sessionId: session.id,
         step: st.step,
         requestedGold: VAPE_STEP_GOLD,
-        grantedGold: st.gold,
+        grantedGold: net,
         ledgerKey: key,
         claimedAt: at,
       });
-      granted += st.gold;
+      granted += net;
       stepsValidated += 1;
-      lines.push({ kind: 'step', step: st.step, grantedGold: st.gold });
+      lines.push({ kind: 'step', step: st.step, grantedGold: net });
       await creditRealActionBase(
         tx,
         {
@@ -726,7 +733,7 @@ export async function claimVapeRewards(
           actionKind: 'vape_step',
           occurredAt: at,
           skipWalletCredit: true,
-          existingGold: st.gold,
+          existingGold: net,
         },
         now,
       );
@@ -786,6 +793,8 @@ export async function claimVapeRewards(
       balance,
       capReached,
       message,
+      grossGold: grossGold > 0 ? grossGold : granted > 0 ? granted : undefined,
+      debtAbsorbed: debtAbsorbed > 0 ? debtAbsorbed : undefined,
     };
   });
   return result;

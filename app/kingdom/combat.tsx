@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Body, Button, Screen } from '@/src/design-system/ui';
 import { CombatPanel } from '@/src/design-system/CombatPanel';
@@ -35,11 +35,18 @@ export default function KingdomCombatScreen() {
   const [kingdom, setKingdom] = useState<Awaited<ReturnType<typeof getKingdomView>> | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const lock = useRef(false);
 
   const load = useCallback(async () => {
-    const db = await getDb();
-    setKingdom(await getKingdomView(db));
+    try {
+      setLoadError(null);
+      const db = await getDb();
+      setKingdom(await getKingdomView(db));
+    } catch (e) {
+      setLoadError(friendlyDbError(e));
+      setKingdom(null);
+    }
   }, []);
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
@@ -55,8 +62,8 @@ export default function KingdomCombatScreen() {
       const db = await getDb();
       const r = await fn(db);
       setMsg(r.message);
-      await load();
-      const view = await getKingdomView(await getDb());
+      const view = await getKingdomView(db);
+      setKingdom(view);
       const ended = !!view.combat.outcome || !view.combat.active;
       if (ended || opts?.syncGlobal) {
         await refresh();
@@ -73,7 +80,16 @@ export default function KingdomCombatScreen() {
   if (!kingdom) {
     return (
       <Screen>
-        <Body muted>Chargement du combat…</Body>
+        {loadError ? (
+          <View>
+            <Body muted>{loadError}</Body>
+            <View style={{ marginTop: spacing.md }}>
+              <Button label="Réessayer" onPress={() => void load()} />
+            </View>
+          </View>
+        ) : (
+          <Body muted>Chargement du combat…</Body>
+        )}
       </Screen>
     );
   }
