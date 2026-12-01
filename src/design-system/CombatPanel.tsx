@@ -131,13 +131,8 @@ export function CombatPanel({
 
   useEffect(() => {
     const isFreshTurn = matchesFreshPlayback(combat, freshFxPlayback);
-    const freshSeq =
+    const seq =
       isFreshTurn && freshFxPlayback?.fxSequence?.length ? freshFxPlayback.fxSequence : null;
-    const outcomeReloadSeq =
-      !isFreshTurn && combat.outcome && combat.fxSequence?.length
-        ? combat.fxSequence.filter((p) => p.kind === 'outcome_win' || p.kind === 'outcome_lose')
-        : null;
-    const seq = freshSeq ?? outcomeReloadSeq;
     if (!seq?.length) return;
 
     let cancelled = false;
@@ -165,10 +160,20 @@ export function CombatPanel({
         fx.kind === 'player_ultimate'
       ) {
         lungeHero();
-        if (!visualFxMuted) setFlash('hit');
+        if (!visualFxMuted) {
+          setFlash('hit');
+          setFloatSide('enemy');
+          if (fx.damage != null) setFloatHint(`-${fx.damage}`);
+        }
         if (soundEnabled) void playEloriaSfx('hit');
         if (vibrationEnabled) vibrateCombatPulse('hit');
-        timeouts.push(setTimeout(() => setFlash(null), 220));
+        timeouts.push(
+          setTimeout(() => {
+            setFlash(null);
+            setFloatHint(null);
+            setFloatSide(null);
+          }, 220),
+        );
         return;
       }
       if (fx.kind === 'player_heal') {
@@ -252,15 +257,7 @@ export function CombatPanel({
       playedKeys.push(outcomeKey);
       playSeq(seq, 260);
       timeouts.push(setTimeout(() => !cancelled && stageKeys(), seq.length * 260 + 40));
-    } else if (combat.outcome) {
-      const outcomePulses = seq.filter((p) => p.kind === 'outcome_win' || p.kind === 'outcome_lose');
-      if (!outcomePulses.length) return;
-      const key = combatFxOutcomeKey(combat.updatedAt, combat.outcome);
-      if (!markCombatFxPlayed(key)) return;
-      playedKeys.push(key);
-      playSeq(outcomePulses, 220);
-      timeouts.push(setTimeout(() => !cancelled && stageKeys(), outcomePulses.length * 220 + 40));
-    } else {
+    } else if (!combat.outcome) {
       const turnKey = combatFxTurnKey(combat.updatedAt, combat.turnNumber);
       if (!markCombatFxPlayed(turnKey)) return;
       playedKeys.push(turnKey);

@@ -120,45 +120,6 @@ export default function KingdomCombatScreen() {
       .catch(() => undefined);
   }, []);
 
-  if (!kingdom) {
-    return (
-      <Screen>
-        {loadError ? (
-          <View>
-            <Body muted>{loadError}</Body>
-            <View style={{ marginTop: spacing.md }}>
-              <Button label="Réessayer" onPress={() => void load()} />
-            </View>
-          </View>
-        ) : (
-          <Body muted>Chargement du combat…</Body>
-        )}
-      </Screen>
-    );
-  }
-
-  const skillReady = skillAffordable(kingdom.combat);
-  const combatStats =
-    kingdom.combat.combatStats ??
-    combatStatsFromBonuses(
-      kingdom.combatBonuses ?? { forgeLevel: 0, bastionLevel: 0, rempartsLevel: 0, trainingLevel: 0 },
-      kingdom.classId,
-    );
-  const ultimateIsReady = ultimateReady(kingdom.combat, combatStats);
-  const potionsLeft = Math.max(0, COMBAT_POTION_LIMIT - (kingdom.combat.potionsUsed ?? 0));
-  const potionStocks: Partial<Record<CombatPotionId, number>> = kingdom.potionStocks ?? {};
-
-  const activeRegionId = regionIdForCampaignFight(
-    kingdom.campaign.regions,
-    kingdom.campaign.stages,
-    kingdom.combat.campaignStageId ?? kingdom.campaign.activeStageId,
-    kingdom.campaign.highestUnlocked,
-  );
-
-  const combatRef = kingdom.combat;
-  const classRef = kingdom.classId;
-  const modeRef = kingdom.combat.combatMode;
-
   const onLeave = useCallback(
     () =>
       run(
@@ -172,8 +133,28 @@ export default function KingdomCombatScreen() {
     [router],
   );
 
-  const combatPanelProps = useMemo(
-    () => ({
+  const combatPanelProps = useMemo(() => {
+    if (!kingdom) return null;
+    const skillReady = skillAffordable(kingdom.combat);
+    const combatStats =
+      kingdom.combat.combatStats ??
+      combatStatsFromBonuses(
+        kingdom.combatBonuses ?? { forgeLevel: 0, bastionLevel: 0, rempartsLevel: 0, trainingLevel: 0 },
+        kingdom.classId,
+      );
+    const ultimateIsReady = ultimateReady(kingdom.combat, combatStats);
+    const potionsLeft = Math.max(0, COMBAT_POTION_LIMIT - (kingdom.combat.potionsUsed ?? 0));
+    const potionStocks: Partial<Record<CombatPotionId, number>> = kingdom.potionStocks ?? {};
+    const activeRegionId = regionIdForCampaignFight(
+      kingdom.campaign.regions,
+      kingdom.campaign.stages,
+      kingdom.combat.campaignStageId ?? kingdom.campaign.activeStageId,
+      kingdom.campaign.highestUnlocked,
+    );
+    const combatRef = kingdom.combat;
+    const classRef = kingdom.classId;
+    const modeRef = kingdom.combat.combatMode;
+    return {
       combat: combatRef,
       classId: classRef,
       skillLabel: skillNameForClass(classRef),
@@ -240,23 +221,25 @@ export default function KingdomCombatScreen() {
         );
       },
       onLeave,
-    }),
-    [
-      activeRegionId,
-      busy,
-      classRef,
-      combatRef,
-      freshFxPlayback,
-      isFocused,
-      modeRef,
-      onFxKeysPlayed,
-      onLeave,
-      potionStocks,
-      potionsLeft,
-      skillReady,
-      ultimateIsReady,
-    ],
-  );
+    };
+  }, [busy, freshFxPlayback, isFocused, kingdom, onFxKeysPlayed, onLeave]);
+
+  if (!kingdom) {
+    return (
+      <Screen>
+        {loadError ? (
+          <View>
+            <Body muted>{loadError}</Body>
+            <View style={{ marginTop: spacing.md }}>
+              <Button label="Réessayer" onPress={() => void load()} />
+            </View>
+          </View>
+        ) : (
+          <Body muted>Chargement du combat…</Body>
+        )}
+      </Screen>
+    );
+  }
 
   return (
     <Screen style={{ paddingTop: spacing.md }}>
@@ -267,7 +250,7 @@ export default function KingdomCombatScreen() {
       />
       {msg ? <Body muted>{msg}</Body> : null}
       {kingdom.combat.active || kingdom.combat.outcome ? (
-        <CombatPanel {...combatPanelProps} />
+        combatPanelProps ? <CombatPanel {...combatPanelProps} /> : null
       ) : (
         <>
           <Text style={styles.title}>Aucun combat actif</Text>

@@ -94,35 +94,6 @@ export default function CampScreen() {
     [activeGoals],
   );
 
-  const reloadVapeHint = useCallback(async () => {
-    if (!vapeGoal) {
-      setVapeDelayMin(null);
-      setVapeRunning(false);
-      return;
-    }
-    const { getVapeAdaptiveDashboard } = await import('@/src/domain/services/adaptiveChallengeService');
-    const db = await getDb();
-    const dash = await getVapeAdaptiveDashboard(db);
-    if (dash.running) {
-      setVapeRunning(true);
-      setVapeDelayMin(null);
-      return;
-    }
-    setVapeRunning(false);
-    setVapeDelayMin(delayMinutesForTier(dash.state.tierIndex));
-  }, [vapeGoal?.id]);
-
-  const reloadWhatToDo = useCallback(async () => {
-    const db = await getDb();
-    const w = await buildWhatToDoNow(db, {
-      activeGoals,
-      todayTracking,
-      vapeDelayMin,
-      vapeRunning,
-    });
-    setWhatToDo(w);
-  }, [activeGoals, todayTracking, vapeDelayMin, vapeRunning]);
-
   const showChronoSummaries = useMemo(
     () =>
       vapeAbstinenceMode ||
@@ -135,11 +106,39 @@ export default function CampScreen() {
     [activeGoals, vapeAbstinenceMode],
   );
 
+  const reloadCampOnFocus = useCallback(async () => {
+    await refresh();
+    const { goals: storeGoals, todayTracking: tracking } = useAppStore.getState();
+    const active = storeGoals.filter((g) => g.status === 'active');
+    const vapeG = active.find((g) => g.templateId === 'vape_sessions');
+    let delayMin: number | null = null;
+    let running = false;
+    if (vapeG) {
+      const { getVapeAdaptiveDashboard } = await import('@/src/domain/services/adaptiveChallengeService');
+      const db = await getDb();
+      const dash = await getVapeAdaptiveDashboard(db);
+      if (dash.running) {
+        running = true;
+      } else {
+        delayMin = delayMinutesForTier(dash.state.tierIndex);
+      }
+    }
+    setVapeDelayMin(delayMin);
+    setVapeRunning(running);
+    const db = await getDb();
+    const w = await buildWhatToDoNow(db, {
+      activeGoals: active,
+      todayTracking: tracking,
+      vapeDelayMin: delayMin,
+      vapeRunning: running,
+    });
+    setWhatToDo(w);
+  }, [refresh]);
+
   useFocusEffect(
     useCallback(() => {
-      void refresh();
-      void reloadVapeHint().then(() => reloadWhatToDo());
-    }, [refresh, reloadVapeHint, reloadWhatToDo]),
+      void reloadCampOnFocus();
+    }, [reloadCampOnFocus]),
   );
 
   const onWhatToDo = useCallback(() => {
