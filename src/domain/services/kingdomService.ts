@@ -38,10 +38,12 @@ import {
   ultimateReady,
   type CombatAction,
   type CombatDerivedStats,
+  type CombatOutcome,
   previewForgeDamageBonus,
 } from '../combat/combatEngine';
-import { combatFxOutcomeKey, combatFxTurnKey, seedCombatFxPlayedKeys } from '../combat/combatFxPlayback';
+import { seedCombatFxPlayedKeys } from '../combat/combatFxPlayback';
 import { mergeFxPlayedKeys } from '../combat/combatLogCodec';
+import type { CombatFxPulse } from '../combat/combatEngine';
 import { getHeroSkillBoard } from './heroSkillService';
 import { grantMissingBossTrophies } from './campaignTrophyRetroService';
 import { COMBAT_POTION_LIMIT } from '../../data/content/heroSkillTree';
@@ -470,13 +472,36 @@ async function applyCampaignDefeat(tx: SqlRunner, stageId: string, now: string):
   await campaignRepo.saveCampaignProgress(tx, nextProgress);
 }
 
+export type CombatFreshFxPlayback = {
+  updatedAt: string;
+  turnNumber: number;
+  fxSequence: CombatFxPulse[] | null;
+  outcome: CombatOutcome | null;
+};
+
+export async function persistCombatFxPlayedKeys(db: Db, keys: string[]): Promise<void> {
+  const unique = [...new Set(keys.map(String).filter(Boolean))];
+  if (!unique.length) return;
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    const stored = await kingdomRepo.getCombatState(tx);
+    const fxPlayedKeys = mergeFxPlayedKeys(stored.fxPlayedKeys, ...unique);
+    await kingdomRepo.saveCombatState(tx, { ...stored, fxPlayedKeys });
+  });
+  seedCombatFxPlayedKeys(unique);
+}
+
 export async function performCombatAction(
   db: Db,
   action: CombatAction,
   clientTurn: number,
   clientRevision: string,
-): Promise<{ ok: boolean; code?: string; message: string }> {
-  let result: { ok: boolean; code?: string; message: string } = { ok: false, message: 'Action impossible.' };
+): Promise<{ ok: boolean; code?: string; message: string; fxPlayback?: CombatFreshFxPlayback }> {
+  let result: {
+    ok: boolean;
+    code?: string;
+    message: string;
+    fxPlayback?: CombatFreshFxPlayback;
+  } = { ok: false, message: 'Action impossible.' };
   await db.withExclusiveTransactionAsync(async (tx) => {
     const stored = await kingdomRepo.getCombatState(tx);
     if (!stored.active || stored.outcome) {
@@ -521,11 +546,6 @@ export async function performCombatAction(
     }
     const updated = applyPlayerAction(stored, action, stats);
     const now = new Date().toISOString();
-    const fxKeys = mergeFxPlayedKeys(
-      stored.fxPlayedKeys,
-      combatFxTurnKey(now, updated.turnNumber),
-      updated.outcome ? combatFxOutcomeKey(now, updated.outcome) : '',
-    );
     const next = {
       ...updated,
       active: !updated.outcome,
@@ -535,7 +555,14 @@ export async function performCombatAction(
       potionsUsed,
       updatedAt: now,
       combatStats: stored.combatStats ?? stats,
-      fxPlayedKeys: fxKeys,
+      fxPlayedKeys: stored.fxPlayedKeys ?? [],
+    };
+
+    const fxPlayback: CombatFreshFxPlayback = {
+      updatedAt: now,
+      turnNumber: updated.turnNumber,
+      fxSequence: updated.fxSequence ?? null,
+      outcome: updated.outcome ?? null,
     };
 
     let rewardExtra = '';
@@ -565,15 +592,23 @@ export async function performCombatAction(
     }
     const last = updated.log[updated.log.length - 1] ?? '';
     if (updated.outcome === 'victory' && stored.combatMode === 'training') {
-      result = { ok: true, message: `${last} Entraînement terminé — aucun or gagné, concentration révisée.` };
+      result = {
+        ok: true,
+        message: `${last} Entraînement terminé — aucun or gagné, concentration révisée.`,
+        fxPlayback,
+      };
     } else if (updated.outcome === 'victory' && stored.combatMode === 'arena' && !stored.firstWinRewarded) {
-      result = { ok: true, message: `${last} Bannière du bastion ajoutée à l'inventaire.` };
+      result = {
+        ok: true,
+        message: `${last} Bannière du bastion ajoutée à l'inventaire.`,
+        fxPlayback,
+      };
     } else if (updated.outcome === 'victory' && stored.combatMode === 'campaign') {
-      result = { ok: true, message: `${last}${rewardExtra}` };
+      result = { ok: true, message: `${last}${rewardExtra}`, fxPlayback };
     } else if (updated.outcome === 'defeat') {
-      result = { ok: true, message: `${last} Tu peux réessayer.` };
+      result = { ok: true, message: `${last} Tu peux réessayer.`, fxPlayback };
     } else {
-      result = { ok: true, message: last };
+      result = { ok: true, message: last, fxPlayback };
     }
   });
   return result;
