@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import { Body, Button, Chip } from './ui';
 import { spacing, typography, useThemedStyles } from './theme';
-import type { ForgeFilterSlot } from '../data/content/forgeEquipmentCatalog';
+import { FORGE_RARITY_LABELS, type ForgeFilterSlot, type ForgeRarity } from '../data/content/forgeEquipmentCatalog';
 import {
   confirmForgeCraft,
   confirmForgeUpgrade,
@@ -70,10 +70,21 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
     if (busy || !kingdomUiLock.tryAcquire()) return;
     try {
       await fn();
+    } catch (err) {
+      onMessage(friendlyDbError(err));
+      kingdomUiLock.release();
+      return;
+    }
+    try {
       await load();
       await onRefresh();
     } catch (err) {
-      onMessage(friendlyDbError(err));
+      onMessage(`Action enregistrée · ${friendlyDbError(err)}`);
+      try {
+        await load();
+      } catch {
+        /* keep dash */
+      }
     } finally {
       kingdomUiLock.release();
     }
@@ -136,7 +147,7 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
               <View style={{ flex: 1, maxWidth: columns > 1 ? `${100 / columns}%` : '100%' }}>
                 <ItemTile
                   label={r.name}
-                  sublabel={r.owned ? `+${r.upgradeLevel}` : r.rarity}
+                  sublabel={r.owned ? `+${r.upgradeLevel}` : FORGE_RARITY_LABELS[r.rarity as ForgeRarity]}
                   badge={r.owned ? 'Possédé' : undefined}
                   art={<EquipmentItemArt catalogId={r.catalogId} size={40} />}
                   onPress={() => {
@@ -178,7 +189,7 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
         <DetailSheet
           visible
           title={recipe.name}
-          subtitle={recipe.owned ? `Niveau +${recipe.upgradeLevel}` : recipe.rarity}
+          subtitle={recipe.owned ? `Niveau +${recipe.upgradeLevel}` : FORGE_RARITY_LABELS[recipe.rarity as ForgeRarity]}
           onClose={() => {
             setDetailRecipe(null);
             setConfirmCraft(false);

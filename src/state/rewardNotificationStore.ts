@@ -31,6 +31,14 @@ type RewardNotificationState = {
 };
 
 let dismissTimer: ReturnType<typeof setTimeout> | null = null;
+let hideTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearDismissTimers() {
+  if (dismissTimer) clearTimeout(dismissTimer);
+  if (hideTimer) clearTimeout(hideTimer);
+  dismissTimer = null;
+  hideTimer = null;
+}
 
 function nextId() {
   return `rn-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
@@ -40,18 +48,18 @@ export const useRewardNotificationStore = create<RewardNotificationState>((set) 
   current: null,
   visible: false,
   show: (payload) => {
-    if (dismissTimer) clearTimeout(dismissTimer);
+    clearDismissTimers();
     const full = { ...payload, id: nextId() };
     set({ current: full, visible: true });
     dismissTimer = setTimeout(() => {
       set({ visible: false });
-      dismissTimer = setTimeout(() => set({ current: null }), 280);
+      hideTimer = setTimeout(() => set({ current: null }), 280);
     }, DISMISS_MS);
   },
   dismiss: () => {
-    if (dismissTimer) clearTimeout(dismissTimer);
+    clearDismissTimers();
     set({ visible: false });
-    setTimeout(() => set({ current: null }), 280);
+    hideTimer = setTimeout(() => set({ current: null }), 280);
   },
 }));
 

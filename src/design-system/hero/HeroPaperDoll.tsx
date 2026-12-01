@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { HeroPortraitArt } from '../art/HeroPortraitArt';
 import { EquipmentItemArt } from '../art/equipment/EquipmentItemArt';
@@ -21,6 +21,10 @@ type Props = {
 
 export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: Props) {
   const [sheetSlot, setSheetSlot] = useState<ForgeEquipSlot | null>(null);
+  const [layoutW, setLayoutW] = useState(320);
+  const portraitSize = useMemo(() => Math.min(124, Math.round(layoutW * 0.36)), [layoutW]);
+  const slotSize = useMemo(() => Math.min(50, Math.round(layoutW * 0.14)), [layoutW]);
+  const slotCompact = useMemo(() => Math.min(44, Math.round(layoutW * 0.12)), [layoutW]);
   const styles = useThemedStyles((colors) => ({
     frame: {
       alignItems: 'center',
@@ -67,7 +71,7 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
   const renderSlot = (slot: ForgeEquipSlot, compact?: boolean) => {
     const view = doll[slot];
     const def = view.itemId ? FORGE_EQUIPMENT_BY_ID[view.itemId] : null;
-    const size = compact ? 44 : 50;
+    const size = compact ? slotCompact : slotSize;
     return (
       <Pressable
         key={slot}
@@ -108,13 +112,19 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
   const sheetDef = sheetView?.itemId ? FORGE_EQUIPMENT_BY_ID[sheetView.itemId] : null;
 
   return (
-    <View style={styles.frame}>
+    <View
+      style={styles.frame}
+      onLayout={({ nativeEvent }) => {
+        const w = Math.round(nativeEvent.layout.width);
+        if (w > 0 && w !== layoutW) setLayoutW(w);
+      }}
+    >
       <View style={styles.silhouette} pointerEvents="none" />
       {renderSlot('head')}
       <View style={styles.row}>
         {renderSlot('hand', true)}
         <View style={styles.centerCol}>
-          <HeroPortraitArt classId={classId} size={120} />
+          <HeroPortraitArt classId={classId} size={portraitSize} />
           {renderSlot('body', true)}
         </View>
         {renderSlot('trinket', true)}

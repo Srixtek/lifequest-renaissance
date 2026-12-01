@@ -235,15 +235,6 @@ export function HeroInventairePanel({
           const def = FORGE_EQUIPMENT_BY_ID[row.catalogId];
           if (!def) return null;
           const equipped = equipment.some((e) => e.itemId === row.catalogId);
-          const st = effectiveForgeStats(def, row.upgradeLevel);
-          const statLine =
-            [
-              st.attack ? `+${st.attack} att` : null,
-              st.hp ? `+${st.hp} PV` : null,
-              st.defense ? `+${st.defense} déf` : null,
-            ]
-              .filter(Boolean)
-              .join(' · ') || '—';
           return (
             <View style={colStyle}>
               <ItemTile
@@ -262,9 +253,6 @@ export function HeroInventairePanel({
                 }}
                 testID={`inv-tile-${row.catalogId}`}
               />
-              <Text style={{ ...typography.caption, fontSize: 9, color: '#8a8070', textAlign: 'center' }} numberOfLines={1}>
-                {statLine}
-              </Text>
             </View>
           );
         }}

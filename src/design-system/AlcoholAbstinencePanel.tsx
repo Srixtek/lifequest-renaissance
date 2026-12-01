@@ -82,7 +82,12 @@ export function AlcoholAbstinencePanel() {
       setConfirmSessionId(null);
       if (r.ok) {
         setMsg(r.message);
-        notifyChronoGoldClaim('🍷', 'Abstinence alcool', r.grantedGold, { capReached: r.capReached, detail: r.message });
+        notifyChronoGoldClaim('🍷', 'Abstinence alcool', r.grantedGold, {
+          capReached: r.capReached,
+          detail: r.message,
+          grossGold: r.grossGold,
+          debtAbsorbed: r.debtAbsorbed,
+        });
       } else if (r.code === 'nothing_to_claim') setMsg('Rien de nouveau à récupérer pour cette période.');
       else setMsg('Validation impossible pour le moment.');
     });
@@ -136,7 +141,12 @@ export function AlcoholAbstinencePanel() {
             });
             if (r.ok) {
               setMsg(r.message);
-              notifyChronoGoldClaim('🍷', 'Palier abstinence', r.grantedGold, { capReached: r.capReached, detail: r.message });
+              notifyChronoGoldClaim('🍷', 'Palier abstinence', r.grantedGold, {
+                capReached: r.capReached,
+                detail: r.message,
+                grossGold: r.grossGold,
+                debtAbsorbed: r.debtAbsorbed,
+              });
             } else setMsg('Ce palier ne peut pas être validé pour le moment.');
           })
         }

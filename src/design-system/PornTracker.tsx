@@ -285,7 +285,12 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
       setConfirmSessionId(null);
       if (r.ok) {
         setMsg(r.message);
-        notifyChronoGoldClaim('🎬', 'Palier pornographie', r.grantedGold, { capReached: r.capReached, detail: r.message });
+        notifyChronoGoldClaim('🎬', 'Palier pornographie', r.grantedGold, {
+          capReached: r.capReached,
+          detail: r.message,
+          grossGold: r.grossGold,
+          debtAbsorbed: r.debtAbsorbed,
+        });
       } else if (r.code === 'nothing_to_claim') setMsg('Rien de nouveau à récupérer pour cette période.');
       else if (r.code === 'session_unavailable') setMsg('Cette période a changé entre-temps : vérifie-la puis réessaie.');
       else setMsg('Horloge incohérente : rien n\'a été crédité.');
@@ -389,7 +394,12 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
             });
             if (r.ok) {
               setMsg(r.message);
-              notifyChronoGoldClaim('🎬', 'Palier pornographie', r.grantedGold, { capReached: r.capReached, detail: r.message });
+              notifyChronoGoldClaim('🎬', 'Palier pornographie', r.grantedGold, {
+          capReached: r.capReached,
+          detail: r.message,
+          grossGold: r.grossGold,
+          debtAbsorbed: r.debtAbsorbed,
+        });
             } else if (r.code === 'nothing_to_claim') setMsg('Ce palier est déjà validé ou pas encore atteint.');
             else setMsg('Validation impossible pour ce palier.');
           });

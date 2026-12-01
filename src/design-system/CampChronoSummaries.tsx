@@ -22,9 +22,12 @@ type ChronoRow = {
 };
 
 function formatRow(row: ChronoRow, nowMs: number): string {
+  if (row.id === 'screen') return row.tickLabel;
   if (!row.startedAt) return 'Chrono prêt';
   const e = safeElapsedSec(row.startedAt, nowMs);
-  if (e.sec <= 0) return 'Chrono prêt';
+  if (e.anomaly) return 'Horloge incohérente';
+  if (e.sec < 0) return 'Chrono prêt';
+  if (e.sec === 0) return '0:00';
   return row.format === 'alcohol' ? formatAlcoholDuration(e.sec) : formatVapeDuration(e.sec);
 }
 
@@ -99,6 +102,17 @@ export function CampChronoSummaries() {
       });
     }
 
+    const screenFree = active.some((g) => g.templateId === 'screen_free');
+    if (screenFree) {
+      next.push({
+        id: 'screen',
+        label: 'Sans écran',
+        category: 'sans_ecran',
+        startedAt: null,
+        format: 'vape',
+      });
+    }
+
     setBaseRows(next);
   }, [goals]);
 
@@ -119,7 +133,10 @@ export function CampChronoSummaries() {
       setDisplay(
         baseRows.map((r) => ({
           ...r,
-          tickLabel: formatRow({ ...r, tickLabel: '' }, now),
+          tickLabel:
+            r.id === 'screen'
+              ? 'Chrono disponible'
+              : formatRow({ ...r, tickLabel: '' }, now),
         })),
       );
     };

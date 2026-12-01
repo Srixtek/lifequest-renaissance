@@ -35,23 +35,21 @@ export const KENNEY = {
   forgeFlameIcon: require('../../../assets/kingdom/kenney/forge_flame_icon.png'),
 } as const;
 
-const CAMPAIGN_ENEMY_SPRITES = [
-  KENNEY.enemySprite01,
-  KENNEY.enemySprite02,
-  KENNEY.enemySprite03,
-  KENNEY.enemySprite04,
-  KENNEY.enemySprite05,
-  KENNEY.enemySprite06,
-  KENNEY.enemySprite07,
-  KENNEY.enemySprite08,
-  KENNEY.enemyBossSprite,
-] as const;
-
-function hashEnemyId(id: string): number {
-  let h = 0;
-  for (let i = 0; i < id.length; i += 1) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return h;
-}
+/** Créatures campagne — sprites Kenney (silhouettes, pas d’armes comme ennemis). */
+const ENEMY_SPRITE_BY_ID: Record<string, ImageSourcePropType> = {
+  mist_wolf: KENNEY.enemyWolf,
+  thorn_guardian: KENNEY.enemyThorn,
+  forest_mossling: KENNEY.enemySprite01,
+  forest_thornscout: KENNEY.enemySprite02,
+  forest_mistwisp: KENNEY.enemySprite03,
+  forest_barkguard: KENNEY.enemySprite04,
+  forest_howler: KENNEY.enemySprite05,
+  forest_rootbinder: KENNEY.enemySprite06,
+  forest_gloomstalker: KENNEY.enemySprite07,
+  forest_fogwarden: KENNEY.enemySprite08,
+  forest_ancientbramble: KENNEY.enemySprite01,
+  forest_mist_sovereign: KENNEY.enemyBossSprite,
+};
 
 export function heroSprite(classId: ClassId): ImageSourcePropType {
   switch (classId) {
@@ -69,13 +67,12 @@ export function heroSprite(classId: ClassId): ImageSourcePropType {
 }
 
 export function enemySprite(enemyId: EnemyId): ImageSourcePropType {
-  if (enemyId === 'mist_wolf') return KENNEY.enemyWolf;
-  if (enemyId === 'thorn_guardian') return KENNEY.enemyThorn;
+  const mapped = ENEMY_SPRITE_BY_ID[enemyId];
+  if (mapped) return mapped;
   if (enemyId.includes('sovereign') || enemyId.includes('boss') || enemyId.endsWith('_10')) {
     return KENNEY.enemyBossSprite;
   }
-  const idx = hashEnemyId(enemyId) % CAMPAIGN_ENEMY_SPRITES.length;
-  return CAMPAIGN_ENEMY_SPRITES[idx] ?? KENNEY.enemyThorn;
+  return KENNEY.enemyThorn;
 }
 
 export const QUEST_EMBLEM: Record<string, ImageSourcePropType> = {
