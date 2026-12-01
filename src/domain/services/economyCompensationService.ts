@@ -37,6 +37,15 @@ export async function compensateGoldAmount(
   let debt = 0;
   if (take > 0) {
     await rpgRepo.spendGold(tx, take, reason, idem, createdAt);
+  } else {
+    await tx.runAsync(
+      `INSERT INTO wallet_ledger (id, resource, amount, reason, idempotency_key, created_at)
+       VALUES (?, 'gold', 0, ?, ?, ?)`,
+      createId('wal'),
+      `${reason} (compensation solde nul)`,
+      idem,
+      createdAt,
+    );
   }
   if (take < amount) {
     debt = amount - take;
