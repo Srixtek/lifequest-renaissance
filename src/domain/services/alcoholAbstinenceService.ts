@@ -292,7 +292,7 @@ async function correctionConflictsWithClaims(tx: Db, sessionId: string, newDurat
 
 async function reverseSessionClaims(tx: Db, sessionId: string, reason: string, now: Date): Promise<void> {
   const claims = await alcoholAbstinenceRepo.listClaims(tx, sessionId);
-  const keys = claims.filter((c) => c.grantedGold > 0).map((c) => c.ledgerKey);
+  const keys = claims.filter((c) => c.grantedGold > 0 || c.requestedGold > 0).map((c) => c.ledgerKey);
   if (keys.length > 0) await compensateLedgerKeys(tx, keys, reason, now);
   for (const c of claims) {
     const ev = c.kind === 'step' ? stepLedgerKey(sessionId, c.step) : `alcohol:abstinence:record:${c.step}`;
@@ -429,7 +429,7 @@ export async function claimAlcoholAbstinenceRewards(
           actionKind: 'alcohol_abstinence_record',
           occurredAt: at,
           skipWalletCredit: true,
-          existingGold: net,
+          existingGold: rec.gold,
         },
         now,
       );
@@ -471,7 +471,7 @@ export async function claimAlcoholAbstinenceRewards(
           actionKind: 'alcohol_abstinence_step',
           occurredAt: at,
           skipWalletCredit: true,
-          existingGold: net,
+          existingGold: st.gold,
         },
         now,
       );

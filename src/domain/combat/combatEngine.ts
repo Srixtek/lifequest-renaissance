@@ -313,14 +313,16 @@ export type BuildCombatFxOpts = {
   action: CombatAction;
   pendingFx: 'hit' | 'defend' | null;
   enemyDmg: number;
+  playerDamage?: number;
   healAmount?: number;
   outcome?: 'victory' | 'defeat';
 };
 
 /** Séquence FX d'un tour (héros → riposte → issue éventuelle). */
 export function buildCombatFxSequence(opts: BuildCombatFxOpts): CombatFxPulse[] {
-  const { action, pendingFx, enemyDmg, healAmount, outcome } = opts;
+  const { action, pendingFx, enemyDmg, healAmount, outcome, playerDamage } = opts;
   const seq: CombatFxPulse[] = [];
+  const strikeDmg = playerDamage != null && playerDamage > 0 ? playerDamage : undefined;
   if (action === 'potion_heal' && healAmount && healAmount > 0) {
     seq.push({ kind: 'player_heal', heal: healAmount });
   } else if (action === 'potion_focus') {
@@ -328,14 +330,16 @@ export function buildCombatFxSequence(opts: BuildCombatFxOpts): CombatFxPulse[] 
   } else if (action === 'potion_guard') {
     seq.push({ kind: 'player_guard' });
   } else if (action === 'ultimate') {
-    seq.push(pendingFx === 'defend' ? { kind: 'player_guard' } : { kind: 'player_ultimate' });
+    seq.push(
+      pendingFx === 'defend' ? { kind: 'player_guard' } : { kind: 'player_ultimate', damage: strikeDmg },
+    );
   } else if (action === 'skill') {
     if (healAmount && healAmount > 0) seq.push({ kind: 'player_heal', heal: healAmount });
-    else if (pendingFx === 'hit') seq.push({ kind: 'player_skill' });
+    else if (pendingFx === 'hit') seq.push({ kind: 'player_skill', damage: strikeDmg });
     else if (pendingFx === 'defend') seq.push({ kind: 'player_guard' });
-    else seq.push({ kind: 'player_skill' });
+    else seq.push({ kind: 'player_skill', damage: strikeDmg });
   } else if (pendingFx === 'hit') {
-    seq.push({ kind: 'player_strike' });
+    seq.push({ kind: 'player_strike', damage: strikeDmg });
   } else if (pendingFx === 'defend') {
     seq.push({ kind: 'player_guard' });
   }
@@ -379,6 +383,7 @@ export function applyPlayerAction(
 
   let guardianSkillGuard = false;
   let pendingFx: 'hit' | 'defend' | null = null;
+  let playerDealt = 0;
   const penetration = stats.skillModifiers?.penetrationBonus ?? 0;
   let potionGuardThisTurn = false;
   let healFxAmount = 0;
@@ -416,6 +421,7 @@ export function applyPlayerAction(
           next.enemyHp = res.hp;
           total += res.dealt;
         }
+        playerDealt = total;
         next.log.push(`${label} : ${total} dégâts cumulés.`);
         pendingFx = 'hit';
         break;
@@ -443,6 +449,7 @@ export function applyPlayerAction(
           'normal',
         );
         next.enemyHp = res.hp;
+        playerDealt = res.dealt;
         next.log.push(`${label} : ${res.dealt} dégâts (défense brisée).`);
         pendingFx = 'hit';
         break;
@@ -454,6 +461,7 @@ export function applyPlayerAction(
     const dmg = heroDamage(stats, false);
     const res = applyDamageToEnemy(next.enemyHp, dmg, next.enemyIntent);
     next.enemyHp = res.hp;
+    playerDealt = res.dealt;
     next.log.push(`Tu frappes pour ${res.dealt} dégâts.`);
     pendingFx = 'hit';
   } else if (action === 'defend') {
@@ -472,6 +480,7 @@ export function applyPlayerAction(
         const dmg = applyBracePenetration(heroDamage(stats, true), next.enemyIntent, penetration);
         const res = applyDamageToEnemy(next.enemyHp, dmg, next.enemyIntent);
         next.enemyHp = res.hp;
+        playerDealt = res.dealt;
         next.log.push(`${label} : ${res.dealt} dégâts précis.`);
         pendingFx = 'hit';
         break;
@@ -494,6 +503,7 @@ export function applyPlayerAction(
         const dmg = applyBracePenetration(heroDamage(stats, true), next.enemyIntent, penetration);
         const res = applyDamageToEnemy(next.enemyHp, dmg, next.enemyIntent);
         next.enemyHp = res.hp;
+        playerDealt = res.dealt;
         next.log.push(`${label} : ${res.dealt} dégâts (bonus forge).`);
         pendingFx = 'hit';
         break;
@@ -512,6 +522,7 @@ export function applyPlayerAction(
         action,
         pendingFx,
         enemyDmg: 0,
+        playerDamage: playerDealt,
         healAmount: healFxAmount,
         outcome: 'victory',
       }),
@@ -570,6 +581,7 @@ export function applyPlayerAction(
         action,
         pendingFx,
         enemyDmg,
+        playerDamage: playerDealt,
         healAmount: healFxAmount,
         outcome: 'defeat',
       }),
@@ -593,7 +605,13 @@ export function applyPlayerAction(
 
   applyFxToSnapshot(
     next,
-    buildCombatFxSequence({ action, pendingFx, enemyDmg, healAmount: healFxAmount }),
+    buildCombatFxSequence({
+      action,
+      pendingFx,
+      enemyDmg,
+      playerDamage: playerDealt,
+      healAmount: healFxAmount,
+    }),
   );
 
   return next;

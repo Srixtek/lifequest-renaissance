@@ -197,8 +197,10 @@ export default function CampScreen() {
             onPress={onWhatToDo}
             empty={whatToDo?.kind === 'idle'}
           />
+          <Text style={[styles.sectionTitle, { marginTop: spacing.xs }]}>
+            {showChronoSummaries ? 'Chronos & priorités du jour' : 'Priorités du jour'}
+          </Text>
           {showChronoSummaries ? <CampChronoSummaries /> : null}
-          <Text style={[styles.sectionTitle, { marginTop: spacing.xs }]}>Priorités du jour</Text>
         {priorityGoals.length === 0 ? (
           <EmptyState
             title="Rien à suivre pour l'instant"
@@ -254,7 +256,7 @@ export default function CampScreen() {
         </View>
         <View style={styles.quickRow}>
           <SecondaryLink label="Journal" onPress={() => router.push('/journal')} />
-          {vapeGoal ? (
+          {vapeGoal && !showChronoSummaries ? (
             <SecondaryLink label="Défis vape" onPress={() => router.push('/tools/vape-adaptive')} />
           ) : null}
         </View>

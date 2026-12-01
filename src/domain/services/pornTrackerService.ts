@@ -311,7 +311,7 @@ class PornTransactionAbort<R> extends Error {
 
 async function reversePornSessionClaims(tx: Db, sessionId: string, reason: string, now: Date): Promise<void> {
   const claims = await pornMainRepo.listClaims(tx, sessionId);
-  const keys = claims.filter((c) => c.grantedGold > 0).map((c) => c.ledgerKey);
+  const keys = claims.filter((c) => c.grantedGold > 0 || c.requestedGold > 0).map((c) => c.ledgerKey);
   if (keys.length > 0) await compensateLedgerKeys(tx, keys, reason, now);
   for (const c of claims) {
     const ev = c.kind === 'step' ? stepLedgerKey(sessionId, c.step) : `porn:record:${c.step}`;
@@ -696,7 +696,7 @@ export async function claimPornRewards(
           actionKind: 'porn_record',
           occurredAt: at,
           skipWalletCredit: true,
-          existingGold: net,
+          existingGold: rec.gold,
         },
         now,
       );
@@ -737,7 +737,7 @@ export async function claimPornRewards(
           actionKind: 'porn_step',
           occurredAt: at,
           skipWalletCredit: true,
-          existingGold: net,
+          existingGold: st.gold,
         },
         now,
       );

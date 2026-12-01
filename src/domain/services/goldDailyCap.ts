@@ -40,7 +40,9 @@ export async function getSharedGoldEarnedToday(db: Conn, dayStartIso: string): P
          OR idempotency_key LIKE 'alcohol:abstinence:%'
          OR idempotency_key LIKE 'real-action:%'
          OR idempotency_key LIKE 'compensation:%'
+         OR idempotency_key LIKE 'compensation:debt-repay:%'
        )
+       AND idempotency_key NOT LIKE 'compensation:debt-repay:%:restore:%'
        AND created_at >= ?`,
     dayStartIso,
   );

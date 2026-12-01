@@ -19,6 +19,7 @@ import { useContainerGridColumns } from './ux/adaptiveGrid';
 import { UXErrorState } from './ux/EmptyErrorStates';
 import { kingdomUiLock } from '../state/kingdomUiLock';
 import { friendlyDbError } from '../utils/dbErrors';
+import { playMilestoneConfirmFx } from '../domain/services/milestoneConfirmFx';
 
 type Props = {
   busy: boolean;
@@ -213,6 +214,7 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
                         const res = await confirmForgeCraft(db, recipe.catalogId);
                         onMessage(res.message);
                         if (res.ok) {
+                          playMilestoneConfirmFx();
                           setDetailRecipe(null);
                           setConfirmCraft(false);
                         } else {
@@ -246,6 +248,7 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
                           );
                           onMessage(res.message);
                           if (res.ok) {
+                            playMilestoneConfirmFx();
                             setDetailRecipe(null);
                             setConfirmUpgrade(false);
                           } else {
