@@ -34,6 +34,10 @@ export ANDROID_SDK_ROOT="$ANDROID_HOME"
 export PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools"
 export CI=1
 
+if [[ "${CI:-}" == "1" || -n "${GITHUB_ACTIONS:-}" ]]; then
+  bash "$ROOT/scripts/prepare-rn-gradle-ci.sh"
+fi
+
 RELEASE_SIGNING="${LIFEQUEST_RELEASE_SIGNING:-upload}"
 GRADLE_PROPS="$HOME/.gradle/gradle.properties"
 if [[ "$RELEASE_SIGNING" != "debug" && ! -f "$GRADLE_PROPS" ]]; then
@@ -97,7 +101,21 @@ PY
 fi
 
 cd "$ROOT/android"
-./gradlew assembleRelease --no-daemon
+GRADLE_ATTEMPTS="${GRADLE_ASSEMBLE_ATTEMPTS:-3}"
+attempt=1
+while true; do
+  if ./gradlew assembleRelease --no-daemon; then
+    break
+  fi
+  if (( attempt >= GRADLE_ATTEMPTS )); then
+    echo "Gradle assembleRelease failed after $GRADLE_ATTEMPTS attempt(s)" >&2
+    exit 1
+  fi
+  echo "Gradle assembleRelease failed (attempt $attempt/$GRADLE_ATTEMPTS); warming toolchain plugin and retrying..." >&2
+  attempt=$((attempt + 1))
+  sleep 15
+  bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
+done
 
 APK="$ROOT/android/app/build/outputs/apk/release/app-release.apk"
 if [[ ! -f "$APK" ]]; then

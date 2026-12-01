@@ -127,6 +127,9 @@ jobs:
           QA_PACKAGE: ${{ env.QA_PACKAGE }}
           QA_VERSION_CODE: ${{ env.QA_VERSION_CODE }}
 
+      - name: Prepare React Native Gradle toolchain plugin
+        run: bash scripts/prepare-rn-gradle-ci.sh
+
       - name: Build release APK (debug signing)
         run: npm run build:apk
 
