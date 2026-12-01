@@ -12,7 +12,8 @@ describe('V1-09I — garde-fous source & UX', () => {
     const src = fs.readFileSync(path.join(__dirname, '../design-system/CombatPanel.tsx'), 'utf8');
     expect(src).not.toMatch(/snapshotSeq/);
     expect(src).not.toMatch(/combat\.lastFx/);
-    expect(src).toMatch(/freshSeq/);
+    expect(src).toMatch(/isFreshTurn/);
+    expect(src).not.toMatch(/outcomeReloadSeq/);
   });
 
   test('combat écran — onFxKeysPlayed stabilisé', () => {
