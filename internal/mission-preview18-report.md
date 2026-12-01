@@ -32,17 +32,20 @@ cursor:
 
 - Workflow : branche `v1/qa-preview18-release`, `versionCode` **19**, `0.2.0-preview.18-qa`, APK `lifequest-preview18-qa.apk`, tag `v0.2.0-preview.18-qa`
 - Cert attendue : `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c` (identique preview.17, upgrade sans désinstallation)
-- **APK / GHA** : renseigner après CI verte (section ci-dessous)
+- CI Gradle : `scripts/prepare-rn-gradle-ci.sh` (warm-up `foojay-resolver-convention`) + retries `assembleRelease` — corrige l’échec GHA #46668801860 (plugin portal flaky)
 
 ### APK (post-CI)
 
 | Champ | Valeur |
 |-------|--------|
-| GHA run | _à compléter après push_ |
+| GHA run (vert) | https://github.com/Srixtek/lifequest-renaissance/actions/runs/46669737380 |
 | Release tag | `v0.2.0-preview.18-qa` |
+| Release page | https://github.com/Srixtek/lifequest-renaissance/releases/tag/v0.2.0-preview.18-qa |
 | APK URL | https://github.com/Srixtek/lifequest-renaissance/releases/download/v0.2.0-preview.18-qa/lifequest-preview18-qa.apk |
-| APK SHA-256 | _à compléter après build_ |
+| APK size | 108 681 551 o |
+| APK SHA-256 | `23389c62abb654063264aab7ba8074aa980867071f5c17f0c1988fd8b488109b` |
 | Cert SHA-256 (apksigner) | `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c` |
+| aapt (GHA) | `lifequest.renaissance.qa` · versionCode **19** · versionName **0.2.0-preview.18-qa** |
 
 ## Limites (honnête)
 
