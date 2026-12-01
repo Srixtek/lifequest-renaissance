@@ -7,6 +7,7 @@ on:
       - v1/qa-preview15-release
       - v1/qa-preview16-release
       - v1/qa-preview17-release
+      - v1/qa-preview18-release
   workflow_dispatch:
 
 concurrency:
@@ -50,12 +51,18 @@ jobs:
             echo "QA_APK_NAME=lifequest-preview16-qa.apk" >> "$GITHUB_ENV"
             echo "QA_RELEASE_TAG=v0.2.0-preview.16-qa" >> "$GITHUB_ENV"
             echo "QA_ARTIFACT_NAME=lifequest-preview16-qa" >> "$GITHUB_ENV"
-          else
+          elif [[ "${GITHUB_REF_NAME}" == "v1/qa-preview17-release" ]]; then
             echo "QA_VERSION=0.2.0-preview.17-qa" >> "$GITHUB_ENV"
             echo "QA_VERSION_CODE=18" >> "$GITHUB_ENV"
             echo "QA_APK_NAME=lifequest-preview17-qa.apk" >> "$GITHUB_ENV"
             echo "QA_RELEASE_TAG=v0.2.0-preview.17-qa" >> "$GITHUB_ENV"
             echo "QA_ARTIFACT_NAME=lifequest-preview17-qa" >> "$GITHUB_ENV"
+          else
+            echo "QA_VERSION=0.2.0-preview.18-qa" >> "$GITHUB_ENV"
+            echo "QA_VERSION_CODE=19" >> "$GITHUB_ENV"
+            echo "QA_APK_NAME=lifequest-preview18-qa.apk" >> "$GITHUB_ENV"
+            echo "QA_RELEASE_TAG=v0.2.0-preview.18-qa" >> "$GITHUB_ENV"
+            echo "QA_ARTIFACT_NAME=lifequest-preview18-qa" >> "$GITHUB_ENV"
           fi
 
       - name: Setup Node.js

@@ -262,14 +262,26 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
       const r = await claimRenewableQuest(db, c.instanceId);
       if (!r.ok) return r.message;
       const credited = r.gold ?? 0;
+      const debt = r.debtSettled ?? 0;
+      const gross = r.grossGold ?? credited + debt;
       notifyRealActionReward({
         icon: '⚔️',
         actionLabel: c.template.title,
         questBonusGold: credited,
+        realAction:
+          debt > 0
+            ? {
+                baseGold: credited,
+                baseBreakdown: { grossGold: gross, netGold: credited, debtAbsorbed: debt },
+              }
+            : undefined,
       });
+      const debtHint = debt > 0 ? ` (${debt} or absorbé pour la dette)` : '';
       return credited > 0
-        ? `+${credited} or crédités. Solde : ${r.balance ?? '—'} or.`
-        : `Terminée : 0 or (plafond du jour). Solde : ${r.balance ?? '—'} or.`;
+        ? `+${credited} or crédités${debtHint}. Solde : ${r.balance ?? '—'} or.`
+        : debt > 0
+          ? `Terminée : 0 or crédité${debtHint}. Solde : ${r.balance ?? '—'} or.`
+          : `Terminée : 0 or (plafond du jour). Solde : ${r.balance ?? '—'} or.`;
     });
   const abandon = (c: DailyQuestCard) =>
     run(async () => {

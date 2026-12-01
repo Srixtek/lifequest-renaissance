@@ -148,3 +148,20 @@ export function formatRealActionToast(actionLabel: string, fb: RealActionFeedbac
 export function formatQuestBonusToast(bonusGold: number): string {
   return bonusGold > 0 ? `Quête accomplie · Bonus ×2 : +${bonusGold} or` : 'Quête accomplie · aucun bonus d\'or';
 }
+
+/** Toast / bandeau après réclamation quête renouvelable (net reçu, indication dette si absorbée). */
+export function formatRenewableClaimMessage(
+  netGold: number,
+  opts?: { debtSettled?: number; dailyBonus?: boolean },
+): string {
+  const debt = opts?.debtSettled ?? 0;
+  const debtHint = debt > 0 ? ` (${debt} or absorbé pour la dette)` : '';
+  if (opts?.dailyBonus) {
+    if (netGold > 0) return `${formatQuestBonusToast(netGold)}${debtHint}`;
+    if (debt > 0) return `Quête accomplie · aucun bonus d'or${debtHint}`;
+    return formatQuestBonusToast(0);
+  }
+  if (netGold > 0) return `+${netGold} or — bravo !${debtHint}`;
+  if (debt > 0) return `Quête terminée : 0 or crédité${debtHint}.`;
+  return 'Quête terminée (plafond journalier atteint).';
+}

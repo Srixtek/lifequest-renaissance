@@ -20,8 +20,8 @@ import * as rpgRepo from '../../data/db/repositories/rpgRepo';
 import { createId } from '../../utils/id';
 import { findDailyEvidence, explainMissingEvidence, type DailyEvidence } from './dailyQuestEvidence';
 import { insertEvidenceClaim } from './questEvidenceClaims';
-import { creditQuestBonus } from './realActionRewardService';
-import { formatQuestBonusToast } from './realActionRewardPolicy';
+import { creditQuestBonusDetailed } from './realActionRewardService';
+import { formatRenewableClaimMessage } from './realActionRewardPolicy';
 import { isLegacyQuestAcceptance } from './realActionPolicyActivation';
 import { getSharedGoldEarnedToday, utcDayStart } from './goldDailyCap';
 import {
@@ -685,7 +685,7 @@ export async function claimRenewableQuest(
       grossGold = ins.gross;
       netCredited = ins.netCredited;
       debtSettled = ins.debtSettled;
-      payout = ins.gross;
+      payout = ins.netCredited;
     };
     if (legacy) {
       const dayStart = utcDayStart(now);
@@ -697,13 +697,20 @@ export async function claimRenewableQuest(
       }
       await applyRenewableCredit(capped);
     } else if (dailyEvidence) {
-      bonusGold = await creditQuestBonus(tx, {
+      const bonusDetail = await creditQuestBonusDetailed(tx, {
         instanceId,
         evidenceKey: dailyEvidence.evidenceKey,
         questTitle: template.title,
         now,
       });
+      bonusGold = bonusDetail.netGold;
       payout = bonusGold;
+      const bb = bonusDetail.bonusBreakdown;
+      if (bb && bb.grossGold > 0) {
+        grossGold = bb.grossGold;
+        netCredited = bb.netGold;
+        debtSettled = bb.debtAbsorbed;
+      }
     } else {
       const dayStart = utcDayStart(now);
       const earnedToday = await getRenewableGoldEarnedToday(tx, dayStart);
@@ -730,20 +737,19 @@ export async function claimRenewableQuest(
     await renewableQuestRepo.insertHistory(tx, createId('rqh'), instanceId, template.id, template.category, at);
     if (!meta.dailyOfferId) await spawnRenewal(tx, template.category, template.id, at);
     const balance = await rpgRepo.getGoldBalance(tx);
-    const message =
-      !legacy && dailyEvidence && bonusGold > 0
-        ? formatQuestBonusToast(bonusGold)
-        : payout > 0
-          ? `+${payout} or — bravo !`
-          : 'Quête terminée (plafond journalier atteint).';
+    const displayNet = grossGold > 0 ? netCredited : payout;
+    const message = formatRenewableClaimMessage(displayNet, {
+      debtSettled: debtSettled > 0 ? debtSettled : undefined,
+      dailyBonus: Boolean(!legacy && dailyEvidence),
+    });
     result = {
       ok: true,
       message,
-      gold: payout,
+      gold: displayNet,
       balance,
-      grossGold: grossGold > 0 ? grossGold : payout > 0 ? payout : undefined,
-      netCredited: grossGold > 0 ? netCredited : undefined,
-      debtSettled: grossGold > 0 ? debtSettled : undefined,
+      grossGold: grossGold > 0 ? grossGold : displayNet > 0 ? displayNet : undefined,
+      netCredited: grossGold > 0 ? netCredited : displayNet > 0 ? displayNet : undefined,
+      debtSettled: grossGold > 0 ? debtSettled : debtSettled > 0 ? debtSettled : undefined,
     };
   });
   return result;
