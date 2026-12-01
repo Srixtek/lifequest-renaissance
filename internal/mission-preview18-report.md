@@ -9,6 +9,7 @@ cursor:
 |---------|--------|
 | **Base** | `v1/09k-r-economy-safety` @ `ba50a0a6bad374729ccedc3bb8e79e7f2d0f1612` |
 | **Branche QA** | `v1/qa-preview18-release` |
+| **Compile APK (GHA)** | `1da076bcd10ea1af4e39699fd404e503bd76b45f` |
 | **Cible PR** | `v1/09k-r-economy-safety` (empilée sur #64) |
 | **Tests** | **932** pass, **1** skip (`vapeTrackerUi`) |
 | **Gates** | `typecheck` OK · `jest --runInBand` OK · `expo export --platform android` OK |
