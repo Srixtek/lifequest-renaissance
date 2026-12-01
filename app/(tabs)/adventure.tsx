@@ -4,8 +4,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Body, Button, TabScrollView } from '@/src/design-system/ui';
 import { FantasyPanel } from '@/src/design-system/FantasyPanel';
 import { KingdomZoneGrid } from '@/src/design-system/KingdomZoneGrid';
-import { CompactScreenHeader } from '@/src/design-system/ux/CompactScreenHeader';
-import { SharedWalletHeader } from '@/src/design-system/ux/SharedWalletHeader';
+import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
 import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
 import type { KingdomZone } from '@/src/design-system/KingdomScene';
 import { useKingdomScreen } from '@/src/design-system/kingdom/useKingdomScreen';
@@ -50,7 +49,7 @@ export default function AdventureScreen() {
     if (zone === 'combat') {
       const campaignInProgress =
         kingdom?.combat.combatMode === 'campaign' &&
-        (kingdom.combat.active || !!kingdom.combat.outcome);
+        kingdom.combat.active;
       if (campaignInProgress) {
         router.push('/kingdom/campaign');
         return;
@@ -83,12 +82,7 @@ export default function AdventureScreen() {
   })();
 
   return (
-    <TabScrollView header={<SharedWalletHeader />}>
-      <CompactScreenHeader
-        kicker="Eloria"
-        title="Royaume"
-        subtitle="Une sous-page par zone — combat sur écran dédié."
-      />
+    <TabScrollView header={<TabWalletTitleBar title="Royaume" />}>
       <FantasyPanel accent>
         <Body muted>
           {`Forge : ${kingdom.forge.label} (+${kingdom.forge.damageBonus} dégâts). ${
@@ -99,6 +93,9 @@ export default function AdventureScreen() {
       <KingdomZoneGrid
         rempartsLevel={kingdom.buildings.find((b) => b.id === 'remparts')?.level ?? 0}
         trainingLevel={kingdom.buildings.find((b) => b.id === 'training')?.level ?? 0}
+        campaignZone={kingdom.campaign.zoneName}
+        campaignCleared={kingdom.campaign.highestUnlocked}
+        campaignTotal={kingdom.campaign.stages.length}
         onZone={onZone}
         onCampaign={() => router.push('/kingdom/campaign')}
       />

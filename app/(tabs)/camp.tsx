@@ -17,7 +17,7 @@ import { upgradeCamp } from '@/src/domain/services/adventureService';
 import { buildWhatToDoNow, type WhatToDoNow } from '@/src/domain/services/whatToDoNowService';
 import { delayMinutesForTier } from '@/src/domain/content/vapeChallengeDefs';
 import { CampChronoSummaries } from '@/src/design-system/CampChronoSummaries';
-import { SharedWalletHeader } from '@/src/design-system/ux/SharedWalletHeader';
+import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
 
 function todayStatusLabel(
   goal: GoalDefinition,
@@ -163,7 +163,11 @@ export default function CampScreen() {
   }, [whatToDo, router]);
 
   return (
-    <TabScrollView safeTop flushHorizontal header={<SharedWalletHeader />}>
+    <TabScrollView
+      safeTop
+      flushHorizontal
+      header={<TabWalletTitleBar title="Accueil" />}
+    >
         <View>
           <ForestScene />
           <Pressable
@@ -176,7 +180,6 @@ export default function CampScreen() {
           </Pressable>
           <View style={styles.heroOverlay}>
             <Text style={styles.realm}>Eloria</Text>
-            <Text style={styles.pseudo}>{profile?.pseudo ?? 'Voyageur'}</Text>
             <Text style={styles.welcomeLine}>Vie réelle — quêtes et habitudes du jour</Text>
           </View>
         </View>

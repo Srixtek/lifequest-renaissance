@@ -95,6 +95,7 @@ function ActivityCard({
 }) {
   const a = slot.activity;
   const done = doneToday > 0;
+  const atLimit = doneToday >= DIVERS_MAX_CONFIRMATIONS_PER_DAY;
   return (
     <View style={styles.card}>
       <View style={styles.cardRow}>
@@ -104,7 +105,11 @@ function ActivityCard({
           <Text style={styles.meta}>
             {DIVERS_THEME_LABEL[a.theme]} · ~{a.durationMin} min
           </Text>
-          {done ? <Text style={styles.counter}>Validée · {doneToday} fois aujourd&apos;hui</Text> : null}
+          {done ? (
+            <Text style={styles.counter}>
+              {doneToday}/{DIVERS_MAX_CONFIRMATIONS_PER_DAY} aujourd&apos;hui
+            </Text>
+          ) : null}
         </View>
       </View>
       <View style={styles.actions}>
@@ -112,7 +117,7 @@ function ActivityCard({
           <Button
             label={done ? 'Refaire' : 'Valider'}
             onPress={done ? onRedo : onConfirm}
-            disabled={busy}
+            disabled={busy || atLimit}
           />
         </View>
         <Button label="Passer" variant="ghost" compact onPress={onPass} disabled={busy} />
@@ -384,9 +389,6 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
 
       <FantasyPanel>
         <TrackerMonthCalendarSection today={dash.today} loadDayVisuals={diversMonthVisuals} />
-        <Text style={styles.small}>
-          {dash.todayCompletions.filter((c) => c.status === 'active').length}/{DIVERS_MAX_CONFIRMATIONS_PER_DAY} confirmations aujourd&apos;hui
-        </Text>
       </FantasyPanel>
 
       <CollapsibleSection title="Historique récent" defaultOpen={false}>

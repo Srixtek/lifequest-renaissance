@@ -26,6 +26,8 @@ export const CHALLENGE_TYPE_LABELS: Record<ChallengeType, string> = {
 };
 
 export const SCREEN_TARGET_MINUTES = [10, 20, 30, 60] as const;
+/** Paliers d’affichage chrono libre (15 min → 8 h). */
+export const SCREEN_FREE_MILESTONE_MINUTES = [15, 30, 60, 120, 240, 480] as const;
 export const SPORT_TARGET_MINUTES = [5, 15, 30, 45, 60] as const;
 
 export function challengeTypeForTemplate(templateId: string | null | undefined): ChallengeType | null {

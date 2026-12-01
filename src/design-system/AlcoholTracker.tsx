@@ -682,22 +682,9 @@ export function AlcoholTracker() {
         <TrackerMonthCalendarSection today={dash.today} loadDayVisuals={alcoholMonthVisuals} />
       </FantasyPanel>
 
-      <CollapsibleSection title="Repères santé" hint="À savoir, en toute discrétion">
-        <Body>
-          Si tu bois régulièrement et beaucoup, arrêter brutalement peut être dangereux (sevrage). Parle-en à un médecin ou à un
-          professionnel de santé avant de changer fortement. {HELP_LINES[1].name} : {HELP_LINES[1].phone} ({HELP_LINES[1].hours}, anonyme). En cas de convulsions ou de confusion : {HELP_LINES[2].phone}.
-        </Body>
-        <Body muted>
-          Ce suivi est un simple outil : il ne pose aucun diagnostic et ne prescrit rien. Aucune récompense n'est liée aux
-          boissons enregistrées.
-        </Body>
-        {dash.legacyGoalActive ? (
-          <Body muted>
-            Ton ancien suivi « verres déclarés » reste disponible plus bas, séparément : ses valeurs ne sont pas des unités
-            standard calculées et ne sont pas ajoutées à ce journal.
-          </Body>
-        ) : null}
-      </CollapsibleSection>
+      <Body muted>
+        Repères santé et lignes d&apos;aide : Paramètres → Journal ou {HELP_LINES[1].phone} ({HELP_LINES[1].hours}).
+      </Body>
     </View>
   );
 }

@@ -394,8 +394,8 @@ export async function confirmDiversActivity(
         return;
       }
     }
-    const activeToday = await diversRepo.listCompletionsForDay(tx, ctx.today, true);
-    if (activeToday.length >= DIVERS_MAX_CONFIRMATIONS_PER_DAY) {
+    const activityCount = await diversRepo.countActiveCompletionsForActivity(tx, ctx.today, activityId);
+    if (activityCount >= DIVERS_MAX_CONFIRMATIONS_PER_DAY) {
       result = { ok: false, code: 'daily_limit' };
       return;
     }

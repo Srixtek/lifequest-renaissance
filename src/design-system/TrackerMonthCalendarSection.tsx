@@ -6,6 +6,7 @@ import type { BilanDayVisual, BilanMonthDay } from '@/src/domain/services/bilanA
 import { datesInMonth, parseYearMonth } from '@/src/domain/rules/bilanCalendar';
 import { getDb } from '@/src/data/db/client';
 import { aggregateByDate } from '@/src/data/db/repositories/alcoholRepo';
+import { alcoholLogicalDate } from '@/src/domain/rules/alcohol';
 
 type LoadDayVisuals = (start: string, end: string) => Promise<Record<string, BilanDayVisual>>;
 
@@ -105,18 +106,22 @@ export async function alcoholMonthVisuals(start: string, end: string): Promise<R
   return out;
 }
 
-export async function screenFreeMonthVisuals(start: string, end: string): Promise<Record<string, BilanDayVisual>> {
+export async function screenFreeMonthVisuals(
+  start: string,
+  end: string,
+  timeZone?: string,
+  dayStartHour = 4,
+): Promise<Record<string, BilanDayVisual>> {
   const db = await getDb();
-  const rows = await db.getAllAsync<{ day: string; n: number }>(
-    `SELECT substr(ended_utc, 1, 10) AS day, COUNT(*) AS n FROM challenge_sessions
-     WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1
-       AND ended_utc IS NOT NULL
-       AND substr(ended_utc, 1, 10) >= ? AND substr(ended_utc, 1, 10) <= ?
-     GROUP BY day`,
-    start,
-    end,
+  const rows = await db.getAllAsync<{ ended_utc: string }>(
+    `SELECT ended_utc FROM challenge_sessions
+     WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1 AND ended_utc IS NOT NULL`,
   );
   const out: Record<string, BilanDayVisual> = {};
-  for (const r of rows) out[r.day] = Number(r.n) > 0 ? 'success' : 'unknown';
+  for (const r of rows) {
+    const day = alcoholLogicalDate(new Date(r.ended_utc), timeZone, dayStartHour);
+    if (day < start || day > end) continue;
+    out[day] = 'success';
+  }
   return out;
 }

@@ -22,7 +22,7 @@ type Props = {
 export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: Props) {
   const [sheetSlot, setSheetSlot] = useState<ForgeEquipSlot | null>(null);
   const [layoutW, setLayoutW] = useState(320);
-  const portraitSize = useMemo(() => Math.min(124, Math.round(layoutW * 0.36)), [layoutW]);
+  const portraitSize = useMemo(() => Math.min(170, Math.max(130, Math.round(layoutW * 0.44))), [layoutW]);
   const slotSize = useMemo(() => Math.min(50, Math.round(layoutW * 0.14)), [layoutW]);
   const slotCompact = useMemo(() => Math.min(44, Math.round(layoutW * 0.12)), [layoutW]);
   const styles = useThemedStyles((colors) => ({
@@ -30,15 +30,16 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
       alignItems: 'center',
       paddingVertical: spacing.sm,
     },
-    threeCol: {
+    bodyRow: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       justifyContent: 'center',
       gap: spacing.sm,
       width: '100%',
     },
-    sideCol: { flex: 1, alignItems: 'center', gap: spacing.xs, minWidth: 72 },
-    centerCol: { flex: 1.2, alignItems: 'center', gap: spacing.xs, minWidth: 100 },
+    sideCol: { flex: 1, alignItems: 'center', gap: spacing.sm, minWidth: 72, maxWidth: 96 },
+    centerCol: { flex: 1.35, alignItems: 'center', gap: spacing.xs, minWidth: 120 },
+    feetRow: { alignItems: 'center', marginTop: spacing.xs },
     slotBtn: {
       alignItems: 'center',
       padding: spacing.xs,
@@ -122,18 +123,21 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
       }}
     >
       <View style={styles.silhouette} pointerEvents="none" />
-      <View style={styles.threeCol}>
+      <View style={styles.bodyRow}>
         <View style={styles.sideCol}>
           {renderSlot('head')}
           {renderSlot('hand', true)}
-          {renderSlot('feet')}
         </View>
         <View style={styles.centerCol}>
           <HeroPortraitArt classId={classId} size={portraitSize} />
           {renderSlot('body', true)}
         </View>
-        <View style={styles.sideCol}>{renderSlot('trinket', true)}</View>
+        <View style={styles.sideCol}>
+          {renderSlot('trinket', true)}
+          <View style={{ height: slotCompact + 24 }} />
+        </View>
       </View>
+      <View style={styles.feetRow}>{renderSlot('feet')}</View>
 
       {sheetSlot && sheetView?.itemId && sheetDef ? (
         <DetailSheet

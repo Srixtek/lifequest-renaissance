@@ -99,9 +99,9 @@ function RootStack() {
           headerTintColor: colors.ink,
         }}
       />
-      <Stack.Screen name="kingdom/forge" options={{ headerShown: true, title: 'Forge', headerStyle: { backgroundColor: colors.bgElevated }, headerTintColor: colors.ink }} />
-      <Stack.Screen name="kingdom/bastion" options={{ headerShown: true, title: 'Bastion', headerStyle: { backgroundColor: colors.bgElevated }, headerTintColor: colors.ink }} />
-      <Stack.Screen name="kingdom/remparts" options={{ headerShown: true, title: 'Remparts', headerStyle: { backgroundColor: colors.bgElevated }, headerTintColor: colors.ink }} />
+      <Stack.Screen name="kingdom/forge" options={{ headerShown: false }} />
+      <Stack.Screen name="kingdom/bastion" options={{ headerShown: false }} />
+      <Stack.Screen name="kingdom/remparts" options={{ headerShown: false }} />
       <Stack.Screen name="kingdom/training" options={{ headerShown: true, title: 'Entraînement', headerStyle: { backgroundColor: colors.bgElevated }, headerTintColor: colors.ink }} />
       <Stack.Screen name="kingdom/arena" options={{ headerShown: true, title: 'Arène', headerStyle: { backgroundColor: colors.bgElevated }, headerTintColor: colors.ink }} />
     </Stack>

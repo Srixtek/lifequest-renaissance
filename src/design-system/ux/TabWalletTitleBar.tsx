@@ -1,0 +1,61 @@
+import { Alert, Pressable, Text, View } from 'react-native';
+import { spacing, typography, useThemedStyles } from '../theme';
+import { useAppStore } from '@/src/state/appStore';
+
+type Props = {
+  title: string;
+  /** Zone à gauche (ex. bouton retour déjà rendu par le parent). */
+  leading?: React.ReactNode;
+};
+
+export function TabWalletTitleBar({ title, leading }: Props) {
+  const gold = useAppStore((s) => s.goldBalance);
+  const shards = useAppStore((s) => s.shardBalance);
+  const styles = useThemedStyles((colors) => ({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      marginBottom: spacing.sm,
+      flexWrap: 'wrap',
+    },
+    title: { ...typography.subtitle, color: colors.ink, flexGrow: 1, flexShrink: 1, minWidth: 80 },
+    wallet: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+    chip: {
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.lineBright,
+      backgroundColor: colors.bgElevated,
+      paddingVertical: 4,
+      paddingHorizontal: 8,
+      minHeight: 36,
+      justifyContent: 'center',
+    },
+    gold: { ...typography.caption, color: colors.goldBright, fontWeight: '800' },
+    shard: { ...typography.caption, color: colors.success, fontWeight: '800' },
+  }));
+
+  const explain = () => {
+    Alert.alert(
+      'Or et éclats',
+      `Or : ${gold} — actions réelles et quêtes.\nÉclats : ${shards} — forge et compétences.\nLes gains nets tiennent compte des plafonds journaliers.`,
+    );
+  };
+
+  return (
+    <View style={styles.row}>
+      {leading}
+      <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+        {title}
+      </Text>
+      <View style={styles.wallet} accessibilityRole="summary">
+        <Pressable style={styles.chip} onPress={explain} accessibilityLabel={`Or ${gold}`}>
+          <Text style={styles.gold}>{gold} or</Text>
+        </Pressable>
+        <Pressable style={styles.chip} onPress={explain} accessibilityLabel={`Éclats ${shards}`}>
+          <Text style={styles.shard}>{shards} ✧</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}

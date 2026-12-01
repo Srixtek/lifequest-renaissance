@@ -4,7 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { Body, TabScrollView } from '@/src/design-system/ui';
 import { ToastBanner } from '@/src/design-system/ux/ToastBanner';
 import { CompactScreenHeader } from '@/src/design-system/ux/CompactScreenHeader';
-import { SharedWalletHeader } from '@/src/design-system/ux/SharedWalletHeader';
+import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
 import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
 import { useAppStore } from '@/src/state/appStore';
 import { getDb } from '@/src/data/db/client';
@@ -214,7 +214,7 @@ export default function CharacterScreen() {
   };
 
   return (
-    <TabScrollView header={<SharedWalletHeader />}>
+    <TabScrollView header={<TabWalletTitleBar title="Héros" />}>
       <CompactScreenHeader title="Héros" subtitle="Équipement forge, stats combat et compétences." />
 
       <View style={styles.tabRow}>
