@@ -3,6 +3,7 @@ import { LayoutChangeEvent, Pressable, Text, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 import { spacing, typography, useThemedStyles } from '../theme';
 import type { HeroSkillBoard } from '../../domain/services/heroSkillService';
+import { skillKindLabelFr } from '../../data/content/heroSkillTree';
 
 type Props = {
   board: HeroSkillBoard;
@@ -11,9 +12,11 @@ type Props = {
 
 type NodePos = { id: string; cx: number; cy: number };
 
+const NODE_MIN_H = 88;
+const ROW_HINT_H = 18;
+
 export function HeroSkillTreeGrid({ board, onSelect }: Props) {
   const [layout, setLayout] = React.useState({ w: 0, h: 0 });
-  const [anchors, setAnchors] = React.useState<Record<string, { x: number; y: number }>>({});
 
   const styles = useThemedStyles((colors) => ({
     wrap: { position: 'relative', marginTop: spacing.sm },
@@ -25,17 +28,25 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
     },
     node: {
       width: '31%',
-      minHeight: 88,
+      minHeight: NODE_MIN_H,
       borderRadius: 10,
       borderWidth: 1.5,
       padding: spacing.xs,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    locked: { borderColor: colors.line, opacity: 0.5 },
+    locked: { borderColor: colors.line, opacity: 0.5, backgroundColor: colors.bgElevated },
     available: { borderColor: colors.gold, backgroundColor: colors.card },
     acquired: { borderColor: colors.emerald, backgroundColor: colors.bgElevated },
-    name: { ...typography.caption, fontWeight: '700', color: colors.ink, textAlign: 'center', fontSize: 11 },
+    name: {
+      ...typography.caption,
+      fontWeight: '700',
+      color: colors.ink,
+      textAlign: 'center',
+      fontSize: 11,
+      zIndex: 2,
+    },
+    nodeContent: { zIndex: 2, alignItems: 'center', justifyContent: 'center' },
     cost: { ...typography.caption, color: colors.muted, fontSize: 10, marginTop: 2 },
     rowHint: { ...typography.caption, color: colors.muted, textAlign: 'center', width: '100%', marginBottom: spacing.xs },
     edge: { position: 'absolute', left: 0, top: 0 },
@@ -47,15 +58,33 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
     rows.push(nodes.slice(i, i + 2));
   }
 
+  const nodeCentersById = useMemo(() => {
+    const map = new Map<string, { cx: number; cy: number }>();
+    if (layout.w <= 0) return map;
+    const colW = layout.w * 0.31 + spacing.sm;
+    let yCursor = 0;
+    rows.forEach((row, ri) => {
+      if (ri === 2 || ri === 3) yCursor += ROW_HINT_H;
+      const rowH = NODE_MIN_H + spacing.sm;
+      row.forEach((n, ci) => {
+        const cx = ci === 0 ? colW * 0.5 : layout.w - colW * 0.5;
+        const cy = yCursor + NODE_MIN_H / 2;
+        map.set(n.id, { cx, cy });
+      });
+      yCursor += rowH;
+    });
+    return map;
+  }, [layout.w, rows]);
+
   const nodePositions: NodePos[] = useMemo(() => {
     return nodes
       .map((n) => {
-        const a = anchors[n.id];
-        if (!a) return null;
-        return { id: n.id, cx: a.x, cy: a.y };
+        const c = nodeCentersById.get(n.id);
+        if (!c) return null;
+        return { id: n.id, cx: c.cx, cy: c.cy };
       })
       .filter((x): x is NodePos => x != null);
-  }, [anchors, nodes]);
+  }, [nodeCentersById, nodes]);
 
   const edges = useMemo(() => {
     const byId = new Map(nodePositions.map((p) => [p.id, p]));
@@ -65,7 +94,8 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
         const from = byId.get(req);
         const to = byId.get(n.id);
         if (from && to) {
-          lines.push({ x1: from.cx, y1: from.cy, x2: to.cx, y2: to.cy, key: `${req}->${n.id}` });
+          lines.push({ x1: from.cx, y1: from.cy, x2: to.cx, y2: from.cy, key: `${req}->${n.id}:h` });
+          lines.push({ x1: to.cx, y1: from.cy, x2: to.cx, y2: to.cy, key: `${req}->${n.id}:v` });
         }
       }
     }
@@ -75,17 +105,6 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
   const onLayoutRoot = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     setLayout({ w: width, h: height });
-  };
-
-  const registerAnchor = (id: string) => (e: LayoutChangeEvent) => {
-    const { x, y, width, height } = e.nativeEvent.layout;
-    setAnchors((prev) => {
-      const cx = x + width / 2;
-      const cy = y + height / 2;
-      const cur = prev[id];
-      if (cur && Math.abs(cur.x - cx) < 0.5 && Math.abs(cur.y - cy) < 0.5) return prev;
-      return { ...prev, [id]: { x: cx, y: cy } };
-    });
   };
 
   return (
@@ -113,7 +132,6 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
             {row.map((n) => (
               <Pressable
                 key={n.id}
-                onLayout={registerAnchor(n.id)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: n.state === 'acquired' }}
                 style={[
@@ -124,13 +142,15 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
                 ]}
                 onPress={() => onSelect(n.id)}
               >
-                <Text style={styles.name} numberOfLines={2}>
-                  {n.name}
-                  {n.state === 'acquired' ? ' ✓' : ''}
-                </Text>
-                <Text style={styles.cost}>
-                  {n.kind} · {n.cost} pt{n.cost > 1 ? 's' : ''}
-                </Text>
+                <View style={styles.nodeContent}>
+                  <Text style={styles.name} numberOfLines={2} ellipsizeMode="tail">
+                    {n.name}
+                    {n.state === 'acquired' ? ' ✓' : ''}
+                  </Text>
+                  <Text style={styles.cost}>
+                    {skillKindLabelFr(n.kind)} · {n.cost} pt{n.cost > 1 ? 's' : ''}
+                  </Text>
+                </View>
               </Pressable>
             ))}
           </View>

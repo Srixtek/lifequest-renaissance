@@ -53,6 +53,8 @@ import { createId } from '../utils/id';
 import { friendlyDbError } from '../utils/dbErrors';
 import type { ActivityIntent } from '../domain/services/dailyQuestNavigation';
 import { WalkChronoPanel } from './WalkChronoPanel';
+import { TrackerMonthCalendarSection, sportMonthVisuals } from './TrackerMonthCalendarSection';
+import { TrackerDayDetailBlock } from './TrackerDayDetailBlock';
 
 type OutcomeChoice = 'auto' | 'achieved' | 'failed' | 'free';
 
@@ -230,6 +232,7 @@ export function SportTracker({ intent }: { intent?: ActivityIntent | null } = {}
   const [goalDraft, setGoalDraft] = useState('');
   const [goalMetric, setGoalMetric] = useState<SportMetric>('reps');
   const [history, setHistory] = useState<SportGoalRow[]>([]);
+  const [calTick, setCalTick] = useState(0);
   const handledIntent = useRef<number | null>(null);
   const lock = useRef(false);
   const activityRef = useRef<SportActivityId | null>(null);
@@ -244,6 +247,7 @@ export function SportTracker({ intent }: { intent?: ActivityIntent | null } = {}
       if (activityRef.current == null) setActivityId(d.mainActivityId);
       setWeek(await getSportDayTotals(db, current, addDays(d.today, -6), d.today));
       setHistory(await getSportGoalHistory(db, current));
+      setCalTick((n) => n + 1);
     } catch (err) {
       setMsg(friendlyDbError(err));
     }
@@ -928,6 +932,17 @@ export function SportTracker({ intent }: { intent?: ActivityIntent | null } = {}
           historique « Sport ou mouvement » et les défis chronométrés restent séparés.
         </Body>
       </CollapsibleSection>
+
+      {dash ? (
+        <FantasyPanel>
+          <TrackerMonthCalendarSection
+            today={dash.today}
+            loadDayVisuals={sportMonthVisuals}
+            refreshToken={calTick}
+            renderDayDetail={(d) => <TrackerDayDetailBlock category="sport" localDate={d} refreshToken={calTick} />}
+          />
+        </FantasyPanel>
+      ) : null}
     </View>
   );
 }

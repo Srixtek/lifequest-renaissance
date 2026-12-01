@@ -9,7 +9,6 @@ import { NextChallengeCard } from '@/src/design-system/NextChallengeCard';
 import { EmptyState, QuestCard } from '@/src/design-system/QuestCard';
 import { CATEGORY_SHORT } from '@/src/design-system/categoryLabels';
 import { GOAL_TEMPLATES } from '@/src/data/content/goalTemplates';
-import { CLASSES } from '@/src/data/content/classes';
 import { useAppStore } from '@/src/state/appStore';
 import type { GoalDefinition, TrackingStatus } from '@/src/domain/models/types';
 import { publicGoalTitle } from '@/src/domain/content/goalDisplay';
@@ -18,6 +17,7 @@ import { upgradeCamp } from '@/src/domain/services/adventureService';
 import { buildWhatToDoNow, type WhatToDoNow } from '@/src/domain/services/whatToDoNowService';
 import { delayMinutesForTier } from '@/src/domain/content/vapeChallengeDefs';
 import { CampChronoSummaries } from '@/src/design-system/CampChronoSummaries';
+import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
 
 function todayStatusLabel(
   goal: GoalDefinition,
@@ -57,7 +57,7 @@ export default function CampScreen() {
   },
   realm: { ...typography.label, color: colors.gold },
   pseudo: { ...typography.hero, color: colors.ink, marginTop: 4 },
-  classLine: { ...typography.caption, color: colors.muted, marginTop: 2, marginBottom: spacing.xs },
+  welcomeLine: { ...typography.caption, color: colors.muted, marginTop: 2, marginBottom: spacing.xs },
   sectionTitle: { ...typography.title, color: colors.ink, marginTop: spacing.sm, fontSize: 17, lineHeight: 22 },
   quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xs },
   compactBlock: { gap: spacing.xs, marginBottom: spacing.sm },
@@ -65,7 +65,6 @@ export default function CampScreen() {
 
   const router = useRouter();
   const profile = useAppStore((s) => s.profile);
-  const character = useAppStore((s) => s.character);
   const goals = useAppStore((s) => s.goals);
   const todayTracking = useAppStore((s) => s.todayTracking);
   const refresh = useAppStore((s) => s.refresh);
@@ -163,11 +162,12 @@ export default function CampScreen() {
     }
   }, [whatToDo, router]);
 
-  const className = CLASSES.find((c) => c.id === profile?.classId)?.name ?? 'Voyageur';
-  const level = character?.level ?? 1;
-
   return (
-    <TabScrollView safeTop flushHorizontal>
+    <TabScrollView
+      safeTop
+      flushHorizontal
+      header={<TabWalletTitleBar title="Accueil" />}
+    >
         <View>
           <ForestScene />
           <Pressable
@@ -180,10 +180,7 @@ export default function CampScreen() {
           </Pressable>
           <View style={styles.heroOverlay}>
             <Text style={styles.realm}>Eloria</Text>
-            <Text style={styles.pseudo}>{profile?.pseudo ?? 'Voyageur'}</Text>
-            <Text style={styles.classLine}>
-              {className} · Nv. {level}
-            </Text>
+            <Text style={styles.welcomeLine}>Vie réelle — quêtes et habitudes du jour</Text>
           </View>
         </View>
 

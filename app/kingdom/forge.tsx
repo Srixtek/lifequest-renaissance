@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Body, Button, Screen, SecondaryLink } from '@/src/design-system/ui';
 import { CompactScreenHeader } from '@/src/design-system/ux/CompactScreenHeader';
@@ -27,54 +27,60 @@ export default function KingdomForgeScreen() {
   }
 
   return (
-    <Screen style={{ paddingTop: spacing.md }}>
-      <CompactScreenHeader
-        title="Forge"
-        subtitle="Équipements et potions — grille et fiches."
-        trailing={<SecondaryLink label="Retour" onPress={() => router.back()} />}
-      />
-      <Text style={{ ...typography.subtitle, color: '#d4a843' }}>
-        Forge · {FORGE_LEVEL_LABELS[kingdom.forge.level]} (niv. {kingdom.forge.level})
-      </Text>
-      <Text style={styles.meta}>
-        Dégâts {kingdom.forge.baseDamagePreview}
-        {kingdom.forge.nextLevel && kingdom.forge.upgradeCost
-          ? ` · prochain : ${FORGE_LEVEL_LABELS[kingdom.forge.nextLevel]} — ${kingdom.forge.upgradeCost} or`
-          : ' · niveau max'}
-      </Text>
-      {kingdom.forge.nextLevel && kingdom.forge.upgradeCost ? (
-        forgeConfirm ? (
-          <View style={styles.actions}>
-            <Body>Dépenser {kingdom.forge.upgradeCost} or ?</Body>
+    <Screen style={{ flex: 1, paddingTop: spacing.md }}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: spacing.xxl }}
+      >
+        <CompactScreenHeader
+          title="Forge"
+          subtitle="Équipements et potions — grille et fiches."
+          trailing={<SecondaryLink label="Retour" onPress={() => router.back()} />}
+        />
+        <Text style={{ ...typography.subtitle, color: '#d4a843' }}>
+          Forge · {FORGE_LEVEL_LABELS[kingdom.forge.level]} (niv. {kingdom.forge.level})
+        </Text>
+        <Text style={styles.meta}>
+          Dégâts {kingdom.forge.baseDamagePreview}
+          {kingdom.forge.nextLevel && kingdom.forge.upgradeCost
+            ? ` · prochain : ${FORGE_LEVEL_LABELS[kingdom.forge.nextLevel]} — ${kingdom.forge.upgradeCost} or`
+            : ' · niveau max'}
+        </Text>
+        {kingdom.forge.nextLevel && kingdom.forge.upgradeCost ? (
+          forgeConfirm ? (
+            <View style={styles.actions}>
+              <Body>Dépenser {kingdom.forge.upgradeCost} or ?</Body>
+              <Button
+                label="Confirmer"
+                disabled={busy || !kingdom.canUpgrade}
+                onPress={() =>
+                  runKingdom(async (db) => {
+                    const r = await confirmForgeUpgrade(db, kingdom.forge.level);
+                    setForgeConfirm(false);
+                    return { message: r.message };
+                  })
+                }
+                compact
+              />
+              <Button label="Annuler" variant="ghost" onPress={() => setForgeConfirm(false)} compact />
+            </View>
+          ) : (
             <Button
-              label="Confirmer"
-              disabled={busy || !kingdom.canUpgrade}
-              onPress={() =>
-                runKingdom(async (db) => {
-                  const r = await confirmForgeUpgrade(db, kingdom.forge.level);
-                  setForgeConfirm(false);
-                  return { message: r.message };
-                })
+              label={
+                kingdom.canUpgrade
+                  ? `Améliorer la forge · ${kingdom.forge.upgradeCost} or`
+                  : `Améliorer · ${kingdom.forge.upgradeCost} or (insuffisant)`
               }
+              disabled={!kingdom.canUpgrade || busy}
+              onPress={() => setForgeConfirm(true)}
               compact
             />
-            <Button label="Annuler" variant="ghost" onPress={() => setForgeConfirm(false)} compact />
-          </View>
-        ) : (
-          <Button
-            label={
-              kingdom.canUpgrade
-                ? `Améliorer la forge · ${kingdom.forge.upgradeCost} or`
-                : `Améliorer · ${kingdom.forge.upgradeCost} or (insuffisant)`
-            }
-            disabled={!kingdom.canUpgrade || busy}
-            onPress={() => setForgeConfirm(true)}
-            compact
-          />
-        )
-      ) : null}
-      {msg ? <Body muted>{msg}</Body> : null}
-      <ForgeEquipmentPanel busy={busy} onMessage={setMsg} onRefresh={load} />
+          )
+        ) : null}
+        {msg ? <Body muted>{msg}</Body> : null}
+        <ForgeEquipmentPanel busy={busy} onMessage={setMsg} onRefresh={load} />
+      </ScrollView>
     </Screen>
   );
 }

@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { Body, Button, Chip, Field } from './ui';
+import { Body, Button, Chip, Field, SecondaryLink } from './ui';
+import { CollapsibleSection } from './CollapsibleSection';
 import { spacing, typography, useThemedStyles } from './theme';
 import { FantasyPanel } from './FantasyPanel';
 import { ProgressBar } from './ProgressBar';
 import { getDb } from '../data/db/client';
 import * as challengeSessionRepo from '../data/db/repositories/challengeSessionRepo';
+import * as profileRepo from '../data/db/repositories/profileRepo';
 import {
   completeScreenChallenge,
   displayElapsedSec,
@@ -18,20 +20,36 @@ import {
   parsePositiveTargetMinutes,
   progressTowardTarget,
 } from '../domain/rules/challengeDuration';
-import { SCREEN_TARGET_MINUTES } from '../domain/models/challengeSession';
+import { SCREEN_FREE_MILESTONE_MINUTES, SCREEN_TARGET_MINUTES } from '../domain/models/challengeSession';
+import { SCREEN_SESSION_MIN_SEC } from '../domain/services/realActionRewardPolicy';
+import { alcoholLogicalDate } from '../domain/rules/alcohol';
 import { friendlyDbError } from '../utils/dbErrors';
 import { formatRealActionToast } from '../domain/services/realActionRewardPolicy';
 import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
+import { TrackerMonthCalendarSection, screenFreeMonthVisuals } from './TrackerMonthCalendarSection';
+import { TrackerDayDetailBlock } from './TrackerDayDetailBlock';
+import { historicScreenFreeMilestones } from '@/src/domain/services/trackerDayDetailService';
+
+function formatMilestone(min: number): string {
+  if (min >= 60) {
+    const h = min / 60;
+    return Number.isInteger(h) ? `${h} h` : `${h.toFixed(1)} h`;
+  }
+  return `${min} min`;
+}
 
 export function ScreenFreeTracker() {
   const styles = useThemedStyles((colors) => ({
-  title: { ...typography.subtitle, color: colors.ink, marginBottom: spacing.xs },
-  msg: { ...typography.caption, color: colors.gold, marginTop: spacing.sm },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
-  timerCard: { marginTop: spacing.md, gap: spacing.sm },
-  timer: { ...typography.timer, color: colors.ink, textAlign: 'center' },
-  recordLine: { ...typography.caption, color: colors.muted, textAlign: 'center' },
-}));
+    title: { ...typography.subtitle, color: colors.ink, marginBottom: spacing.xs },
+    msg: { ...typography.caption, color: colors.gold, marginTop: spacing.sm },
+    row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
+    timerCard: { marginTop: spacing.md, gap: spacing.sm },
+    timer: { ...typography.timer, color: colors.ink, textAlign: 'center' },
+    recordLine: { ...typography.caption, color: colors.muted, textAlign: 'center' },
+    milestoneLine: { ...typography.caption, color: colors.muted, textAlign: 'center' },
+    milestoneHit: { color: colors.goldBright, fontWeight: '700' },
+    historicTitle: { ...typography.label, color: colors.gold, marginBottom: spacing.xs },
+  }));
 
   const [tick, setTick] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -40,7 +58,13 @@ export function ScreenFreeTracker() {
   const [recordMin, setRecordMin] = useState(0);
   const [targetMin, setTargetMin] = useState(30);
   const [customMin, setCustomMin] = useState('');
+  const [goalOpen, setGoalOpen] = useState(false);
   const [closePending, setClosePending] = useState(false);
+  const [today, setToday] = useState(alcoholLogicalDate(new Date(), undefined, 4));
+  const [tz, setTz] = useState<string | undefined>();
+  const [dayStartHour, setDayStartHour] = useState(4);
+  const [calTick, setCalTick] = useState(0);
+  const [historicMilestones, setHistoricMilestones] = useState<number[]>([]);
   const startLock = useRef(false);
   const closeLock = useRef(false);
 
@@ -48,6 +72,14 @@ export function ScreenFreeTracker() {
     const db = await getDb();
     setRunning(await getActiveChallenge(db, 'no_screen'));
     setRecordMin(await challengeSessionRepo.bestValidatedMinutes(db, 'no_screen'));
+    setHistoricMilestones(await historicScreenFreeMilestones());
+    const profile = await profileRepo.getProfile(db);
+    const zone = profile?.timezone ?? undefined;
+    const startHr = profile?.dayStartHour ?? 4;
+    setTz(zone);
+    setDayStartHour(startHr);
+    setToday(alcoholLogicalDate(new Date(), zone, startHr));
+    setCalTick((n) => n + 1);
   }, []);
 
   useFocusEffect(
@@ -69,7 +101,7 @@ export function ScreenFreeTracker() {
     return () => clearInterval(id);
   }, [running]);
 
-  const resolvedTargetSec = (): number | null => {
+  const resolvedGoalTargetSec = (): number | null => {
     const custom = customMin.trim();
     if (custom) {
       const parsed = parsePositiveTargetMinutes(custom);
@@ -81,31 +113,56 @@ export function ScreenFreeTracker() {
 
   const elapsedSec = running ? displayElapsedSec(running) : 0;
   void tick;
-  const targetSec = running?.targetDurationSec ?? resolvedTargetSec();
-  const progress = progressTowardTarget(elapsedSec, targetSec);
+  const isFreeRun = running != null && running.targetDurationSec == null;
+  const targetSec = running?.targetDurationSec ?? (goalOpen ? resolvedGoalTargetSec() : null);
+  const progress = !isFreeRun ? progressTowardTarget(elapsedSec, targetSec) : null;
 
-  const start = async () => {
+  const milestonesReached = useMemo(() => {
+    if (!isFreeRun) return [];
+    const min = Math.floor(elapsedSec / 60);
+    return SCREEN_FREE_MILESTONE_MINUTES.filter((m) => min >= m);
+  }, [elapsedSec, isFreeRun]);
+
+  const nextMilestone = useMemo(() => {
+    if (!isFreeRun) return null;
+    const min = Math.floor(elapsedSec / 60);
+    return SCREEN_FREE_MILESTONE_MINUTES.find((m) => min < m) ?? null;
+  }, [elapsedSec, isFreeRun]);
+
+  const startFree = async () => {
     if (startLock.current) return;
     startLock.current = true;
     setBusy(true);
     setMsg(null);
     try {
       const db = await getDb();
-      let target: number | null = null;
-      const custom = customMin.trim();
-      if (custom) {
-        const parsed = parsePositiveTargetMinutes(custom);
-        if (!parsed.ok) {
-          setMsg('Durée invalide — indique un nombre de minutes positif.');
-          return;
-        }
-        target = parsed.minutes * 60;
-      } else {
-        target = resolvedTargetSec();
-        if (target == null) {
-          setMsg('Choisis une durée cible.');
-          return;
-        }
+      const r = await startChallengeSession(db, 'no_screen', null);
+      if (!r.ok) {
+        setMsg('Un défi sans écran est déjà en cours.');
+        return;
+      }
+      setClosePending(false);
+      await reload();
+      setMsg('Chrono libre — ferme l\'app si tu veux, le temps reprendra au retour.');
+    } catch (err) {
+      setMsg(friendlyDbError(err));
+    } finally {
+      startLock.current = false;
+      setBusy(false);
+    }
+  };
+
+  const startWithGoal = async () => {
+    if (startLock.current) return;
+    startLock.current = true;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const db = await getDb();
+      const target = resolvedGoalTargetSec();
+      if (target == null) {
+        setMsg('Durée invalide — indique des minutes positives ou choisis un préréglage.');
+        return;
       }
       const r = await startChallengeSession(db, 'no_screen', target);
       if (!r.ok) {
@@ -114,7 +171,7 @@ export function ScreenFreeTracker() {
       }
       setClosePending(false);
       await reload();
-      setMsg('Défi démarré — tu peux fermer l\'app, le temps sera recalculé au retour.');
+      setMsg(`Objectif ${Math.round(target / 60)} min — bonne session hors écran.`);
     } catch (err) {
       setMsg(friendlyDbError(err));
     } finally {
@@ -137,11 +194,17 @@ export function ScreenFreeTracker() {
       }
       setClosePending(false);
       await reload();
-      if (respected) {
+      const eligible = respected && (r.session.durationSec ?? 0) >= SCREEN_SESSION_MIN_SEC;
+      if (eligible) {
         notifyRealActionReward({ icon: '📵', actionLabel: 'Sans écran', realAction: r.realAction });
       }
-      const reward = respected ? formatRealActionToast('Sans écran', r.realAction) : null;
-      setMsg(reward ?? (respected ? 'Temps sans écran enregistré pour aujourd\'hui.' : 'Défi interrompu — durée conservée.'));
+      const reward = eligible ? formatRealActionToast('Sans écran', r.realAction) : null;
+      if (reward) setMsg(reward);
+      else if (respected && !eligible) {
+        setMsg(`Session enregistrée (${Math.floor(r.session.durationSec / 60)} min) — il faut au moins ${SCREEN_SESSION_MIN_SEC / 60} min pour la récompense.`);
+      } else {
+        setMsg(respected ? 'Temps enregistré pour l\'habitude.' : 'Défi interrompu — durée conservée.');
+      }
     } catch (err) {
       setMsg(friendlyDbError(err));
     } finally {
@@ -150,63 +213,116 @@ export function ScreenFreeTracker() {
     }
   };
 
-  return (
-    <FantasyPanel accent>
-      <Text style={styles.title}>Chrono sans écran</Text>
-      <Body muted>
-        Lance un défi, puis déclare « respecté » ou « interrompu » à l'arrêt. Tes minutes alimentent l'objectif sans écran du
-        jour — pas de saisie manuelle en double si le chrono a tourné.
-      </Body>
-      {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+  const loadScreenMonth = useCallback(
+    (start: string, end: string) => screenFreeMonthVisuals(start, end, tz, dayStartHour),
+    [tz, dayStartHour],
+  );
 
-      {!running ? (
-        <>
-          <View style={styles.row}>
-            {SCREEN_TARGET_MINUTES.map((m) => (
-              <Chip
-                key={m}
-                label={`${m} min`}
-                selected={targetMin === m && !customMin.trim()}
-                onPress={() => {
-                  setTargetMin(m);
-                  setCustomMin('');
-                }}
+  return (
+    <View>
+      <FantasyPanel accent>
+        <Text style={styles.title}>Chrono sans écran</Text>
+        <Body muted>
+          Démarre un chrono libre (sans cible) ou un défi avec objectif. À l&apos;arrêt, choisis respecté ou interrompu.
+          Succès enregistré à partir de {SCREEN_SESSION_MIN_SEC / 60} min.
+        </Body>
+        {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+
+        {!running ? (
+          <>
+            <Button label="Démarrer le chrono libre" onPress={() => void startFree()} disabled={busy} />
+            <CollapsibleSection title="Défi avec objectif (optionnel)" open={goalOpen} onOpenChange={setGoalOpen}>
+              <View style={styles.row}>
+                {SCREEN_TARGET_MINUTES.map((m) => (
+                  <Chip
+                    key={m}
+                    label={`${m} min`}
+                    selected={targetMin === m && !customMin.trim()}
+                    onPress={() => {
+                      setTargetMin(m);
+                      setCustomMin('');
+                    }}
+                  />
+                ))}
+              </View>
+              <Field
+                value={customMin}
+                onChangeText={setCustomMin}
+                keyboardType="decimal-pad"
+                placeholder="Autre durée (minutes)"
               />
-            ))}
+              <Button label="Démarrer avec objectif" variant="secondary" onPress={() => void startWithGoal()} disabled={busy} />
+            </CollapsibleSection>
+          </>
+        ) : (
+          <View style={styles.timerCard}>
+            <Text style={styles.timer}>{formatChallengeHms(elapsedSec)}</Text>
+            <Text style={styles.recordLine}>Record validé : {recordMin > 0 ? `${recordMin} min` : '—'}</Text>
+            {isFreeRun ? (
+              <>
+                <Text style={styles.milestoneLine}>
+                  Paliers :{' '}
+                  {SCREEN_FREE_MILESTONE_MINUTES.map((m, i) => (
+                    <Text key={m}>
+                      {i > 0 ? ' · ' : ''}
+                      <Text style={milestonesReached.includes(m) ? styles.milestoneHit : undefined}>{formatMilestone(m)}</Text>
+                    </Text>
+                  ))}
+                </Text>
+                {nextMilestone != null ? (
+                  <Body muted>
+                    Prochain palier : {formatMilestone(nextMilestone)} ({Math.max(0, nextMilestone * 60 - elapsedSec)} s)
+                  </Body>
+                ) : (
+                  <Body muted>Tous les paliers jusqu&apos;à 8 h atteints.</Body>
+                )}
+              </>
+            ) : progress != null ? (
+              <ProgressBar progress={progress} label={`Objectif · ${Math.round((targetSec ?? 0) / 60)} min`} />
+            ) : null}
+            {!closePending ? (
+              <View style={styles.row}>
+                <Button label="Terminer" variant="secondary" disabled={busy} onPress={() => setClosePending(true)} />
+              </View>
+            ) : (
+              <View style={styles.row}>
+                <Button label="Respecté" disabled={busy} onPress={() => void close(true)} />
+                <Button label="Interrompu" variant="ghost" disabled={busy} onPress={() => void close(false)} />
+                <SecondaryLink label="Annuler" onPress={() => setClosePending(false)} />
+              </View>
+            )}
           </View>
-          <Field
-            value={customMin}
-            onChangeText={setCustomMin}
-            keyboardType="decimal-pad"
-            placeholder="Autre durée (minutes)"
-          />
-          <Button label="Démarrer le chrono" onPress={() => void start()} disabled={busy} />
-        </>
-      ) : (
-        <View style={styles.timerCard}>
-          <Text style={styles.timer}>{formatChallengeHms(elapsedSec)}</Text>
-          <Text style={styles.recordLine}>Record validé (historique) : {recordMin > 0 ? `${recordMin} min` : '—'}</Text>
-          {progress != null ? (
-            <ProgressBar
-              progress={progress}
-              label={`Vers la cible (${Math.round((targetSec ?? 0) / 60)} min)`}
-            />
-          ) : (
-            <Body muted>Pas de cible — le temps s'accumule.</Body>
+        )}
+      </FantasyPanel>
+
+      <FantasyPanel>
+        <Text style={styles.historicTitle}>Succès validés (historique)</Text>
+        <Body muted>Depuis tes sessions validées — annulées ou interrompues ne comptent pas.</Body>
+        <Text style={styles.milestoneLine}>
+          {SCREEN_FREE_MILESTONE_MINUTES.map((m, i) => (
+            <Text key={m}>
+              {i > 0 ? ' · ' : ''}
+              <Text style={historicMilestones.includes(m) ? styles.milestoneHit : undefined}>{formatMilestone(m)}</Text>
+            </Text>
+          ))}
+        </Text>
+        <ProgressBar
+          progress={historicMilestones.length / SCREEN_FREE_MILESTONE_MINUTES.length}
+          label={`${historicMilestones.length}/${SCREEN_FREE_MILESTONE_MINUTES.length} paliers validés (record ${recordMin} min)`}
+        />
+      </FantasyPanel>
+
+      <FantasyPanel>
+        <TrackerMonthCalendarSection
+          today={today}
+          loadDayVisuals={loadScreenMonth}
+          title="Calendrier sans écran"
+          refreshToken={calTick}
+          renderDayDetail={(d) => (
+            <TrackerDayDetailBlock category="screen_free" localDate={d} timeZone={tz} dayStartHour={dayStartHour} refreshToken={calTick} />
           )}
-          {!closePending ? (
-            <View style={styles.row}>
-              <Button label="Arrêter" variant="secondary" disabled={busy} onPress={() => setClosePending(true)} />
-            </View>
-          ) : (
-            <View style={styles.row}>
-              <Button label="Respecté" disabled={busy} onPress={() => void close(true)} />
-              <Button label="Interrompu" variant="ghost" disabled={busy} onPress={() => void close(false)} />
-              <Button label="Annuler" variant="ghost" disabled={busy} onPress={() => setClosePending(false)} />
-            </View>
-          )}
-        </View>
-      )}
-    </FantasyPanel>
+        />
+      </FantasyPanel>
+    </View>
   );
 }

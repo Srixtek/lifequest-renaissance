@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from './ui';
+import { TabWalletTitleBar } from './ux/TabWalletTitleBar';
 import { spacing, typography, useThemedStyles } from './theme';
 
 export function CategoryHeader({
@@ -44,9 +45,7 @@ export function CategoryHeader({
         <Button label="← Habitudes" variant="secondary" compact onPress={onBack} />
         <Button label="Paramètres" variant="ghost" compact onPress={onSettings} />
       </View>
-      <Text style={styles.title} numberOfLines={2}>
-        {heading}
-      </Text>
+      <TabWalletTitleBar title={heading} />
     </View>
   );
 }

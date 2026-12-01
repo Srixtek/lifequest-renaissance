@@ -2,6 +2,17 @@ import type { ClassId } from '../../domain/models/types';
 
 export type SkillNodeKind = 'passive' | 'upgrade' | 'specialization' | 'ultimate';
 
+export const SKILL_KIND_LABEL_FR: Record<SkillNodeKind, string> = {
+  passive: 'passif',
+  upgrade: 'amélioration',
+  specialization: 'spécialisation',
+  ultimate: 'ultime',
+};
+
+export function skillKindLabelFr(kind: SkillNodeKind): string {
+  return SKILL_KIND_LABEL_FR[kind];
+}
+
 export interface SkillNodeEffect {
   attackBonus?: number;
   hpBonus?: number;
