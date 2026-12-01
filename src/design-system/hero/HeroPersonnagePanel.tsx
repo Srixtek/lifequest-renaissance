@@ -95,9 +95,8 @@ export function HeroPersonnagePanel(props: Props) {
 
       {heroStats ? (
         <FantasyPanel style={styles.statBlock}>
-          <Text style={styles.statTitle}>Stats de combat (équipement actuel)</Text>
+          <Text style={styles.statTitle}>Caractéristiques (équipement actuel)</Text>
           <Text style={styles.statLine}>{formatStatLine(heroStats)}</Text>
-          <Body muted>Figées au début d’un combat — améliore-toi entre les affrontes.</Body>
         </FantasyPanel>
       ) : null}
 
@@ -111,11 +110,9 @@ export function HeroPersonnagePanel(props: Props) {
           onUnequip={onUnequip}
         />
         <View style={{ marginTop: spacing.sm }}>
-          <Body muted>
-            Touche un emplacement vide pour filtrer l&apos;inventaire. Appui long sur un emplacement équipé pour le vider.
-          </Body>
+          <Body muted>Touche un emplacement vide ou équipé pour choisir une pièce dans l&apos;inventaire.</Body>
         </View>
-        <Button label="Ouvrir l'inventaire forge" variant="secondary" compact onPress={() => onSelectTab('inventaire')} />
+        <Button label="Inventaire d'équipement" variant="secondary" compact onPress={() => onSelectTab('inventaire')} />
       </FantasyPanel>
 
       <TrophyRoomPanel inv={inv} />

@@ -43,6 +43,7 @@ import {
 import type { ForgedEquipmentRow } from '@/src/data/db/repositories/forgeEquipmentRepo';
 import type { EquipmentSlot } from '@/src/domain/models/types';
 import type { KingdomCombatBonuses } from '@/src/data/content/kingdomBuildings';
+import { playMilestoneConfirmFx } from '@/src/domain/services/milestoneConfirmFx';
 
 export default function CharacterScreen() {
   const styles = useThemedStyles((colors) => ({
@@ -324,7 +325,10 @@ export default function CharacterScreen() {
             const db = await getDb();
             const r = await confirmUnlockHeroSkill(db, classId, nodeId);
             setHeroMsg(r.message);
-            if (r.ok) setSkillBoard(await getHeroSkillBoard(db, classId));
+            if (r.ok) {
+              if (!r.message.includes('déjà acquise')) playMilestoneConfirmFx();
+              setSkillBoard(await getHeroSkillBoard(db, classId));
+            }
             return r.ok;
           }}
         />

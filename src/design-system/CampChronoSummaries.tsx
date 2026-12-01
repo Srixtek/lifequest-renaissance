@@ -26,8 +26,7 @@ function formatRow(row: ChronoRow, nowMs: number): string {
   if (!row.startedAt) return 'Chrono prêt';
   const e = safeElapsedSec(row.startedAt, nowMs);
   if (e.anomaly) return 'Horloge incohérente';
-  if (e.sec < 0) return 'Chrono prêt';
-  if (e.sec === 0) return '0:00';
+  if (e.sec <= 0) return '0:00';
   return row.format === 'alcohol' ? formatAlcoholDuration(e.sec) : formatVapeDuration(e.sec);
 }
 
@@ -125,7 +124,17 @@ export function CampChronoSummaries() {
   );
 
   useEffect(() => {
+    const staticRows = baseRows.map((r) => ({
+      ...r,
+      tickLabel: r.id === 'screen' ? 'Chrono disponible' : formatRow({ ...r, tickLabel: '' }, Date.now()),
+    }));
     if (!tickLive) {
+      setDisplay(staticRows);
+      return undefined;
+    }
+    const liveRows = baseRows.filter((r) => r.id !== 'screen' && r.startedAt);
+    if (liveRows.length === 0) {
+      setDisplay(staticRows);
       return undefined;
     }
     const tick = () => {

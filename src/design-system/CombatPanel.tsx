@@ -206,7 +206,7 @@ export function CombatPanel({
       if (fx.kind === 'enemy_strike') {
         if (!visualFxMuted) {
           setFlash('hit');
-          setFloatSide('enemy');
+          setFloatSide('hero');
           if (fx.damage != null) setFloatHint(`-${fx.damage}`);
         }
         if (soundEnabled) void playEloriaSfx('hit');

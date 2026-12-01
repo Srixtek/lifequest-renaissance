@@ -136,7 +136,9 @@ export const GOLD_RESOURCE = 'gold';
 /** Solde d'or = somme du ledger append-only (aucune colonne de cache). */
 export async function getGoldBalance(db: Conn): Promise<number> {
   const r = await db.getFirstAsync<{ s: number | null }>(
-    `SELECT COALESCE(SUM(amount), 0) AS s FROM wallet_ledger WHERE resource = 'gold'`,
+    `SELECT COALESCE(SUM(amount), 0) AS s FROM wallet_ledger
+     WHERE resource = 'gold'
+       AND idempotency_key NOT LIKE 'compensation:debt-repay:%'`,
   );
   return Number(r?.s ?? 0);
 }

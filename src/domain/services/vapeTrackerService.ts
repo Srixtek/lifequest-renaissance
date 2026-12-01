@@ -313,7 +313,7 @@ class VapeTransactionAbort<R> extends Error {
 
 async function reverseVapeSessionClaims(tx: Db, sessionId: string, reason: string, now: Date): Promise<void> {
   const claims = await vapeMainRepo.listClaims(tx, sessionId);
-  const keys = claims.filter((c) => c.grantedGold > 0).map((c) => c.ledgerKey);
+  const keys = claims.filter((c) => c.grantedGold > 0 || c.requestedGold > 0).map((c) => c.ledgerKey);
   if (keys.length > 0) await compensateLedgerKeys(tx, keys, reason, now);
   for (const c of claims) {
     const ev = c.kind === 'step' ? stepLedgerKey(sessionId, c.step) : `vape:record:${c.step}`;
@@ -668,27 +668,30 @@ export async function claimVapeRewards(
 
     for (const rec of alloc.records) {
       const key = recordLedgerKey(rec.minutes);
-      const r = await rpgRepo.addGold(
+      const r = await rpgRepo.creditGold(
         tx,
         rec.gold,
         `Vape — nouveau record ${formatDuration(rec.minutes * 60)}`,
         key,
         at,
       );
-      if (r === 'duplicate') continue;
+      if (r.status === 'duplicate') continue;
+      grossGold += r.status === 'inserted' ? r.gross : 0;
+      debtAbsorbed += r.status === 'inserted' ? r.debtSettled : 0;
+      const net = r.status === 'inserted' ? r.netCredited : 0;
       await vapeMainRepo.insertClaim(tx, {
         id: createId('vcl'),
         kind: 'record',
         sessionId: session.id,
         step: rec.minutes,
         requestedGold: requestedRecord.get(rec.minutes) ?? rec.gold,
-        grantedGold: rec.gold,
+        grantedGold: net,
         ledgerKey: key,
         claimedAt: at,
       });
-      granted += rec.gold;
-      lines.push({ kind: 'record', step: rec.minutes, grantedGold: rec.gold });
-      recordBonuses.push({ minutes: rec.minutes, gold: rec.gold });
+      granted += net;
+      lines.push({ kind: 'record', step: rec.minutes, grantedGold: net });
+      recordBonuses.push({ minutes: rec.minutes, gold: net });
       await creditRealActionBase(
         tx,
         {
@@ -733,7 +736,7 @@ export async function claimVapeRewards(
           actionKind: 'vape_step',
           occurredAt: at,
           skipWalletCredit: true,
-          existingGold: net,
+          existingGold: st.gold,
         },
         now,
       );

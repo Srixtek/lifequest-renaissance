@@ -190,11 +190,12 @@ describeIf('V1-09J — économie + backup rempli', () => {
       expect(ins.debtSettled).toBe(5);
       expect(ins.netCredited).toBe(3);
     }
-    const sum = await t.db.getFirstAsync<{ s: number }>(
-      `SELECT COALESCE(SUM(amount),0) AS s FROM wallet_ledger WHERE resource='gold'`,
-    );
-    expect(Number(sum?.s)).toBe(5);
     expect(await rpgRepo.getGoldBalance(t.db)).toBe(5);
+    const repay = await t.db.getFirstAsync<{ s: number }>(
+      `SELECT COALESCE(SUM(amount),0) AS s FROM wallet_ledger
+       WHERE resource='gold' AND idempotency_key LIKE 'compensation:debt-repay:%'`,
+    );
+    expect(Number(repay?.s)).toBe(5);
   });
 
   test('migration 034 + export/import royaume + quête — fk_check', async () => {

@@ -2,6 +2,7 @@ import type { Db } from '../../data/db/client';
 import type { SqlRunner } from '../../data/db/sqlRunner';
 import * as rpgRepo from '../../data/db/repositories/rpgRepo';
 import { createId } from '../../utils/id';
+import { restoreDebtRepaymentsForCredit, sumDebtRepayForCredit } from './goldCompensationDebtService';
 import { getBaseRewardRow, realActionBonusLedgerKey } from './realActionRewardService';
 import { QUEST_BONUS_MULTIPLIER } from './realActionRewardPolicy';
 import { renewableRewardKey } from './renewableQuestService';
@@ -70,8 +71,19 @@ async function reverseLedgerKeyIfPositive(
     ledgerKey,
   );
   const paid = Number(row?.amount ?? 0);
-  if (paid <= 0) return { reversedGold: 0, debtGold: 0 };
-  return compensateGoldAmount(tx, paid, reason, ledgerKey, createdAt);
+  const debtRepaid = await sumDebtRepayForCredit(tx, ledgerKey);
+  if (paid <= 0 && debtRepaid <= 0) return { reversedGold: 0, debtGold: 0 };
+  let reversedGold = 0;
+  let debtGold = 0;
+  if (debtRepaid > 0) {
+    await restoreDebtRepaymentsForCredit(tx, ledgerKey, createdAt);
+  }
+  if (paid > 0) {
+    const rev = await compensateGoldAmount(tx, paid, reason, ledgerKey, createdAt);
+    reversedGold += rev.reversedGold;
+    debtGold += rev.debtGold;
+  }
+  return { reversedGold, debtGold };
 }
 
 async function insertCompensationTrace(
