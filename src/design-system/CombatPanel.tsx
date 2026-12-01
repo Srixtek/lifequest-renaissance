@@ -23,8 +23,17 @@ import { useReduceMotion } from './useReduceMotion';
 import { playEloriaSfx, vibrateCombatPulse } from '../domain/services/eloriaFeedback';
 import { useFeedbackPrefsStore } from '../state/feedbackPrefsStore';
 
+export type CombatFreshFxPlayback = {
+  updatedAt: string;
+  turnNumber: number;
+  fxSequence: CombatFxPulse[] | null;
+  outcome: CombatSnapshot['outcome'];
+};
+
 type Props = {
   combat: CombatSnapshot & { active: boolean; updatedAt: string };
+  freshFxPlayback?: CombatFreshFxPlayback | null;
+  onFxKeysPlayed?: (keys: string[]) => void;
   classId: ClassId;
   skillLabel: string;
   skillReady: boolean;
@@ -61,8 +70,19 @@ function intentCopy(intent: CombatSnapshot['enemyIntent']) {
   }
 }
 
+function matchesFreshPlayback(
+  combat: CombatSnapshot & { active: boolean; updatedAt: string },
+  fresh: CombatFreshFxPlayback | null | undefined,
+): boolean {
+  if (!fresh || fresh.updatedAt !== combat.updatedAt) return false;
+  if (combat.outcome) return fresh.outcome === combat.outcome;
+  return fresh.turnNumber === combat.turnNumber;
+}
+
 export function CombatPanel({
   combat,
+  freshFxPlayback,
+  onFxKeysPlayed,
   classId,
   skillLabel,
   skillReady,
@@ -106,16 +126,22 @@ export function CombatPanel({
   );
 
   useEffect(() => {
-    const seq =
+    const isFreshTurn = matchesFreshPlayback(combat, freshFxPlayback);
+    const snapshotSeq =
       combat.fxSequence?.length
         ? combat.fxSequence
         : combat.lastFx
           ? [combat.lastFx]
           : [];
+    const seq =
+      isFreshTurn && freshFxPlayback?.fxSequence?.length
+        ? freshFxPlayback.fxSequence
+        : snapshotSeq;
     if (!seq.length) return;
 
     let cancelled = false;
     const timeouts: ReturnType<typeof setTimeout>[] = [];
+    const playedKeys: string[] = [];
 
     const lungeHero = () => {
       if (visualFxMuted) return;
@@ -185,21 +211,43 @@ export function CombatPanel({
       }
     };
 
-    if (combat.outcome) {
+    const stageKeys = () => {
+      if (playedKeys.length && onFxKeysPlayed) onFxKeysPlayed(playedKeys);
+    };
+
+    const playSeq = (pulses: CombatFxPulse[], gapMs: number) => {
+      pulses.forEach((pulse, index) => {
+        timeouts.push(setTimeout(() => !cancelled && playPulse(pulse), index * gapMs));
+      });
+    };
+
+    if (combat.outcome && isFreshTurn) {
+      const turnKey = combatFxTurnKey(combat.updatedAt, combat.turnNumber);
+      const outcomeKey = combatFxOutcomeKey(combat.updatedAt, combat.outcome);
+      if (!markCombatFxPlayed(turnKey)) return;
+      playedKeys.push(turnKey);
+      if (!markCombatFxPlayed(outcomeKey)) {
+        stageKeys();
+        return;
+      }
+      playedKeys.push(outcomeKey);
+      playSeq(seq, 260);
+      timeouts.push(setTimeout(() => !cancelled && stageKeys(), seq.length * 260 + 40));
+    } else if (combat.outcome) {
       const outcomePulses = seq.filter((p) => p.kind === 'outcome_win' || p.kind === 'outcome_lose');
       if (!outcomePulses.length) return;
       const key = combatFxOutcomeKey(combat.updatedAt, combat.outcome);
       if (!markCombatFxPlayed(key)) return;
-      outcomePulses.forEach((pulse, index) => {
-        timeouts.push(setTimeout(() => !cancelled && playPulse(pulse), index * 220));
-      });
+      playedKeys.push(key);
+      playSeq(outcomePulses, 220);
+      timeouts.push(setTimeout(() => !cancelled && stageKeys(), outcomePulses.length * 220 + 40));
     } else {
       const turnKey = combatFxTurnKey(combat.updatedAt, combat.turnNumber);
       if (!markCombatFxPlayed(turnKey)) return;
+      playedKeys.push(turnKey);
       const turnSeq = seq.filter((p) => p.kind !== 'outcome_win' && p.kind !== 'outcome_lose');
-      turnSeq.forEach((pulse, index) => {
-        timeouts.push(setTimeout(() => !cancelled && playPulse(pulse), index * 260));
-      });
+      playSeq(turnSeq, 260);
+      timeouts.push(setTimeout(() => !cancelled && stageKeys(), turnSeq.length * 260 + 40));
     }
 
     return () => {
@@ -211,6 +259,8 @@ export function CombatPanel({
     combat.turnNumber,
     combat.fxSequence,
     combat.lastFx,
+    freshFxPlayback,
+    onFxKeysPlayed,
     visualFxMuted,
     soundEnabled,
     vibrationEnabled,

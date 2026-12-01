@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Body, Button, Screen } from '@/src/design-system/ui';
-import { CombatPanel } from '@/src/design-system/CombatPanel';
+import { CombatPanel, type CombatFreshFxPlayback } from '@/src/design-system/CombatPanel';
 import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
 import { getDb } from '@/src/data/db/client';
 import { friendlyDbError } from '@/src/utils/dbErrors';
@@ -10,6 +10,7 @@ import {
   dismissCombat,
   getKingdomView,
   performCombatAction,
+  persistCombatFxPlayedKeys,
   skillNameForClass,
 } from '@/src/domain/services/kingdomService';
 import {
@@ -36,11 +37,13 @@ export default function KingdomCombatScreen() {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [freshFxPlayback, setFreshFxPlayback] = useState<CombatFreshFxPlayback | null>(null);
   const lock = useRef(false);
 
   const load = useCallback(async () => {
     try {
       setLoadError(null);
+      setFreshFxPlayback(null);
       const db = await getDb();
       setKingdom(await getKingdomView(db));
     } catch (e) {
@@ -52,7 +55,9 @@ export default function KingdomCombatScreen() {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   const run = async (
-    fn: (db: Awaited<ReturnType<typeof getDb>>) => Promise<{ message: string }>,
+    fn: (
+      db: Awaited<ReturnType<typeof getDb>>,
+    ) => Promise<{ message: string; fxPlayback?: CombatFreshFxPlayback | null }>,
     opts?: { syncGlobal?: boolean },
   ) => {
     if (lock.current || !kingdomUiLock.tryAcquire()) return;
@@ -62,6 +67,16 @@ export default function KingdomCombatScreen() {
       const db = await getDb();
       const r = await fn(db);
       setMsg(r.message);
+      if (r.fxPlayback) {
+        setFreshFxPlayback({
+          updatedAt: r.fxPlayback.updatedAt,
+          turnNumber: r.fxPlayback.turnNumber,
+          fxSequence: r.fxPlayback.fxSequence,
+          outcome: r.fxPlayback.outcome ?? null,
+        });
+      } else {
+        setFreshFxPlayback(null);
+      }
       const view = await getKingdomView(db);
       setKingdom(view);
       const ended = !!view.combat.outcome || !view.combat.active;
@@ -126,30 +141,61 @@ export default function KingdomCombatScreen() {
     onAttack: () => {
       const turn = kingdom.combat.turnNumber;
       const rev = kingdom.combat.updatedAt;
-      return run((db) => performCombatAction(db, 'attack', turn, rev).then((r) => ({ message: r.message })));
+      return run((db) =>
+        performCombatAction(db, 'attack', turn, rev).then((r) => ({
+          message: r.message,
+          fxPlayback: r.fxPlayback ?? null,
+        })),
+      );
     },
     onDefend: () => {
       const turn = kingdom.combat.turnNumber;
       const rev = kingdom.combat.updatedAt;
-      return run((db) => performCombatAction(db, 'defend', turn, rev).then((r) => ({ message: r.message })));
+      return run((db) =>
+        performCombatAction(db, 'defend', turn, rev).then((r) => ({
+          message: r.message,
+          fxPlayback: r.fxPlayback ?? null,
+        })),
+      );
     },
     onSkill: () => {
       const turn = kingdom.combat.turnNumber;
       const rev = kingdom.combat.updatedAt;
-      return run((db) => performCombatAction(db, 'skill', turn, rev).then((r) => ({ message: r.message })));
+      return run((db) =>
+        performCombatAction(db, 'skill', turn, rev).then((r) => ({
+          message: r.message,
+          fxPlayback: r.fxPlayback ?? null,
+        })),
+      );
     },
     onUltimate: () => {
       const turn = kingdom.combat.turnNumber;
       const rev = kingdom.combat.updatedAt;
-      return run((db) => performCombatAction(db, 'ultimate', turn, rev).then((r) => ({ message: r.message })));
+      return run((db) =>
+        performCombatAction(db, 'ultimate', turn, rev).then((r) => ({
+          message: r.message,
+          fxPlayback: r.fxPlayback ?? null,
+        })),
+      );
     },
     onPotion: (action: Extract<CombatAction, 'potion_heal' | 'potion_focus' | 'potion_guard'>) => {
       const turn = kingdom.combat.turnNumber;
       const rev = kingdom.combat.updatedAt;
       return run(
-        (db) => performCombatAction(db, action, turn, rev).then((r) => ({ message: r.message })),
+        (db) =>
+          performCombatAction(db, action, turn, rev).then((r) => ({
+            message: r.message,
+            fxPlayback: r.fxPlayback ?? null,
+          })),
         { syncGlobal: true },
       );
+    },
+    freshFxPlayback,
+    onFxKeysPlayed: (keys: string[]) => {
+      if (!keys.length) return;
+      void getDb()
+        .then((db) => persistCombatFxPlayedKeys(db, keys))
+        .catch(() => undefined);
     },
     onLeave: () =>
       run(
