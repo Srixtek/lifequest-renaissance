@@ -106,12 +106,26 @@ export function questBonusCeilingForSource(source: 'sport' | 'proches' | 'divers
   return Math.max(0, Math.floor(baseGoldForSource(source) * QUEST_BONUS_MULTIPLIER));
 }
 
+export interface RealActionGoldBreakdown {
+  /** Or nommé avant absorption dette compensation. */
+  grossGold: number;
+  /** Part absorbée par gold_compensation_debt. */
+  debtAbsorbed: number;
+  /** Or réellement crédité au portefeuille. */
+  netGold: number;
+}
+
 export interface RealActionFeedback {
+  /** Or net crédité (portefeuille). */
   baseGold: number;
   /** Action éligible mais or non versé car le plafond journalier partagé est atteint (l'action reste enregistrée). */
   capReached?: boolean;
   /** Montant du bonus quête crédité lors de la même opération (rare). */
   questBonusGold?: number;
+  /** Détail base : brut / dette / net. */
+  baseBreakdown?: RealActionGoldBreakdown;
+  /** Détail bonus quête si versé dans la même notification. */
+  bonusBreakdown?: RealActionGoldBreakdown;
 }
 
 /**

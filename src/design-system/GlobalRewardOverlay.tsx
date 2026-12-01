@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing, typography, useThemedStyles } from './theme';
 import { useRewardNotificationStore } from '../state/rewardNotificationStore';
 import { useFeedbackPrefsStore } from '../state/feedbackPrefsStore';
-import { playEloriaSfx } from '../domain/services/eloriaFeedback';
+import { playEloriaSfx, vibrateCombatPulse } from '../domain/services/eloriaFeedback';
+import { useReduceMotion } from './useReduceMotion';
 
 export function GlobalRewardOverlay() {
   const insets = useSafeAreaInsets();
@@ -14,26 +15,32 @@ export function GlobalRewardOverlay() {
   const translateY = useRef(new Animated.Value(-12)).current;
   const scale = useRef(new Animated.Value(1)).current;
   const soundEnabled = useFeedbackPrefsStore((s) => s.soundEnabled);
+  const vibrationEnabled = useFeedbackPrefsStore((s) => s.vibrationEnabled);
   const visualFxEnabled = useFeedbackPrefsStore((s) => s.visualFxEnabled);
+  const reduceMotion = useReduceMotion();
+  const motionReduced = reduceMotion || !visualFxEnabled;
 
   useEffect(() => {
     if (visible) {
       if (soundEnabled) void playEloriaSfx('reward');
+      if (vibrationEnabled) vibrateCombatPulse('reward');
       opacity.setValue(0);
-      translateY.setValue(-12);
-      scale.setValue(visualFxEnabled ? 0.9 : 1);
+      translateY.setValue(motionReduced ? 0 : -12);
+      scale.setValue(motionReduced ? 1 : 0.9);
       const motion = [
-        Animated.timing(opacity, { toValue: 1, duration: 220, useNativeDriver: true }),
-        Animated.spring(translateY, { toValue: 0, useNativeDriver: true, speed: 18, bounciness: 6 }),
+        Animated.timing(opacity, { toValue: 1, duration: motionReduced ? 120 : 220, useNativeDriver: true }),
       ];
-      if (visualFxEnabled) {
-        motion.push(Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 7 }));
+      if (!motionReduced) {
+        motion.push(
+          Animated.spring(translateY, { toValue: 0, useNativeDriver: true, speed: 18, bounciness: 6 }),
+          Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 7 }),
+        );
       }
       Animated.parallel(motion).start();
     } else {
       Animated.timing(opacity, { toValue: 0, duration: 200, useNativeDriver: true }).start();
     }
-  }, [visible, current?.id, opacity, translateY, scale, soundEnabled, visualFxEnabled]);
+  }, [visible, current?.id, opacity, translateY, scale, soundEnabled, vibrationEnabled, motionReduced]);
 
   const styles = useThemedStyles((c) => ({
     host: {
@@ -57,7 +64,7 @@ export function GlobalRewardOverlay() {
       paddingVertical: spacing.sm,
       paddingHorizontal: spacing.md,
       shadowColor: '#000',
-      shadowOpacity: 0.35,
+      shadowOpacity: motionReduced ? 0.2 : 0.35,
       shadowRadius: 8,
       shadowOffset: { width: 0, height: 4 },
       elevation: 8,
@@ -75,7 +82,9 @@ export function GlobalRewardOverlay() {
 
   const base = current.realAction?.baseGold ?? 0;
   const bonus = current.questBonusGold ?? current.realAction?.questBonusGold ?? 0;
-  const netGold = base + bonus;
+  const netGold = current.netGoldTotal ?? base + bonus;
+  const debtAbsorbed = current.debtAbsorbedTotal ?? 0;
+  const grossGold = current.grossGoldTotal ?? netGold + debtAbsorbed;
   const cap = current.realAction?.capReached;
   const showZero =
     current.zeroGain ||
@@ -91,6 +100,11 @@ export function GlobalRewardOverlay() {
               {current.actionLabel}
             </Text>
             {netGold > 0 ? <Text style={styles.gold}>Gain net · +{netGold} or</Text> : null}
+            {debtAbsorbed > 0 ? (
+              <Text style={styles.warn}>
+                Dette · {debtAbsorbed} or absorbé (brut {grossGold})
+              </Text>
+            ) : null}
             {base > 0 && bonus > 0 ? (
               <Text style={styles.meta}>
                 Détail · {base} base + {bonus} bonus

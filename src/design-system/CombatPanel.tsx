@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { EnemyId } from '../data/content/kingdom';
 import { SKILL_CONCENTRATION_COST, CONCENTRATION_MAX } from '../data/content/kingdom';
 import { ULTIMATE_GAUGE_COST, ULTIMATE_GAUGE_MAX, ULTIMATE_LABEL } from '../data/content/heroSkillTree';
@@ -8,7 +8,12 @@ import { CombatArenaArt } from './art/CombatArenaArt';
 import { RegionCombatBackdropArt } from './art/RegionCombatBackdropArt';
 import { CombatFighterArt } from './art/CombatFighterArt';
 import type { CombatAction, CombatFxPulse, CombatSnapshot } from '../domain/combat/combatEngine';
-import { COMBAT_POTIONS } from '../data/content/combatPotions';
+import { COMBAT_POTIONS, type CombatPotionId } from '../data/content/combatPotions';
+import {
+  combatFxOutcomeKey,
+  combatFxTurnKey,
+  markCombatFxPlayed,
+} from './combatFxPlayback';
 import type { ClassId } from '../domain/models/types';
 import { Button, Body } from './ui';
 import { colors, spacing, typography } from './theme';
@@ -25,6 +30,7 @@ type Props = {
   skillReady: boolean;
   ultimateReady?: boolean;
   potionsLeft?: number;
+  potionStocks?: Partial<Record<CombatPotionId, number>>;
   busy: boolean;
   reduceMotion?: boolean;
   onAttack: () => void;
@@ -62,6 +68,7 @@ export function CombatPanel({
   skillReady,
   ultimateReady = false,
   potionsLeft = 3,
+  potionStocks = {},
   busy,
   reduceMotion: reduceProp,
   onAttack,
@@ -84,7 +91,9 @@ export function CombatPanel({
   const [logExpanded, setLogExpanded] = useState(false);
   const [floatHint, setFloatHint] = useState<string | null>(null);
   const [potionOpen, setPotionOpen] = useState(false);
-  const fxPlaybackKey = useRef<string | null>(null);
+  const [guardHalo, setGuardHalo] = useState(false);
+  const [outcomeTint, setOutcomeTint] = useState<'win' | 'lose' | null>(null);
+  const heroLunge = useRef(new Animated.Value(0)).current;
   const { width: screenWidth } = useWindowDimensions();
   const [stageWidth, setStageWidth] = useState<number | null>(null);
   // Screen horizontal padding + FantasyPanel inner padding/borders.
@@ -103,20 +112,53 @@ export function CombatPanel({
         : combat.lastFx
           ? [combat.lastFx]
           : [];
-    if (!seq.length || combat.outcome) return;
-    const turnKey = `${combat.updatedAt}|${combat.turnNumber}`;
-    if (fxPlaybackKey.current === turnKey) return;
-    fxPlaybackKey.current = turnKey;
+    if (!seq.length) return;
 
     let cancelled = false;
     const timeouts: ReturnType<typeof setTimeout>[] = [];
 
+    const lungeHero = () => {
+      if (visualFxMuted) return;
+      heroLunge.setValue(0);
+      Animated.sequence([
+        Animated.timing(heroLunge, { toValue: 14, duration: 90, useNativeDriver: true }),
+        Animated.timing(heroLunge, { toValue: 0, duration: 140, useNativeDriver: true }),
+      ]).start();
+    };
+
     const playPulse = (fx: CombatFxPulse) => {
-      if (fx.kind === 'enemy_strike' || fx.kind === 'player_strike') {
+      if (fx.kind === 'outcome_win' || fx.kind === 'outcome_lose') {
+        if (!visualFxMuted) setOutcomeTint(fx.kind === 'outcome_win' ? 'win' : 'lose');
+        timeouts.push(setTimeout(() => setOutcomeTint(null), 480));
+        return;
+      }
+      if (
+        fx.kind === 'player_strike' ||
+        fx.kind === 'player_skill' ||
+        fx.kind === 'player_ultimate'
+      ) {
+        lungeHero();
+        if (!visualFxMuted) setFlash('hit');
+        if (soundEnabled) void playEloriaSfx('hit');
+        if (vibrationEnabled) vibrateCombatPulse('hit');
+        timeouts.push(setTimeout(() => setFlash(null), 220));
+        return;
+      }
+      if (fx.kind === 'player_heal') {
+        if (!visualFxMuted) setFloatHint(fx.heal != null ? `+${fx.heal}` : '+PV');
+        if (soundEnabled) void playEloriaSfx('reward');
+        timeouts.push(setTimeout(() => setFloatHint(null), 320));
+        return;
+      }
+      if (fx.kind === 'player_potion') {
+        if (!visualFxMuted) setFloatHint('Focus');
+        timeouts.push(setTimeout(() => setFloatHint(null), 280));
+        return;
+      }
+      if (fx.kind === 'enemy_strike') {
         if (!visualFxMuted) {
           setFlash('hit');
-          if (fx.kind === 'enemy_strike' && fx.damage != null) setFloatHint(`-${fx.damage}`);
-          else setFloatHint(null);
+          if (fx.damage != null) setFloatHint(`-${fx.damage}`);
         }
         if (soundEnabled) void playEloriaSfx('hit');
         if (vibrationEnabled) vibrateCombatPulse('hit');
@@ -126,16 +168,39 @@ export function CombatPanel({
             setFloatHint(null);
           }, 220),
         );
-      } else if (fx.kind === 'player_guard') {
-        if (!visualFxMuted) setFlash('defend');
+        return;
+      }
+      if (fx.kind === 'player_guard') {
+        if (!visualFxMuted) {
+          setFlash('defend');
+          setGuardHalo(true);
+        }
         if (vibrationEnabled) vibrateCombatPulse('defend');
-        timeouts.push(setTimeout(() => setFlash(null), 220));
+        timeouts.push(
+          setTimeout(() => {
+            setFlash(null);
+            setGuardHalo(false);
+          }, 240),
+        );
       }
     };
 
-    seq.forEach((pulse, index) => {
-      timeouts.push(setTimeout(() => !cancelled && playPulse(pulse), index * 260));
-    });
+    if (combat.outcome) {
+      const outcomePulses = seq.filter((p) => p.kind === 'outcome_win' || p.kind === 'outcome_lose');
+      if (!outcomePulses.length) return;
+      const key = combatFxOutcomeKey(combat.updatedAt, combat.outcome);
+      if (!markCombatFxPlayed(key)) return;
+      outcomePulses.forEach((pulse, index) => {
+        timeouts.push(setTimeout(() => !cancelled && playPulse(pulse), index * 220));
+      });
+    } else {
+      const turnKey = combatFxTurnKey(combat.updatedAt, combat.turnNumber);
+      if (!markCombatFxPlayed(turnKey)) return;
+      const turnSeq = seq.filter((p) => p.kind !== 'outcome_win' && p.kind !== 'outcome_lose');
+      turnSeq.forEach((pulse, index) => {
+        timeouts.push(setTimeout(() => !cancelled && playPulse(pulse), index * 260));
+      });
+    }
 
     return () => {
       cancelled = true;
@@ -150,12 +215,21 @@ export function CombatPanel({
     soundEnabled,
     vibrationEnabled,
     combat.outcome,
+    heroLunge,
   ]);
 
   return (
     <FantasyPanel>
       <View
-        style={[styles.stage, { minHeight: visual.stageHeight }, flash === 'hit' && !visualFxMuted && styles.flashHit, flash === 'defend' && !visualFxMuted && styles.flashDefend]}
+        style={[
+          styles.stage,
+          { minHeight: visual.stageHeight },
+          flash === 'hit' && !visualFxMuted && styles.flashHit,
+          flash === 'defend' && !visualFxMuted && styles.flashDefend,
+          guardHalo && !visualFxMuted && styles.guardHalo,
+          outcomeTint === 'win' && !visualFxMuted && styles.outcomeWinTint,
+          outcomeTint === 'lose' && !visualFxMuted && styles.outcomeLoseTint,
+        ]}
         onLayout={({ nativeEvent }) => {
           const w = Math.round(nativeEvent.layout.width);
           if (w > 0 && w !== stageWidth) setStageWidth(w);
@@ -173,7 +247,9 @@ export function CombatPanel({
         ) : null}
         <View style={styles.fighters}>
           <FighterSlot label={CLASS_LABELS[classId]} side="left">
-            <CombatFighterArt kind="hero" classId={classId} size={visual.fighterSize} pulse={!combat.outcome} />
+            <Animated.View style={{ transform: [{ translateX: heroLunge }] }}>
+              <CombatFighterArt kind="hero" classId={classId} size={visual.fighterSize} pulse={!combat.outcome} />
+            </Animated.View>
           </FighterSlot>
           <Text style={styles.vs}>vs</Text>
           <FighterSlot label={enemyDisplayName(enemyId)} side="right">
@@ -267,20 +343,25 @@ export function CombatPanel({
                 />
                 {potionOpen ? (
                   <View style={styles.potionPicker}>
-                    {COMBAT_POTIONS.map((p) => (
-                      <View key={p.id} style={styles.potionChoice}>
-                        <Button
-                          label={p.name}
-                          variant="secondary"
-                          compact
-                          disabled={busy}
-                          onPress={() => {
-                            setPotionOpen(false);
-                            onPotion(p.id);
-                          }}
-                        />
-                      </View>
-                    ))}
+                    {COMBAT_POTIONS.map((p) => {
+                      const stock = potionStocks[p.id] ?? 0;
+                      const training = combatMode === 'training';
+                      const canUse = training ? potionsLeft > 0 : stock > 0;
+                      return (
+                        <View key={p.id} style={styles.potionChoice}>
+                          <Button
+                            label={`${p.name} · inv. ${training ? '∞' : stock}`}
+                            variant="secondary"
+                            compact
+                            disabled={busy || !canUse}
+                            onPress={() => {
+                              setPotionOpen(false);
+                              onPotion(p.id);
+                            }}
+                          />
+                        </View>
+                      );
+                    })}
                   </View>
                 ) : null}
               </View>
@@ -441,6 +522,9 @@ const styles = StyleSheet.create({
   },
   flashHit: { borderColor: colors.warn },
   flashDefend: { borderColor: colors.emeraldDim },
+  guardHalo: { borderColor: colors.emerald, shadowColor: colors.emerald, shadowOpacity: 0.45, shadowRadius: 10 },
+  outcomeWinTint: { borderColor: colors.goldBright, backgroundColor: 'rgba(212,175,55,0.08)' },
+  outcomeLoseTint: { borderColor: colors.warn, backgroundColor: 'rgba(180,90,70,0.1)' },
   telegraphRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

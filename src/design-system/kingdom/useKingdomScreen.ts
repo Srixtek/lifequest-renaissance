@@ -4,6 +4,7 @@ import { getDb } from '../../data/db/client';
 import { friendlyDbError } from '../../utils/dbErrors';
 import { getKingdomView } from '../../domain/services/kingdomService';
 import { useAppStore } from '../../state/appStore';
+import { kingdomUiLock } from '../../state/kingdomUiLock';
 
 export function useKingdomScreen() {
   const refresh = useAppStore((s) => s.refresh);
@@ -24,7 +25,7 @@ export function useKingdomScreen() {
   );
 
   const runKingdom = async (fn: (db: Awaited<ReturnType<typeof getDb>>) => Promise<{ message: string }>) => {
-    if (lock.current) return;
+    if (lock.current || !kingdomUiLock.tryAcquire()) return;
     lock.current = true;
     setBusy(true);
     try {
@@ -37,6 +38,7 @@ export function useKingdomScreen() {
       setMsg(friendlyDbError(err));
     } finally {
       lock.current = false;
+      kingdomUiLock.release();
       setBusy(false);
     }
   };

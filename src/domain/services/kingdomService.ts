@@ -27,6 +27,8 @@ import * as kingdomRepo from '../../data/db/repositories/kingdomRepo';
 import * as combatVictoryRepo from '../../data/db/repositories/combatVictoryRepo';
 import * as profileRepo from '../../data/db/repositories/profileRepo';
 import * as rpgRepo from '../../data/db/repositories/rpgRepo';
+import { COMBAT_POTIONS, type CombatPotionId } from '../../data/content/combatPotions';
+import { potionStock } from './potionService';
 import {
   applyPlayerAction,
   combatStatsFromBonuses,
@@ -102,6 +104,14 @@ export async function getKingdomView(db: Conn) {
     'SELECT quantity FROM inventory_items WHERE item_id = ?',
     CAMPAIGN_TROPHY_ITEM_ID,
   );
+  const potionStocks: Record<CombatPotionId, number> = {
+    potion_heal: 0,
+    potion_focus: 0,
+    potion_guard: 0,
+  };
+  for (const p of COMBAT_POTIONS) {
+    potionStocks[p.id] = await potionStock(db, p.id);
+  }
   return {
     forge: {
       level: forge.level,
@@ -115,6 +125,7 @@ export async function getKingdomView(db: Conn) {
     combatBonuses: await getKingdomCombatBonuses(db),
     gold,
     combat,
+    potionStocks,
     classId,
     canUpgrade: !!(nextLevel && upgradeCost !== null && gold >= upgradeCost),
     hasTrophy: combat.firstWinRewarded,

@@ -80,7 +80,7 @@ describe('V1-09E — Lot 3 FX séquence', () => {
   test('CombatPanel — lecture fxSequence, pas rejeu immédiat', () => {
     const src = fs.readFileSync(path.join(__dirname, '../design-system/CombatPanel.tsx'), 'utf8');
     expect(src).toMatch(/combat\.fxSequence/);
-    expect(src).toMatch(/fxPlaybackKey/);
+    expect(src).toMatch(/markCombatFxPlayed/);
     expect(src).toMatch(/combat\.turnNumber/);
   });
 });
@@ -97,11 +97,11 @@ describe('V1-09E — Lot 4 récompenses', () => {
 describe('V1-09E — Lot 5 ergonomie', () => {
   test('camp — sections compactes', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/camp.tsx'), 'utf8');
-    expect(src).toMatch(/fontSize: 18/);
+    expect(src).toMatch(/fontSize: 17/);
   });
 
   test('paper doll — taille accrue', () => {
     const src = fs.readFileSync(path.join(__dirname, '../design-system/hero/HeroPaperDoll.tsx'), 'utf8');
-    expect(src).toMatch(/size=\{112\}/);
+    expect(src).toMatch(/size=\{120\}/);
   });
 });

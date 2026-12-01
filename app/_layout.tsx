@@ -55,6 +55,15 @@ function RootStack() {
         }}
       />
       <Stack.Screen
+        name="tools/visual-preview"
+        options={{
+          headerShown: true,
+          title: 'Aperçu visuel (dev)',
+          headerStyle: { backgroundColor: colors.bgElevated },
+          headerTintColor: colors.ink,
+        }}
+      />
+      <Stack.Screen
         name="journal/index"
         options={{
           headerShown: true,

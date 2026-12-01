@@ -114,7 +114,7 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
       <View style={styles.row}>
         {renderSlot('hand', true)}
         <View style={styles.centerCol}>
-          <HeroPortraitArt classId={classId} size={112} />
+          <HeroPortraitArt classId={classId} size={120} />
           {renderSlot('body', true)}
         </View>
         {renderSlot('trinket', true)}
