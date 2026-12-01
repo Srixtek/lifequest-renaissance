@@ -5,10 +5,15 @@ import { spacing, typography, useThemedStyles } from './theme';
 import type { BilanDayVisual, BilanMonthDay } from '@/src/domain/services/bilanAnalyticsService';
 import { datesInMonth, parseYearMonth } from '@/src/domain/rules/bilanCalendar';
 import { getDb } from '@/src/data/db/client';
-import { aggregateByDate } from '@/src/data/db/repositories/alcoholRepo';
-import { alcoholLogicalDate } from '@/src/domain/rules/alcohol';
 import * as profileRepo from '@/src/data/db/repositories/profileRepo';
-import { addDays } from '@/src/domain/rules/dates';
+import {
+  alcoholMonthVisualsForDb,
+  diversMonthVisualsForDb,
+  pornMonthVisualsForDb,
+  screenFreeMonthVisualsForDb,
+  sportMonthVisualsForDb,
+  vapeMonthVisualsForDb,
+} from '@/src/domain/services/trackerMonthVisualsService';
 import { Body } from './ui';
 
 type LoadDayVisuals = (start: string, end: string) => Promise<Record<string, BilanDayVisual>>;
@@ -114,93 +119,23 @@ export function TrackerMonthCalendarSection({
 }
 
 export async function diversMonthVisuals(start: string, end: string): Promise<Record<string, BilanDayVisual>> {
-  const db = await getDb();
-  const rows = await db.getAllAsync<{ local_date: string; n: number }>(
-    `SELECT local_date, COUNT(*) AS n FROM divers_completions
-     WHERE status = 'active' AND local_date >= ? AND local_date <= ?
-     GROUP BY local_date`,
-    start,
-    end,
-  );
-  const out: Record<string, BilanDayVisual> = {};
-  for (const r of rows) out[r.local_date] = Number(r.n) > 0 ? 'success' : 'unknown';
-  return out;
+  return diversMonthVisualsForDb(await getDb(), start, end);
 }
 
 export async function alcoholMonthVisuals(start: string, end: string): Promise<Record<string, BilanDayVisual>> {
-  const db = await getDb();
-  const rows = await aggregateByDate(db, start, end);
-  const zeros = await db.getAllAsync<{ local_date: string }>(
-    `SELECT local_date FROM alcohol_zero_days
-     WHERE revoked_at IS NULL AND local_date >= ? AND local_date <= ?`,
-    start,
-    end,
-  );
-  const out: Record<string, BilanDayVisual> = {};
-  for (const z of zeros) out[z.local_date] = 'observation';
-  for (const r of rows) {
-    out[r.localDate] = r.totalMg > 0 ? 'partial' : 'success';
-  }
-  return out;
+  return alcoholMonthVisualsForDb(await getDb(), start, end);
 }
 
 export async function sportMonthVisuals(start: string, end: string): Promise<Record<string, BilanDayVisual>> {
-  const db = await getDb();
-  const rows = await db.getAllAsync<{ local_date: string; achieved: number; total: number }>(
-    `SELECT local_date,
-            SUM(CASE WHEN outcome = 'achieved' THEN 1 ELSE 0 END) AS achieved,
-            COUNT(*) AS total
-     FROM sport_sessions
-     WHERE status = 'active' AND local_date >= ? AND local_date <= ?
-     GROUP BY local_date`,
-    start,
-    end,
-  );
-  const out: Record<string, BilanDayVisual> = {};
-  for (const r of rows) {
-    const achieved = Number(r.achieved);
-    const total = Number(r.total);
-    out[r.local_date] = achieved === total && total > 0 ? 'success' : achieved > 0 ? 'partial' : 'fail';
-  }
-  return out;
-}
-
-async function abstinenceMonthVisuals(
-  table: 'vape_main_sessions' | 'porn_main_sessions',
-  relapseReason: string,
-  start: string,
-  end: string,
-): Promise<Record<string, BilanDayVisual>> {
-  const db = await getDb();
-  const profile = await profileRepo.getProfile(db);
-  const tz = profile?.timezone ?? undefined;
-  const dayStartHour = profile?.dayStartHour ?? 4;
-  const rows = await db.getAllAsync<{ ended_at: string | null; started_at: string; end_reason: string | null; status: string }>(
-    `SELECT ended_at, started_at, end_reason, status FROM ${table} WHERE status IN ('closed', 'voided')`,
-  );
-  const out: Record<string, BilanDayVisual> = {};
-  for (const s of rows) {
-    const anchor = s.ended_at ?? s.started_at;
-    const day = alcoholLogicalDate(new Date(anchor), tz, dayStartHour);
-    if (day < start || day > end) continue;
-    if (s.end_reason === relapseReason) {
-      out[day] = 'fail';
-      continue;
-    }
-    if (s.status === 'closed') {
-      const prev = out[day];
-      if (prev !== 'fail') out[day] = 'success';
-    }
-  }
-  return out;
+  return sportMonthVisualsForDb(await getDb(), start, end);
 }
 
 export async function vapeMonthVisuals(start: string, end: string): Promise<Record<string, BilanDayVisual>> {
-  return abstinenceMonthVisuals('vape_main_sessions', 'vaped', start, end);
+  return vapeMonthVisualsForDb(await getDb(), start, end);
 }
 
 export async function pornMonthVisuals(start: string, end: string): Promise<Record<string, BilanDayVisual>> {
-  return abstinenceMonthVisuals('porn_main_sessions', 'relapsed', start, end);
+  return pornMonthVisualsForDb(await getDb(), start, end);
 }
 
 export async function screenFreeMonthVisuals(
@@ -210,21 +145,8 @@ export async function screenFreeMonthVisuals(
   dayStartHour = 4,
 ): Promise<Record<string, BilanDayVisual>> {
   const db = await getDb();
-  const lo = addDays(start, -1);
-  const hi = addDays(end, 2);
-  const rows = await db.getAllAsync<{ ended_utc: string; user_confirmed: number; duration_sec: number | null; state: string }>(
-    `SELECT ended_utc, user_confirmed, duration_sec, state FROM challenge_sessions
-     WHERE type = 'no_screen' AND state IN ('completed', 'interrupted')
-       AND ended_utc IS NOT NULL AND substr(ended_utc, 1, 10) >= ? AND substr(ended_utc, 1, 10) <= ?`,
-    lo,
-    hi,
-  );
-  const out: Record<string, BilanDayVisual> = {};
-  for (const r of rows) {
-    const day = alcoholLogicalDate(new Date(r.ended_utc), timeZone, dayStartHour);
-    if (day < start || day > end) continue;
-    const validated = r.state === 'completed' && r.user_confirmed === 1;
-    out[day] = validated ? 'success' : 'partial';
-  }
-  return out;
+  const profile = timeZone == null ? await profileRepo.getProfile(db) : null;
+  const tz = timeZone ?? profile?.timezone ?? undefined;
+  const dsh = dayStartHour ?? profile?.dayStartHour ?? 4;
+  return screenFreeMonthVisualsForDb(db, start, end, tz, dsh);
 }

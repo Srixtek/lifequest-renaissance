@@ -3,6 +3,7 @@ import { LayoutChangeEvent, Pressable, Text, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 import { spacing, typography, useThemedStyles } from '../theme';
 import type { HeroSkillBoard } from '../../domain/services/heroSkillService';
+import { skillKindLabelFr } from '../../data/content/heroSkillTree';
 
 type Props = {
   board: HeroSkillBoard;
@@ -34,10 +35,18 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    locked: { borderColor: colors.line, opacity: 0.5 },
+    locked: { borderColor: colors.line, opacity: 0.5, backgroundColor: colors.bgElevated },
     available: { borderColor: colors.gold, backgroundColor: colors.card },
     acquired: { borderColor: colors.emerald, backgroundColor: colors.bgElevated },
-    name: { ...typography.caption, fontWeight: '700', color: colors.ink, textAlign: 'center', fontSize: 11 },
+    name: {
+      ...typography.caption,
+      fontWeight: '700',
+      color: colors.ink,
+      textAlign: 'center',
+      fontSize: 11,
+      zIndex: 2,
+    },
+    nodeContent: { zIndex: 2, alignItems: 'center', justifyContent: 'center' },
     cost: { ...typography.caption, color: colors.muted, fontSize: 10, marginTop: 2 },
     rowHint: { ...typography.caption, color: colors.muted, textAlign: 'center', width: '100%', marginBottom: spacing.xs },
     edge: { position: 'absolute', left: 0, top: 0 },
@@ -133,13 +142,15 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
                 ]}
                 onPress={() => onSelect(n.id)}
               >
-                <Text style={styles.name} numberOfLines={2}>
-                  {n.name}
-                  {n.state === 'acquired' ? ' ✓' : ''}
-                </Text>
-                <Text style={styles.cost}>
-                  {n.kind} · {n.cost} pt{n.cost > 1 ? 's' : ''}
-                </Text>
+                <View style={styles.nodeContent}>
+                  <Text style={styles.name} numberOfLines={2} ellipsizeMode="tail">
+                    {n.name}
+                    {n.state === 'acquired' ? ' ✓' : ''}
+                  </Text>
+                  <Text style={styles.cost}>
+                    {skillKindLabelFr(n.kind)} · {n.cost} pt{n.cost > 1 ? 's' : ''}
+                  </Text>
+                </View>
               </Pressable>
             ))}
           </View>

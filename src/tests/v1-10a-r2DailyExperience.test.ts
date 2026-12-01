@@ -23,7 +23,7 @@ describe('V1-10A-R2 — calendriers trackers', () => {
   });
 
   test('sans écran — requête mois bornée', () => {
-    const src = fs.readFileSync(path.join(__dirname, '../design-system/TrackerMonthCalendarSection.tsx'), 'utf8');
+    const src = fs.readFileSync(path.join(__dirname, '../domain/services/trackerMonthVisualsService.ts'), 'utf8');
     expect(src).toMatch(/substr\(ended_utc, 1, 10\)/);
   });
 

@@ -1,4 +1,4 @@
-import { getDb } from '@/src/data/db/client';
+import { getDb, type Db } from '@/src/data/db/client';
 import * as diversRepo from '@/src/data/db/repositories/diversRepo';
 import { DIVERS_ACTIVITY_BY_ID } from '@/src/data/content/diversActivities';
 import { listDaySessions } from '@/src/domain/services/sportTrackerService';
@@ -95,6 +95,16 @@ async function abstinenceDayLines(
     const day = alcoholLogicalDate(new Date(anchor), timeZone, dayStartHour);
     if (day !== localDate) continue;
     const startDay = alcoholLogicalDate(new Date(s.started_at), timeZone, dayStartHour);
+    if (s.status === 'voided') {
+      lines.push({
+        id: s.id,
+        primary: `${formatWhen(s.started_at, timeZone)} · annulée`,
+        secondary: 'session annulée — sans impact sur le calendrier',
+        struck: true,
+        muted: true,
+      });
+      continue;
+    }
     const relapsed = s.end_reason === relapseReason;
     const voluntary = s.status === 'closed' && !relapsed;
     const dur = s.duration_sec != null ? Math.floor(s.duration_sec / 60) : null;
@@ -106,8 +116,6 @@ async function abstinenceDayLines(
           ? `${formatWhen(anchor, timeZone)} · abstinence tenue${dur != null ? ` (${dur} min)` : ''}`
           : `${formatWhen(s.started_at, timeZone)} · période`,
       secondary: startDay !== localDate ? `début : ${startDay}` : undefined,
-      struck: s.status === 'voided',
-      muted: s.status === 'voided',
     });
   }
   lines.sort((a, b) => a.primary.localeCompare(b.primary));
@@ -117,9 +125,9 @@ async function abstinenceDayLines(
 export async function loadTrackerDayDetail(
   category: TrackerDayDetailCategory,
   localDate: string,
-  opts?: { timeZone?: string; dayStartHour?: number },
+  opts?: { timeZone?: string; dayStartHour?: number; db?: Db },
 ): Promise<TrackerDayDetail> {
-  const db = await getDb();
+  const db = opts?.db ?? (await getDb());
   const ctx = opts?.timeZone != null ? { timeZone: opts.timeZone, dayStartHour: opts.dayStartHour ?? 4 } : await profileCtx(db);
 
   if (category === 'sport') {
@@ -169,24 +177,48 @@ export async function loadTrackerDayDetail(
       lo,
       hi,
     );
+    const sorted = [...rows].sort((a, b) => {
+      const ea = a.ended_utc ?? '';
+      const eb = b.ended_utc ?? '';
+      return ea.localeCompare(eb) || a.id.localeCompare(b.id);
+    });
     const lines: TrackerDayDetailLine[] = [];
-    for (const s of rows) {
+    for (const s of sorted) {
       const ended = s.ended_utc!;
       const day = alcoholLogicalDate(new Date(ended), ctx.timeZone, ctx.dayStartHour);
       if (day !== localDate) continue;
       const dur = s.duration_sec ?? 0;
       const min = Math.floor(dur / 60);
-      const validated = s.state === 'completed' && s.user_confirmed === 1 && dur >= SCREEN_SESSION_MIN_SEC;
-      const paliers = validated
+      const confirmed = s.state === 'completed' && s.user_confirmed === 1;
+      const rewarded = confirmed && dur >= SCREEN_SESSION_MIN_SEC;
+      const shortConfirmed = confirmed && dur < SCREEN_SESSION_MIN_SEC;
+      const interrupted = s.state === 'interrupted';
+      const statusLabel = interrupted
+        ? 'interrompue'
+        : rewarded
+          ? 'validée'
+          : shortConfirmed
+            ? 'validée (<15 min, sans récompense)'
+            : 'non validée';
+      const paliers = rewarded
         ? SCREEN_FREE_MILESTONE_MINUTES.filter((m) => min >= m)
             .map((m) => (m >= 60 ? `${m / 60} h` : `${m} min`))
             .join(', ')
         : '';
       lines.push({
         id: s.id,
-        primary: `${formatWhen(ended, ctx.timeZone)} · ${validated ? 'validée' : 'interrompue ou non validée'} · ${min} min`,
-        secondary: validated && paliers ? `paliers : ${paliers}` : validated ? 'succès enregistré' : '≠ succès',
-        muted: !validated,
+        primary: `${formatWhen(ended, ctx.timeZone)} · ${statusLabel} · ${min} min`,
+        secondary:
+          rewarded && paliers
+            ? `paliers : ${paliers}`
+            : rewarded
+              ? 'succès enregistré'
+              : shortConfirmed
+                ? 'enregistrée sans palier récompense'
+                : interrupted
+                  ? 'session interrompue'
+                  : '≠ succès',
+        muted: !rewarded,
       });
     }
     return {
