@@ -104,6 +104,7 @@ suite('V1-09K — économie dette / plafond / annulation', () => {
     );
     expect(Number(claimsBefore?.c)).toBeGreaterThan(0);
     const voidAt = new Date(claimAt.getTime() + MIN);
+    const balBeforeVoid = await rpgRepo.getGoldBalance(t.db);
     const v = await voidVapeSession(t.db, sid, voidAt);
     expect(v.ok).toBe(true);
     const claimsAfter = await t.db.getFirstAsync<{ c: number }>(
@@ -111,6 +112,14 @@ suite('V1-09K — économie dette / plafond / annulation', () => {
       sid,
     );
     expect(Number(claimsAfter?.c)).toBe(0);
+    expect(await rpgRepo.getGoldBalance(t.db)).toBe(balBeforeVoid);
+    expect(
+      Number(
+        (await t.db.getFirstAsync<{ amount_owed: number }>(
+          `SELECT amount_owed FROM gold_compensation_debt WHERE id = 'gcd09k3'`,
+        ))?.amount_owed,
+      ),
+    ).toBe(10);
   });
 
   test('backup rempli migration 034 + fk_check', async () => {

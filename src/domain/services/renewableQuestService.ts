@@ -557,8 +557,28 @@ async function spawnRenewal(tx: Conn, category: string, excludeTemplateId: strin
   await renewableQuestRepo.insertOffered(tx, createId('rnw'), next.id, next.category, next.rewardGold, at);
 }
 
-export async function claimRenewableQuest(db: Db, instanceId: string, now = new Date()): Promise<{ ok: boolean; message: string; gold?: number; balance?: number }> {
-  let result: { ok: boolean; message: string; gold?: number; balance?: number } = { ok: false, message: 'Réclamation impossible.' };
+export async function claimRenewableQuest(
+  db: Db,
+  instanceId: string,
+  now = new Date(),
+): Promise<{
+  ok: boolean;
+  message: string;
+  gold?: number;
+  balance?: number;
+  grossGold?: number;
+  netCredited?: number;
+  debtSettled?: number;
+}> {
+  let result: {
+    ok: boolean;
+    message: string;
+    gold?: number;
+    balance?: number;
+    grossGold?: number;
+    netCredited?: number;
+    debtSettled?: number;
+  } = { ok: false, message: 'Réclamation impossible.' };
   await db.withExclusiveTransactionAsync(async (tx) => {
     const row = await renewableQuestRepo.getInstance(tx, instanceId);
     if (row?.status === 'claimed') {
@@ -655,16 +675,27 @@ export async function claimRenewableQuest(db: Db, instanceId: string, now = new 
     const legacy = await isLegacyQuestAcceptance(tx, row.acceptedAt);
     let payout = 0;
     let bonusGold = 0;
+    let grossGold = 0;
+    let netCredited = 0;
+    let debtSettled = 0;
+    const applyRenewableCredit = async (grant: number): Promise<void> => {
+      if (grant <= 0) return;
+      const ins = await rpgRepo.creditGold(tx, grant, `Quête « ${template.title} »`, renewableRewardKey(instanceId), at);
+      if (ins.status !== 'inserted') return;
+      grossGold = ins.gross;
+      netCredited = ins.netCredited;
+      debtSettled = ins.debtSettled;
+      payout = ins.gross;
+    };
     if (legacy) {
       const dayStart = utcDayStart(now);
       const earnedToday = await getRenewableGoldEarnedToday(tx, dayStart);
-      payout = template.rewardGold;
-      if (earnedToday + payout > RENEWABLE_GOLD_DAILY_CAP) {
-        payout = Math.max(0, RENEWABLE_GOLD_DAILY_CAP - earnedToday);
+      const grant = template.rewardGold;
+      let capped = grant;
+      if (earnedToday + grant > RENEWABLE_GOLD_DAILY_CAP) {
+        capped = Math.max(0, RENEWABLE_GOLD_DAILY_CAP - earnedToday);
       }
-      if (payout > 0) {
-        await rpgRepo.addGold(tx, payout, `Quête « ${template.title} »`, renewableRewardKey(instanceId), at);
-      }
+      await applyRenewableCredit(capped);
     } else if (dailyEvidence) {
       bonusGold = await creditQuestBonus(tx, {
         instanceId,
@@ -676,13 +707,12 @@ export async function claimRenewableQuest(db: Db, instanceId: string, now = new 
     } else {
       const dayStart = utcDayStart(now);
       const earnedToday = await getRenewableGoldEarnedToday(tx, dayStart);
-      payout = template.rewardGold;
-      if (earnedToday + payout > RENEWABLE_GOLD_DAILY_CAP) {
-        payout = Math.max(0, RENEWABLE_GOLD_DAILY_CAP - earnedToday);
+      const grant = template.rewardGold;
+      let capped = grant;
+      if (earnedToday + grant > RENEWABLE_GOLD_DAILY_CAP) {
+        capped = Math.max(0, RENEWABLE_GOLD_DAILY_CAP - earnedToday);
       }
-      if (payout > 0) {
-        await rpgRepo.addGold(tx, payout, `Quête « ${template.title} »`, renewableRewardKey(instanceId), at);
-      }
+      await applyRenewableCredit(capped);
     }
     if (dailyEvidence) {
       await insertEvidenceClaim(tx, {
@@ -711,6 +741,9 @@ export async function claimRenewableQuest(db: Db, instanceId: string, now = new 
       message,
       gold: payout,
       balance,
+      grossGold: grossGold > 0 ? grossGold : payout > 0 ? payout : undefined,
+      netCredited: grossGold > 0 ? netCredited : undefined,
+      debtSettled: grossGold > 0 ? debtSettled : undefined,
     };
   });
   return result;

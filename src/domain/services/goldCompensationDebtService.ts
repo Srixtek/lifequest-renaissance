@@ -72,28 +72,27 @@ export async function restoreDebtRepaymentsForCredit(
   for (const row of rows) {
     const pay = Number(row.amount);
     if (pay <= 0) continue;
+    const undoKey = `${row.idempotency_key}:restore:${creditKey}`;
+    const dup = await tx.getFirstAsync<{ id: string }>(
+      `SELECT id FROM wallet_ledger WHERE idempotency_key = ?`,
+      undoKey,
+    );
+    if (dup) continue;
     const prefix = 'compensation:debt-repay:';
     const rest = row.idempotency_key.slice(prefix.length);
     const colon = rest.indexOf(':');
     if (colon < 0) continue;
     const debtId = rest.slice(0, colon);
-    await tx.runAsync(`UPDATE gold_compensation_debt SET amount_owed = amount_owed + ? WHERE id = ?`, pay, debtId);
-    const undoKey = `${row.idempotency_key}:restore:${createdAt}`;
-    const dup = await tx.getFirstAsync<{ id: string }>(
-      `SELECT id FROM wallet_ledger WHERE idempotency_key = ?`,
+    await tx.runAsync(
+      `INSERT INTO wallet_ledger (id, resource, amount, reason, idempotency_key, created_at)
+       VALUES (?, 'gold', ?, ?, ?, ?)`,
+      createId('wal'),
+      -pay,
+      `Annulation remboursement dette (${creditKey})`,
       undoKey,
+      createdAt,
     );
-    if (!dup) {
-      await tx.runAsync(
-        `INSERT INTO wallet_ledger (id, resource, amount, reason, idempotency_key, created_at)
-         VALUES (?, 'gold', ?, ?, ?, ?)`,
-        createId('wal'),
-        -pay,
-        `Annulation remboursement dette (${creditKey})`,
-        undoKey,
-        createdAt,
-      );
-    }
+    await tx.runAsync(`UPDATE gold_compensation_debt SET amount_owed = amount_owed + ? WHERE id = ?`, pay, debtId);
     restored += pay;
   }
   return restored;
