@@ -510,6 +510,12 @@ export function forgeResaleGold(def: ForgeEquipmentDef, upgradeLevel = 0): numbe
   return Math.max(1, Math.floor(invested * 0.5));
 }
 
+export const FORGE_RARITY_LABELS: Record<ForgeRarity, string> = {
+  common: 'Commun',
+  uncommon: 'Peu commun',
+  rare: 'Rare',
+};
+
 export const EQUIP_SLOT_LABELS: Record<ForgeEquipSlot, string> = {
   hand: 'Arme',
   body: 'Armure',

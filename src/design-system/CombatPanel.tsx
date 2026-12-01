@@ -42,6 +42,8 @@ type Props = {
   potionStocks?: Partial<Record<CombatPotionId, number>>;
   busy: boolean;
   reduceMotion?: boolean;
+  /** False when combat écran n’est pas au premier plan — coupe les boucles visuelles. */
+  visualFxLive?: boolean;
   onAttack: () => void;
   onDefend: () => void;
   onSkill: () => void;
@@ -91,6 +93,7 @@ export function CombatPanel({
   potionStocks = {},
   busy,
   reduceMotion: reduceProp,
+  visualFxLive = true,
   onAttack,
   onDefend,
   onSkill,
@@ -110,6 +113,7 @@ export function CombatPanel({
   const [flash, setFlash] = useState<'hit' | 'defend' | null>(null);
   const [logExpanded, setLogExpanded] = useState(false);
   const [floatHint, setFloatHint] = useState<string | null>(null);
+  const [floatSide, setFloatSide] = useState<'hero' | 'enemy' | null>(null);
   const [potionOpen, setPotionOpen] = useState(false);
   const [guardHalo, setGuardHalo] = useState(false);
   const [outcomeTint, setOutcomeTint] = useState<'win' | 'lose' | null>(null);
@@ -127,17 +131,14 @@ export function CombatPanel({
 
   useEffect(() => {
     const isFreshTurn = matchesFreshPlayback(combat, freshFxPlayback);
-    const snapshotSeq =
-      combat.fxSequence?.length
-        ? combat.fxSequence
-        : combat.lastFx
-          ? [combat.lastFx]
-          : [];
-    const seq =
-      isFreshTurn && freshFxPlayback?.fxSequence?.length
-        ? freshFxPlayback.fxSequence
-        : snapshotSeq;
-    if (!seq.length) return;
+    const freshSeq =
+      isFreshTurn && freshFxPlayback?.fxSequence?.length ? freshFxPlayback.fxSequence : null;
+    const outcomeReloadSeq =
+      !isFreshTurn && combat.outcome && combat.fxSequence?.length
+        ? combat.fxSequence.filter((p) => p.kind === 'outcome_win' || p.kind === 'outcome_lose')
+        : null;
+    const seq = freshSeq ?? outcomeReloadSeq;
+    if (!seq?.length) return;
 
     let cancelled = false;
     const timeouts: ReturnType<typeof setTimeout>[] = [];
@@ -171,19 +172,36 @@ export function CombatPanel({
         return;
       }
       if (fx.kind === 'player_heal') {
-        if (!visualFxMuted) setFloatHint(fx.heal != null ? `+${fx.heal}` : '+PV');
+        if (!visualFxMuted) {
+          setFloatSide('hero');
+          setFloatHint(fx.heal != null ? `+${fx.heal}` : '+PV');
+        }
         if (soundEnabled) void playEloriaSfx('reward');
-        timeouts.push(setTimeout(() => setFloatHint(null), 320));
+        timeouts.push(
+          setTimeout(() => {
+            setFloatHint(null);
+            setFloatSide(null);
+          }, 320),
+        );
         return;
       }
       if (fx.kind === 'player_potion') {
-        if (!visualFxMuted) setFloatHint('Focus');
-        timeouts.push(setTimeout(() => setFloatHint(null), 280));
+        if (!visualFxMuted) {
+          setFloatSide('hero');
+          setFloatHint('Focus');
+        }
+        timeouts.push(
+          setTimeout(() => {
+            setFloatHint(null);
+            setFloatSide(null);
+          }, 280),
+        );
         return;
       }
       if (fx.kind === 'enemy_strike') {
         if (!visualFxMuted) {
           setFlash('hit');
+          setFloatSide('enemy');
           if (fx.damage != null) setFloatHint(`-${fx.damage}`);
         }
         if (soundEnabled) void playEloriaSfx('hit');
@@ -192,6 +210,7 @@ export function CombatPanel({
           setTimeout(() => {
             setFlash(null);
             setFloatHint(null);
+            setFloatSide(null);
           }, 220),
         );
         return;
@@ -258,7 +277,6 @@ export function CombatPanel({
     combat.updatedAt,
     combat.turnNumber,
     combat.fxSequence,
-    combat.lastFx,
     freshFxPlayback,
     onFxKeysPlayed,
     visualFxMuted,
@@ -293,17 +311,29 @@ export function CombatPanel({
           <CombatArenaArt height={visual.stageHeight} />
         )}
         {floatHint && !visualFxMuted ? (
-          <Text style={styles.floatDamage}>{floatHint}</Text>
+          <Text style={[styles.floatDamage, floatSide === 'hero' ? styles.floatHero : styles.floatEnemy]}>
+            {floatHint}
+          </Text>
         ) : null}
         <View style={styles.fighters}>
           <FighterSlot label={CLASS_LABELS[classId]} side="left">
             <Animated.View style={{ transform: [{ translateX: heroLunge }] }}>
-              <CombatFighterArt kind="hero" classId={classId} size={visual.fighterSize} pulse={!combat.outcome} />
+              <CombatFighterArt
+                kind="hero"
+                classId={classId}
+                size={visual.fighterSize}
+                pulse={visualFxLive && !combat.outcome}
+              />
             </Animated.View>
           </FighterSlot>
           <Text style={styles.vs}>vs</Text>
           <FighterSlot label={enemyDisplayName(enemyId)} side="right">
-            <CombatFighterArt kind="enemy" enemyId={enemyId} size={visual.fighterSize} pulse={!combat.outcome} />
+            <CombatFighterArt
+              kind="enemy"
+              enemyId={enemyId}
+              size={visual.fighterSize}
+              pulse={visualFxLive && !combat.outcome}
+            />
           </FighterSlot>
         </View>
         <HpBar
@@ -324,23 +354,11 @@ export function CombatPanel({
         />
       </View>
 
-      <View style={styles.hpNumericRow}>
-        <Text style={styles.hpNumeric}>
-          Héros {combat.heroHp}/{combat.heroHpMax} PV
-        </Text>
-        <Text style={styles.hpNumeric}>
-          {enemyDisplayName(enemyId)} {combat.enemyHp}/{combat.enemyHpMax} PV
-        </Text>
-      </View>
-
       {combat.outcome ? (
         <OutcomeRecap combat={combat} classId={classId} enemyName={enemyDisplayName(enemyId)} />
       ) : (
         <>
           <View style={styles.telegraphRow}>
-            <Text style={styles.title} numberOfLines={2}>
-              {enemyDisplayName(enemyId)}
-            </Text>
             <ConcentrationMeter value={combat.concentration} max={CONCENTRATION_MAX} />
           </View>
           <UltimateGauge value={combat.ultimateGauge ?? 0} max={ULTIMATE_GAUGE_MAX} ready={ultimateReady} label={ULTIMATE_LABEL[classId]} />
@@ -584,14 +602,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   turnLine: { marginBottom: spacing.xs },
-  hpNumericRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
-    flexWrap: 'wrap',
-  },
-  hpNumeric: { ...typography.caption, color: colors.muted, fontWeight: '700', flex: 1, minWidth: 120 },
   actionRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'stretch', marginTop: spacing.xs },
   actionHalf: { flex: 1, minWidth: 0 },
   potionBlock: { marginTop: spacing.xs, gap: spacing.xs },
@@ -657,7 +667,6 @@ const styles = StyleSheet.create({
   logExpanded: { maxHeight: 140 },
   floatDamage: {
     position: 'absolute',
-    right: '28%',
     top: '32%',
     color: colors.warn,
     fontWeight: '800',
@@ -666,6 +675,8 @@ const styles = StyleSheet.create({
     textShadowRadius: 3,
     textShadowOffset: { width: 0, height: 1 },
   },
+  floatHero: { left: '18%' },
+  floatEnemy: { right: '18%' },
   logLine: { ...typography.caption, color: colors.muted, marginBottom: 2, fontSize: 11 },
   outcome: { borderRadius: 8, padding: spacing.md, marginVertical: spacing.sm, gap: spacing.xs },
   winStage: { backgroundColor: 'rgba(212,175,55,0.12)' },

@@ -85,6 +85,8 @@ describe('V1-09H — CombatPanel & flux combat', () => {
     expect(src).toMatch(/freshFxPlayback/);
     expect(src).toMatch(/onFxKeysPlayed/);
     expect(src).toMatch(/isFreshTurn/);
+    expect(src).not.toMatch(/snapshotSeq/);
+    expect(src).not.toMatch(/combat\.lastFx/);
   });
 
   test('combat écran — fxPlayback + persistCombatFxPlayedKeys', () => {

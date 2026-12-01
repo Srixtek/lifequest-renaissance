@@ -76,21 +76,21 @@ export function DetailSheet({ visible, title, subtitle, onClose, children, actio
               nestedScrollEnabled
             >
               {children}
+              {actions && actions.length > 0 ? (
+                <View style={styles.actions}>
+                  {actions.map((a) => (
+                    <Button
+                      key={a.label}
+                      label={a.label}
+                      variant={a.variant ?? 'primary'}
+                      disabled={a.disabled}
+                      compact
+                      onPress={a.onPress}
+                    />
+                  ))}
+                </View>
+              ) : null}
             </ScrollView>
-            {actions && actions.length > 0 ? (
-              <View style={styles.actions}>
-                {actions.map((a) => (
-                  <Button
-                    key={a.label}
-                    label={a.label}
-                    variant={a.variant ?? 'primary'}
-                    disabled={a.disabled}
-                    compact
-                    onPress={a.onPress}
-                  />
-                ))}
-              </View>
-            ) : null}
           </View>
         </Pressable>
       </Pressable>

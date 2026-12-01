@@ -56,7 +56,7 @@ export function notifyChronoGoldClaim(
 ) {
   const capReached = !!opts?.capReached;
   if (grantedGold <= 0 && !capReached) return;
-  if (grantedGold > 0) playMilestoneConfirmFx();
+  playMilestoneConfirmFx();
   const gross = opts?.grossGold ?? grantedGold;
   const debt = opts?.debtAbsorbed ?? 0;
   notifyRealActionReward({

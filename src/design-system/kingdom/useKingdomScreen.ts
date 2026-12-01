@@ -28,14 +28,29 @@ export function useKingdomScreen() {
     if (lock.current || !kingdomUiLock.tryAcquire()) return;
     lock.current = true;
     setBusy(true);
+    let actionMessage = '';
     try {
       const db = await getDb();
       const r = await fn(db);
+      actionMessage = r.message;
       setMsg(r.message);
+    } catch (err) {
+      setMsg(friendlyDbError(err));
+      lock.current = false;
+      kingdomUiLock.release();
+      setBusy(false);
+      return;
+    }
+    try {
       await refresh();
       await load();
     } catch (err) {
-      setMsg(friendlyDbError(err));
+      setMsg(`${actionMessage} · ${friendlyDbError(err)}`);
+      try {
+        await load();
+      } catch {
+        /* keep kingdom snapshot */
+      }
     } finally {
       lock.current = false;
       kingdomUiLock.release();

@@ -112,13 +112,6 @@ export default function CampScreen() {
     setVapeDelayMin(delayMinutesForTier(dash.state.tierIndex));
   }, [vapeGoal?.id]);
 
-  useFocusEffect(
-    useCallback(() => {
-      void refresh();
-      void reloadVapeHint();
-    }, [refresh, reloadVapeHint]),
-  );
-
   const reloadWhatToDo = useCallback(async () => {
     const db = await getDb();
     const w = await buildWhatToDoNow(db, {
@@ -130,10 +123,23 @@ export default function CampScreen() {
     setWhatToDo(w);
   }, [activeGoals, todayTracking, vapeDelayMin, vapeRunning]);
 
+  const showChronoSummaries = useMemo(
+    () =>
+      vapeAbstinenceMode ||
+      activeGoals.some(
+        (g) =>
+          g.templateId === 'porn_abstinence' ||
+          g.templateId === 'alcohol_limit' ||
+          g.templateId === 'screen_free',
+      ),
+    [activeGoals, vapeAbstinenceMode],
+  );
+
   useFocusEffect(
     useCallback(() => {
-      void reloadWhatToDo();
-    }, [reloadWhatToDo]),
+      void refresh();
+      void reloadVapeHint().then(() => reloadWhatToDo());
+    }, [refresh, reloadVapeHint, reloadWhatToDo]),
   );
 
   const onWhatToDo = useCallback(() => {
@@ -192,9 +198,7 @@ export default function CampScreen() {
             onPress={onWhatToDo}
             empty={whatToDo?.kind === 'idle'}
           />
-          {vapeAbstinenceMode || activeGoals.some((g) => g.templateId === 'porn_abstinence' || g.templateId === 'alcohol_limit') ? (
-            <CampChronoSummaries />
-          ) : null}
+          {showChronoSummaries ? <CampChronoSummaries /> : null}
           <Text style={[styles.sectionTitle, { marginTop: spacing.xs }]}>Priorités du jour</Text>
         {priorityGoals.length === 0 ? (
           <EmptyState
@@ -244,7 +248,9 @@ export default function CampScreen() {
         <View style={styles.quickRow}>
           <SecondaryLink label="Quêtes" onPress={() => router.push('/(tabs)/goals')} />
           <SecondaryLink label="Respiration" onPress={() => router.push('/tools/breathing')} />
-          <SecondaryLink label="Chronos" onPress={() => router.push('/tools/challenges')} />
+          {!showChronoSummaries ? (
+            <SecondaryLink label="Chronos" onPress={() => router.push('/tools/challenges')} />
+          ) : null}
           <SecondaryLink label="Bilan" onPress={() => router.push('/(tabs)/stats')} />
         </View>
         <View style={styles.quickRow}>

@@ -125,7 +125,8 @@ describe('V1-09F — Lot D ergonomie', () => {
 
   test('paper doll — taille accrue', () => {
     const src = fs.readFileSync(path.join(__dirname, '../design-system/hero/HeroPaperDoll.tsx'), 'utf8');
-    expect(src).toMatch(/size=\{120\}/);
+    expect(src).toMatch(/portraitSize/);
+    expect(src).toMatch(/onLayout/);
   });
 });
 

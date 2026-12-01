@@ -39,7 +39,8 @@ describe('V1-09D — combat FX structurés', () => {
 
   test('CombatPanel — pas de parsing journal pour FX', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '../design-system/CombatPanel.tsx'), 'utf8');
-    expect(src).toMatch(/combat\.lastFx/);
+    expect(src).toMatch(/freshFxPlayback/);
+    expect(src).not.toMatch(/combat\.lastFx/);
     expect(src).not.toMatch(/last\.includes\('dégâts'\)/);
     expect(src).toMatch(/soundEnabled/);
     expect(src).toMatch(/visualFxMuted/);

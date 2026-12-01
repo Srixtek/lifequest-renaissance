@@ -608,6 +608,8 @@ export type ClaimResult =
       balance: number;
       capReached: boolean;
       message: string;
+      grossGold?: number;
+      debtAbsorbed?: number;
     }
   | { ok: false; code: 'not_confirmed' | 'nothing_to_claim' | 'clock_anomaly' | 'session_unavailable' };
 
@@ -655,31 +657,36 @@ export async function claimPornRewards(
     const lines: ClaimedLine[] = [];
     const recordBonuses: Array<{ minutes: number; gold: number }> = [];
     let granted = 0;
+    let grossGold = 0;
+    let debtAbsorbed = 0;
     let stepsValidated = 0;
 
     for (const rec of alloc.records) {
       const key = recordLedgerKey(rec.minutes);
-      const r = await rpgRepo.addGold(
+      const r = await rpgRepo.creditGold(
         tx,
         rec.gold,
         `Pornographie — nouveau record ${formatDuration(rec.minutes * 60)}`,
         key,
         at,
       );
-      if (r === 'duplicate') continue;
+      if (r.status === 'duplicate') continue;
+      grossGold += r.status === 'inserted' ? r.gross : 0;
+      debtAbsorbed += r.status === 'inserted' ? r.debtSettled : 0;
+      const net = r.status === 'inserted' ? r.netCredited : 0;
       await pornMainRepo.insertClaim(tx, {
         id: createId('pcl'),
         kind: 'record',
         sessionId: session.id,
         step: rec.minutes,
         requestedGold: requestedRecord.get(rec.minutes) ?? rec.gold,
-        grantedGold: rec.gold,
+        grantedGold: net,
         ledgerKey: key,
         claimedAt: at,
       });
-      granted += rec.gold;
-      lines.push({ kind: 'record', step: rec.minutes, grantedGold: rec.gold });
-      recordBonuses.push({ minutes: rec.minutes, gold: rec.gold });
+      granted += net;
+      lines.push({ kind: 'record', step: rec.minutes, grantedGold: net });
+      recordBonuses.push({ minutes: rec.minutes, gold: net });
       await creditRealActionBase(
         tx,
         {
@@ -689,7 +696,7 @@ export async function claimPornRewards(
           actionKind: 'porn_record',
           occurredAt: at,
           skipWalletCredit: true,
-          existingGold: rec.gold,
+          existingGold: net,
         },
         now,
       );
@@ -697,21 +704,30 @@ export async function claimPornRewards(
 
     for (const st of alloc.paidSteps) {
       const key = stepLedgerKey(session.id, st.step);
-      const r = await rpgRepo.addGold(tx, st.gold, `Pornographie — palier ${stepLabel(st.step)} confirmé`, key, at);
-      if (r === 'duplicate') continue;
+      const r = await rpgRepo.creditGold(
+        tx,
+        st.gold,
+        `Pornographie — palier ${stepLabel(st.step)} confirmé`,
+        key,
+        at,
+      );
+      if (r.status === 'duplicate') continue;
+      grossGold += r.status === 'inserted' ? r.gross : 0;
+      debtAbsorbed += r.status === 'inserted' ? r.debtSettled : 0;
+      const net = r.status === 'inserted' ? r.netCredited : 0;
       await pornMainRepo.insertClaim(tx, {
         id: createId('pcl'),
         kind: 'step',
         sessionId: session.id,
         step: st.step,
         requestedGold: PORN_STEP_GOLD,
-        grantedGold: st.gold,
+        grantedGold: net,
         ledgerKey: key,
         claimedAt: at,
       });
-      granted += st.gold;
+      granted += net;
       stepsValidated += 1;
-      lines.push({ kind: 'step', step: st.step, grantedGold: st.gold });
+      lines.push({ kind: 'step', step: st.step, grantedGold: net });
       await creditRealActionBase(
         tx,
         {
@@ -721,7 +737,7 @@ export async function claimPornRewards(
           actionKind: 'porn_step',
           occurredAt: at,
           skipWalletCredit: true,
-          existingGold: st.gold,
+          existingGold: net,
         },
         now,
       );
@@ -781,6 +797,8 @@ export async function claimPornRewards(
       balance,
       capReached,
       message,
+      grossGold: grossGold > 0 ? grossGold : granted > 0 ? granted : undefined,
+      debtAbsorbed: debtAbsorbed > 0 ? debtAbsorbed : undefined,
     };
   });
   return result;

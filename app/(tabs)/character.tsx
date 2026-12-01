@@ -29,6 +29,7 @@ import {
   buildLiveHeroStats,
   HERO_TAB_LABELS,
   HERO_TABS,
+  slotLabel,
   type HeroTab,
 } from '@/src/design-system/hero/heroScreenModel';
 import { HeroPersonnagePanel } from '@/src/design-system/hero/HeroPersonnagePanel';
@@ -140,6 +141,12 @@ export default function CharacterScreen() {
     return () => sub.remove();
   }, []);
 
+  useEffect(() => {
+    if (!heroMsg || heroMsg.includes('Erreur')) return undefined;
+    const id = setTimeout(() => setHeroMsg(null), 3600);
+    return () => clearTimeout(id);
+  }, [heroMsg]);
+
   const level = character?.level ?? 1;
   const totalXp = character?.totalXp ?? 0;
   const inLevelXp = totalXp - (level - 1) * XP_PER_LEVEL;
@@ -157,9 +164,16 @@ export default function CharacterScreen() {
     setBusy(true);
     try {
       await fn();
-      await reloadWithStore();
     } catch (e) {
       setHeroMsg(friendlyDbError(e));
+      setBusy(false);
+      return;
+    }
+    try {
+      await reloadWithStore();
+    } catch (e) {
+      await reload().catch(() => undefined);
+      setHeroMsg(`Action enregistrée · ${friendlyDbError(e)}`);
     } finally {
       setBusy(false);
     }
@@ -167,24 +181,34 @@ export default function CharacterScreen() {
 
   const runHeroTx = async (fn: () => Promise<{ ok: boolean; message: string }>): Promise<boolean> => {
     setBusy(true);
+    let ok = false;
+    let message = '';
     try {
       const r = await fn();
+      ok = r.ok;
+      message = r.message;
       setHeroMsg(r.message);
-      if (r.ok) await reloadWithStore();
-      else await reload();
-      return r.ok;
     } catch (e) {
       setHeroMsg(friendlyDbError(e));
+      setBusy(false);
       return false;
+    }
+    try {
+      if (ok) await reloadWithStore();
+      else await reload();
+    } catch (e) {
+      await reload().catch(() => undefined);
+      setHeroMsg(`${message} · ${friendlyDbError(e)}`);
     } finally {
       setBusy(false);
     }
+    return ok;
   };
 
   const onEquipSlot = (slot: string) => {
     setPendingSlot(slot as ForgeEquipSlot);
     setTab('inventaire');
-    setHeroMsg(`Choisis une pièce pour : ${slot}.`);
+    setHeroMsg(`Choisis une pièce pour : ${slotLabel(slot)}.`);
   };
 
   return (
@@ -252,7 +276,10 @@ export default function CharacterScreen() {
               runHeroTx(async () => {
                 const db = await getDb();
                 const r = await equipForgeItem(db, catalogId);
-                if (r.ok) setPendingSlot(null);
+                if (r.ok) {
+                  setPendingSlot(null);
+                  setTab('personnage');
+                }
                 await listEquippedForgePieces(db);
                 return r;
               })

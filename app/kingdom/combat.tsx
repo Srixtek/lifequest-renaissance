@@ -1,6 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { Body, Button, Screen } from '@/src/design-system/ui';
 import { CombatPanel, type CombatFreshFxPlayback } from '@/src/design-system/CombatPanel';
 import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
@@ -29,6 +29,7 @@ import { SecondaryLink } from '@/src/design-system/ui';
 
 export default function KingdomCombatScreen() {
   const router = useRouter();
+  const isFocused = useIsFocused();
   const refresh = useAppStore((s) => s.refresh);
   const styles = useThemedStyles((colors) => ({
     title: { ...typography.title, color: colors.ink, marginBottom: spacing.sm },
@@ -63,20 +64,34 @@ export default function KingdomCombatScreen() {
     if (lock.current || !kingdomUiLock.tryAcquire()) return;
     lock.current = true;
     setBusy(true);
+    let actionMessage = '';
+    let fxPlayback: CombatFreshFxPlayback | null = null;
     try {
       const db = await getDb();
       const r = await fn(db);
-      setMsg(r.message);
-      if (r.fxPlayback) {
-        setFreshFxPlayback({
-          updatedAt: r.fxPlayback.updatedAt,
-          turnNumber: r.fxPlayback.turnNumber,
-          fxSequence: r.fxPlayback.fxSequence,
-          outcome: r.fxPlayback.outcome ?? null,
-        });
-      } else {
-        setFreshFxPlayback(null);
-      }
+      actionMessage = r.message;
+      fxPlayback = r.fxPlayback
+        ? {
+            updatedAt: r.fxPlayback.updatedAt,
+            turnNumber: r.fxPlayback.turnNumber,
+            fxSequence: r.fxPlayback.fxSequence,
+            outcome: r.fxPlayback.outcome ?? null,
+          }
+        : null;
+    } catch (e) {
+      setMsg(friendlyDbError(e));
+      lock.current = false;
+      kingdomUiLock.release();
+      setBusy(false);
+      return;
+    }
+
+    setMsg(actionMessage);
+    if (fxPlayback) setFreshFxPlayback(fxPlayback);
+    else setFreshFxPlayback(null);
+
+    try {
+      const db = await getDb();
       const view = await getKingdomView(db);
       setKingdom(view);
       const ended = !!view.combat.outcome || !view.combat.active;
@@ -84,13 +99,26 @@ export default function KingdomCombatScreen() {
         await refresh();
       }
     } catch (e) {
-      setMsg(friendlyDbError(e));
+      setMsg(`${actionMessage} · ${friendlyDbError(e)}`);
+      try {
+        const db = await getDb();
+        setKingdom(await getKingdomView(db));
+      } catch {
+        /* keep previous kingdom snapshot */
+      }
     } finally {
       lock.current = false;
       kingdomUiLock.release();
       setBusy(false);
     }
   };
+
+  const onFxKeysPlayed = useCallback((keys: string[]) => {
+    if (!keys.length) return;
+    void getDb()
+      .then((db) => persistCombatFxPlayedKeys(db, keys))
+      .catch(() => undefined);
+  }, []);
 
   if (!kingdom) {
     return (
@@ -127,77 +155,12 @@ export default function KingdomCombatScreen() {
     kingdom.campaign.highestUnlocked,
   );
 
-  const combatPanelProps = {
-    combat: kingdom.combat,
-    classId: kingdom.classId,
-    skillLabel: skillNameForClass(kingdom.classId),
-    skillReady,
-    ultimateReady: ultimateIsReady,
-    potionsLeft,
-    potionStocks,
-    busy,
-    combatMode: kingdom.combat.combatMode,
-    regionId: kingdom.combat.combatMode === 'campaign' ? activeRegionId : undefined,
-    onAttack: () => {
-      const turn = kingdom.combat.turnNumber;
-      const rev = kingdom.combat.updatedAt;
-      return run((db) =>
-        performCombatAction(db, 'attack', turn, rev).then((r) => ({
-          message: r.message,
-          fxPlayback: r.fxPlayback ?? null,
-        })),
-      );
-    },
-    onDefend: () => {
-      const turn = kingdom.combat.turnNumber;
-      const rev = kingdom.combat.updatedAt;
-      return run((db) =>
-        performCombatAction(db, 'defend', turn, rev).then((r) => ({
-          message: r.message,
-          fxPlayback: r.fxPlayback ?? null,
-        })),
-      );
-    },
-    onSkill: () => {
-      const turn = kingdom.combat.turnNumber;
-      const rev = kingdom.combat.updatedAt;
-      return run((db) =>
-        performCombatAction(db, 'skill', turn, rev).then((r) => ({
-          message: r.message,
-          fxPlayback: r.fxPlayback ?? null,
-        })),
-      );
-    },
-    onUltimate: () => {
-      const turn = kingdom.combat.turnNumber;
-      const rev = kingdom.combat.updatedAt;
-      return run((db) =>
-        performCombatAction(db, 'ultimate', turn, rev).then((r) => ({
-          message: r.message,
-          fxPlayback: r.fxPlayback ?? null,
-        })),
-      );
-    },
-    onPotion: (action: Extract<CombatAction, 'potion_heal' | 'potion_focus' | 'potion_guard'>) => {
-      const turn = kingdom.combat.turnNumber;
-      const rev = kingdom.combat.updatedAt;
-      return run(
-        (db) =>
-          performCombatAction(db, action, turn, rev).then((r) => ({
-            message: r.message,
-            fxPlayback: r.fxPlayback ?? null,
-          })),
-        { syncGlobal: true },
-      );
-    },
-    freshFxPlayback,
-    onFxKeysPlayed: (keys: string[]) => {
-      if (!keys.length) return;
-      void getDb()
-        .then((db) => persistCombatFxPlayedKeys(db, keys))
-        .catch(() => undefined);
-    },
-    onLeave: () =>
+  const combatRef = kingdom.combat;
+  const classRef = kingdom.classId;
+  const modeRef = kingdom.combat.combatMode;
+
+  const onLeave = useCallback(
+    () =>
       run(
         async (db) => {
           await dismissCombat(db);
@@ -206,13 +169,100 @@ export default function KingdomCombatScreen() {
         },
         { syncGlobal: true },
       ),
-  };
+    [router],
+  );
+
+  const combatPanelProps = useMemo(
+    () => ({
+      combat: combatRef,
+      classId: classRef,
+      skillLabel: skillNameForClass(classRef),
+      skillReady,
+      ultimateReady: ultimateIsReady,
+      potionsLeft,
+      potionStocks,
+      busy,
+      combatMode: modeRef,
+      regionId: modeRef === 'campaign' ? activeRegionId : undefined,
+      freshFxPlayback,
+      onFxKeysPlayed,
+      visualFxLive: isFocused,
+      onAttack: () => {
+        const turn = combatRef.turnNumber;
+        const rev = combatRef.updatedAt;
+        return run((db) =>
+          performCombatAction(db, 'attack', turn, rev).then((r) => ({
+            message: r.message,
+            fxPlayback: r.fxPlayback ?? null,
+          })),
+        );
+      },
+      onDefend: () => {
+        const turn = combatRef.turnNumber;
+        const rev = combatRef.updatedAt;
+        return run((db) =>
+          performCombatAction(db, 'defend', turn, rev).then((r) => ({
+            message: r.message,
+            fxPlayback: r.fxPlayback ?? null,
+          })),
+        );
+      },
+      onSkill: () => {
+        const turn = combatRef.turnNumber;
+        const rev = combatRef.updatedAt;
+        return run((db) =>
+          performCombatAction(db, 'skill', turn, rev).then((r) => ({
+            message: r.message,
+            fxPlayback: r.fxPlayback ?? null,
+          })),
+        );
+      },
+      onUltimate: () => {
+        const turn = combatRef.turnNumber;
+        const rev = combatRef.updatedAt;
+        return run((db) =>
+          performCombatAction(db, 'ultimate', turn, rev).then((r) => ({
+            message: r.message,
+            fxPlayback: r.fxPlayback ?? null,
+          })),
+        );
+      },
+      onPotion: (action: Extract<CombatAction, 'potion_heal' | 'potion_focus' | 'potion_guard'>) => {
+        const turn = combatRef.turnNumber;
+        const rev = combatRef.updatedAt;
+        return run(
+          (db) =>
+            performCombatAction(db, action, turn, rev).then((r) => ({
+              message: r.message,
+              fxPlayback: r.fxPlayback ?? null,
+            })),
+          { syncGlobal: true },
+        );
+      },
+      onLeave,
+    }),
+    [
+      activeRegionId,
+      busy,
+      classRef,
+      combatRef,
+      freshFxPlayback,
+      isFocused,
+      modeRef,
+      onFxKeysPlayed,
+      onLeave,
+      potionStocks,
+      potionsLeft,
+      skillReady,
+      ultimateIsReady,
+    ],
+  );
 
   return (
     <Screen style={{ paddingTop: spacing.md }}>
       <CompactScreenHeader
         title="Combat"
-        subtitle="Écran dédié — hors pile du bastion."
+        subtitle="Arène, campagne ou entraînement"
         trailing={<SecondaryLink label="Retour" onPress={() => router.back()} />}
       />
       {msg ? <Body muted>{msg}</Body> : null}

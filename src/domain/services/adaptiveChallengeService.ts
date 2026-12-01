@@ -486,8 +486,13 @@ async function maybeGrantPornTierGold(
   const key = `adaptive:porn:${attempt.format}:tier:${attempt.tierIndex}:gold`;
   const amount = await sharedGoldGrantForConfigured(tx, now, VAPE_TIER_GOLD_REWARD);
   if (amount <= 0) return 0;
-  const r = await rpgRepo.addGold(tx, amount, `Palier pornographie (${attempt.format}) ${attempt.tierIndex + 1} confirmé`, key);
-  return r === 'inserted' ? amount : 0;
+  const r = await rpgRepo.creditGold(
+    tx,
+    amount,
+    `Palier pornographie (${attempt.format}) ${attempt.tierIndex + 1} confirmé`,
+    key,
+  );
+  return r.status === 'inserted' ? r.netCredited : 0;
 }
 
 async function maybeGrantPornRecordMilestoneGold(tx: Db, durationSec: number, now: Date): Promise<number> {
@@ -496,8 +501,8 @@ async function maybeGrantPornRecordMilestoneGold(tx: Db, durationSec: number, no
   const key = `adaptive:porn:record:milestone:${milestone}:gold`;
   const amount = await sharedGoldGrantForConfigured(tx, now, VAPE_TIER_GOLD_REWARD);
   if (amount <= 0) return 0;
-  const r = await rpgRepo.addGold(tx, amount, `Record pornographie — palier ${milestone} min`, key);
-  return r === 'inserted' ? amount : 0;
+  const r = await rpgRepo.creditGold(tx, amount, `Record pornographie — palier ${milestone} min`, key);
+  return r.status === 'inserted' ? r.netCredited : 0;
 }
 
 /** Clôture d'une envie / défi court pornographie dans une transaction déjà ouverte. */
