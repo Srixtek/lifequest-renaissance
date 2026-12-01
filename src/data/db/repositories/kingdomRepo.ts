@@ -28,6 +28,8 @@ export interface StoredCombat extends CombatSnapshot {
   updatedAt: string;
   /** Snapshot figé au début du combat — pas de recompute en cours de partie. */
   combatStats: CombatDerivedStats | null;
+  /** FX déjà lus côté UI — persistés dans log_json. */
+  fxPlayedKeys?: string[];
 }
 
 function rowToCombat(r: Record<string, unknown>): StoredCombat {
@@ -49,8 +51,8 @@ function rowToCombat(r: Record<string, unknown>): StoredCombat {
     heroGuarding: !!r.hero_guarding,
     outcome: (r.outcome as CombatOutcome) ?? null,
     ...(() => {
-      const { lines, lastFx, fxSequence } = parseCombatLogJson(String(r.log_json || '[]'));
-      return { log: lines, lastFx, fxSequence };
+      const { lines, lastFx, fxSequence, fxPlayedKeys } = parseCombatLogJson(String(r.log_json || '[]'));
+      return { log: lines, lastFx, fxSequence, fxPlayedKeys };
     })(),
     firstWinRewarded: !!r.first_win_rewarded,
     combatMode:
@@ -162,7 +164,7 @@ export async function saveCombatState(db: Conn, state: StoredCombat): Promise<vo
     state.potionsUsed ?? 0,
     state.heroGuarding ? 1 : 0,
     state.outcome,
-    serializeCombatLogJson(state.log, state.lastFx ?? null, state.fxSequence ?? null),
+    serializeCombatLogJson(state.log, state.lastFx ?? null, state.fxSequence ?? null, state.fxPlayedKeys ?? null),
     state.firstWinRewarded ? 1 : 0,
     state.combatMode,
     state.campaignStageId,

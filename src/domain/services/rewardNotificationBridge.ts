@@ -47,17 +47,28 @@ export function notifyChronoGoldClaim(
   icon: string,
   actionLabel: string,
   grantedGold: number,
-  opts?: { capReached?: boolean; detail?: string | null },
+  opts?: {
+    capReached?: boolean;
+    detail?: string | null;
+    grossGold?: number;
+    debtAbsorbed?: number;
+  },
 ) {
   const capReached = !!opts?.capReached;
   if (grantedGold <= 0 && !capReached) return;
   if (grantedGold > 0) playMilestoneConfirmFx();
+  const gross = opts?.grossGold ?? grantedGold;
+  const debt = opts?.debtAbsorbed ?? 0;
   notifyRealActionReward({
     icon,
     actionLabel,
     realAction: {
       baseGold: grantedGold,
       capReached: capReached && grantedGold <= 0,
+      baseBreakdown:
+        debt > 0 || gross !== grantedGold
+          ? { grossGold: gross, netGold: grantedGold, debtAbsorbed: debt }
+          : undefined,
     },
     detail: opts?.detail,
   });

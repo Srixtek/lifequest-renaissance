@@ -1,0 +1,47 @@
+{
+  "generatedAt": "2026-12-01T11:47:23.334Z",
+  "expoWeb": "failed-wa-sqlite-wasm",
+  "viewports": [
+    {
+      "id": "narrow",
+      "width": 320,
+      "height": 640
+    },
+    {
+      "id": "classic",
+      "width": 360,
+      "height": 800
+    },
+    {
+      "id": "tall",
+      "width": 393,
+      "height": 852
+    },
+    {
+      "id": "wide",
+      "width": 412,
+      "height": 915
+    }
+  ],
+  "shots": [],
+  "log": [
+    {
+      "at": "2026-12-01T11:47:19.598Z",
+      "msg": "=== V1-09G visual QA capture ==="
+    },
+    {
+      "at": "2026-12-01T11:47:21.760Z",
+      "msg": "expo web export: FAILED (wa-sqlite.wasm) — voir expo-web-export.log"
+    },
+    {
+      "at": "2026-12-01T11:47:23.333Z",
+      "msg": "jest visual mount matrix: OK"
+    },
+    {
+      "at": "2026-12-01T11:47:23.334Z",
+      "msg": "playwright import failed: Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'playwright' imported from /agent/repos/lifequest-renaissance/scripts/visual-qa-capture.mjs"
+    }
+  ],
+  "harnessRoute": "/tools/visual-preview",
+  "isolatedSqlite": true
+}

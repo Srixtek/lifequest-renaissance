@@ -5,6 +5,7 @@ import type { ClassId } from '../../domain/models/types';
 import { enemySprite, heroSprite } from '../../data/content/kingdomAssets';
 import { colors } from '../theme';
 import { useReduceMotion } from '../useReduceMotion';
+import { useFeedbackPrefsStore } from '../../state/feedbackPrefsStore';
 import { KenneySpriteImage } from './KenneySpriteImage';
 
 type Props = {
@@ -18,10 +19,11 @@ type Props = {
 /** Combattants combat — sprites Kenney CC0 (pixel art) avec bob léger. */
 export function CombatFighterArt({ kind, classId, enemyId, size = 72, pulse }: Props) {
   const reduce = useReduceMotion();
+  const visualFxEnabled = useFeedbackPrefsStore((s) => s.visualFxEnabled);
   const bob = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (reduce || !pulse) {
+    if (reduce || !visualFxEnabled || !pulse) {
       bob.setValue(0);
       return;
     }
@@ -33,7 +35,7 @@ export function CombatFighterArt({ kind, classId, enemyId, size = 72, pulse }: P
     );
     loop.start();
     return () => loop.stop();
-  }, [bob, pulse, reduce]);
+  }, [bob, pulse, reduce, visualFxEnabled]);
 
   const translateY = bob.interpolate({ inputRange: [0, 1], outputRange: [0, -3] });
   const source =

@@ -31,38 +31,72 @@ function normalizeFxSequence(raw: unknown): CombatFxPulse[] | null {
   return seq.length > 0 ? seq : null;
 }
 
+function normalizeFxPlayedKeys(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map(String).filter(Boolean).slice(-64);
+}
+
+export function mergeFxPlayedKeys(existing: string[] | null | undefined, ...keys: string[]): string[] {
+  const set = new Set(existing ?? []);
+  for (const k of keys) {
+    if (k) set.add(k);
+  }
+  return [...set].slice(-64);
+}
+
 /** JSON stocké dans kingdom_combat.log_json — rétrocompatible avec un tableau de lignes. */
 export function parseCombatLogJson(raw: string): {
   lines: string[];
   lastFx: CombatFxPulse | null;
   fxSequence: CombatFxPulse[] | null;
+  fxPlayedKeys: string[];
 } {
   try {
     const parsed = JSON.parse(raw || '[]');
     if (Array.isArray(parsed)) {
-      return { lines: parsed.map(String), lastFx: null, fxSequence: null };
+      return { lines: parsed.map(String), lastFx: null, fxSequence: null, fxPlayedKeys: [] };
     }
     if (parsed && typeof parsed === 'object' && Array.isArray((parsed as { lines?: unknown }).lines)) {
-      const obj = parsed as { lines: unknown[]; lastFx?: unknown; fxSequence?: unknown };
+      const obj = parsed as {
+        lines: unknown[];
+        lastFx?: unknown;
+        fxSequence?: unknown;
+        fxPlayedKeys?: unknown;
+      };
       const fxSequence = normalizeFxSequence(obj.fxSequence);
       const lastFx = normalizeFxPulse(obj.lastFx) ?? (fxSequence?.length ? fxSequence[fxSequence.length - 1]! : null);
-      return { lines: obj.lines.map(String), lastFx, fxSequence: fxSequence ?? (lastFx ? [lastFx] : null) };
+      return {
+        lines: obj.lines.map(String),
+        lastFx,
+        fxSequence: fxSequence ?? (lastFx ? [lastFx] : null),
+        fxPlayedKeys: normalizeFxPlayedKeys(obj.fxPlayedKeys),
+      };
     }
   } catch {
     /* garde-fou */
   }
-  return { lines: [], lastFx: null, fxSequence: null };
+  return { lines: [], lastFx: null, fxSequence: null, fxPlayedKeys: [] };
 }
 
 export function serializeCombatLogJson(
   lines: string[],
   lastFx?: CombatFxPulse | null,
   fxSequence?: CombatFxPulse[] | null,
+  fxPlayedKeys?: string[] | null,
 ): string {
   const seq = fxSequence?.length ? fxSequence : lastFx ? [lastFx] : null;
+  const keys = fxPlayedKeys?.length ? fxPlayedKeys : null;
   if (seq && seq.length) {
     const tail = seq[seq.length - 1]!;
-    return JSON.stringify({ lines, lastFx: tail, fxSequence: seq });
+    return JSON.stringify({
+      lines,
+      lastFx: tail,
+      fxSequence: seq,
+      ...(keys ? { fxPlayedKeys: keys } : {}),
+    });
+  }
+  if (keys?.length) {
+    return JSON.stringify({ lines, fxPlayedKeys: keys });
   }
   return JSON.stringify(lines);
 }

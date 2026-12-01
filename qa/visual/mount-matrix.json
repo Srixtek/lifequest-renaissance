@@ -1,0 +1,62 @@
+[
+  {
+    "screen": "home",
+    "fixture": "A",
+    "ok": true
+  },
+  {
+    "screen": "inventory",
+    "fixture": "B",
+    "ok": true
+  },
+  {
+    "screen": "character",
+    "fixture": "C",
+    "ok": true
+  },
+  {
+    "screen": "forge",
+    "fixture": "D",
+    "ok": true
+  },
+  {
+    "screen": "combat",
+    "fixture": "E",
+    "ok": true
+  },
+  {
+    "screen": "habits",
+    "fixture": "F",
+    "ok": true
+  },
+  {
+    "screen": "missions",
+    "fixture": "G",
+    "ok": true
+  },
+  {
+    "screen": "chronos",
+    "fixture": "H",
+    "ok": true
+  },
+  {
+    "screen": "skills",
+    "fixture": "I",
+    "ok": true
+  },
+  {
+    "screen": "kingdom",
+    "fixture": "J1",
+    "ok": true
+  },
+  {
+    "screen": "campaign",
+    "fixture": "J2",
+    "ok": true
+  },
+  {
+    "screen": "bilan",
+    "fixture": "J3",
+    "ok": true
+  }
+]

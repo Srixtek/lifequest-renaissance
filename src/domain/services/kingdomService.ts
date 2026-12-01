@@ -40,6 +40,8 @@ import {
   type CombatDerivedStats,
   previewForgeDamageBonus,
 } from '../combat/combatEngine';
+import { combatFxOutcomeKey, combatFxTurnKey, seedCombatFxPlayedKeys } from '../combat/combatFxPlayback';
+import { mergeFxPlayedKeys } from '../combat/combatLogCodec';
 import { getHeroSkillBoard } from './heroSkillService';
 import { grantMissingBossTrophies } from './campaignTrophyRetroService';
 import { COMBAT_POTION_LIMIT } from '../../data/content/heroSkillTree';
@@ -94,6 +96,7 @@ export async function getKingdomView(db: Conn) {
     };
   });
   const combat = await kingdomRepo.getCombatState(db);
+  seedCombatFxPlayedKeys(combat.fxPlayedKeys);
   const profile = await profileRepo.getProfile(db);
   const classId = (profile?.classId ?? 'rodeur') as ClassId;
   const nextLevel = forge.level < FORGE_MAX_LEVEL ? ((forge.level + 1) as 1 | 2) : null;
@@ -518,6 +521,11 @@ export async function performCombatAction(
     }
     const updated = applyPlayerAction(stored, action, stats);
     const now = new Date().toISOString();
+    const fxKeys = mergeFxPlayedKeys(
+      stored.fxPlayedKeys,
+      combatFxTurnKey(now, updated.turnNumber),
+      updated.outcome ? combatFxOutcomeKey(now, updated.outcome) : '',
+    );
     const next = {
       ...updated,
       active: !updated.outcome,
@@ -527,6 +535,7 @@ export async function performCombatAction(
       potionsUsed,
       updatedAt: now,
       combatStats: stored.combatStats ?? stats,
+      fxPlayedKeys: fxKeys,
     };
 
     let rewardExtra = '';
