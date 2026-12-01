@@ -22,7 +22,7 @@ type Props = {
 export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: Props) {
   const [sheetSlot, setSheetSlot] = useState<ForgeEquipSlot | null>(null);
   const [layoutW, setLayoutW] = useState(320);
-  const portraitSize = useMemo(() => Math.min(124, Math.round(layoutW * 0.36)), [layoutW]);
+  const portraitSize = useMemo(() => Math.min(170, Math.max(130, Math.round(layoutW * 0.44))), [layoutW]);
   const slotSize = useMemo(() => Math.min(50, Math.round(layoutW * 0.14)), [layoutW]);
   const slotCompact = useMemo(() => Math.min(44, Math.round(layoutW * 0.12)), [layoutW]);
   const styles = useThemedStyles((colors) => ({
@@ -30,13 +30,16 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
       alignItems: 'center',
       paddingVertical: spacing.sm,
     },
-    row: {
+    bodyRow: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       justifyContent: 'center',
       gap: spacing.sm,
+      width: '100%',
     },
-    centerCol: { alignItems: 'center', gap: spacing.xs },
+    sideCol: { flex: 1, alignItems: 'center', gap: spacing.sm, minWidth: 72, maxWidth: 96 },
+    centerCol: { flex: 1.35, alignItems: 'center', gap: spacing.xs, minWidth: 120 },
+    feetRow: { alignItems: 'center', marginTop: spacing.xs },
     slotBtn: {
       alignItems: 'center',
       padding: spacing.xs,
@@ -96,9 +99,11 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
             />
           )}
         </View>
-        <Text style={styles.slotLabel}>{slotLabel(slot)}</Text>
+        <Text style={styles.slotLabel} numberOfLines={1}>
+          {slotLabel(slot)}
+        </Text>
         {def ? (
-          <Text style={styles.slotEmpty} numberOfLines={1}>
+          <Text style={styles.slotEmpty} numberOfLines={1} ellipsizeMode="tail">
             {def.name}
           </Text>
         ) : (
@@ -120,16 +125,20 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
       }}
     >
       <View style={styles.silhouette} pointerEvents="none" />
-      {renderSlot('head')}
-      <View style={styles.row}>
-        {renderSlot('hand', true)}
+      <View style={styles.bodyRow}>
+        <View style={styles.sideCol}>
+          {renderSlot('head')}
+          {renderSlot('hand', true)}
+        </View>
         <View style={styles.centerCol}>
           <HeroPortraitArt classId={classId} size={portraitSize} />
+        </View>
+        <View style={styles.sideCol}>
+          {renderSlot('trinket', true)}
           {renderSlot('body', true)}
         </View>
-        {renderSlot('trinket', true)}
       </View>
-      {renderSlot('feet')}
+      <View style={styles.feetRow}>{renderSlot('feet')}</View>
 
       {sheetSlot && sheetView?.itemId && sheetDef ? (
         <DetailSheet

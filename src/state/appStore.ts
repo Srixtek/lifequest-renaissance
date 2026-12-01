@@ -15,6 +15,7 @@ interface AppState {
   goals: GoalDefinition[];
   character: CharacterProgress | null;
   goldBalance: number;
+  shardBalance: number;
   today: string;
   todayTracking: Record<string, TrackingEvent | null>;
   bootstrap: () => Promise<void>;
@@ -27,6 +28,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   goals: [],
   character: null,
   goldBalance: 0,
+  shardBalance: 0,
   today: localDateWithDayStart(new Date(), 4),
   todayTracking: {},
   bootstrap: async () => {
@@ -40,8 +42,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     const db = await getDb();
     const profile = await profileRepo.getProfile(db);
     const goals = await goalRepo.listGoals(db);
-    const character = await rpgRepo.getCharacter(db);
+    let character = await rpgRepo.getCharacter(db);
     await xpRepo.refreshCharacterFromLedger(db);
+    character = await rpgRepo.getCharacter(db);
     const today = localDateWithDayStart(new Date(), profile?.dayStartHour ?? 4, profile?.timezone);
     const todayTracking: Record<string, TrackingEvent | null> = {};
     for (const g of goals) {
@@ -50,8 +53,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({
       profile,
       goals,
-      character: await rpgRepo.getCharacter(db),
+      character,
       goldBalance: await rpgRepo.getGoldBalance(db),
+      shardBalance: character.shards,
       today,
       todayTracking,
     });

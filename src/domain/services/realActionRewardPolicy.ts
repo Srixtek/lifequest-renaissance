@@ -58,7 +58,7 @@ export const FREE_SPORT_THRESHOLDS = {
 } as const;
 
 /** Durée minimale d'une session « sans écran » confirmée pour ouvrir droit à la récompense de base. */
-export const SCREEN_SESSION_MIN_SEC = 10 * 60;
+export const SCREEN_SESSION_MIN_SEC = 15 * 60;
 
 /** Jours passés pour lesquels une journée sans alcool déclarée peut encore être récompensée. */
 export const ALCOHOL_DAY_REWARD_LOOKBACK_DAYS = 7;

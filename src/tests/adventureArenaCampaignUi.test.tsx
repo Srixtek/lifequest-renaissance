@@ -32,7 +32,7 @@ import { nodeSqliteAvailable, openNodeSqliteDb, type TestDb } from './helpers/no
 
 const suite = nodeSqliteAvailable() ? describe : describe.skip;
 
-suite('Adventure — arène avec campagne active', () => {
+suite('Adventure — campagne active', () => {
   let t: TestDb;
   beforeEach(async () => {
     t = await openNodeSqliteDb();
@@ -42,15 +42,14 @@ suite('Adventure — arène avec campagne active', () => {
   });
   afterEach(() => t.close());
 
-  test('ouvre l’arène : bouton Forêt visible, pas d’engagement arène', async () => {
+  test('barre campagne ouvre l’écran campagne', async () => {
     await render(
       <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
         <AdventureScreen />
       </SafeAreaProvider>,
     );
-    await screen.findByText(/combat sur écran dédié/i);
-    const arena = await screen.findByText(/Combat d'arène/i);
-    fireEvent.press(arena);
+    const bar = await screen.findByLabelText(/Campagne Forêt/i);
+    fireEvent.press(bar);
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/kingdom/campaign'));
   });
 });

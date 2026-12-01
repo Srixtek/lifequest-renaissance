@@ -32,6 +32,10 @@ import {
 } from '../domain/rules/pornMain';
 import { notifyChronoGoldClaim } from '../domain/services/rewardNotificationBridge';
 import { friendlyDbError } from '../utils/dbErrors';
+import { alcoholLogicalDate } from '../domain/rules/alcohol';
+import * as profileRepo from '../data/db/repositories/profileRepo';
+import { TrackerMonthCalendarSection, pornMonthVisuals } from './TrackerMonthCalendarSection';
+import { TrackerDayDetailBlock } from './TrackerDayDetailBlock';
 
 function formatWhen(iso: string): string {
   const d = new Date(iso);
@@ -117,6 +121,9 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
   const [confirmSessionId, setConfirmSessionId] = useState<string | null>(null);
   const [cravingChoice, setCravingChoice] = useState(false);
   const [claimsOpen, setClaimsOpen] = useState(false);
+  const [calTick, setCalTick] = useState(0);
+  const [logicalToday, setLogicalToday] = useState(() => alcoholLogicalDate(new Date(), undefined, 4));
+  const [tz, setTz] = useState<string | undefined>();
   const lock = useRef(false);
 
   useEffect(() => {
@@ -128,8 +135,14 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
   const reload = useCallback(async () => {
     try {
       const db = await getDb();
+      const profile = await profileRepo.getProfile(db);
+      const zone = profile?.timezone ?? undefined;
+      const dayStart = profile?.dayStartHour ?? 4;
+      setTz(zone);
+      setLogicalToday(alcoholLogicalDate(new Date(), zone, dayStart));
       setDash(await getPornTrackerDashboard(db));
       setNowMs(Date.now());
+      setCalTick((n) => n + 1);
     } catch (err) {
       setMsg(friendlyDbError(err));
     }
@@ -547,6 +560,19 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
         ) : null}
         <Button label="Défis adaptatifs" variant="ghost" onPress={() => router.push('/tools/porn-adaptive')} />
       </CollapsibleSection>
+
+      {dash ? (
+        <FantasyPanel>
+          <TrackerMonthCalendarSection
+            today={logicalToday}
+            loadDayVisuals={pornMonthVisuals}
+            refreshToken={calTick}
+            renderDayDetail={(d) => (
+              <TrackerDayDetailBlock category="porn" localDate={d} timeZone={tz} refreshToken={calTick} />
+            )}
+          />
+        </FantasyPanel>
+      ) : null}
     </View>
   );
 }

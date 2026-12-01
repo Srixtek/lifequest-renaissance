@@ -5,6 +5,7 @@ import { Body, Chip, TabScrollView } from '@/src/design-system/ui';
 import { MonthlyCalendar } from '@/src/design-system/MonthlyCalendar';
 import { BilanRecordGrid } from '@/src/design-system/BilanRecordGrid';
 import { BilanBarChart, BilanLineChart, BilanPieChart, BilanViewTabs } from '@/src/design-system/BilanCharts';
+import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
 import { spacing, useColors, useThemedStyles } from '@/src/design-system/theme';
 import { useAppStore } from '@/src/state/appStore';
 import { getDb } from '@/src/data/db/client';
@@ -154,7 +155,7 @@ export default function StatsScreen() {
   const evolutionUnitHint = evolutionUnit ? ` · ${bilanChartUnitLabel(evolutionUnit)}` : '';
 
   return (
-    <TabScrollView>
+    <TabScrollView header={<TabWalletTitleBar title="Bilan" />}>
       <Text style={styles.pageTitle}>Bilan</Text>
       <Body muted>Consultation uniquement — détails RPG : onglet Héros.</Body>
 

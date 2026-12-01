@@ -207,6 +207,20 @@ export async function getDaySlotsBefore(db: SqlRunner, localDate: string): Promi
   return r ? mapSlots(r) : null;
 }
 
+export async function countActiveCompletionsForActivity(
+  db: SqlRunner,
+  localDate: string,
+  activityId: string,
+): Promise<number> {
+  const r = await db.getFirstAsync<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM divers_completions
+     WHERE local_date = ? AND activity_id = ? AND status = 'active'`,
+    localDate,
+    activityId,
+  );
+  return Number(r?.n ?? 0);
+}
+
 export async function findActiveCompletionForActivity(
   db: SqlRunner,
   localDate: string,
