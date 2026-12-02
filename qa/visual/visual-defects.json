@@ -1,0 +1,60 @@
+{
+  "generatedAt": "2026-12-02T18:30:00+01:00",
+  "source": "V1-10E-R Playwright (expo web + harness prod components)",
+  "sections": {
+    "A": {
+      "title": "Placeholder / écart prod majeur",
+      "defects": []
+    },
+    "B": {
+      "title": "Scroll / layout sensible",
+      "defects": [
+        {
+          "id": "VD-B-01",
+          "priority": "P2",
+          "title": "Combat Kenney sprite clipping léger en 320px",
+          "captures": ["A05-narrow-320x640.png", "A06-narrow-320x640.png", "SC06-classic-360x800.png"]
+        }
+      ]
+    },
+    "C": {
+      "title": "Web-only / perf",
+      "defects": [
+        {
+          "id": "VD-C-01",
+          "priority": "P2",
+          "title": "Bootstrap SQLite wasm ~10–15s avant harness ready",
+          "captures": ["A01-tall-393x852.png"],
+          "note": "Android natif non concerné."
+        }
+      ]
+    },
+    "D": {
+      "title": "Cosmétique / chrome QA",
+      "defects": [
+        {
+          "id": "VD-D-01",
+          "priority": "P3",
+          "title": "demo=1 conserve sélecteur fixtures (voulu)",
+          "captures": []
+        }
+      ]
+    }
+  },
+  "defects": [
+    {
+      "id": "VD-B-01",
+      "section": "B",
+      "priority": "P2",
+      "title": "Combat Kenney sprite clipping léger en 320px",
+      "captures": ["A05-narrow-320x640.png", "A06-narrow-320x640.png"]
+    },
+    {
+      "id": "VD-C-01",
+      "section": "C",
+      "priority": "P2",
+      "title": "Web bootstrap SQLite",
+      "captures": ["A01-tall-393x852.png"]
+    }
+  ]
+}

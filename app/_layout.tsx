@@ -108,6 +108,8 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (!ready) return;
+    const qaHarness = segments[0] === 'tools' && segments.includes('visual-preview');
+    if (qaHarness) return;
     const inOnboarding = segments[0] === 'onboarding';
     if (!profile?.onboardingDone && !inOnboarding) {
       router.replace('/onboarding');
@@ -116,7 +118,8 @@ export default function RootLayout() {
     }
   }, [ready, profile, segments, router]);
 
-  if (!ready) {
+  const visualQaCaptureBuild = process.env.EXPO_PUBLIC_VISUAL_QA === '1';
+  if (!ready && !visualQaCaptureBuild) {
     return (
       <SafeAreaProvider>
         <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>

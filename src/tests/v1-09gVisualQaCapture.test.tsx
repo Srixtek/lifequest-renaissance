@@ -1,3 +1,7 @@
+jest.mock('../qa/VisualQaProdPanels', () => ({
+  VisualQaProdPanels: () => null,
+}));
+
 jest.mock('react-native-reanimated', () => {
   const RN = require('react-native');
   return {
@@ -26,14 +30,14 @@ describe('V1-09G — captures harness (montage Jest)', () => {
 
   for (const entry of VISUAL_QA_SCREEN_ORDER) {
     test(`monte ${entry.label} (${entry.fixture})`, async () => {
-      const { getByText, unmount } = await render(
+      const { getByTestId, unmount } = await render(
         <ThemeProvider>
           <VisualQaHarness initialScreen={entry.id} demoMode={false} showOverlay={false} />
         </ThemeProvider>,
       );
       let ok = false;
       try {
-        getByText(new RegExp(`Fixture ${entry.fixture}`, 'i'));
+        getByTestId(`visual-qa-fixture-${entry.fixture}`);
         ok = true;
       } catch {
         ok = false;

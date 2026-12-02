@@ -13,6 +13,7 @@ import type { EquipmentSlot, InventoryItem } from '../domain/models/types';
 import type { HeroSkillBoard } from '../domain/services/heroSkillService';
 import type { getKingdomView } from '../domain/services/kingdomService';
 import { buildLiveHeroStats } from '../design-system/hero/heroScreenModel';
+import { buildSkillBoard } from '../domain/services/heroSkillService';
 import { ELORIA_CAMPAIGN_STAGES, ELORIA_CAMPAIGN_ZONE } from '../data/content/eloriaCampaign';
 import { ELORIA_REGIONS } from '../data/content/eloriaCampaign';
 
@@ -54,6 +55,8 @@ export const VISUAL_QA_SCREEN_ORDER: { id: VisualQaScreenId; label: string; fixt
 
 type CampaignView = NonNullable<Awaited<ReturnType<typeof getKingdomView>>['campaign']>;
 
+export const VISUAL_QA_CLASS_IDS: ClassId[] = ['rodeur', 'gardien', 'sage', 'artisan'];
+
 const classId: ClassId = 'rodeur';
 
 const forgedRows: ForgedEquipmentRow[] = [
@@ -88,47 +91,20 @@ const inventory: InventoryItem[] = [
   { id: 'inv2', itemId: 'potion_focus', quantity: 1, acquiredAt: '2026-12-01T00:00:00.000Z' },
 ];
 
-const skillBoard: HeroSkillBoard = {
-  classId: 'rodeur',
-  level: 4,
-  pointsSpent: 2,
-  pointsBudget: 8,
-  pointsAvailable: 2,
-  ultimateUnlocked: false,
-  aggregatedEffect: { attackBonus: 1 },
-  nodes: [
-    {
-      id: 'rodeur_precision',
-      name: 'Œil de faucon',
-      description: 'Précision accrue.',
-      kind: 'passive',
-      cost: 1,
-      state: 'acquired',
-      requires: [],
-      effect: { attackBonus: 1 },
-    },
-    {
-      id: 'rodeur_volley',
-      name: 'Tir précis',
-      description: 'Compétence active.',
-      kind: 'upgrade',
-      cost: 2,
-      state: 'available',
-      requires: ['rodeur_precision'],
-      effect: {},
-    },
-    {
-      id: 'rodeur_ultimate',
-      name: 'Barrage',
-      description: 'Ultime.',
-      kind: 'ultimate',
-      cost: 3,
-      state: 'locked',
-      requires: ['rodeur_volley'],
-      effect: {},
-    },
-  ],
-};
+/** Arbre canonique : six nœuds depuis heroSkillTree / buildSkillBoard. */
+const skillBoard: HeroSkillBoard = buildSkillBoard('rodeur', 6, ['rod_1', 'rod_2']);
+
+export function fixtureSkillBoard(forClass: ClassId = 'rodeur'): HeroSkillBoard {
+  const unlocked =
+    forClass === 'rodeur'
+      ? ['rod_1', 'rod_2']
+      : forClass === 'gardien'
+        ? ['gar_1', 'gar_2']
+        : forClass === 'sage'
+          ? ['sag_1', 'sag_2']
+          : ['art_1', 'art_2'];
+  return buildSkillBoard(forClass, 6, unlocked);
+}
 
 const campaignFixture: CampaignView = {
   zoneName: 'Forêt brumeuse',
@@ -194,17 +170,18 @@ export function fixtureCombatOutcome() {
   return { combat, stats, classId };
 }
 
-export function fixtureHero() {
+export function fixtureHero(forClass: ClassId = classId) {
+  const board = fixtureSkillBoard(forClass);
   const heroStats = buildLiveHeroStats(
     forgedRows.map((f) => ({ catalogId: f.catalogId, upgradeLevel: f.upgradeLevel })),
     { forgeLevel: 2, bastionLevel: 1, rempartsLevel: 0, trainingLevel: 1 },
-    classId,
-    { attackBonus: 1 },
+    forClass,
+    board.aggregatedEffect,
   );
   return {
-    classId,
+    classId: forClass,
     pseudo: 'Aventurier·ère QA',
-    level: 4,
+    level: 6,
     inLevelXp: 120,
     goldBalance: 86,
     shards: 3,
