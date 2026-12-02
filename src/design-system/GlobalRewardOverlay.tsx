@@ -143,7 +143,9 @@ export function GlobalRewardOverlay() {
                       ? 'Politique économique inactive sur cette date'
                       : current.nonPaymentReason === 'duplicate_proof'
                         ? 'Preuve déjà récompensée'
-                        : 'Action enregistrée sans récompense'}
+                        : current.nonPaymentReason === 'group_already_paid'
+                          ? 'Récompense déjà versée pour ce groupe'
+                          : 'Action enregistrée sans récompense'}
               </Text>
             ) : null}
             {current.detail ? (

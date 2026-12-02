@@ -10,8 +10,8 @@ type Conn = Db | SqlRunner;
  * Au-delà de la référence, les montants diminuent progressivement mais une récompense minimale reste possible (V1-06J).
  * Les paliers tracker utilisent skipWalletCredit sur real_action_base_rewards : pas de double compte ledger.
  *
- * Jour civile : **minuit UTC** (`utcDayStart`) — documenté V1-10F ; distinct du jour logique tracker (profil timezone).
- * Le compteur utilise l’or **brut** (lignes `compensation:debt-repay` incluses), pas seulement le net crédité au solde.
+ * Jour civile : **minuit UTC** (`utcDayStart` / `utcDayEnd`) — documenté V1-10F ; distinct du jour logique tracker (profil timezone).
+ * Le compteur utilise l’or **brut** (lignes `compensation:debt-repay` pour un crédit éligible, une seule fois), pas le net seul ni les annulations.
  * Les remboursements de dette (repay) ne compensent pas une seconde fois la dette : une seule passe d’absorption.
  */
 export const SHARED_DAILY_GOLD_CAP = RENEWABLE_GOLD_DAILY_CAP;
@@ -25,32 +25,69 @@ export const SHARED_DAILY_GOLD_MIN_BEYOND_SOFT = 1;
 /** Chute de multiplicateur par tranche de 10 or au-delà du palier doux (plafonnée). */
 const BEYOND_DECAY_PER_TEN_GOLD = 0.1;
 
+const DEBT_REPAY_PREFIX = 'compensation:debt-repay:';
+
 export function utcDayStart(now: Date = new Date()): string {
   const d = new Date(now);
   d.setUTCHours(0, 0, 0, 0);
   return d.toISOString();
 }
 
-export async function getSharedGoldEarnedToday(db: Conn, dayStartIso: string): Promise<number> {
-  const r = await db.getFirstAsync<{ s: number }>(
-    `SELECT COALESCE(SUM(amount), 0) AS s FROM wallet_ledger
-     WHERE resource = 'gold'
-       AND (
-         idempotency_key LIKE 'renewable:%'
-         OR idempotency_key LIKE 'vape:%'
-         OR idempotency_key LIKE 'adaptive:vape:%'
-         OR idempotency_key LIKE 'porn:%'
-         OR idempotency_key LIKE 'adaptive:porn:%'
-         OR idempotency_key LIKE 'alcohol:abstinence:%'
-         OR idempotency_key LIKE 'real-action:%'
-         OR idempotency_key LIKE 'compensation:%'
-         OR idempotency_key LIKE 'compensation:debt-repay:%'
-       )
-       AND idempotency_key NOT LIKE 'compensation:debt-repay:%:restore:%'
-       AND created_at >= ?`,
-    dayStartIso,
+/** Fin exclusive du jour civile UTC contenant `dayStartIso`. */
+export function utcDayEnd(dayStartIso: string): string {
+  const d = new Date(dayStartIso);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString();
+}
+
+export function isSharedCapEarnLedgerKey(idempotencyKey: string): boolean {
+  return (
+    idempotencyKey.startsWith('renewable:') ||
+    idempotencyKey.startsWith('vape:') ||
+    idempotencyKey.startsWith('adaptive:vape:') ||
+    idempotencyKey.startsWith('porn:') ||
+    idempotencyKey.startsWith('adaptive:porn:') ||
+    idempotencyKey.startsWith('alcohol:abstinence:') ||
+    idempotencyKey.startsWith('real-action:')
   );
-  return Number(r?.s ?? 0);
+}
+
+function creditKeyFromDebtRepayLedgerKey(idempotencyKey: string): string | null {
+  if (!idempotencyKey.startsWith(DEBT_REPAY_PREFIX) || idempotencyKey.includes(':restore:')) return null;
+  const rest = idempotencyKey.slice(DEBT_REPAY_PREFIX.length);
+  const split = rest.indexOf(':');
+  if (split < 0) return null;
+  return rest.slice(split + 1);
+}
+
+/**
+ * Or brut compté pour le plafond partagé aujourd'hui (jour UTC `[dayStart, dayEnd)`).
+ * Inclut net versé + part dette absorbée une fois par crédit éligible ; exclut dépenses, annulations compensation,
+ * forge/seed et écritures hors préfixes éligibles.
+ */
+export async function getSharedGoldEarnedToday(db: Conn, dayStartIso: string): Promise<number> {
+  const dayEndIso = utcDayEnd(dayStartIso);
+  const rows = await db.getAllAsync<{ idempotency_key: string; amount: number }>(
+    `SELECT idempotency_key, amount FROM wallet_ledger
+     WHERE resource = 'gold'
+       AND created_at >= ?
+       AND created_at < ?`,
+    dayStartIso,
+    dayEndIso,
+  );
+  let sum = 0;
+  for (const row of rows) {
+    const key = row.idempotency_key;
+    const amount = Number(row.amount);
+    if (amount <= 0) continue;
+    if (key.startsWith(DEBT_REPAY_PREFIX)) {
+      const creditKey = creditKeyFromDebtRepayLedgerKey(key);
+      if (creditKey && isSharedCapEarnLedgerKey(creditKey)) sum += amount;
+      continue;
+    }
+    if (isSharedCapEarnLedgerKey(key)) sum += amount;
+  }
+  return sum;
 }
 
 /**

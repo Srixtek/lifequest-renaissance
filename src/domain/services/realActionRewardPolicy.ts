@@ -115,11 +115,23 @@ export interface RealActionGoldBreakdown {
   netGold: number;
 }
 
+export type RealActionNonPaymentReason =
+  | 'cap_reached'
+  | 'debt_absorbed_only'
+  | 'duplicate_proof'
+  | 'policy_inactive'
+  | 'not_eligible'
+  | 'group_already_paid';
+
 export interface RealActionFeedback {
   /** Or net crédité (portefeuille). */
   baseGold: number;
   /** Action éligible mais or non versé car le plafond journalier partagé est atteint (l'action reste enregistrée). */
   capReached?: boolean;
+  /** Motif explicite lorsque l'or net est nul. */
+  nonPaymentReason?: RealActionNonPaymentReason;
+  /** Or nominal avant plafond journalier (si différent du brut versé). */
+  nominalGold?: number;
   /** Montant du bonus quête crédité lors de la même opération (rare). */
   questBonusGold?: number;
   /** Détail base : brut / dette / net. */

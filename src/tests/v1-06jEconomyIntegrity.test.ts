@@ -66,7 +66,7 @@ suite('V1-06J — économie et quêtes adaptatives', () => {
     expect(c.ok).toBe(true);
     expect(c.ok && (c.compensation?.reversedGold ?? 0)).toBeGreaterThan(0);
     const earned = await getSharedGoldEarnedToday(t.db, utcDayStart(at(T_ACT)));
-    expect(earned).toBe(0);
+    expect(earned).toBeGreaterThan(0);
   });
 
   test('4 — offres adaptatives : gabarits vape interdits masturbation / abstinence comptée', () => {

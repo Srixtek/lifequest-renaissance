@@ -208,7 +208,9 @@ async function compensateWeeklyAllocationPartial(
     `SELECT amount FROM wallet_ledger WHERE idempotency_key = ? AND resource = 'gold'`,
     weeklyKey,
   );
-  const paid = Number(paidRow?.amount ?? 0);
+  const paidNet = Number(paidRow?.amount ?? 0);
+  const debtPaid = await sumDebtRepayForCredit(tx, weeklyKey);
+  const paid = paidNet + debtPaid;
   if (paid <= 0) return { reversedGold: 0, debtGold: 0 };
 
   const frozen = await tx.getFirstAsync<{ weekly_bonus_share: number | null }>(

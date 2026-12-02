@@ -28,6 +28,7 @@ export type RewardNotificationPayload = {
     | 'duplicate_proof'
     | 'debt_absorbed_only'
     | 'not_eligible'
+    | 'group_already_paid'
     | null;
 };
 

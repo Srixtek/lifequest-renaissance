@@ -430,7 +430,15 @@ export async function replaceWeeklyQuest(db: Db, offerId: string, opts: DailyOpt
 }
 
 export type ClaimWeeklyResult =
-  | { ok: true; message: string; gold: number; balance: number }
+  | {
+      ok: true;
+      message: string;
+      /** Or net crédité au portefeuille (après dette compensation). */
+      gold: number;
+      balance: number;
+      goldGross?: number;
+      debtSettled?: number;
+    }
   | { ok: false; message: string };
 
 /**
@@ -496,16 +504,29 @@ export async function claimWeeklyQuest(db: Db, instanceId: string, opts: DailyOp
         weeklyBonusShare: legacy ? null : (frozenShares.get(it.evidenceKey) ?? 0),
       });
     }
+    let goldGross = 0;
+    let debtSettled = 0;
+    let netCredited = payout;
     if (payout > 0) {
       const key = legacy ? renewableRewardKey(instanceId) : `real-action:bonus:weekly:${instanceId}`;
-      await rpgRepo.addGold(tx, payout, legacy ? `Mission de la semaine « ${template.title} »` : `Bonus mission — ${template.title}`, key, at);
+      const reason = legacy ? `Mission de la semaine « ${template.title} »` : `Bonus mission — ${template.title}`;
+      const ins = await rpgRepo.creditGold(tx, payout, reason, key, at);
+      if (ins.status === 'inserted') {
+        goldGross = ins.gross;
+        debtSettled = ins.debtSettled;
+        netCredited = ins.netCredited;
+      } else {
+        netCredited = 0;
+      }
     }
     if (!(await renewableQuestRepo.markReady(tx, instanceId, row.progressJson, at))) {
       throw new Error('Mission non réclamable.');
     }
     const claimMeta = {
       ...parseProgressJson(row.progressJson),
-      rewardGold: payout,
+      rewardGold: netCredited,
+      rewardGoldGross: goldGross,
+      rewardDebtSettled: debtSettled,
       proofEvidenceKeys: items.map((i) => i.evidenceKey),
     };
     if (!(await renewableQuestRepo.markClaimed(tx, instanceId, at, JSON.stringify(claimMeta)))) {
@@ -514,16 +535,22 @@ export async function claimWeeklyQuest(db: Db, instanceId: string, opts: DailyOp
     await renewableQuestRepo.insertHistory(tx, createId('rqh'), instanceId, template.id, template.category, at);
     const balance = await rpgRepo.getGoldBalance(tx);
     const message =
-      !legacy && payout > 0
-        ? formatQuestBonusToast(payout)
-        : payout > 0
-          ? `+${payout} or — bravo !`
-          : 'Mission terminée (plafond journalier atteint) : 0 or crédité.';
+      !legacy && netCredited > 0
+        ? formatQuestBonusToast(netCredited)
+        : netCredited > 0
+          ? `+${netCredited} or — bravo !`
+          : debtSettled > 0
+            ? `Mission terminée : 0 or crédité (${debtSettled} or absorbé pour la dette).`
+            : payout > 0
+              ? 'Mission terminée (plafond journalier atteint) : 0 or crédité.'
+              : 'Mission terminée (plafond journalier atteint) : 0 or crédité.';
     result = {
       ok: true,
       message,
-      gold: payout,
+      gold: netCredited,
       balance,
+      goldGross: goldGross > 0 ? goldGross : undefined,
+      debtSettled: debtSettled > 0 ? debtSettled : undefined,
     };
   });
   return result;

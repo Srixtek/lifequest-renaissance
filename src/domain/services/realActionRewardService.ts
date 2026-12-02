@@ -77,7 +77,9 @@ export async function creditRealActionBase(tx: Conn, input: BaseRewardInput, now
   const existing = await getBaseRewardRow(tx, input.evidenceKey);
   if (existing) {
     if (existing.baseGold > 0) return null;
-    return input.skipWalletCredit ? null : { baseGold: 0, capReached: true };
+    return input.skipWalletCredit
+      ? null
+      : { baseGold: 0, capReached: true, nonPaymentReason: 'cap_reached' };
   }
 
   const configured = input.existingGold ?? REAL_ACTION_BASE_GOLD[input.actionKind];
@@ -127,9 +129,30 @@ export async function creditRealActionBase(tx: Conn, input: BaseRewardInput, now
 
   if (grant > 0) {
     const net = baseBreakdown?.netGold ?? grant;
-    return { baseGold: net, baseBreakdown };
+    const debt = baseBreakdown?.debtAbsorbed ?? 0;
+    return {
+      baseGold: net,
+      baseBreakdown,
+      nominalGold: configured > grant ? configured : configured > net ? configured : undefined,
+      nonPaymentReason: net <= 0 && debt > 0 ? 'debt_absorbed_only' : undefined,
+    };
   }
-  return skip ? null : { baseGold: 0, capReached: true };
+  if (skip) return null;
+  if (groupPaid) {
+    return {
+      baseGold: 0,
+      nonPaymentReason: 'group_already_paid',
+      nominalGold: configured,
+      baseBreakdown: { grossGold: 0, netGold: 0, debtAbsorbed: 0 },
+    };
+  }
+  return {
+    baseGold: 0,
+    capReached: true,
+    nonPaymentReason: 'cap_reached',
+    nominalGold: configured,
+    baseBreakdown: { grossGold: 0, netGold: 0, debtAbsorbed: 0 },
+  };
 }
 
 /**

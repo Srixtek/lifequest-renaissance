@@ -101,7 +101,7 @@ suite('V1-10F — F01/F03/F04 économie', () => {
        VALUES ('gcd-f03', 'void', 5, 't', ?)`,
       T,
     );
-    const ins = await rpgRepo.creditGold(t.db, 4, 'palier', 'f03-key', T);
+    const ins = await rpgRepo.creditGold(t.db, 4, 'palier', 'vape:f03-key', T);
     expect(ins.status).toBe('inserted');
     if (ins.status !== 'inserted') return;
     expect(ins.netCredited).toBe(0);

@@ -33,15 +33,19 @@ export function notifyRealActionReward(opts: {
     !(opts.xp && opts.xp > 0) &&
     !cap &&
     !opts.debtGold;
-  let nonPaymentReason: RewardNotificationPayload['nonPaymentReason'] = null;
-  if (zeroGain) {
-    if (debt > 0 && gross > 0) nonPaymentReason = 'debt_absorbed_only';
-    else if (cap) nonPaymentReason = 'cap_reached';
-    else nonPaymentReason = 'not_eligible';
-  } else if (debt > 0 && net <= 0 && gross > 0) {
-    nonPaymentReason = 'debt_absorbed_only';
+  let nonPaymentReason: RewardNotificationPayload['nonPaymentReason'] =
+    opts.realAction?.nonPaymentReason ?? null;
+  if (!nonPaymentReason) {
+    if (zeroGain) {
+      if (debt > 0 && gross > 0) nonPaymentReason = 'debt_absorbed_only';
+      else if (cap) nonPaymentReason = 'cap_reached';
+      else nonPaymentReason = 'not_eligible';
+    } else if (debt > 0 && net <= 0 && gross > 0) {
+      nonPaymentReason = 'debt_absorbed_only';
+    }
   }
   const rawNominal =
+    opts.realAction?.nominalGold ??
     (opts.realAction?.baseBreakdown?.grossGold ?? base) + (opts.realAction?.bonusBreakdown?.grossGold ?? bonus);
   const nominalGold = rawNominal > net ? rawNominal : gross > net ? gross : undefined;
   showRewardNotification({
