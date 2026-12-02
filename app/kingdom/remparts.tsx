@@ -38,6 +38,7 @@ export default function KingdomRempartsScreen() {
       />
       {msg ? <Body muted>{msg}</Body> : null}
       <BuildingUpgradeCard
+        buildingId="remparts"
         label={b.label}
         levelLabel={b.levelLabel}
         level={b.level}

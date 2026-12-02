@@ -3,15 +3,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from './ui';
 import { TabWalletTitleBar } from './ux/TabWalletTitleBar';
 import { spacing, typography, useThemedStyles } from './theme';
+import type { HabitCategoryId } from '../domain/models/types';
+import { HabitCategoryIcon } from './HabitCategoryIcon';
 
 export function CategoryHeader({
   title,
   symbol,
+  categoryId,
   onBack,
   onSettings,
 }: {
   title: string;
   symbol?: string;
+  categoryId?: HabitCategoryId;
   onBack: () => void;
   onSettings: () => void;
 }) {
@@ -34,10 +38,21 @@ export function CategoryHeader({
       justifyContent: 'space-between',
       gap: spacing.xs,
     },
+    titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1 },
     title: { ...typography.subtitle, color: colors.ink, marginTop: 0, flexShrink: 1, fontSize: 16, lineHeight: 20 },
   }));
 
-  const heading = symbol ? `${symbol} ${title}` : title;
+  const titleLeading =
+    categoryId != null ? (
+      <View style={styles.titleRow}>
+        <HabitCategoryIcon categoryId={categoryId} size={20} />
+        <Text style={styles.title} numberOfLines={1}>
+          {title}
+        </Text>
+      </View>
+    ) : (
+      symbol ? `${symbol} ${title}` : title
+    );
 
   return (
     <View style={styles.wrap} accessibilityRole="header">
@@ -45,7 +60,7 @@ export function CategoryHeader({
         <Button label="‹ Habitudes" variant="secondary" compact onPress={onBack} />
         <Button label="Paramètres" variant="ghost" compact onPress={onSettings} />
       </View>
-      <TabWalletTitleBar title={heading} />
+      <TabWalletTitleBar title={titleLeading} />
     </View>
   );
 }

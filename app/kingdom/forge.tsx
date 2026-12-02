@@ -40,6 +40,7 @@ export default function KingdomForgeScreen() {
         accessibilityLabel="forge-scroll"
       >
         <BuildingUpgradeCard
+          buildingId="forge"
           label="Forge"
           levelLabel={FORGE_LEVEL_LABELS[kingdom.forge.level]}
           level={kingdom.forge.level}

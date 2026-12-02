@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { spacing, typography, useThemedStyles } from '../theme';
 import { useAppStore } from '@/src/state/appStore';
 
 type Props = {
-  title: string;
+  title: ReactNode;
   /** Zone à gauche (ex. bouton retour déjà rendu par le parent). */
   leading?: React.ReactNode;
 };
@@ -46,9 +47,15 @@ export function TabWalletTitleBar({ title, leading }: Props) {
   return (
     <View style={styles.row}>
       {leading}
-      <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
-        {title}
-      </Text>
+      {typeof title === 'string' ? (
+        <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+          {title}
+        </Text>
+      ) : (
+        <View style={[styles.title, { flexDirection: 'row', alignItems: 'center', minWidth: 80 }]} accessibilityRole="header">
+          {title}
+        </View>
+      )}
       <View style={styles.wallet} accessibilityRole="summary">
         <Pressable style={styles.chip} onPress={explain} accessibilityLabel={`Or ${gold}`}>
           <Text style={styles.gold}>{gold} or</Text>

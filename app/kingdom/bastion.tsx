@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Body, Screen } from '@/src/design-system/ui';
 import { RpgScreenHeader } from '@/src/design-system/ux/RpgScreenHeader';
@@ -29,39 +28,44 @@ export default function KingdomBastionScreen() {
     );
   }
 
+  const b = kingdom.buildings.find((x) => x.id === 'bastion');
+  if (!b) {
+    return (
+      <Screen>
+        <Body muted>Bâtiment bastion introuvable.</Body>
+      </Screen>
+    );
+  }
+
   return (
     <Screen style={{ flex: 1, paddingTop: spacing.md }}>
       <RpgScreenHeader
-        title="Bâtiments du bastion"
-        subtitle="Toutes les améliorations permanentes — or uniquement."
+        title="Bastion"
+        subtitle="Amélioration permanente — or uniquement. Remparts, forge et entraînement ont leurs écrans dédiés."
         onBack={() => router.back()}
       />
       {msg ? <Body muted>{msg}</Body> : null}
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing.xxl }}>
-        {kingdom.buildings.map((b) => (
-          <BuildingUpgradeCard
-            key={b.id}
-            label={b.label}
-            levelLabel={b.levelLabel}
-            level={b.level}
-            effectSummary={b.effectSummary}
-            nextLevel={b.nextLevel}
-            upgradeCost={b.upgradeCost}
-            canUpgrade={b.canUpgrade}
-            busy={busy}
-            confirmOpen={buildingConfirm === b.id}
-            onRequestUpgrade={() => setBuildingConfirm(b.id)}
-            onCancelConfirm={() => setBuildingConfirm(null)}
-            onConfirm={() =>
-              runKingdom(async (db) => {
-                const r = await confirmBuildingUpgrade(db, b.id, b.level);
-                setBuildingConfirm(null);
-                return { message: r.message };
-              })
-            }
-          />
-        ))}
-      </ScrollView>
+      <BuildingUpgradeCard
+        buildingId="bastion"
+        label={b.label}
+        levelLabel={b.levelLabel}
+        level={b.level}
+        effectSummary={b.effectSummary}
+        nextLevel={b.nextLevel}
+        upgradeCost={b.upgradeCost}
+        canUpgrade={b.canUpgrade}
+        busy={busy}
+        confirmOpen={buildingConfirm === 'bastion'}
+        onRequestUpgrade={() => setBuildingConfirm('bastion')}
+        onCancelConfirm={() => setBuildingConfirm(null)}
+        onConfirm={() =>
+          runKingdom(async (db) => {
+            const r = await confirmBuildingUpgrade(db, b.id, b.level);
+            setBuildingConfirm(null);
+            return { message: r.message };
+          })
+        }
+      />
     </Screen>
   );
 }
