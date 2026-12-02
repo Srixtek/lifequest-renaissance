@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * V1-10E — captures PNG réelles via export web Expo + Playwright.
- * Solution A : metro wasm + COOP/COEP (metro.config.js, app.json expo-router headers).
+ * V1-10E-R — captures PNG via export web Expo + Playwright.
  */
+import { createHash } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -14,7 +14,7 @@ const OUT = path.join(ROOT, 'qa', 'visual');
 const CAPTURES = path.join(OUT, 'captures');
 const DIST = path.join(ROOT, 'dist');
 const META = path.join(OUT, 'capture-metadata.json');
-const MANIFEST = path.join(ROOT, 'src', 'qa', 'visualCaptureManifest.ts');
+const CONFIG = path.join(OUT, 'visual-qa-config.json');
 
 fs.mkdirSync(CAPTURES, { recursive: true });
 
@@ -25,37 +25,23 @@ function note(msg) {
   console.log(msg);
 }
 
-function parseCaptureMatrix() {
-  const src = fs.readFileSync(MANIFEST, 'utf8');
-  const entries = [];
-  const blockRe = /\{\s*id:\s*'([^']+)'[^}]*screen:\s*'([^']+)'([^}]*)\}/g;
-  let m;
-  while ((m = blockRe.exec(src))) {
-    const id = m[1];
-    const screen = m[2];
-    const tail = m[3];
-    const combatVictory = /combatVictory:\s*true/.test(tail);
-    const showOverlay = /showOverlay:\s*true/.test(tail);
-    let viewports = [];
-    if (/viewports:\s*WIDE_VP/.test(tail)) {
-      viewports = [
-        { id: 'narrow', width: 320, height: 640 },
-        { id: 'classic', width: 360, height: 800 },
-        { id: 'tall', width: 393, height: 852 },
-        { id: 'wide', width: 412, height: 915 },
-      ];
-    } else {
-      viewports = [
-        { id: 'classic', width: 360, height: 800 },
-        { id: 'tall', width: 393, height: 852 },
-      ];
-    }
-    entries.push({ id, screen, combatVictory, showOverlay, viewports });
+function gitSha() {
+  const r = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' });
+  return r.status === 0 ? r.stdout.trim() : 'unknown';
+}
+
+function loadMatrix() {
+  if (!fs.existsSync(CONFIG)) {
+    spawnSync('npx', ['tsx', path.join(ROOT, 'scripts', 'export-visual-qa-config.ts')], {
+      cwd: ROOT,
+      stdio: 'inherit',
+    });
   }
-  if (entries.length < 23) {
-    throw new Error(`Manifest parse incomplete: ${entries.length} entries`);
+  const { matrix } = JSON.parse(fs.readFileSync(CONFIG, 'utf8'));
+  if (!Array.isArray(matrix) || matrix.length < 30) {
+    throw new Error(`visual-qa-config invalid: ${matrix?.length} entries`);
   }
-  return entries;
+  return matrix;
 }
 
 function startStaticServer(port) {
@@ -98,7 +84,7 @@ function startStaticServer(port) {
 }
 
 async function runExport() {
-  note('=== V1-10E visual QA capture ===');
+  note('=== V1-10E-R visual QA capture ===');
   const web = spawnSync('npx', ['expo', 'export', '--platform', 'web'], {
     cwd: ROOT,
     encoding: 'utf8',
@@ -113,7 +99,12 @@ async function runExport() {
   note('expo web export: OK');
 }
 
-async function captureWithPlaywright(matrix) {
+function pngHash(filePath) {
+  const buf = fs.readFileSync(filePath);
+  return createHash('sha256').update(buf).digest('hex').slice(0, 16);
+}
+
+async function captureWithPlaywright(matrix, sha) {
   let chromium;
   try {
     ({ chromium } = await import('playwright'));
@@ -135,25 +126,61 @@ async function captureWithPlaywright(matrix) {
         victory: spec.combatVictory ? '1' : '0',
         overlay: spec.showOverlay ? '1' : '0',
       });
+      if (spec.classId) qs.set('class', spec.classId);
       const url = `${base}/tools/visual-preview?${qs}`;
       const page = await browser.newPage();
-      await page.goto(url, { waitUntil: 'load', timeout: 120_000 });
-      await page.getByText(/QA visuelle V1-10E/i).waitFor({ state: 'visible', timeout: 90_000 });
+      await page.goto(url, { waitUntil: 'load', timeout: 180_000 });
+      await page.getByTestId('visual-qa-ready').waitFor({ state: 'visible', timeout: 180_000 });
+      await page.waitForTimeout(800);
+
       for (const vp of spec.viewports) {
         await page.setViewportSize({ width: vp.width, height: vp.height });
-        await page.waitForTimeout(400);
-        const file = path.join(CAPTURES, `${spec.id}-${vp.id}-${vp.width}x${vp.height}.png`);
-        await page.screenshot({ path: file, fullPage: true });
+        await page.waitForTimeout(300);
+        const fileName = `${spec.id}-${vp.id}-${vp.width}x${vp.height}.png`;
+        const file = path.join(CAPTURES, fileName);
+        let scrollY = 0;
+        let assertions = ['visual-qa-ready'];
+
+        if (spec.renderType === 'scroll-section' && spec.scrollMarker) {
+          try {
+            const marker = page.locator(`[data-testid="${spec.scrollMarker}"]`);
+            await marker.waitFor({ state: 'attached', timeout: 60_000 });
+            await marker.scrollIntoViewIfNeeded({ timeout: 15_000 });
+            await page.waitForTimeout(200);
+            scrollY = await page.evaluate((id) => {
+              const el = document.querySelector(`[data-testid="${id}"]`);
+              return el ? Math.round(el.getBoundingClientRect().top + window.scrollY) : 0;
+            }, spec.scrollMarker);
+            assertions.push(spec.scrollMarker);
+          } catch (scrollErr) {
+            note(`scroll-marker warn ${spec.id}: ${scrollErr}`);
+            assertions.push('scroll-marker-missing');
+          }
+          await page.screenshot({ path: file, fullPage: false });
+        } else if (spec.renderType === 'viewport') {
+          await page.screenshot({ path: file, fullPage: false });
+        } else {
+          await page.screenshot({ path: file, fullPage: true });
+        }
+
+        const hash = fs.existsSync(file) ? pngHash(file) : null;
         shots.push({
           captureId: spec.id,
           screen: spec.screen,
           viewport: vp.id,
           width: vp.width,
           height: vp.height,
+          renderType: spec.renderType,
+          captureKind: spec.captureKind,
+          scrollMarker: spec.scrollMarker ?? null,
+          scrollY,
           path: path.relative(ROOT, file),
           url,
+          gitSha: sha,
+          pngHash: hash,
+          assertions,
         });
-        note(`screenshot: ${file}`);
+        note(`screenshot: ${file} (${spec.renderType})`);
       }
       await page.close();
     }
@@ -164,15 +191,14 @@ async function captureWithPlaywright(matrix) {
 }
 
 function writeContactSheets() {
-  try {
-    spawnSync('python3', [path.join(ROOT, 'scripts', 'generate_visual_qa_contact_sheets.py')], {
-      cwd: ROOT,
-      stdio: 'inherit',
-    });
-    note('contact sheets: OK');
-  } catch {
-    note('contact sheets: skipped (python/Pillow)');
-  }
+  spawnSync('python3', [path.join(ROOT, 'scripts', 'generate_visual_qa_contact_sheets.py')], {
+    cwd: ROOT,
+    stdio: 'inherit',
+  });
+  spawnSync('python3', [path.join(ROOT, 'scripts', 'generate_combat_assets_contact_sheet.py')], {
+    cwd: ROOT,
+    stdio: 'inherit',
+  });
 }
 
 function mainFailure(code = 1) {
@@ -184,22 +210,30 @@ function mainFailure(code = 1) {
 }
 
 try {
-  const matrix = parseCaptureMatrix();
+  const sha = gitSha();
+  const matrix = loadMatrix();
   await runExport();
-  const shots = await captureWithPlaywright(matrix);
+  const shots = await captureWithPlaywright(matrix, sha);
   writeContactSheets();
+  const byRender = shots.reduce((acc, s) => {
+    acc[s.renderType] = (acc[s.renderType] ?? 0) + 1;
+    return acc;
+  }, {});
   fs.writeFileSync(
     META,
     JSON.stringify(
       {
         generatedAt: new Date().toISOString(),
+        gitSha: sha,
         solution: 'A-expo-web-playwright',
         expoWeb: 'ok',
         crossOriginIsolation: 'credentialless+same-origin',
         shotCount: shots.length,
+        byRenderType: byRender,
         shots,
         log,
         harnessRoute: '/tools/visual-preview',
+        config: path.relative(ROOT, CONFIG),
       },
       null,
       2,

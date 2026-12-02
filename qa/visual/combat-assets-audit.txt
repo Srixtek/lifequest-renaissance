@@ -1,0 +1,7 @@
+V1-10E-R audit — kingdomAssets.ts
+- mist_wolf → enemy_mist_wolf.png (loup brume, Kenney)
+- thorn_guardian → enemy_thorn_guardian.png
+- fallback sword/thorn uniquement si enemyId inconnu (pas mist_wolf)
+- héros : hero_ranger|guardian|sage|artisan (pas d’épée générique sur mist_wolf)
+
+Contact sheet : scripts/generate_combat_assets_contact_sheet.py (nécessite Pillow en CI/local).

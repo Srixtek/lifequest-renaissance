@@ -118,7 +118,8 @@ export default function RootLayout() {
     }
   }, [ready, profile, segments, router]);
 
-  if (!ready) {
+  const visualQaCaptureBuild = process.env.EXPO_PUBLIC_VISUAL_QA === '1';
+  if (!ready && !visualQaCaptureBuild) {
     return (
       <SafeAreaProvider>
         <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>

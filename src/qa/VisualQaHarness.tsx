@@ -7,29 +7,40 @@ import { HeroPersonnagePanel } from '../design-system/hero/HeroPersonnagePanel';
 import { HeroSkillTreeGrid } from '../design-system/hero/HeroSkillTreeGrid';
 import { EloriaCampaignPanel } from '../design-system/EloriaCampaignPanel';
 import { KingdomZoneGrid } from '../design-system/KingdomZoneGrid';
-import { FantasyPanel } from '../design-system/FantasyPanel';
-import { Body, Chip } from '../design-system/ui';
 import { ThemeProvider } from '../design-system/ThemeProvider';
 import { spacing, typography } from '../design-system/theme';
 import { showRewardNotification } from '../state/rewardNotificationStore';
+import { VisualQaProdPanels } from './VisualQaProdPanels';
 import {
   fixtureCombatOutcome,
   fixtureCombatTurn,
   fixtureHero,
+  fixtureSkillBoard,
   VISUAL_QA_SCREEN_ORDER,
   visualFixtures,
   type VisualQaScreenId,
 } from './visualFixtures';
+import type { ClassId } from '../domain/models/types';
 
 const NOOP = () => undefined;
 const NOOP_ASYNC = async () => true;
 
+const PROD_PANEL_SCREENS: VisualQaScreenId[] = [
+  'home',
+  'habits',
+  'missions',
+  'chronos',
+  'bilan',
+  'forge',
+];
+
 type Props = {
   initialScreen?: VisualQaScreenId;
   initialCombatVictory?: boolean;
-  /** Mode capture : labels explicites pour interactions simulées */
   demoMode?: boolean;
   showOverlay?: boolean;
+  classId?: ClassId;
+  dbReady?: boolean;
 };
 
 export function VisualQaHarness({
@@ -37,12 +48,31 @@ export function VisualQaHarness({
   initialCombatVictory = false,
   demoMode = true,
   showOverlay = true,
+  classId = 'rodeur',
+  dbReady = false,
 }: Props) {
   const [screen, setScreen] = useState<VisualQaScreenId>(initialScreen);
   const [simulateFx, setSimulateFx] = useState(initialCombatVictory);
   const turn = useMemo(() => fixtureCombatTurn(), []);
   const outcome = useMemo(() => fixtureCombatOutcome(), []);
-  const hero = useMemo(() => fixtureHero(), []);
+  const hero = useMemo(() => fixtureHero(classId), [classId]);
+  const skillBoard = useMemo(() => fixtureSkillBoard(classId), [classId]);
+
+  useEffect(() => {
+    if (showOverlay) {
+      showRewardNotification({
+        actionLabel: 'Action simulée (QA)',
+        icon: '✨',
+        netGoldTotal: 4,
+        grossGoldTotal: 7,
+        debtAbsorbedTotal: 3,
+        realAction: {
+          baseGold: 4,
+          baseBreakdown: { grossGold: 7, netGold: 4, debtAbsorbed: 3 },
+        },
+      });
+    }
+  }, [showOverlay]);
 
   const triggerOverlay = () => {
     showRewardNotification({
@@ -58,145 +88,116 @@ export function VisualQaHarness({
     });
   };
 
-  useEffect(() => {
-    if (showOverlay) {
-      triggerOverlay();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps — capture initiale R11
-  }, [showOverlay]);
+  const fixtureLabel = VISUAL_QA_SCREEN_ORDER.find((s) => s.id === screen)?.fixture ?? '?';
 
   const content = () => {
+    if (PROD_PANEL_SCREENS.includes(screen) && dbReady) {
+      return <VisualQaProdPanels screen={screen} />;
+    }
     switch (screen) {
       case 'home':
         return (
-          <FantasyPanel>
-            <Text style={typography.title}>Campement — fixture A</Text>
-            <Body muted>
-              Résumé accueil statique (CampChronoSummaries reste couplé à SQLite en prod).
-            </Body>
-            <View style={{ gap: spacing.sm }}>
-              <Text style={typography.body}>💨 Vape · 1h02 · 2 paliers à confirmer</Text>
-              <Text style={typography.body}>🍷 Alcool · J+3 abstinence</Text>
-              <Text style={typography.body}>Que faire : valider paliers, forge niveau 2</Text>
-            </View>
-          </FantasyPanel>
+          <View accessibilityLabel={`Fixture ${fixtureLabel}`} testID={`visual-qa-fixture-${fixtureLabel}`}>
+            <Text style={typography.title}>Accueil — en attente seed</Text>
+          </View>
         );
       case 'character':
         return (
-          <View>
-            <Text style={typography.caption}>Fixture C — Personnage</Text>
-          <HeroPersonnagePanel
-            {...hero}
-            busy={false}
-            onEquipSlot={NOOP}
-            onUnequip={NOOP_ASYNC}
-            onSelectTab={NOOP}
-          />
+          <View accessibilityLabel={`Fixture ${fixtureLabel}`} testID={`visual-qa-fixture-${fixtureLabel}`}>
+            <View testID="visual-qa-marker-hero-slots">
+              <HeroPersonnagePanel
+                {...hero}
+                busy={false}
+                onEquipSlot={NOOP}
+                onUnequip={NOOP_ASYNC}
+                onSelectTab={NOOP}
+              />
+            </View>
           </View>
         );
       case 'inventory':
         return (
-          <View>
-            <Text style={typography.caption}>Fixture B — Inventaire</Text>
-          <HeroInventairePanel
-            forged={visualFixtures.forgedRows}
-            equipment={visualFixtures.equipmentSlots}
-            inventory={visualFixtures.inventory}
-            busy={false}
-            pendingSlot={null}
-            onEquip={NOOP_ASYNC}
-            onSell={NOOP_ASYNC}
-            resaleByCatalog={visualFixtures.resaleByCatalog}
-            onToggleFavorite={NOOP}
-            onToggleProtected={NOOP}
-          />
+          <View accessibilityLabel={`Fixture B`} testID="visual-qa-fixture-B">
+            <HeroInventairePanel
+              forged={visualFixtures.forgedRows}
+              equipment={visualFixtures.equipmentSlots}
+              inventory={visualFixtures.inventory}
+              busy={false}
+              pendingSlot={null}
+              onEquip={NOOP_ASYNC}
+              onSell={NOOP_ASYNC}
+              resaleByCatalog={visualFixtures.resaleByCatalog}
+              onToggleFavorite={NOOP}
+              onToggleProtected={NOOP}
+            />
           </View>
         );
       case 'forge':
         return (
-          <FantasyPanel>
-            <Text style={typography.title}>Forge — fixture D</Text>
-            <Body muted>
-              Panneau interactif nécessite SQLite. QA : ouvrir /kingdom/forge sur appareil natif. Ici : fiche équipement statique.
-            </Body>
-            <Text style={{ ...typography.body, marginTop: spacing.md }}>Dague rouillée (+1) · cotte émeraude</Text>
-          </FantasyPanel>
+          <View accessibilityLabel={`Fixture ${fixtureLabel}`} testID={`visual-qa-fixture-${fixtureLabel}`}>
+            <Text style={typography.title}>Forge — seed requis</Text>
+          </View>
         );
       case 'combat':
         return (
-          <View>
-            <Text style={typography.caption}>Fixture E — Combat</Text>
-          <CombatPanel
-            combat={simulateFx ? outcome.combat : turn.combat}
-            classId={turn.classId}
-            skillLabel="Tir précis"
-            skillReady
-            potionsLeft={2}
-            potionStocks={{ potion_heal: 1, potion_focus: 0, potion_guard: 2 }}
-            busy={false}
-            combatMode="campaign"
-            regionId="forest"
-            onAttack={NOOP}
-            onDefend={NOOP}
-            onSkill={NOOP}
-            onPotion={NOOP}
-          />
+          <View accessibilityLabel={`Fixture E`} testID="visual-qa-fixture-E">
+            <View testID="visual-qa-marker-combat-actions">
+              <CombatPanel
+                combat={simulateFx ? outcome.combat : turn.combat}
+                classId={turn.classId}
+                skillLabel="Tir précis"
+                skillReady
+                potionsLeft={2}
+                potionStocks={{ potion_heal: 1, potion_focus: 0, potion_guard: 2 }}
+                busy={false}
+                combatMode="campaign"
+                regionId="forest"
+                onAttack={NOOP}
+                onDefend={NOOP}
+                onSkill={NOOP}
+                onPotion={NOOP}
+              />
+            </View>
           </View>
         );
       case 'habits':
-        return (
-          <FantasyPanel>
-            <Text style={typography.title}>Habitudes — fixture F</Text>
-            <Chip label="Vape" selected onPress={NOOP} />
-            <Chip label="Alcool" onPress={NOOP} />
-            <Body muted>
-              Blocs trackers complets sur /goals?mode=habitudes (hors harness sans DB).
-            </Body>
-          </FantasyPanel>
-        );
       case 'missions':
-        return (
-          <FantasyPanel>
-            <Text style={typography.title}>Missions — fixture G</Text>
-            <Body>Quête du jour : marche 15 min (+6 or)</Body>
-            <Body muted>Quête hebdo : 3 séances sport</Body>
-          </FantasyPanel>
-        );
       case 'chronos':
+      case 'bilan':
         return (
-          <FantasyPanel>
-            <Text style={typography.title}>Chronos — fixture H</Text>
-            <Body>Vape 1h02 · Alcool J+3 · Sport en cours</Body>
-          </FantasyPanel>
+          <View testID={`visual-qa-fixture-${fixtureLabel}`} accessibilityLabel={`Fixture ${fixtureLabel}`}>
+            <Text style={typography.body}>Chargement composants prod…</Text>
+          </View>
         );
       case 'skills':
         return (
-          <View>
-            <Text style={typography.caption}>Fixture I — Compétences</Text>
-            <HeroSkillTreeGrid board={visualFixtures.skillBoard} onSelect={NOOP} />
+          <View accessibilityLabel={`Fixture I`} testID="visual-qa-fixture-I">
+            <View testID="visual-qa-marker-skills-6">
+              <HeroSkillTreeGrid board={skillBoard} onSelect={NOOP} />
+            </View>
           </View>
         );
       case 'kingdom':
         return (
-          <View>
-            <Text style={typography.caption}>Fixture J1 — Royaume</Text>
-            <KingdomZoneGrid
-              rempartsLevel={2}
-              trainingLevel={1}
-              bastionLevel={1}
-              forgeBuildingLevel={2}
-              campaignCleared={3}
-              campaignTotal={100}
-              campaignZone="Forêt"
-              onZone={NOOP}
-              onCampaign={NOOP}
-            />
+          <View accessibilityLabel={`Fixture J1`} testID="visual-qa-fixture-J1">
+            <View testID="visual-qa-marker-kingdom-buildings">
+              <KingdomZoneGrid
+                rempartsLevel={2}
+                trainingLevel={1}
+                bastionLevel={1}
+                forgeBuildingLevel={2}
+                campaignCleared={3}
+                campaignTotal={100}
+                campaignZone="Forêt"
+                onZone={NOOP}
+                onCampaign={NOOP}
+              />
+            </View>
           </View>
         );
       case 'campaign':
         return (
-          <View>
-            <Text style={typography.caption}>Fixture J2 — Campagne</Text>
+          <View accessibilityLabel={`Fixture J2`} testID="visual-qa-fixture-J2">
             <EloriaCampaignPanel
               campaign={visualFixtures.campaignFixture}
               busy={false}
@@ -206,55 +207,57 @@ export function VisualQaHarness({
             />
           </View>
         );
-      case 'bilan':
-        return (
-          <FantasyPanel>
-            <Text style={typography.title}>Bilan — fixture J3</Text>
-            <Body>Or gagné cette semaine : 42</Body>
-            <Body muted>Actions réelles : vape 2 · sport 1</Body>
-          </FantasyPanel>
-        );
       default:
         return null;
     }
   };
 
-  return (
-    <ThemeProvider>
-      <View style={{ flex: 1, padding: spacing.md, maxWidth: 520, alignSelf: 'center', width: '100%' }}>
-        <Text style={{ ...typography.caption, color: '#7a9a8a', marginBottom: spacing.xs }}>
-          Harness V1-09G · fixtures statiques · scale {PixelRatio.getFontScale().toFixed(2)} ·{' '}
-          {demoMode ? 'interactions simulées' : 'lecture seule'}
-        </Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: spacing.sm }}>
-          <View style={{ flexDirection: 'row', gap: spacing.xs, paddingBottom: spacing.xs }}>
-            {VISUAL_QA_SCREEN_ORDER.map((s) => (
-              <Chip
-                key={s.id}
-                label={`${s.fixture} ${s.label}`}
-                selected={screen === s.id}
-                onPress={() => setScreen(s.id)}
-              />
-            ))}
-          </View>
-        </ScrollView>
-        {screen === 'combat' && demoMode ? (
-          <Pressable onPress={() => setSimulateFx((v) => !v)} style={{ marginBottom: spacing.sm }}>
-            <Text style={typography.caption}>
-              {simulateFx ? '[Simulé] Issue victoire' : '[Simulé] Tour en cours — taper pour basculer'}
-            </Text>
-          </Pressable>
-        ) : null}
-        {demoMode ? (
+  const body = (
+    <View
+      testID="visual-qa-ready"
+      style={{ flex: 1, padding: demoMode ? spacing.md : spacing.sm, maxWidth: 520, alignSelf: 'center', width: '100%' }}
+    >
+      {demoMode ? (
+        <>
+          <Text style={{ ...typography.caption, color: '#7a9a8a', marginBottom: spacing.xs }}>
+            Harness V1-10E-R · fixtures + composants prod · scale {PixelRatio.getFontScale().toFixed(2)} · interactions
+            simulées
+          </Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: spacing.sm }}>
+            <View style={{ flexDirection: 'row', gap: spacing.xs, paddingBottom: spacing.xs }}>
+              {VISUAL_QA_SCREEN_ORDER.map((s) => (
+                <Pressable key={s.id} onPress={() => setScreen(s.id)}>
+                  <Text style={typography.caption}>
+                    {s.fixture} {s.label}
+                    {screen === s.id ? ' ●' : ''}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </ScrollView>
+          {screen === 'combat' ? (
+            <Pressable onPress={() => setSimulateFx((v) => !v)} style={{ marginBottom: spacing.sm }}>
+              <Text style={typography.caption}>
+                {simulateFx ? '[Simulé] Issue victoire' : '[Simulé] Tour en cours — taper pour basculer'}
+              </Text>
+            </Pressable>
+          ) : null}
           <Pressable onPress={triggerOverlay} style={{ marginBottom: spacing.sm }}>
             <Text style={typography.caption}>[Simulé] Déclencher overlay récompense</Text>
           </Pressable>
-        ) : null}
-        <ScrollView nestedScrollEnabled style={{ flex: 1 }}>
-          {content()}
-        </ScrollView>
-        {showOverlay ? <GlobalRewardOverlay /> : null}
-      </View>
-    </ThemeProvider>
+        </>
+      ) : null}
+      <ScrollView
+        nestedScrollEnabled={demoMode}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: spacing.lg }}
+        testID="visual-qa-scroll-root"
+      >
+        {content()}
+      </ScrollView>
+      {showOverlay ? <GlobalRewardOverlay /> : null}
+    </View>
   );
+
+  return <ThemeProvider>{body}</ThemeProvider>;
 }

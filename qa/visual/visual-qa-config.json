@@ -1,0 +1,859 @@
+{
+  "schema": "v1-10e-r",
+  "matrix": [
+    {
+      "id": "A01",
+      "label": "Accueil",
+      "screen": "home",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ],
+      "mandatoryProduction": true
+    },
+    {
+      "id": "A02",
+      "label": "Inventaire",
+      "screen": "inventory",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "narrow",
+          "width": 320,
+          "height": 640,
+          "fontScale": 1
+        },
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        },
+        {
+          "id": "wide",
+          "width": 412,
+          "height": 915,
+          "fontScale": 1.1
+        }
+      ],
+      "mandatoryProduction": true
+    },
+    {
+      "id": "A03",
+      "label": "Personnage",
+      "screen": "character",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ],
+      "mandatoryProduction": true
+    },
+    {
+      "id": "A04",
+      "label": "Forge",
+      "screen": "forge",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ],
+      "mandatoryProduction": true
+    },
+    {
+      "id": "A05",
+      "label": "Combat tour",
+      "screen": "combat",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "combatVictory": false,
+      "viewports": [
+        {
+          "id": "narrow",
+          "width": 320,
+          "height": 640,
+          "fontScale": 1
+        },
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        },
+        {
+          "id": "wide",
+          "width": 412,
+          "height": 915,
+          "fontScale": 1.1
+        }
+      ],
+      "mandatoryProduction": true
+    },
+    {
+      "id": "A06",
+      "label": "Combat victoire",
+      "screen": "combat",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "combatVictory": true,
+      "viewports": [
+        {
+          "id": "narrow",
+          "width": 320,
+          "height": 640,
+          "fontScale": 1
+        },
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        },
+        {
+          "id": "wide",
+          "width": 412,
+          "height": 915,
+          "fontScale": 1.1
+        }
+      ],
+      "mandatoryProduction": true
+    },
+    {
+      "id": "A07",
+      "label": "Habitudes",
+      "screen": "habits",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ],
+      "mandatoryProduction": true
+    },
+    {
+      "id": "A08",
+      "label": "Missions",
+      "screen": "missions",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ],
+      "mandatoryProduction": true
+    },
+    {
+      "id": "A09",
+      "label": "Chronos",
+      "screen": "chronos",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ],
+      "mandatoryProduction": true
+    },
+    {
+      "id": "A10",
+      "label": "Compétences",
+      "screen": "skills",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "narrow",
+          "width": 320,
+          "height": 640,
+          "fontScale": 1
+        },
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        },
+        {
+          "id": "wide",
+          "width": 412,
+          "height": 915,
+          "fontScale": 1.1
+        }
+      ],
+      "mandatoryProduction": true
+    },
+    {
+      "id": "A11",
+      "label": "Royaume",
+      "screen": "kingdom",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "narrow",
+          "width": 320,
+          "height": 640,
+          "fontScale": 1
+        },
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        },
+        {
+          "id": "wide",
+          "width": 412,
+          "height": 915,
+          "fontScale": 1.1
+        }
+      ],
+      "mandatoryProduction": true
+    },
+    {
+      "id": "A12",
+      "label": "Campagne",
+      "screen": "campaign",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "narrow",
+          "width": 320,
+          "height": 640,
+          "fontScale": 1
+        },
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        },
+        {
+          "id": "wide",
+          "width": 412,
+          "height": 915,
+          "fontScale": 1.1
+        }
+      ],
+      "mandatoryProduction": true
+    },
+    {
+      "id": "R01",
+      "label": "Royaume hub",
+      "screen": "kingdom",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ]
+    },
+    {
+      "id": "R02",
+      "label": "Bilan",
+      "screen": "bilan",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ],
+      "mandatoryProduction": true
+    },
+    {
+      "id": "R03",
+      "label": "Forge détail",
+      "screen": "forge",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ]
+    },
+    {
+      "id": "R04",
+      "label": "Chronos étendu",
+      "screen": "chronos",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "narrow",
+          "width": 320,
+          "height": 640,
+          "fontScale": 1
+        },
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        },
+        {
+          "id": "wide",
+          "width": 412,
+          "height": 915,
+          "fontScale": 1.1
+        }
+      ]
+    },
+    {
+      "id": "R05",
+      "label": "Habitudes chips",
+      "screen": "habits",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "narrow",
+          "width": 320,
+          "height": 640,
+          "fontScale": 1
+        },
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        },
+        {
+          "id": "wide",
+          "width": 412,
+          "height": 915,
+          "fontScale": 1.1
+        }
+      ]
+    },
+    {
+      "id": "R06",
+      "label": "Missions quêtes",
+      "screen": "missions",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "narrow",
+          "width": 320,
+          "height": 640,
+          "fontScale": 1
+        },
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        },
+        {
+          "id": "wide",
+          "width": 412,
+          "height": 915,
+          "fontScale": 1.1
+        }
+      ]
+    },
+    {
+      "id": "R07",
+      "label": "Inventaire grille",
+      "screen": "inventory",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ]
+    },
+    {
+      "id": "R08",
+      "label": "Personnage fiche",
+      "screen": "character",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "narrow",
+          "width": 320,
+          "height": 640,
+          "fontScale": 1
+        },
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        },
+        {
+          "id": "wide",
+          "width": 412,
+          "height": 915,
+          "fontScale": 1.1
+        }
+      ]
+    },
+    {
+      "id": "R09",
+      "label": "Arbre compétences",
+      "screen": "skills",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ]
+    },
+    {
+      "id": "R10",
+      "label": "Campagne progression",
+      "screen": "campaign",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ]
+    },
+    {
+      "id": "R11",
+      "label": "Overlay récompense",
+      "screen": "combat",
+      "captureKind": "production-component",
+      "renderType": "fullPage",
+      "showOverlay": true,
+      "combatVictory": false,
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ]
+    },
+    {
+      "id": "SC01",
+      "label": "Forge bas",
+      "screen": "forge",
+      "captureKind": "production-component",
+      "renderType": "scroll-section",
+      "scrollMarker": "visual-qa-marker-forge-bottom",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ]
+    },
+    {
+      "id": "SC02",
+      "label": "Héros 5 slots",
+      "screen": "character",
+      "captureKind": "production-component",
+      "renderType": "scroll-section",
+      "scrollMarker": "visual-qa-marker-hero-slots",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ],
+      "mandatoryProduction": true
+    },
+    {
+      "id": "SC03",
+      "label": "6 compétences",
+      "screen": "skills",
+      "captureKind": "production-component",
+      "renderType": "scroll-section",
+      "scrollMarker": "visual-qa-marker-skills-6",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ],
+      "mandatoryProduction": true
+    },
+    {
+      "id": "SC04",
+      "label": "4 bâtiments",
+      "screen": "kingdom",
+      "captureKind": "production-component",
+      "renderType": "scroll-section",
+      "scrollMarker": "visual-qa-marker-kingdom-buildings",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ],
+      "mandatoryProduction": true
+    },
+    {
+      "id": "SC05",
+      "label": "Bilan records",
+      "screen": "bilan",
+      "captureKind": "production-component",
+      "renderType": "scroll-section",
+      "scrollMarker": "visual-qa-marker-bilan-grid",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ],
+      "mandatoryProduction": true
+    },
+    {
+      "id": "SC06",
+      "label": "Actions combat",
+      "screen": "combat",
+      "captureKind": "production-component",
+      "renderType": "scroll-section",
+      "scrollMarker": "visual-qa-marker-combat-actions",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ],
+      "combatVictory": false,
+      "mandatoryProduction": true
+    },
+    {
+      "id": "C01",
+      "label": "Classe gardien",
+      "screen": "character",
+      "captureKind": "production-component",
+      "renderType": "viewport",
+      "classId": "gardien",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ]
+    },
+    {
+      "id": "C02",
+      "label": "Classe sage",
+      "screen": "character",
+      "captureKind": "production-component",
+      "renderType": "viewport",
+      "classId": "sage",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ]
+    },
+    {
+      "id": "C03",
+      "label": "Classe artisan",
+      "screen": "character",
+      "captureKind": "production-component",
+      "renderType": "viewport",
+      "classId": "artisan",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ]
+    },
+    {
+      "id": "C04",
+      "label": "Classe rodeur",
+      "screen": "character",
+      "captureKind": "production-component",
+      "renderType": "viewport",
+      "classId": "rodeur",
+      "viewports": [
+        {
+          "id": "classic",
+          "width": 360,
+          "height": 800,
+          "fontScale": 1
+        },
+        {
+          "id": "tall",
+          "width": 393,
+          "height": 852,
+          "fontScale": 1.05
+        }
+      ]
+    }
+  ],
+  "mandatoryProductionScreens": [
+    "inventory",
+    "character",
+    "combat",
+    "skills",
+    "kingdom",
+    "campaign"
+  ]
+}

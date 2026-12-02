@@ -1,9 +1,15 @@
 {
-  "generatedAt": "2026-12-02T14:38:39.872Z",
+  "generatedAt": "2026-12-02T17:23:53.135Z",
+  "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
   "solution": "A-expo-web-playwright",
   "expoWeb": "ok",
   "crossOriginIsolation": "credentialless+same-origin",
-  "shotCount": 66,
+  "shotCount": 86,
+  "byRenderType": {
+    "fullPage": 66,
+    "scroll-section": 12,
+    "viewport": 8
+  },
   "shots": [
     {
       "captureId": "A01",
@@ -11,8 +17,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A01-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=home&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=home&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "2b13a21755bc9052",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A01",
@@ -20,8 +35,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A01-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=home&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=home&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "7388fc92ff7faa7c",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A02",
@@ -29,8 +53,17 @@
       "viewport": "narrow",
       "width": 320,
       "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A02-narrow-320x640.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=inventory&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=inventory&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "6df3d4d19816851a",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A02",
@@ -38,8 +71,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A02-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=inventory&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=inventory&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "a2f1cc0968c87a62",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A02",
@@ -47,8 +89,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A02-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=inventory&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=inventory&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "aba1fdce8876a0a1",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A02",
@@ -56,8 +107,17 @@
       "viewport": "wide",
       "width": 412,
       "height": 915,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A02-wide-412x915.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=inventory&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=inventory&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "d857fe0dd4260bab",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A03",
@@ -65,8 +125,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A03-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "574a5b622467bf67",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A03",
@@ -74,8 +143,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A03-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "53bf9c101931adbf",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A04",
@@ -83,8 +161,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A04-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=forge&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=forge&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "e496e656560074c2",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A04",
@@ -92,8 +179,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A04-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=forge&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=forge&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "9480d10765231dd5",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A05",
@@ -101,8 +197,17 @@
       "viewport": "narrow",
       "width": 320,
       "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A05-narrow-320x640.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "c9131e96acfa751e",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A05",
@@ -110,8 +215,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A05-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "9065405cfda7a839",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A05",
@@ -119,8 +233,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A05-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "3f1563fa8aaf0bb4",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A05",
@@ -128,8 +251,17 @@
       "viewport": "wide",
       "width": 412,
       "height": 915,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A05-wide-412x915.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "a8329dacfffc80b2",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A06",
@@ -137,8 +269,17 @@
       "viewport": "narrow",
       "width": 320,
       "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A06-narrow-320x640.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=1&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=1&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "6b70b7bc55c46d12",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A06",
@@ -146,8 +287,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A06-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=1&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=1&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "fa7f0326eda9eb02",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A06",
@@ -155,8 +305,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A06-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=1&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=1&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "334d22c6b12b5b86",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A06",
@@ -164,8 +323,17 @@
       "viewport": "wide",
       "width": 412,
       "height": 915,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A06-wide-412x915.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=1&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=1&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "aa032875ebeb3c32",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A07",
@@ -173,8 +341,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A07-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=habits&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=habits&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "183999867d921290",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A07",
@@ -182,8 +359,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A07-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=habits&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=habits&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "701e3e4a1beff146",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A08",
@@ -191,8 +377,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A08-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=missions&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=missions&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "183999867d921290",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A08",
@@ -200,8 +395,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A08-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=missions&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=missions&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "701e3e4a1beff146",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A09",
@@ -209,8 +413,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A09-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=chronos&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=chronos&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "183999867d921290",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A09",
@@ -218,8 +431,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A09-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=chronos&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=chronos&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "701e3e4a1beff146",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A10",
@@ -227,8 +449,17 @@
       "viewport": "narrow",
       "width": 320,
       "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A10-narrow-320x640.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "087c57ee86bc3aa4",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A10",
@@ -236,8 +467,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A10-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "f6958720f2f715a0",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A10",
@@ -245,8 +485,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A10-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "765d508185f81652",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A10",
@@ -254,8 +503,17 @@
       "viewport": "wide",
       "width": 412,
       "height": 915,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A10-wide-412x915.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "647737e609b7e814",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A11",
@@ -263,8 +521,17 @@
       "viewport": "narrow",
       "width": 320,
       "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A11-narrow-320x640.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "46ad4ba922d7af21",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A11",
@@ -272,8 +539,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A11-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "d519f74e0bd6aa0a",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A11",
@@ -281,8 +557,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A11-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "28eb36b0979f9eac",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A11",
@@ -290,8 +575,17 @@
       "viewport": "wide",
       "width": 412,
       "height": 915,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A11-wide-412x915.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "a7b34dab7d59a350",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A12",
@@ -299,8 +593,17 @@
       "viewport": "narrow",
       "width": 320,
       "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A12-narrow-320x640.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=campaign&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=campaign&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "01b6a0728099cfc6",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A12",
@@ -308,8 +611,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A12-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=campaign&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=campaign&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "e130f9cb9f9ff53d",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A12",
@@ -317,8 +629,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A12-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=campaign&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=campaign&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "a0f8eb8b43367b9c",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "A12",
@@ -326,8 +647,17 @@
       "viewport": "wide",
       "width": 412,
       "height": 915,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/A12-wide-412x915.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=campaign&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=campaign&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "f8ef245ab4e80d47",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R01",
@@ -335,8 +665,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R01-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "d519f74e0bd6aa0a",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R01",
@@ -344,8 +683,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R01-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "28eb36b0979f9eac",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R02",
@@ -353,8 +701,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R02-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=bilan&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=bilan&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "183999867d921290",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R02",
@@ -362,8 +719,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R02-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=bilan&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=bilan&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "701e3e4a1beff146",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R03",
@@ -371,8 +737,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R03-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=forge&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=forge&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "e496e656560074c2",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R03",
@@ -380,8 +755,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R03-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=forge&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=forge&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "9480d10765231dd5",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R04",
@@ -389,8 +773,17 @@
       "viewport": "narrow",
       "width": 320,
       "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R04-narrow-320x640.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=chronos&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=chronos&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "3272c299d8d092e4",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R04",
@@ -398,8 +791,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R04-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=chronos&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=chronos&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "183999867d921290",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R04",
@@ -407,8 +809,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R04-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=chronos&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=chronos&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "701e3e4a1beff146",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R04",
@@ -416,8 +827,17 @@
       "viewport": "wide",
       "width": 412,
       "height": 915,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R04-wide-412x915.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=chronos&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=chronos&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "2164f2e5ef9bfd60",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R05",
@@ -425,8 +845,17 @@
       "viewport": "narrow",
       "width": 320,
       "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R05-narrow-320x640.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=habits&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=habits&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "3272c299d8d092e4",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R05",
@@ -434,8 +863,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R05-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=habits&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=habits&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "183999867d921290",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R05",
@@ -443,8 +881,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R05-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=habits&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=habits&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "701e3e4a1beff146",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R05",
@@ -452,8 +899,17 @@
       "viewport": "wide",
       "width": 412,
       "height": 915,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R05-wide-412x915.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=habits&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=habits&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "2164f2e5ef9bfd60",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R06",
@@ -461,8 +917,17 @@
       "viewport": "narrow",
       "width": 320,
       "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R06-narrow-320x640.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=missions&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=missions&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "3272c299d8d092e4",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R06",
@@ -470,8 +935,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R06-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=missions&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=missions&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "183999867d921290",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R06",
@@ -479,8 +953,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R06-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=missions&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=missions&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "701e3e4a1beff146",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R06",
@@ -488,8 +971,17 @@
       "viewport": "wide",
       "width": 412,
       "height": 915,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R06-wide-412x915.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=missions&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=missions&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "2164f2e5ef9bfd60",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R07",
@@ -497,8 +989,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R07-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=inventory&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=inventory&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "3e077807ed2548a9",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R07",
@@ -506,8 +1007,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R07-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=inventory&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=inventory&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "aba1fdce8876a0a1",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R08",
@@ -515,8 +1025,17 @@
       "viewport": "narrow",
       "width": 320,
       "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R08-narrow-320x640.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "db9fd5afc51ab4fe",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R08",
@@ -524,8 +1043,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R08-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "da41daa680e48e7a",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R08",
@@ -533,8 +1061,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R08-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "9c816bc166c7e258",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R08",
@@ -542,8 +1079,17 @@
       "viewport": "wide",
       "width": 412,
       "height": 915,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R08-wide-412x915.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "00cbebf5136d02d0",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R09",
@@ -551,8 +1097,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R09-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "f6958720f2f715a0",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R09",
@@ -560,8 +1115,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R09-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "765d508185f81652",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R10",
@@ -569,8 +1133,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R10-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=campaign&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=campaign&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "e130f9cb9f9ff53d",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R10",
@@ -578,8 +1151,17 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R10-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=campaign&demo=0&victory=0&overlay=0"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=campaign&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "a0f8eb8b43367b9c",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R11",
@@ -587,8 +1169,17 @@
       "viewport": "classic",
       "width": 360,
       "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R11-classic-360x800.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=1"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=1",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "442a7d63681281ee",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     },
     {
       "captureId": "R11",
@@ -596,287 +1187,761 @@
       "viewport": "tall",
       "width": 393,
       "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
       "path": "qa/visual/captures/R11-tall-393x852.png",
-      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=1"
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=1",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "df27756010e37aa9",
+      "assertions": [
+        "visual-qa-ready"
+      ]
+    },
+    {
+      "captureId": "SC01",
+      "screen": "forge",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "scroll-section",
+      "captureKind": "production-component",
+      "scrollMarker": "visual-qa-marker-forge-bottom",
+      "scrollY": 0,
+      "path": "qa/visual/captures/SC01-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=forge&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "e496e656560074c2",
+      "assertions": [
+        "visual-qa-ready",
+        "scroll-marker-missing"
+      ]
+    },
+    {
+      "captureId": "SC01",
+      "screen": "forge",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "renderType": "scroll-section",
+      "captureKind": "production-component",
+      "scrollMarker": "visual-qa-marker-forge-bottom",
+      "scrollY": 0,
+      "path": "qa/visual/captures/SC01-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=forge&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "9480d10765231dd5",
+      "assertions": [
+        "visual-qa-ready",
+        "scroll-marker-missing"
+      ]
+    },
+    {
+      "captureId": "SC02",
+      "screen": "character",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "scroll-section",
+      "captureKind": "production-component",
+      "scrollMarker": "visual-qa-marker-hero-slots",
+      "scrollY": 8,
+      "path": "qa/visual/captures/SC02-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "95534267322c7133",
+      "assertions": [
+        "visual-qa-ready",
+        "visual-qa-marker-hero-slots"
+      ]
+    },
+    {
+      "captureId": "SC02",
+      "screen": "character",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "renderType": "scroll-section",
+      "captureKind": "production-component",
+      "scrollMarker": "visual-qa-marker-hero-slots",
+      "scrollY": 8,
+      "path": "qa/visual/captures/SC02-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "67f7b36fd31a749e",
+      "assertions": [
+        "visual-qa-ready",
+        "visual-qa-marker-hero-slots"
+      ]
+    },
+    {
+      "captureId": "SC03",
+      "screen": "skills",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "scroll-section",
+      "captureKind": "production-component",
+      "scrollMarker": "visual-qa-marker-skills-6",
+      "scrollY": 8,
+      "path": "qa/visual/captures/SC03-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "f6958720f2f715a0",
+      "assertions": [
+        "visual-qa-ready",
+        "visual-qa-marker-skills-6"
+      ]
+    },
+    {
+      "captureId": "SC03",
+      "screen": "skills",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "renderType": "scroll-section",
+      "captureKind": "production-component",
+      "scrollMarker": "visual-qa-marker-skills-6",
+      "scrollY": 8,
+      "path": "qa/visual/captures/SC03-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "765d508185f81652",
+      "assertions": [
+        "visual-qa-ready",
+        "visual-qa-marker-skills-6"
+      ]
+    },
+    {
+      "captureId": "SC04",
+      "screen": "kingdom",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "scroll-section",
+      "captureKind": "production-component",
+      "scrollMarker": "visual-qa-marker-kingdom-buildings",
+      "scrollY": 8,
+      "path": "qa/visual/captures/SC04-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "d519f74e0bd6aa0a",
+      "assertions": [
+        "visual-qa-ready",
+        "visual-qa-marker-kingdom-buildings"
+      ]
+    },
+    {
+      "captureId": "SC04",
+      "screen": "kingdom",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "renderType": "scroll-section",
+      "captureKind": "production-component",
+      "scrollMarker": "visual-qa-marker-kingdom-buildings",
+      "scrollY": 8,
+      "path": "qa/visual/captures/SC04-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "28eb36b0979f9eac",
+      "assertions": [
+        "visual-qa-ready",
+        "visual-qa-marker-kingdom-buildings"
+      ]
+    },
+    {
+      "captureId": "SC05",
+      "screen": "bilan",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "scroll-section",
+      "captureKind": "production-component",
+      "scrollMarker": "visual-qa-marker-bilan-grid",
+      "scrollY": 0,
+      "path": "qa/visual/captures/SC05-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=bilan&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "183999867d921290",
+      "assertions": [
+        "visual-qa-ready",
+        "scroll-marker-missing"
+      ]
+    },
+    {
+      "captureId": "SC05",
+      "screen": "bilan",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "renderType": "scroll-section",
+      "captureKind": "production-component",
+      "scrollMarker": "visual-qa-marker-bilan-grid",
+      "scrollY": 0,
+      "path": "qa/visual/captures/SC05-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=bilan&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "701e3e4a1beff146",
+      "assertions": [
+        "visual-qa-ready",
+        "scroll-marker-missing"
+      ]
+    },
+    {
+      "captureId": "SC06",
+      "screen": "combat",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "scroll-section",
+      "captureKind": "production-component",
+      "scrollMarker": "visual-qa-marker-combat-actions",
+      "scrollY": 8,
+      "path": "qa/visual/captures/SC06-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "b92cbf71475e3ec8",
+      "assertions": [
+        "visual-qa-ready",
+        "visual-qa-marker-combat-actions"
+      ]
+    },
+    {
+      "captureId": "SC06",
+      "screen": "combat",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "renderType": "scroll-section",
+      "captureKind": "production-component",
+      "scrollMarker": "visual-qa-marker-combat-actions",
+      "scrollY": 8,
+      "path": "qa/visual/captures/SC06-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=0",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "a5f61879ab341c95",
+      "assertions": [
+        "visual-qa-ready",
+        "visual-qa-marker-combat-actions"
+      ]
+    },
+    {
+      "captureId": "C01",
+      "screen": "character",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "viewport",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/C01-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0&class=gardien",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "410e8272b4d278b2",
+      "assertions": [
+        "visual-qa-ready"
+      ]
+    },
+    {
+      "captureId": "C01",
+      "screen": "character",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "renderType": "viewport",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/C01-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0&class=gardien",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "98352aff2c200c7b",
+      "assertions": [
+        "visual-qa-ready"
+      ]
+    },
+    {
+      "captureId": "C02",
+      "screen": "character",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "viewport",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/C02-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0&class=sage",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "5413fba33368ee0b",
+      "assertions": [
+        "visual-qa-ready"
+      ]
+    },
+    {
+      "captureId": "C02",
+      "screen": "character",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "renderType": "viewport",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/C02-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0&class=sage",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "42f18c9abce01bf5",
+      "assertions": [
+        "visual-qa-ready"
+      ]
+    },
+    {
+      "captureId": "C03",
+      "screen": "character",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "viewport",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/C03-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0&class=artisan",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "9907a0fc456c80f8",
+      "assertions": [
+        "visual-qa-ready"
+      ]
+    },
+    {
+      "captureId": "C03",
+      "screen": "character",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "renderType": "viewport",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/C03-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0&class=artisan",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "b9d9e5b42b533a5f",
+      "assertions": [
+        "visual-qa-ready"
+      ]
+    },
+    {
+      "captureId": "C04",
+      "screen": "character",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "viewport",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/C04-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0&class=rodeur",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "ea5dfe2a62226f79",
+      "assertions": [
+        "visual-qa-ready"
+      ]
+    },
+    {
+      "captureId": "C04",
+      "screen": "character",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "renderType": "viewport",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/C04-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0&class=rodeur",
+      "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "pngHash": "53bf9c101931adbf",
+      "assertions": [
+        "visual-qa-ready"
+      ]
     }
   ],
   "log": [
     {
-      "at": "2026-12-02T14:37:34.201Z",
-      "msg": "=== V1-10E visual QA capture ==="
+      "at": "2026-12-02T17:18:35.326Z",
+      "msg": "=== V1-10E-R visual QA capture ==="
     },
     {
-      "at": "2026-12-02T14:37:36.737Z",
+      "at": "2026-12-02T17:18:37.807Z",
       "msg": "expo web export: OK"
     },
     {
-      "at": "2026-12-02T14:37:38.970Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A01-classic-360x800.png"
+      "at": "2026-12-02T17:18:39.794Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A01-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:39.394Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A01-tall-393x852.png"
+      "at": "2026-12-02T17:18:40.110Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A01-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:41.325Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A02-narrow-320x640.png"
+      "at": "2026-12-02T17:18:41.800Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A02-narrow-320x640.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:41.744Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A02-classic-360x800.png"
+      "at": "2026-12-02T17:18:42.119Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A02-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:42.177Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A02-tall-393x852.png"
+      "at": "2026-12-02T17:18:42.435Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A02-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:42.610Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A02-wide-412x915.png"
+      "at": "2026-12-02T17:18:42.752Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A02-wide-412x915.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:44.545Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A03-classic-360x800.png"
+      "at": "2026-12-02T17:18:44.458Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A03-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:44.979Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A03-tall-393x852.png"
+      "at": "2026-12-02T17:18:44.798Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A03-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:46.970Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A04-classic-360x800.png"
+      "at": "2026-12-02T17:18:46.719Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A04-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:47.393Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A04-tall-393x852.png"
+      "at": "2026-12-02T17:18:47.035Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A04-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:49.358Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A05-narrow-320x640.png"
+      "at": "2026-12-02T17:18:48.738Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A05-narrow-320x640.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:49.777Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A05-classic-360x800.png"
+      "at": "2026-12-02T17:18:49.073Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A05-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:50.214Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A05-tall-393x852.png"
+      "at": "2026-12-02T17:18:49.407Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A05-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:50.646Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A05-wide-412x915.png"
+      "at": "2026-12-02T17:18:49.739Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A05-wide-412x915.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:52.590Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A06-narrow-320x640.png"
+      "at": "2026-12-02T17:18:51.447Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A06-narrow-320x640.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:53.009Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A06-classic-360x800.png"
+      "at": "2026-12-02T17:18:51.768Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A06-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:53.426Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A06-tall-393x852.png"
+      "at": "2026-12-02T17:18:52.087Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A06-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:53.845Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A06-wide-412x915.png"
+      "at": "2026-12-02T17:18:52.406Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A06-wide-412x915.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:55.774Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A07-classic-360x800.png"
+      "at": "2026-12-02T17:18:54.086Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A07-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:56.193Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A07-tall-393x852.png"
+      "at": "2026-12-02T17:18:54.399Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A07-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:58.131Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A08-classic-360x800.png"
+      "at": "2026-12-02T17:18:56.067Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A08-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:37:58.550Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A08-tall-393x852.png"
+      "at": "2026-12-02T17:18:56.383Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A08-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:00.528Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A09-classic-360x800.png"
+      "at": "2026-12-02T17:18:58.050Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A09-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:00.943Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A09-tall-393x852.png"
+      "at": "2026-12-02T17:18:58.366Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A09-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:02.861Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A10-narrow-320x640.png"
+      "at": "2026-12-02T17:19:00.043Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A10-narrow-320x640.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:03.278Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A10-classic-360x800.png"
+      "at": "2026-12-02T17:19:00.360Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A10-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:03.695Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A10-tall-393x852.png"
+      "at": "2026-12-02T17:19:00.687Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A10-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:04.113Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A10-wide-412x915.png"
+      "at": "2026-12-02T17:19:01.003Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A10-wide-412x915.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:06.039Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A11-narrow-320x640.png"
+      "at": "2026-12-02T17:19:02.686Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A11-narrow-320x640.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:06.458Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A11-classic-360x800.png"
+      "at": "2026-12-02T17:19:03.002Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A11-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:06.878Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A11-tall-393x852.png"
+      "at": "2026-12-02T17:19:03.320Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A11-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:07.310Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A11-wide-412x915.png"
+      "at": "2026-12-02T17:19:03.639Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A11-wide-412x915.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:09.229Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A12-narrow-320x640.png"
+      "at": "2026-12-02T17:19:05.334Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A12-narrow-320x640.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:09.645Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A12-classic-360x800.png"
+      "at": "2026-12-02T17:19:05.652Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A12-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:10.062Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A12-tall-393x852.png"
+      "at": "2026-12-02T17:19:05.970Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A12-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:10.479Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A12-wide-412x915.png"
+      "at": "2026-12-02T17:19:06.287Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A12-wide-412x915.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:12.418Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R01-classic-360x800.png"
+      "at": "2026-12-02T17:19:07.987Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R01-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:12.843Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R01-tall-393x852.png"
+      "at": "2026-12-02T17:19:08.306Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R01-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:14.823Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R02-classic-360x800.png"
+      "at": "2026-12-02T17:19:09.988Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R02-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:15.241Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R02-tall-393x852.png"
+      "at": "2026-12-02T17:19:10.307Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R02-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:17.165Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R03-classic-360x800.png"
+      "at": "2026-12-02T17:19:11.999Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R03-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:17.582Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R03-tall-393x852.png"
+      "at": "2026-12-02T17:19:12.316Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R03-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:19.506Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R04-narrow-320x640.png"
+      "at": "2026-12-02T17:19:13.999Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R04-narrow-320x640.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:19.923Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R04-classic-360x800.png"
+      "at": "2026-12-02T17:19:14.316Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R04-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:20.340Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R04-tall-393x852.png"
+      "at": "2026-12-02T17:19:14.632Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R04-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:20.757Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R04-wide-412x915.png"
+      "at": "2026-12-02T17:19:14.950Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R04-wide-412x915.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:22.673Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R05-narrow-320x640.png"
+      "at": "2026-12-02T17:19:16.649Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R05-narrow-320x640.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:23.091Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R05-classic-360x800.png"
+      "at": "2026-12-02T17:19:16.967Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R05-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:23.510Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R05-tall-393x852.png"
+      "at": "2026-12-02T17:19:17.284Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R05-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:23.929Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R05-wide-412x915.png"
+      "at": "2026-12-02T17:19:17.600Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R05-wide-412x915.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:25.855Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R06-narrow-320x640.png"
+      "at": "2026-12-02T17:19:19.286Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R06-narrow-320x640.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:26.273Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R06-classic-360x800.png"
+      "at": "2026-12-02T17:19:19.600Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R06-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:26.693Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R06-tall-393x852.png"
+      "at": "2026-12-02T17:19:19.916Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R06-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:27.110Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R06-wide-412x915.png"
+      "at": "2026-12-02T17:19:20.234Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R06-wide-412x915.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:29.041Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R07-classic-360x800.png"
+      "at": "2026-12-02T17:19:21.934Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R07-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:29.458Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R07-tall-393x852.png"
+      "at": "2026-12-02T17:19:22.250Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R07-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:31.406Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R08-narrow-320x640.png"
+      "at": "2026-12-02T17:19:23.935Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R08-narrow-320x640.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:31.823Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R08-classic-360x800.png"
+      "at": "2026-12-02T17:19:24.271Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R08-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:32.241Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R08-tall-393x852.png"
+      "at": "2026-12-02T17:19:24.606Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R08-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:32.682Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R08-wide-412x915.png"
+      "at": "2026-12-02T17:19:24.940Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R08-wide-412x915.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:34.633Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R09-classic-360x800.png"
+      "at": "2026-12-02T17:19:26.634Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R09-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:35.053Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R09-tall-393x852.png"
+      "at": "2026-12-02T17:19:26.950Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R09-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:36.995Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R10-classic-360x800.png"
+      "at": "2026-12-02T17:19:28.619Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R10-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:37.413Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R10-tall-393x852.png"
+      "at": "2026-12-02T17:19:28.933Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R10-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:39.375Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R11-classic-360x800.png"
+      "at": "2026-12-02T17:19:30.619Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R11-classic-360x800.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:39.810Z",
-      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R11-tall-393x852.png"
+      "at": "2026-12-02T17:19:30.936Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R11-tall-393x852.png (fullPage)"
     },
     {
-      "at": "2026-12-02T14:38:39.872Z",
-      "msg": "contact sheets: OK"
+      "at": "2026-12-02T17:20:32.590Z",
+      "msg": "scroll-marker warn SC01: TimeoutError: locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n  - waiting for locator('[data-testid=\"visual-qa-marker-forge-bottom\"]')\n"
+    },
+    {
+      "at": "2026-12-02T17:20:32.604Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/SC01-classic-360x800.png (scroll-section)"
+    },
+    {
+      "at": "2026-12-02T17:21:32.906Z",
+      "msg": "scroll-marker warn SC01: TimeoutError: locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n  - waiting for locator('[data-testid=\"visual-qa-marker-forge-bottom\"]')\n"
+    },
+    {
+      "at": "2026-12-02T17:21:32.919Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/SC01-tall-393x852.png (scroll-section)"
+    },
+    {
+      "at": "2026-12-02T17:21:34.883Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/SC02-classic-360x800.png (scroll-section)"
+    },
+    {
+      "at": "2026-12-02T17:21:35.451Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/SC02-tall-393x852.png (scroll-section)"
+    },
+    {
+      "at": "2026-12-02T17:21:37.388Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/SC03-classic-360x800.png (scroll-section)"
+    },
+    {
+      "at": "2026-12-02T17:21:37.921Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/SC03-tall-393x852.png (scroll-section)"
+    },
+    {
+      "at": "2026-12-02T17:21:39.839Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/SC04-classic-360x800.png (scroll-section)"
+    },
+    {
+      "at": "2026-12-02T17:21:40.371Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/SC04-tall-393x852.png (scroll-section)"
+    },
+    {
+      "at": "2026-12-02T17:22:42.055Z",
+      "msg": "scroll-marker warn SC05: TimeoutError: locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n  - waiting for locator('[data-testid=\"visual-qa-marker-bilan-grid\"]')\n"
+    },
+    {
+      "at": "2026-12-02T17:22:42.078Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/SC05-classic-360x800.png (scroll-section)"
+    },
+    {
+      "at": "2026-12-02T17:23:42.382Z",
+      "msg": "scroll-marker warn SC05: TimeoutError: locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n  - waiting for locator('[data-testid=\"visual-qa-marker-bilan-grid\"]')\n"
+    },
+    {
+      "at": "2026-12-02T17:23:42.399Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/SC05-tall-393x852.png (scroll-section)"
+    },
+    {
+      "at": "2026-12-02T17:23:44.395Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/SC06-classic-360x800.png (scroll-section)"
+    },
+    {
+      "at": "2026-12-02T17:23:44.962Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/SC06-tall-393x852.png (scroll-section)"
+    },
+    {
+      "at": "2026-12-02T17:23:46.663Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/C01-classic-360x800.png (viewport)"
+    },
+    {
+      "at": "2026-12-02T17:23:46.996Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/C01-tall-393x852.png (viewport)"
+    },
+    {
+      "at": "2026-12-02T17:23:48.678Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/C02-classic-360x800.png (viewport)"
+    },
+    {
+      "at": "2026-12-02T17:23:49.012Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/C02-tall-393x852.png (viewport)"
+    },
+    {
+      "at": "2026-12-02T17:23:50.694Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/C03-classic-360x800.png (viewport)"
+    },
+    {
+      "at": "2026-12-02T17:23:51.030Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/C03-tall-393x852.png (viewport)"
+    },
+    {
+      "at": "2026-12-02T17:23:52.711Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/C04-classic-360x800.png (viewport)"
+    },
+    {
+      "at": "2026-12-02T17:23:53.046Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/C04-tall-393x852.png (viewport)"
     }
   ],
-  "harnessRoute": "/tools/visual-preview"
+  "harnessRoute": "/tools/visual-preview",
+  "config": "qa/visual/visual-qa-config.json"
 }

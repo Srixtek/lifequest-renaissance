@@ -5,34 +5,11 @@ import { VISUAL_CAPTURE_MATRIX } from '../qa/visualCaptureManifest';
 const ROOT = path.join(__dirname, '../..');
 
 describe('V1-10E — infra visual QA', () => {
-  test('manifest A01–R11 = 23 entrées', () => {
-    expect(VISUAL_CAPTURE_MATRIX.map((e) => e.id).sort()).toEqual(
-      [
-        'A01',
-        'A02',
-        'A03',
-        'A04',
-        'A05',
-        'A06',
-        'A07',
-        'A08',
-        'A09',
-        'A10',
-        'A11',
-        'A12',
-        'R01',
-        'R02',
-        'R03',
-        'R04',
-        'R05',
-        'R06',
-        'R07',
-        'R08',
-        'R09',
-        'R10',
-        'R11',
-      ].sort(),
-    );
+  test('manifest inclut scroll-section SC + classes C', () => {
+    const ids = VISUAL_CAPTURE_MATRIX.map((e) => e.id);
+    expect(ids).toContain('SC01');
+    expect(ids).toContain('C04');
+    expect(ids.filter((id) => id.startsWith('A')).length).toBe(12);
   });
 
   test('metro wasm + COOP middleware', () => {
