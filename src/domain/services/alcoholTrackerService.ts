@@ -24,7 +24,7 @@ import {
 } from '../rules/alcohol';
 import { addDays } from '../rules/dates';
 import { reconcileAlcoholDays } from './habitTrackerProjectionService';
-import { closeAlcoholAbstinenceOnConsumption } from './alcoholAbstinenceService';
+import { reconcileAbstinenceSessionsOnConsumptionInTx } from './alcoholAbstinenceService';
 
 /**
  * Suivi alcool V1-02B. Propage consommations et jours zéro explicites vers `alcohol_limit` via projection
@@ -162,10 +162,10 @@ export async function addConsumption(
       revokedZeroDay: revoked,
     };
     syncDate = localDate;
+    await reconcileAbstinenceSessionsOnConsumptionInTx(tx, input.consumedAt, ctx.now);
   });
   if (syncDate) {
     await reconcileAlcoholDays(db, [syncDate]);
-    await closeAlcoholAbstinenceOnConsumption(db, input.consumedAt);
   }
   return result;
 }
@@ -204,7 +204,6 @@ export async function editConsumption(
   let priorLocalDate: string | null = null;
   let nextLocalDate: string | null = null;
   let didChange = false;
-  let consumedAtForAbstinence: Date | null = null;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
     const cur = await alcoholRepo.getConsumption(tx, id);
@@ -260,13 +259,12 @@ export async function editConsumption(
     });
     result = { ok: true, consumption: (await alcoholRepo.getConsumption(tx, id))!, changed: true };
     nextLocalDate = row.localDate;
-    consumedAtForAbstinence = next.consumedAt;
     didChange = true;
+    await reconcileAbstinenceSessionsOnConsumptionInTx(tx, next.consumedAt, ctx.now);
   });
   if (didChange && nextLocalDate) {
     const dates = priorLocalDate && priorLocalDate !== nextLocalDate ? [priorLocalDate, nextLocalDate] : [nextLocalDate];
     await reconcileAlcoholDays(db, dates);
-    if (consumedAtForAbstinence) await closeAlcoholAbstinenceOnConsumption(db, consumedAtForAbstinence);
   }
   return result;
 }

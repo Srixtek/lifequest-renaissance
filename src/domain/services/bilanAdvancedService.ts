@@ -21,6 +21,7 @@ import {
 } from './bilanAnalyticsService';
 import * as profileRepo from '../../data/db/repositories/profileRepo';
 import { alcoholLogicalDate, formatGrams } from '../rules/alcohol';
+import { utcWindowForLogicalDateRange } from '../rules/bilanLogicalSession';
 import { datesInMonth, formatYearMonth, parseYearMonth } from '../rules/bilanCalendar';
 import type { BilanDayVisual, BilanMonthDay } from './bilanAnalyticsService';
 
@@ -126,6 +127,26 @@ async function resolveToday(db: Db, opts: BilanOpts = {}) {
   return { now, timeZone, dayStartHour, today };
 }
 
+type BilanResolvedCtx = Awaited<ReturnType<typeof resolveToday>>;
+
+async function maxSessionDurationInLogicalWindow(
+  db: Db,
+  table: 'alcohol_abstinence_sessions' | 'vape_main_sessions' | 'porn_main_sessions',
+  from: string,
+  to: string,
+  ctx: BilanResolvedCtx,
+): Promise<number> {
+  const { startIso, endIso } = utcWindowForLogicalDateRange(from, to, ctx.timeZone, ctx.dayStartHour);
+  const r = await db.getFirstAsync<{ m: number }>(
+    `SELECT MAX(duration_sec) AS m FROM ${table}
+     WHERE status = 'closed' AND duration_sec IS NOT NULL
+       AND started_at < ? AND COALESCE(ended_at, started_at) >= ?`,
+    endIso,
+    startIso,
+  );
+  return Number(r?.m ?? 0);
+}
+
 export async function countQuestsClaimedInPeriod(db: Db, from: string, to: string): Promise<number> {
   const renewable = await db.getFirstAsync<{ c: number }>(
     `SELECT COUNT(*) AS c FROM renewable_quest_instances
@@ -194,13 +215,13 @@ export async function getBilanRecords(
   if (category == null || category === 'vape') {
     const hist = await vapeMainRepo.bestClosedDurationSec(db, null);
     out.push({ label: 'Record abstinence vape', value: hist > 0 ? formatDuration(hist) : '—', scope: 'historique' });
-    const periodBest = await bestVapeDurationBetween(db, from, to);
+    const periodBest = await bestVapeDurationBetween(db, from, to, ctx);
     out.push({ label: 'Meilleure période vape', value: periodBest > 0 ? formatDuration(periodBest) : '—', scope: 'periode' });
   }
   if (category == null || category === 'porn') {
     const hist = await pornMainRepo.bestClosedDurationSec(db, null);
     out.push({ label: 'Record abstinence pornographie', value: hist > 0 ? formatDuration(hist) : '—', scope: 'historique' });
-    const periodBest = await bestPornDurationBetween(db, from, to);
+    const periodBest = await bestPornDurationBetween(db, from, to, ctx);
     out.push({ label: 'Meilleure période pornographie', value: periodBest > 0 ? formatDuration(periodBest) : '—', scope: 'periode' });
   }
   if (category == null || category === 'sport') {
@@ -235,7 +256,7 @@ export async function getBilanRecords(
       value: hist > 0 ? formatDuration(hist) : '—',
       scope: 'historique',
     });
-    const periodBest = await bestAlcoholAbstinenceBetween(db, from, to);
+    const periodBest = await bestAlcoholAbstinenceBetween(db, from, to, ctx);
     out.push({
       label: 'Meilleure période abstinence alcool',
       value: periodBest > 0 ? formatDuration(periodBest) : '—',
@@ -246,37 +267,16 @@ export async function getBilanRecords(
   return out;
 }
 
-async function bestAlcoholAbstinenceBetween(db: Db, from: string, to: string): Promise<number> {
-  const r = await db.getFirstAsync<{ m: number }>(
-    `SELECT MAX(duration_sec) AS m FROM alcohol_abstinence_sessions
-     WHERE status = 'closed' AND duration_sec IS NOT NULL
-       AND substr(started_at, 1, 10) >= ? AND substr(COALESCE(ended_at, started_at), 1, 10) <= ?`,
-    from,
-    to,
-  );
-  return Number(r?.m ?? 0);
+async function bestAlcoholAbstinenceBetween(db: Db, from: string, to: string, ctx: BilanResolvedCtx): Promise<number> {
+  return maxSessionDurationInLogicalWindow(db, 'alcohol_abstinence_sessions', from, to, ctx);
 }
 
-async function bestVapeDurationBetween(db: Db, from: string, to: string): Promise<number> {
-  const r = await db.getFirstAsync<{ m: number }>(
-    `SELECT MAX(duration_sec) AS m FROM vape_main_sessions
-     WHERE status = 'closed' AND duration_sec IS NOT NULL
-       AND substr(started_at, 1, 10) >= ? AND substr(COALESCE(ended_at, started_at), 1, 10) <= ?`,
-    from,
-    to,
-  );
-  return Number(r?.m ?? 0);
+async function bestVapeDurationBetween(db: Db, from: string, to: string, ctx: BilanResolvedCtx): Promise<number> {
+  return maxSessionDurationInLogicalWindow(db, 'vape_main_sessions', from, to, ctx);
 }
 
-async function bestPornDurationBetween(db: Db, from: string, to: string): Promise<number> {
-  const r = await db.getFirstAsync<{ m: number }>(
-    `SELECT MAX(duration_sec) AS m FROM porn_main_sessions
-     WHERE status = 'closed' AND duration_sec IS NOT NULL
-       AND substr(started_at, 1, 10) >= ? AND substr(COALESCE(ended_at, started_at), 1, 10) <= ?`,
-    from,
-    to,
-  );
-  return Number(r?.m ?? 0);
+async function bestPornDurationBetween(db: Db, from: string, to: string, ctx: BilanResolvedCtx): Promise<number> {
+  return maxSessionDurationInLogicalWindow(db, 'porn_main_sessions', from, to, ctx);
 }
 
 async function sumSportMinutesDeduped(db: Db, from: string, to: string): Promise<number> {
@@ -294,7 +294,9 @@ async function countCategoryActivity(
   categoryId: HabitCategoryId | 'porn',
   from: string,
   to: string,
+  ctx: BilanResolvedCtx,
 ): Promise<number> {
+  const { startIso, endIso } = utcWindowForLogicalDateRange(from, to, ctx.timeZone, ctx.dayStartHour);
   switch (categoryId) {
     case 'sport': {
       const r = await db.getFirstAsync<{ c: number }>(
@@ -306,7 +308,7 @@ async function countCategoryActivity(
     }
     case 'proches': {
       const r = await db.getFirstAsync<{ c: number }>(
-        `SELECT COUNT(*) AS c FROM proches_calls WHERE status = 'active' AND substr(called_at, 1, 10) >= ? AND substr(called_at, 1, 10) <= ?`,
+        `SELECT COUNT(*) AS c FROM proches_calls WHERE status = 'active' AND local_date BETWEEN ? AND ?`,
         from,
         to,
       );
@@ -322,17 +324,19 @@ async function countCategoryActivity(
     }
     case 'vape': {
       const r = await db.getFirstAsync<{ c: number }>(
-        `SELECT COUNT(*) AS c FROM vape_main_sessions WHERE status = 'closed' AND substr(started_at, 1, 10) BETWEEN ? AND ?`,
-        from,
-        to,
+        `SELECT COUNT(*) AS c FROM vape_main_sessions
+         WHERE status = 'closed' AND started_at < ? AND COALESCE(ended_at, started_at) >= ?`,
+        endIso,
+        startIso,
       );
       return Number(r?.c ?? 0);
     }
     case 'porn': {
       const r = await db.getFirstAsync<{ c: number }>(
-        `SELECT COUNT(*) AS c FROM porn_main_sessions WHERE status = 'closed' AND substr(started_at, 1, 10) BETWEEN ? AND ?`,
-        from,
-        to,
+        `SELECT COUNT(*) AS c FROM porn_main_sessions
+         WHERE status = 'closed' AND started_at < ? AND COALESCE(ended_at, started_at) >= ?`,
+        endIso,
+        startIso,
       );
       return Number(r?.c ?? 0);
     }
@@ -344,9 +348,9 @@ async function countCategoryActivity(
       );
       const abst = await db.getFirstAsync<{ c: number }>(
         `SELECT COUNT(*) AS c FROM alcohol_abstinence_sessions
-         WHERE status = 'closed' AND substr(started_at, 1, 10) >= ? AND substr(COALESCE(ended_at, started_at), 1, 10) <= ?`,
-        from,
-        to,
+         WHERE status = 'closed' AND started_at < ? AND COALESCE(ended_at, started_at) >= ?`,
+        endIso,
+        startIso,
       );
       return Number(cons?.c ?? 0) + Number(abst?.c ?? 0);
     }
@@ -354,10 +358,9 @@ async function countCategoryActivity(
       const r = await db.getFirstAsync<{ c: number }>(
         `SELECT COUNT(*) AS c FROM challenge_sessions
          WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1
-           AND substr(COALESCE(ended_utc, started_utc), 1, 10) >= ?
-           AND substr(COALESCE(ended_utc, started_utc), 1, 10) <= ?`,
-        from,
-        to,
+           AND started_utc < ? AND COALESCE(ended_utc, started_utc) >= ?`,
+        endIso,
+        startIso,
       );
       return Number(r?.c ?? 0);
     }
@@ -384,14 +387,14 @@ export async function getBilanSevenCategoryActivity(
       categoryId: c.id,
       label: c.label,
       color: c.color,
-      count: await countCategoryActivity(db, c.id, from, to),
+      count: await countCategoryActivity(db, c.id, from, to, ctx),
     });
   }
   lines.push({
     categoryId: 'porn',
     label: BILAN_EXTRA_CATEGORIES.porn.label,
     color: BILAN_EXTRA_CATEGORIES.porn.color,
-    count: await countCategoryActivity(db, 'porn', from, to),
+    count: await countCategoryActivity(db, 'porn', from, to, ctx),
   });
   return lines;
 }
@@ -425,7 +428,7 @@ export async function getEvolutionSeries(
   const { groups } = chartBuckets(dates);
   const buckets: ChartBucket[] = [];
   for (const grp of groups) {
-    const metric = await bucketMetricForEvolutionId(db, metricId, grp[0]!, grp[grp.length - 1]!);
+    const metric = await bucketMetricForEvolutionId(db, metricId, grp[0]!, grp[grp.length - 1]!, ctx);
     buckets.push({
       label: bucketLabel(grp),
       startDate: grp[0]!,
@@ -459,7 +462,9 @@ async function bucketMetricForEvolutionId(
   metricId: BilanEvolutionMetricId,
   from: string,
   to: string,
+  ctx: BilanResolvedCtx,
 ): Promise<{ value: number | null; unit: BilanChartUnit }> {
+  const { startIso, endIso } = utcWindowForLogicalDateRange(from, to, ctx.timeZone, ctx.dayStartHour);
   switch (metricId) {
     case 'real_actions': {
       const n = await countRealActionProofsInPeriod(db, from, to);
@@ -482,23 +487,28 @@ async function bucketMetricForEvolutionId(
         to,
       );
       const mg = Number(r?.mg ?? 0);
-      return { value: mg > 0 ? Math.round(mg / 1000) : null, unit: 'g' };
-    }
-    case 'alcool_abstinence_min': {
-      const abst = await db.getFirstAsync<{ m: number }>(
-        `SELECT MAX(duration_sec) AS m FROM alcohol_abstinence_sessions
-         WHERE status = 'closed' AND duration_sec IS NOT NULL
-           AND substr(started_at, 1, 10) >= ? AND substr(COALESCE(ended_at, started_at), 1, 10) <= ?`,
+      if (mg > 0) return { value: Math.round(mg / 1000), unit: 'g' };
+      const zeros = await db.getFirstAsync<{ c: number }>(
+        `SELECT COUNT(*) AS c FROM alcohol_zero_days z
+         WHERE z.revoked_at IS NULL AND z.local_date BETWEEN ? AND ?
+           AND NOT EXISTS (
+             SELECT 1 FROM alcohol_consumptions c
+             WHERE c.status = 'active' AND c.local_date = z.local_date
+           )`,
         from,
         to,
       );
-      const min = Math.round(Number(abst?.m ?? 0) / 60);
+      if (Number(zeros?.c ?? 0) > 0) return { value: 0, unit: 'g' };
+      return { value: null, unit: 'g' };
+    }
+    case 'alcool_abstinence_min': {
+      const abstSec = await maxSessionDurationInLogicalWindow(db, 'alcohol_abstinence_sessions', from, to, ctx);
+      const min = Math.round(abstSec / 60);
       return { value: min > 0 ? min : null, unit: 'min' };
     }
     case 'proches_calls': {
       const r = await db.getFirstAsync<{ c: number }>(
-        `SELECT COUNT(*) AS c FROM proches_calls WHERE status = 'active'
-           AND substr(called_at, 1, 10) >= ? AND substr(called_at, 1, 10) <= ?`,
+        `SELECT COUNT(*) AS c FROM proches_calls WHERE status = 'active' AND local_date BETWEEN ? AND ?`,
         from,
         to,
       );
@@ -517,24 +527,17 @@ async function bucketMetricForEvolutionId(
     case 'vape_abstinence_min':
     case 'porn_abstinence_min': {
       const table = metricId === 'vape_abstinence_min' ? 'vape_main_sessions' : 'porn_main_sessions';
-      const r = await db.getFirstAsync<{ m: number }>(
-        `SELECT MAX(duration_sec) AS m FROM ${table}
-         WHERE status = 'closed' AND duration_sec IS NOT NULL
-           AND substr(started_at, 1, 10) >= ? AND substr(COALESCE(ended_at, started_at), 1, 10) <= ?`,
-        from,
-        to,
-      );
-      const min = Math.round(Number(r?.m ?? 0) / 60);
+      const abstSec = await maxSessionDurationInLogicalWindow(db, table, from, to, ctx);
+      const min = Math.round(abstSec / 60);
       return { value: min > 0 ? min : null, unit: 'min' };
     }
     case 'sans_ecran_min': {
       const r = await db.getFirstAsync<{ sec: number }>(
         `SELECT COALESCE(SUM(duration_sec), 0) AS sec FROM challenge_sessions
          WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1
-           AND substr(COALESCE(ended_utc, started_utc), 1, 10) >= ?
-           AND substr(COALESCE(ended_utc, started_utc), 1, 10) <= ?`,
-        from,
-        to,
+           AND started_utc < ? AND COALESCE(ended_utc, started_utc) >= ?`,
+        endIso,
+        startIso,
       );
       const min = Math.floor(Number(r?.sec ?? 0) / 60);
       return { value: min > 0 ? min : null, unit: 'min' };
@@ -580,7 +583,7 @@ export async function getBilanPeriodOverviewKpis(
   const to = range[range.length - 1];
   const out: BilanPeriodCategoryKpi[] = [];
 
-  const vapeBest = await bestVapeDurationBetween(db, from, to);
+  const vapeBest = await bestVapeDurationBetween(db, from, to, ctx);
   out.push({
     categoryId: 'vape',
     label: HABIT_CATEGORY_BY_ID.vape.label,
@@ -614,8 +617,7 @@ export async function getBilanPeriodOverviewKpis(
   });
 
   const proches = await db.getFirstAsync<{ c: number }>(
-    `SELECT COUNT(*) AS c FROM proches_calls WHERE status = 'active'
-       AND substr(called_at, 1, 10) >= ? AND substr(called_at, 1, 10) <= ?`,
+    `SELECT COUNT(*) AS c FROM proches_calls WHERE status = 'active' AND local_date BETWEEN ? AND ?`,
     from,
     to,
   );
@@ -627,12 +629,13 @@ export async function getBilanPeriodOverviewKpis(
     value: Number(proches?.c ?? 0) > 0 ? String(proches?.c) : '—',
   });
 
+  const { startIso: screenStart, endIso: screenEnd } = utcWindowForLogicalDateRange(from, to, ctx.timeZone, ctx.dayStartHour);
   const screenSec = await db.getFirstAsync<{ sec: number }>(
     `SELECT COALESCE(SUM(duration_sec), 0) AS sec FROM challenge_sessions
      WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1
-       AND substr(COALESCE(ended_utc, started_utc), 1, 10) BETWEEN ? AND ?`,
-    from,
-    to,
+       AND started_utc < ? AND COALESCE(ended_utc, started_utc) >= ?`,
+    screenEnd,
+    screenStart,
   );
   const screenMin = Math.floor(Number(screenSec?.sec ?? 0) / 60);
   out.push({
@@ -643,7 +646,7 @@ export async function getBilanPeriodOverviewKpis(
     value: screenMin > 0 ? `${screenMin} min` : '—',
   });
 
-  const divers = await countCategoryActivity(db, 'divers', from, to);
+  const divers = await countCategoryActivity(db, 'divers', from, to, ctx);
   out.push({
     categoryId: 'divers',
     label: HABIT_CATEGORY_BY_ID.divers.label,
@@ -652,7 +655,7 @@ export async function getBilanPeriodOverviewKpis(
     value: divers > 0 ? String(divers) : '—',
   });
 
-  const pornBest = await bestPornDurationBetween(db, from, to);
+  const pornBest = await bestPornDurationBetween(db, from, to, ctx);
   out.push({
     categoryId: 'porn',
     label: BILAN_EXTRA_CATEGORIES.porn.label,

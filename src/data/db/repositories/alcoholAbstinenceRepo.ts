@@ -72,6 +72,22 @@ export async function getLastClosedSession(db: Conn): Promise<AlcoholAbstinenceS
   return r ? mapSession(r) : null;
 }
 
+/** Sessions closes « volontaires » dont l'intervalle recoupe l'instant (consommation rétroactive). */
+export async function listVoluntaryClosedSessionsContainingInstant(
+  db: Conn,
+  instantIso: string,
+): Promise<AlcoholAbstinenceSession[]> {
+  const rows = await db.getAllAsync<Record<string, unknown>>(
+    `SELECT * FROM alcohol_abstinence_sessions
+     WHERE status = 'closed' AND end_reason = 'voluntary'
+       AND started_at < ? AND ended_at > ?
+     ORDER BY ended_at DESC`,
+    instantIso,
+    instantIso,
+  );
+  return rows.map(mapSession);
+}
+
 export async function listRecentSessions(db: Conn, limit: number): Promise<AlcoholAbstinenceSession[]> {
   const rows = await db.getAllAsync<Record<string, unknown>>(
     `SELECT * FROM alcohol_abstinence_sessions WHERE status != 'active' ORDER BY ended_at DESC, created_at DESC LIMIT ?`,

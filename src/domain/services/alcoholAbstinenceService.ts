@@ -271,12 +271,56 @@ export async function closeAlcoholAbstinenceVoluntary(
   return result;
 }
 
+/**
+ * Dans une transaction déjà ouverte : clôture session active ou raccourcit une session close si la consommation
+ * tombe à l'intérieur (même logique que correction vape rétroactive).
+ */
+export async function reconcileAbstinenceSessionsOnConsumptionInTx(
+  tx: Db,
+  consumedAt: Date,
+  recordNow: Date,
+): Promise<CloseSessionResult> {
+  const active = await alcoholAbstinenceRepo.getActiveSession(tx);
+  if (active) {
+    return closeActiveSession(tx, recordNow, 'drank', consumedAt);
+  }
+  const consumedIso = consumedAt.toISOString();
+  const hits = await alcoholAbstinenceRepo.listVoluntaryClosedSessionsContainingInstant(tx, consumedIso);
+  if (hits.length === 0) return { ok: false, code: 'no_active' };
+  let last: CloseSessionResult = { ok: false, code: 'no_active' };
+  for (const session of hits) {
+    const e = safeElapsedSec(session.startedAt, consumedAt.getTime());
+    if (e.anomaly) continue;
+    if (await correctionConflictsWithClaims(tx, session.id, e.sec)) {
+      await reverseSessionClaims(tx, session.id, 'Consommation rétroactive', recordNow);
+    }
+    await alcoholAbstinenceRepo.amendSessionEnd(tx, session.id, consumedIso, e.sec, recordNow.toISOString());
+    await tx.runAsync(`UPDATE alcohol_abstinence_sessions SET end_reason = 'drank' WHERE id = ?`, session.id);
+    await alcoholAbstinenceRepo.insertEvent(tx, {
+      id: createId('aev'),
+      kind: 'close_drank_retro',
+      sessionId: session.id,
+      occurredAt: recordNow.toISOString(),
+      payload: { consumedAt: consumedIso, durationSec: e.sec },
+    });
+    last = {
+      ok: true,
+      sessionId: session.id,
+      durationSec: e.sec,
+      newRecord: false,
+      unclaimedSteps: 0,
+      endedAt: consumedIso,
+    };
+  }
+  return last;
+}
+
 /** Clôture sur `endedAt` (heure de la consommation), pas « maintenant » — trace événement à l'enregistrement. */
 export async function closeAlcoholAbstinenceOnConsumption(db: Db, endedAt: Date = new Date()): Promise<CloseSessionResult> {
   let result: CloseSessionResult = { ok: false, code: 'no_active' };
   const recordAt = new Date();
   await db.withExclusiveTransactionAsync(async (tx) => {
-    result = await closeActiveSession(tx, recordAt, 'drank', endedAt);
+    result = await reconcileAbstinenceSessionsOnConsumptionInTx(tx, endedAt, recordAt);
   });
   return result;
 }

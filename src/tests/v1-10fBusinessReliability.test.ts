@@ -14,10 +14,7 @@ import { creditRealActionBase, getBaseRewardRow } from '../domain/services/realA
 import { compensateAndReleaseEvidence } from '../domain/services/economyCompensationService';
 import { addConsumption } from '../domain/services/alcoholTrackerService';
 import { exportBackupPayload, importBackupPayload } from '../domain/services/backupService';
-import {
-  claimVapeRewards,
-  startVapeMainSession,
-} from '../domain/services/vapeTrackerService';
+import { claimVapeRewards, declareVape, startVapeMainSession } from '../domain/services/vapeTrackerService';
 import { alcoholLogicalDate } from '../domain/rules/alcohol';
 import * as profileRepo from '../data/db/repositories/profileRepo';
 import * as rpgRepo from '../data/db/repositories/rpgRepo';
@@ -377,16 +374,22 @@ suite('V1-10F — F12 backup QA19', () => {
   });
 });
 
-describe('V1-10F — F09 autres trackers (audit)', () => {
-  test('services trackers — transactions exclusives présentes', () => {
-    const files = [
-      '../domain/services/vapeTrackerService.ts',
-      '../domain/services/pornTrackerService.ts',
-      '../domain/services/sportTrackerService.ts',
-    ];
-    for (const f of files) {
-      const src = fs.readFileSync(path.join(__dirname, f), 'utf8');
-      expect(src).toMatch(/withExclusiveTransactionAsync/);
-    }
+suite('V1-10F — F09 autres trackers (comportement)', () => {
+  test('vape declareVape clôture une session active', async () => {
+    const t = await openNodeSqliteDb();
+    await profileRepo.upsertProfile(t.db, {
+      id: 'f09',
+      pseudo: 'T',
+      classId: 'rodeur',
+      tone: 'fantasy',
+      dayStartHour: 4,
+      timezone: TZ,
+      createdAt: T,
+      onboardingDone: true,
+    });
+    await startVapeMainSession(t.db, at('2026-03-11T08:00:00.000Z'));
+    expect((await declareVape(t.db, { now: at('2026-03-11T08:30:00.000Z') })).ok).toBe(true);
+    expect(Number((await t.db.getFirstAsync<{ c: number }>(`SELECT COUNT(*) AS c FROM vape_main_sessions WHERE status = 'closed'`))?.c)).toBe(1);
+    t.close();
   });
 });
