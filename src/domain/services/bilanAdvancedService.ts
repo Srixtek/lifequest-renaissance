@@ -20,7 +20,7 @@ import {
   bestWalkDistanceM,
 } from './bilanAnalyticsService';
 import * as profileRepo from '../../data/db/repositories/profileRepo';
-import { alcoholLogicalDate } from '../rules/alcohol';
+import { alcoholLogicalDate, formatGrams } from '../rules/alcohol';
 import { datesInMonth, formatYearMonth, parseYearMonth } from '../rules/bilanCalendar';
 import type { BilanDayVisual, BilanMonthDay } from './bilanAnalyticsService';
 
@@ -55,6 +55,66 @@ export interface BilanCategoryActivityLine {
   label: string;
   count: number;
   color: string;
+}
+
+/** Identifiants stables pour l’évolution (une métrique = une unité, pas de bascule km/min). */
+export type BilanEvolutionMetricId =
+  | 'real_actions'
+  | 'vape_abstinence_min'
+  | 'alcool_grams'
+  | 'alcool_abstinence_min'
+  | 'sport_minutes'
+  | 'sport_walk_km'
+  | 'proches_calls'
+  | 'sans_ecran_min'
+  | 'divers_completions'
+  | 'personnel_claimed'
+  | 'porn_abstinence_min';
+
+export const BILAN_EVOLUTION_METRIC_LABELS: Record<BilanEvolutionMetricId, string> = {
+  real_actions: 'Actions réelles',
+  vape_abstinence_min: 'Record vape (min)',
+  alcool_grams: 'Alcool pur (g)',
+  alcool_abstinence_min: 'Abstinence alcool (min)',
+  sport_minutes: 'Minutes sport',
+  sport_walk_km: 'Marche (km)',
+  proches_calls: 'Appels proches',
+  sans_ecran_min: 'Sans écran (min)',
+  divers_completions: 'Activités divers',
+  personnel_claimed: 'Quêtes personnel',
+  porn_abstinence_min: 'Abstinence porn (min)',
+};
+
+export const BILAN_CATEGORY_EVOLUTION_METRICS: Record<
+  Exclude<BilanCategoryFilter, null>,
+  readonly BilanEvolutionMetricId[]
+> = {
+  vape: ['vape_abstinence_min'],
+  alcool: ['alcool_grams', 'alcool_abstinence_min'],
+  sport: ['sport_minutes', 'sport_walk_km'],
+  proches: ['proches_calls'],
+  personnel: ['personnel_claimed'],
+  sans_ecran: ['sans_ecran_min'],
+  divers: ['divers_completions'],
+  porn: ['porn_abstinence_min'],
+};
+
+export function defaultEvolutionMetric(category: BilanCategoryFilter): BilanEvolutionMetricId {
+  if (category == null) return 'real_actions';
+  return BILAN_CATEGORY_EVOLUTION_METRICS[category][0]!;
+}
+
+export interface BilanPeriodCategoryKpi {
+  categoryId: HabitCategoryId | 'porn';
+  label: string;
+  color: string;
+  metricLabel: string;
+  value: string;
+}
+
+export interface BilanPersonnelPeriodKpi {
+  label: string;
+  value: string;
 }
 
 async function resolveToday(db: Db, opts: BilanOpts = {}) {
@@ -301,16 +361,8 @@ async function countCategoryActivity(
       );
       return Number(r?.c ?? 0);
     }
-    case 'personnel': {
-      const r = await db.getFirstAsync<{ c: number }>(
-        `SELECT COUNT(*) AS c FROM renewable_quest_instances
-         WHERE category = 'personnel' AND status = 'claimed'
-           AND substr(COALESCE(claimed_at, updated_at), 1, 10) BETWEEN ? AND ?`,
-        from,
-        to,
-      );
-      return Number(r?.c ?? 0);
-    }
+    case 'personnel':
+      return countPersonnelHabitEventsInPeriod(db, from, to);
     default:
       return 0;
   }
@@ -363,7 +415,7 @@ export async function getCategoryDistribution(
 
 export async function getEvolutionSeries(
   db: Db,
-  category: BilanCategoryFilter,
+  metricId: BilanEvolutionMetricId,
   period: BilanPeriod,
   anchorDate: string,
   opts: BilanOpts = {},
@@ -373,7 +425,7 @@ export async function getEvolutionSeries(
   const { groups } = chartBuckets(dates);
   const buckets: ChartBucket[] = [];
   for (const grp of groups) {
-    const metric = await bucketMetricForCategory(db, category, grp[0]!, grp[grp.length - 1]!);
+    const metric = await bucketMetricForEvolutionId(db, metricId, grp[0]!, grp[grp.length - 1]!);
     buckets.push({
       label: bucketLabel(grp),
       startDate: grp[0]!,
@@ -385,43 +437,44 @@ export async function getEvolutionSeries(
   return buckets;
 }
 
-export function evolutionSeriesUnit(buckets: ChartBucket[], category: BilanCategoryFilter): BilanChartUnit | null {
+export function evolutionSeriesUnit(
+  buckets: ChartBucket[],
+  metricId: BilanEvolutionMetricId,
+): BilanChartUnit | null {
   const hit = buckets.find((b) => b.value != null && b.value > 0 && b.unit);
   if (hit?.unit) return hit.unit;
-  if (category === 'sport') return 'min';
-  if (category === 'alcool') return 'g';
-  if (category === 'personnel' || category === 'proches' || category === 'divers') return 'count';
-  if (category == null) return 'count';
+  if (metricId === 'sport_walk_km') return 'km';
+  if (metricId === 'alcool_grams') return 'g';
+  if (metricId === 'sport_minutes' || metricId === 'vape_abstinence_min' || metricId === 'alcool_abstinence_min' || metricId === 'sans_ecran_min' || metricId === 'porn_abstinence_min') {
+    return 'min';
+  }
+  if (metricId === 'real_actions' || metricId === 'proches_calls' || metricId === 'divers_completions' || metricId === 'personnel_claimed') {
+    return 'count';
+  }
   return null;
 }
 
-async function bucketMetricForCategory(
+async function bucketMetricForEvolutionId(
   db: Db,
-  category: BilanCategoryFilter,
+  metricId: BilanEvolutionMetricId,
   from: string,
   to: string,
 ): Promise<{ value: number | null; unit: BilanChartUnit }> {
-  if (category == null) {
-    const n = await countRealActionProofsInPeriod(db, from, to);
-    return { value: n > 0 ? n : null, unit: 'count' };
-  }
-  switch (category) {
-    case 'sport': {
-      const walkM = await sumWalkDistanceMDeduped(db, from, to);
-      if (walkM > 0) return { value: Math.round(walkM / 100) / 10, unit: 'km' };
+  switch (metricId) {
+    case 'real_actions': {
+      const n = await countRealActionProofsInPeriod(db, from, to);
+      return { value: n > 0 ? n : null, unit: 'count' };
+    }
+    case 'sport_minutes': {
       const min = await sumSportMinutesDeduped(db, from, to);
       return { value: min > 0 ? min : null, unit: 'min' };
     }
-    case 'alcool': {
-      const abst = await db.getFirstAsync<{ m: number }>(
-        `SELECT MAX(duration_sec) AS m FROM alcohol_abstinence_sessions
-         WHERE status = 'closed' AND duration_sec IS NOT NULL
-           AND substr(started_at, 1, 10) >= ? AND substr(COALESCE(ended_at, started_at), 1, 10) <= ?`,
-        from,
-        to,
-      );
-      const min = Math.round(Number(abst?.m ?? 0) / 60);
-      if (min > 0) return { value: min, unit: 'min' };
+    case 'sport_walk_km': {
+      const walkM = await sumWalkDistanceMDeduped(db, from, to);
+      const km = walkM > 0 ? Math.round(walkM / 100) / 10 : null;
+      return { value: km, unit: 'km' };
+    }
+    case 'alcool_grams': {
       const r = await db.getFirstAsync<{ mg: number }>(
         `SELECT COALESCE(SUM(alcohol_mg), 0) AS mg FROM alcohol_consumptions
          WHERE status = 'active' AND local_date BETWEEN ? AND ?`,
@@ -431,7 +484,18 @@ async function bucketMetricForCategory(
       const mg = Number(r?.mg ?? 0);
       return { value: mg > 0 ? Math.round(mg / 1000) : null, unit: 'g' };
     }
-    case 'proches': {
+    case 'alcool_abstinence_min': {
+      const abst = await db.getFirstAsync<{ m: number }>(
+        `SELECT MAX(duration_sec) AS m FROM alcohol_abstinence_sessions
+         WHERE status = 'closed' AND duration_sec IS NOT NULL
+           AND substr(started_at, 1, 10) >= ? AND substr(COALESCE(ended_at, started_at), 1, 10) <= ?`,
+        from,
+        to,
+      );
+      const min = Math.round(Number(abst?.m ?? 0) / 60);
+      return { value: min > 0 ? min : null, unit: 'min' };
+    }
+    case 'proches_calls': {
       const r = await db.getFirstAsync<{ c: number }>(
         `SELECT COUNT(*) AS c FROM proches_calls WHERE status = 'active'
            AND substr(called_at, 1, 10) >= ? AND substr(called_at, 1, 10) <= ?`,
@@ -441,7 +505,7 @@ async function bucketMetricForCategory(
       const c = Number(r?.c ?? 0);
       return { value: c > 0 ? c : null, unit: 'count' };
     }
-    case 'divers': {
+    case 'divers_completions': {
       const r = await db.getFirstAsync<{ c: number }>(
         `SELECT COUNT(*) AS c FROM divers_completions WHERE status = 'active' AND local_date BETWEEN ? AND ?`,
         from,
@@ -450,9 +514,9 @@ async function bucketMetricForCategory(
       const c = Number(r?.c ?? 0);
       return { value: c > 0 ? c : null, unit: 'count' };
     }
-    case 'vape':
-    case 'porn': {
-      const table = category === 'vape' ? 'vape_main_sessions' : 'porn_main_sessions';
+    case 'vape_abstinence_min':
+    case 'porn_abstinence_min': {
+      const table = metricId === 'vape_abstinence_min' ? 'vape_main_sessions' : 'porn_main_sessions';
       const r = await db.getFirstAsync<{ m: number }>(
         `SELECT MAX(duration_sec) AS m FROM ${table}
          WHERE status = 'closed' AND duration_sec IS NOT NULL
@@ -463,7 +527,7 @@ async function bucketMetricForCategory(
       const min = Math.round(Number(r?.m ?? 0) / 60);
       return { value: min > 0 ? min : null, unit: 'min' };
     }
-  case 'sans_ecran': {
+    case 'sans_ecran_min': {
       const r = await db.getFirstAsync<{ sec: number }>(
         `SELECT COALESCE(SUM(duration_sec), 0) AS sec FROM challenge_sessions
          WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1
@@ -475,20 +539,166 @@ async function bucketMetricForCategory(
       const min = Math.floor(Number(r?.sec ?? 0) / 60);
       return { value: min > 0 ? min : null, unit: 'min' };
     }
-    case 'personnel': {
-      const r = await db.getFirstAsync<{ c: number }>(
-        `SELECT COUNT(*) AS c FROM renewable_quest_instances
-         WHERE category = 'personnel' AND status = 'claimed'
-           AND substr(COALESCE(claimed_at, updated_at), 1, 10) BETWEEN ? AND ?`,
-        from,
-        to,
-      );
-      const c = Number(r?.c ?? 0);
+    case 'personnel_claimed': {
+      const c = await countPersonnelHabitEventsInPeriod(db, from, to);
       return { value: c > 0 ? c : null, unit: 'count' };
     }
     default:
       return { value: null, unit: 'count' };
   }
+}
+
+async function sumAlcoholMgBetween(db: Db, from: string, to: string): Promise<number> {
+  const r = await db.getFirstAsync<{ mg: number }>(
+    `SELECT COALESCE(SUM(alcohol_mg), 0) AS mg FROM alcohol_consumptions
+     WHERE status = 'active' AND local_date BETWEEN ? AND ?`,
+    from,
+    to,
+  );
+  return Number(r?.mg ?? 0);
+}
+
+const BILAN_OVERVIEW_CATEGORY_IDS = [
+  'vape',
+  'alcool',
+  'sport',
+  'proches',
+  'sans_ecran',
+  'divers',
+  'porn',
+] as const satisfies readonly (HabitCategoryId | 'porn')[];
+
+export async function getBilanPeriodOverviewKpis(
+  db: Db,
+  period: BilanPeriod,
+  anchorDate: string,
+  opts: BilanOpts = {},
+): Promise<BilanPeriodCategoryKpi[]> {
+  const ctx = await resolveToday(db, opts);
+  const range = periodRange(period, anchorDate, ctx.today);
+  const from = range[0];
+  const to = range[range.length - 1];
+  const out: BilanPeriodCategoryKpi[] = [];
+
+  const vapeBest = await bestVapeDurationBetween(db, from, to);
+  out.push({
+    categoryId: 'vape',
+    label: HABIT_CATEGORY_BY_ID.vape.label,
+    color: HABIT_CATEGORY_BY_ID.vape.color,
+    metricLabel: 'Meilleure abstinence',
+    value: vapeBest > 0 ? formatDuration(vapeBest) : '—',
+  });
+
+  const alcoolMg = await sumAlcoholMgBetween(db, from, to);
+  out.push({
+    categoryId: 'alcool',
+    label: HABIT_CATEGORY_BY_ID.alcool.label,
+    color: HABIT_CATEGORY_BY_ID.alcool.color,
+    metricLabel: 'Alcool pur',
+    value: alcoolMg > 0 ? formatGrams(alcoolMg) : '—',
+  });
+
+  const sportMin = await sumSportMinutesDeduped(db, from, to);
+  const walkM = await sumWalkDistanceMDeduped(db, from, to);
+  out.push({
+    categoryId: 'sport',
+    label: HABIT_CATEGORY_BY_ID.sport.label,
+    color: HABIT_CATEGORY_BY_ID.sport.color,
+    metricLabel: 'Activité',
+    value:
+      sportMin > 0
+        ? `${sportMin} min`
+        : walkM > 0
+          ? `${(walkM / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`
+          : '—',
+  });
+
+  const proches = await db.getFirstAsync<{ c: number }>(
+    `SELECT COUNT(*) AS c FROM proches_calls WHERE status = 'active'
+       AND substr(called_at, 1, 10) >= ? AND substr(called_at, 1, 10) <= ?`,
+    from,
+    to,
+  );
+  out.push({
+    categoryId: 'proches',
+    label: HABIT_CATEGORY_BY_ID.proches.label,
+    color: HABIT_CATEGORY_BY_ID.proches.color,
+    metricLabel: 'Appels',
+    value: Number(proches?.c ?? 0) > 0 ? String(proches?.c) : '—',
+  });
+
+  const screenSec = await db.getFirstAsync<{ sec: number }>(
+    `SELECT COALESCE(SUM(duration_sec), 0) AS sec FROM challenge_sessions
+     WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1
+       AND substr(COALESCE(ended_utc, started_utc), 1, 10) BETWEEN ? AND ?`,
+    from,
+    to,
+  );
+  const screenMin = Math.floor(Number(screenSec?.sec ?? 0) / 60);
+  out.push({
+    categoryId: 'sans_ecran',
+    label: HABIT_CATEGORY_BY_ID.sans_ecran.label,
+    color: HABIT_CATEGORY_BY_ID.sans_ecran.color,
+    metricLabel: 'Temps validé',
+    value: screenMin > 0 ? `${screenMin} min` : '—',
+  });
+
+  const divers = await countCategoryActivity(db, 'divers', from, to);
+  out.push({
+    categoryId: 'divers',
+    label: HABIT_CATEGORY_BY_ID.divers.label,
+    color: HABIT_CATEGORY_BY_ID.divers.color,
+    metricLabel: 'Journal',
+    value: divers > 0 ? String(divers) : '—',
+  });
+
+  const pornBest = await bestPornDurationBetween(db, from, to);
+  out.push({
+    categoryId: 'porn',
+    label: BILAN_EXTRA_CATEGORIES.porn.label,
+    color: BILAN_EXTRA_CATEGORIES.porn.color,
+    metricLabel: 'Meilleure abstinence',
+    value: pornBest > 0 ? formatDuration(pornBest) : '—',
+  });
+
+  expectOverviewOrder(out);
+  return out;
+}
+
+function expectOverviewOrder(lines: BilanPeriodCategoryKpi[]) {
+  const ids = lines.map((l) => l.categoryId);
+  if (ids.join() !== BILAN_OVERVIEW_CATEGORY_IDS.join()) {
+    throw new Error(`Ordre KPI bilan inattendu: ${ids.join()}`);
+  }
+}
+
+export async function getBilanPersonnelPeriodKpi(
+  db: Db,
+  period: BilanPeriod,
+  anchorDate: string,
+  opts: BilanOpts = {},
+): Promise<BilanPersonnelPeriodKpi> {
+  const ctx = await resolveToday(db, opts);
+  const range = periodRange(period, anchorDate, ctx.today);
+  const from = range[0];
+  const to = range[range.length - 1];
+  const c = await countPersonnelHabitEventsInPeriod(db, from, to);
+  return {
+    label: HABIT_CATEGORY_BY_ID.personnel.label,
+    value: c > 0 ? `${c} suivi${c > 1 ? 's' : ''} enregistré${c > 1 ? 's' : ''}` : '—',
+  };
+}
+
+async function countPersonnelHabitEventsInPeriod(db: Db, from: string, to: string): Promise<number> {
+  const r = await db.getFirstAsync<{ c: number }>(
+    `SELECT COUNT(*) AS c FROM tracking_events te
+     INNER JOIN goal_definitions g ON g.id = te.goal_id
+     WHERE g.category_id = 'personnel'
+       AND te.local_date BETWEEN ? AND ?`,
+    from,
+    to,
+  );
+  return Number(r?.c ?? 0);
 }
 
 export async function getPornMonthDayVisuals(

@@ -1,10 +1,10 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button } from './ui';
 import { TabWalletTitleBar } from './ux/TabWalletTitleBar';
-import { spacing, typography, useThemedStyles } from './theme';
+import { spacing, typography, useColors, useThemedStyles } from './theme';
 import type { HabitCategoryId } from '../domain/models/types';
 import { HabitCategoryIcon } from './HabitCategoryIcon';
+import { GameIcon } from './GameIcon';
 
 export function CategoryHeader({
   title,
@@ -20,6 +20,7 @@ export function CategoryHeader({
   onSettings: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const palette = useColors();
   const styles = useThemedStyles((colors) => ({
     wrap: {
       paddingTop: Math.max(insets.top, 2),
@@ -37,6 +38,12 @@ export function CategoryHeader({
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: spacing.xs,
+    },
+    iconBtn: {
+      minWidth: 48,
+      minHeight: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1 },
     title: { ...typography.subtitle, color: colors.ink, marginTop: 0, flexShrink: 1, fontSize: 16, lineHeight: 20 },
@@ -57,8 +64,24 @@ export function CategoryHeader({
   return (
     <View style={styles.wrap} accessibilityRole="header">
       <View style={styles.row}>
-        <Button label="‹ Habitudes" variant="secondary" compact onPress={onBack} />
-        <Button label="Paramètres" variant="ghost" compact onPress={onSettings} />
+        <Pressable
+          onPress={onBack}
+          accessibilityRole="button"
+          accessibilityLabel="Retour aux habitudes"
+          style={styles.iconBtn}
+          hitSlop={8}
+        >
+          <GameIcon id="nav_back" size={22} color={palette.ink} accessibilityLabel="" />
+        </Pressable>
+        <Pressable
+          onPress={onSettings}
+          accessibilityRole="button"
+          accessibilityLabel="Paramètres de la catégorie"
+          style={styles.iconBtn}
+          hitSlop={8}
+        >
+          <GameIcon id="nav_settings" size={22} color={palette.ink} accessibilityLabel="" />
+        </Pressable>
       </View>
       <TabWalletTitleBar title={titleLeading} />
     </View>

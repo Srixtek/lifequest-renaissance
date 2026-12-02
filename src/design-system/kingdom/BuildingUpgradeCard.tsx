@@ -4,6 +4,7 @@ import { Body, Button } from '../ui';
 import { FantasyPanel } from '../FantasyPanel';
 import { GameIcon } from '../GameIcon';
 import type { EloriaIconId } from '../gameIconRegistry';
+import { ProgressBar } from '../ProgressBar';
 import { spacing, typography, useColors, useThemedStyles } from '../theme';
 
 const BUILDING_ICON: Record<KingdomBuildingId, EloriaIconId> = {
@@ -18,7 +19,9 @@ type Props = {
   label: string;
   levelLabel: string;
   level: number;
+  maxLevel: number;
   effectSummary: string;
+  nextEffectSummary?: string | null;
   nextLevel: number | null;
   upgradeCost: number | null;
   canUpgrade: boolean;
@@ -29,13 +32,15 @@ type Props = {
   onCancelConfirm: () => void;
 };
 
-/** Carte d’amélioration bâtiment royaume (bastion, remparts, forge). */
+/** Carte d’amélioration bâtiment royaume (bastion, remparts, forge, entraînement). */
 export function BuildingUpgradeCard({
   buildingId,
   label,
   levelLabel,
   level,
+  maxLevel,
   effectSummary,
+  nextEffectSummary,
   nextLevel,
   upgradeCost,
   canUpgrade,
@@ -60,8 +65,13 @@ export function BuildingUpgradeCard({
     levelPillText: { ...typography.caption, color: colors.gold, fontWeight: '800' },
     title: { ...typography.subtitle, color: colors.gold, flexShrink: 1 },
     meta: { ...typography.caption, color: colors.muted, marginBottom: spacing.sm, lineHeight: 18 },
+    bonusRow: { marginBottom: spacing.xs },
+    bonusLabel: { ...typography.caption, color: colors.muted, fontWeight: '700' },
+    bonusVal: { ...typography.caption, color: colors.ink },
     actions: { gap: spacing.xs, marginTop: spacing.xs },
   }));
+
+  const levelProgress = maxLevel > 0 ? level / maxLevel : 0;
 
   return (
     <View style={styles.wrap} accessibilityRole="summary">
@@ -75,10 +85,24 @@ export function BuildingUpgradeCard({
             <Text style={styles.meta}>{levelLabel}</Text>
           </View>
           <View style={styles.levelPill}>
-            <Text style={styles.levelPillText}>niv. {level}</Text>
+            <Text style={styles.levelPillText}>
+              niv. {level}/{maxLevel}
+            </Text>
           </View>
         </View>
-        <Text style={styles.meta}>{effectSummary}</Text>
+        <ProgressBar progress={levelProgress} label={`Niveau ${level} sur ${maxLevel}`} height={8} />
+        <View style={styles.bonusRow}>
+          <Text style={styles.bonusLabel}>Bonus actuel</Text>
+          <Text style={styles.bonusVal}>{effectSummary}</Text>
+        </View>
+        {nextEffectSummary ? (
+          <View style={styles.bonusRow}>
+            <Text style={styles.bonusLabel}>Prochain niveau</Text>
+            <Text style={styles.bonusVal}>{nextEffectSummary}</Text>
+          </View>
+        ) : (
+          <Body muted>Niveau maximum atteint.</Body>
+        )}
         {nextLevel != null && upgradeCost != null ? (
           confirmOpen ? (
             <View style={styles.actions}>
@@ -94,9 +118,7 @@ export function BuildingUpgradeCard({
               onPress={onRequestUpgrade}
             />
           )
-        ) : (
-          <Body muted>Niveau maximum.</Body>
-        )}
+        ) : null}
       </FantasyPanel>
     </View>
   );

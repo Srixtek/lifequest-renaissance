@@ -29,9 +29,17 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
       flexDirection: 'row',
       justifyContent: 'space-evenly',
       marginVertical: 2,
-      paddingHorizontal: '18%',
+      paddingHorizontal: '8%',
     },
     connectorBranch: { width: 2, height: CONNECTOR_H, backgroundColor: 'rgba(212, 168, 67, 0.55)' },
+    connectorSoloLeft: {
+      alignSelf: 'flex-start',
+      marginLeft: '17%',
+      width: 2,
+      height: CONNECTOR_H,
+      backgroundColor: 'rgba(212, 168, 67, 0.55)',
+      marginVertical: 2,
+    },
     row: { flexDirection: 'row', flexWrap: 'nowrap', gap: spacing.sm, justifyContent: 'space-evenly', marginBottom: spacing.sm },
     node: {
       width: '31%',
@@ -66,7 +74,15 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
     <View accessibilityRole="list" style={styles.wrap}>
       {rows.map((row, ri) => (
         <View key={`row-${ri}`}>
-          {ri > 0 ? <View style={styles.connector} accessibilityElementsHidden importantForAccessibility="no" /> : null}
+          {ri === 1 || ri === 2 ? <View style={styles.connector} accessibilityElementsHidden importantForAccessibility="no" /> : null}
+          {ri === 3 ? (
+            <View style={styles.connectorRow} accessibilityElementsHidden importantForAccessibility="no">
+              <View style={styles.connector} />
+              <View style={styles.connectorBranch} />
+              <View style={styles.connectorBranch} />
+            </View>
+          ) : null}
+          {ri === 4 ? <View style={styles.connectorSoloLeft} accessibilityElementsHidden importantForAccessibility="no" /> : null}
           {ri === 3 ? <Text style={styles.rowHint}>Spécialisations</Text> : null}
           <View style={[styles.row, row.length === 1 && { justifyContent: 'center' }]}>
             {row.map((n) => {
@@ -75,7 +91,9 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
                 <Pressable
                   key={n.id}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: n.state === 'acquired', disabled: locked }}
+                  accessibilityLabel={locked ? `Compétence verrouillée — ${n.name}` : n.name}
+                  accessibilityHint={locked ? 'Afficher les prérequis' : undefined}
+                  accessibilityState={{ selected: n.state === 'acquired', disabled: false }}
                   style={[
                     styles.node,
                     row.length === 1 && styles.nodeSolo,
@@ -104,12 +122,6 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
             })}
           </View>
           {ri === 3 ? <Text style={[styles.rowHint, { marginTop: spacing.xs }]}>Ultime</Text> : null}
-          {ri === 3 && row.length === 2 ? (
-            <View style={styles.connectorRow} accessibilityElementsHidden importantForAccessibility="no">
-              <View style={styles.connectorBranch} />
-              <View style={styles.connectorBranch} />
-            </View>
-          ) : null}
         </View>
       ))}
     </View>

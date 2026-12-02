@@ -15,6 +15,7 @@ import {
   Shield,
   TabletSmartphone,
   Sparkles,
+  Settings,
   Star,
   Swords,
   Users,
@@ -24,6 +25,7 @@ import type { GameIconAssetId } from './gameIconSvgData';
 
 export type EloriaIconId =
   | 'nav_back'
+  | 'nav_settings'
   | 'filter_all'
   | 'filter_favorites'
   | 'filter_hand'
@@ -53,6 +55,7 @@ type RegistryEntry =
 
 export const ELORIA_ICON_REGISTRY: Record<EloriaIconId, RegistryEntry> = {
   nav_back: { source: 'lucide', icon: ArrowLeft, credit: 'Lucide ISC' },
+  nav_settings: { source: 'lucide', icon: Settings, credit: 'Lucide ISC' },
   filter_all: { source: 'lucide', icon: Grid3x3, credit: 'Lucide ISC' },
   filter_favorites: { source: 'lucide', icon: Star, credit: 'Lucide ISC' },
   filter_hand: { source: 'lucide', icon: Swords, credit: 'Lucide ISC' },

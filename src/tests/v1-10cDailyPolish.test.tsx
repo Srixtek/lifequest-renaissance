@@ -40,7 +40,8 @@ describe('V1-10C — headers', () => {
 
   test('CategoryHeader — chevron habitudes', () => {
     const src = fs.readFileSync(path.join(__dirname, '../design-system/CategoryHeader.tsx'), 'utf8');
-    expect(src).toMatch(/‹ Habitudes/);
+    expect(src).toMatch(/nav_back/);
+    expect(src).toMatch(/Retour aux habitudes/);
   });
 
   test('forge — header fixe + scroll contenu', () => {
@@ -146,7 +147,7 @@ describe('V1-10C — RPG finitions', () => {
 
   test('BuildingUpgradeCard factorisé', () => {
     expect(fs.existsSync(path.join(__dirname, '../design-system/kingdom/BuildingUpgradeCard.tsx'))).toBe(true);
-    for (const f of ['bastion.tsx', 'remparts.tsx', 'forge.tsx']) {
+    for (const f of ['bastion.tsx', 'remparts.tsx', 'forge.tsx', 'training.tsx']) {
       const src = fs.readFileSync(path.join(__dirname, `../../app/kingdom/${f}`), 'utf8');
       expect(src).toMatch(/BuildingUpgradeCard/);
     }

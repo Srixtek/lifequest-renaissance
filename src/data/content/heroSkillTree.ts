@@ -41,6 +41,15 @@ export function heroSkillPointsBudget(level: number): number {
   return Math.floor((level - 1) / SKILL_POINTS_EVERY_LEVELS);
 }
 
+/** Niveau héros auquel le prochain point de compétence est gagné (null si aucun palier connu). */
+export function heroSkillNextPointAtLevel(level: number): number | null {
+  const current = heroSkillPointsBudget(level);
+  for (let l = level + 1; l <= 99; l++) {
+    if (heroSkillPointsBudget(l) > current) return l;
+  }
+  return null;
+}
+
 const RODEUR: HeroSkillNode[] = [
   { id: 'rod_1', name: 'Œil affûté', description: '+1 dégât de base.', kind: 'passive', cost: 1, requires: [], effect: { attackBonus: 1 } },
   { id: 'rod_2', name: 'Tir perçant', description: 'Compétence ignore partiellement la défense.', kind: 'upgrade', cost: 1, requires: ['rod_1'], effect: { penetrationBonus: 1, skillDamageBonus: 1 } },

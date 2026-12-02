@@ -42,7 +42,9 @@ export default function KingdomRempartsScreen() {
         label={b.label}
         levelLabel={b.levelLabel}
         level={b.level}
+        maxLevel={b.maxLevel}
         effectSummary={b.effectSummary}
+        nextEffectSummary={b.nextEffectSummary}
         nextLevel={b.nextLevel}
         upgradeCost={b.upgradeCost}
         canUpgrade={b.canUpgrade}

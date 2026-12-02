@@ -21,8 +21,8 @@ describe('CategoryHeader', () => {
     const onSettings = jest.fn();
     await render(wrap(<CategoryHeader title="Vape" categoryId="vape" onBack={onBack} onSettings={onSettings} />));
     expect(screen.getByText('Vape')).toBeTruthy();
-    fireEvent.press(screen.getByText('‹ Habitudes'));
-    fireEvent.press(screen.getByText('Paramètres'));
+    fireEvent.press(screen.getByLabelText('Retour aux habitudes'));
+    fireEvent.press(screen.getByLabelText('Paramètres de la catégorie'));
     expect(onBack).toHaveBeenCalled();
     expect(onSettings).toHaveBeenCalled();
   });

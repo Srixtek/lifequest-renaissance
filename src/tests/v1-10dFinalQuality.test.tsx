@@ -4,9 +4,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../design-system/ThemeProvider';
 import { HeroSkillTreeGrid } from '../design-system/hero/HeroSkillTreeGrid';
 import { buildSkillBoard } from '../domain/services/heroSkillService';
-import { getBilanSevenCategoryActivity } from '../domain/services/bilanAdvancedService';
+import { getBilanPeriodOverviewKpis } from '../domain/services/bilanAdvancedService';
 import { getPornDayActions } from '../domain/services/bilanAnalyticsService';
-import { HABIT_CATEGORIES } from '../data/content/habitCategories';
 import { nodeSqliteAvailable, openNodeSqliteDb } from './helpers/nodeSqliteDb';
 import { CategoryHeader } from '../design-system/CategoryHeader';
 import * as fs from 'fs';
@@ -50,7 +49,7 @@ describe('V1-10D — skill tree affordances', () => {
     const locked = mockBoard.nodes.filter((n) => n.state === 'locked');
     expect(locked.length).toBeGreaterThan(0);
     await render(wrap(<HeroSkillTreeGrid board={mockBoard} onSelect={() => undefined} />));
-    expect(screen.getAllByLabelText('Compétence verrouillée').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByLabelText(/Compétence verrouillée/).length).toBeGreaterThanOrEqual(1);
     const gridSrc = fs.readFileSync(path.join(__dirname, '../design-system/hero/HeroSkillTreeGrid.tsx'), 'utf8');
     expect(gridSrc).not.toMatch(/locked:.*opacity:\s*0\.5/);
     expect(gridSrc).not.toMatch(/react-native-svg/);
@@ -70,17 +69,16 @@ describe('V1-10D — habitudes icônes', () => {
 const dbSuite = nodeSqliteAvailable() ? describe : describe.skip;
 
 dbSuite('V1-10D — bilan métriques 7 catégories', () => {
-  test('getBilanSevenCategoryActivity retourne 7+1 ids stables', async () => {
+  test('getBilanPeriodOverviewKpis — 7 tuiles KPI', async () => {
     const t = await openNodeSqliteDb();
     await t.db.runAsync(
       `INSERT INTO sport_sessions (id, activity_id, performed_at, local_date, duration_sec, outcome, status, created_at, updated_at)
        VALUES ('s10d', 'walking', '2026-06-10T10:00:00.000Z', '2026-06-10', 600, 'free', 'active', '2026-06-10T10:00:00.000Z', '2026-06-10T10:00:00.000Z')`,
     );
-    const lines = await getBilanSevenCategoryActivity(t.db, 'month', '2026-06-10');
-    expect(lines).toHaveLength(HABIT_CATEGORIES.length + 1);
-    expect(lines.map((l) => l.categoryId)).toEqual([...HABIT_CATEGORIES.map((c) => c.id), 'porn']);
+    const lines = await getBilanPeriodOverviewKpis(t.db, 'month', '2026-06-10');
+    expect(lines).toHaveLength(7);
     const sport = lines.find((l) => l.categoryId === 'sport');
-    expect(sport?.count).toBeGreaterThanOrEqual(1);
+    expect(sport?.value).not.toBe('—');
     t.close();
   });
 
