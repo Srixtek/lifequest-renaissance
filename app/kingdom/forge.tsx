@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Body, Button, Screen, SecondaryLink } from '@/src/design-system/ui';
-import { CompactScreenHeader } from '@/src/design-system/ux/CompactScreenHeader';
+import { Body, Button, Screen } from '@/src/design-system/ui';
+import { RpgScreenHeader } from '@/src/design-system/ux/RpgScreenHeader';
 import { ForgeEquipmentPanel } from '@/src/design-system/ForgeEquipmentPanel';
 import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
 import { FORGE_LEVEL_LABELS } from '@/src/data/content/kingdom';
@@ -28,16 +28,16 @@ export default function KingdomForgeScreen() {
 
   return (
     <Screen style={{ flex: 1, paddingTop: spacing.md }}>
+      <RpgScreenHeader
+        title="Forge"
+        subtitle="Équipements et potions — grille défilante."
+        onBack={() => router.back()}
+      />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: spacing.xxl }}
       >
-        <CompactScreenHeader
-          title="Forge"
-          subtitle="Équipements et potions — grille et fiches."
-          trailing={<SecondaryLink label="Retour" onPress={() => router.back()} />}
-        />
         <Text style={{ ...typography.subtitle, color: '#d4a843' }}>
           Forge · {FORGE_LEVEL_LABELS[kingdom.forge.level]} (niv. {kingdom.forge.level})
         </Text>

@@ -8,5 +8,8 @@
 | Icônes équipement (`src/design-system/art/equipment/*`) | SVG procédural original | CC0 / domaine public |
 | Palette Eloria (`eloriaPalette.ts`) | Original | Usage projet |
 | Icônes onglets (`src/design-system/icons`) | Original | Usage projet |
+| **Lucide** (`lucide-react-native`) | [Lucide](https://lucide.dev) | ISC |
+| **game-icons** (`assets/game-icons/*.svg`) | [game-icons.net](https://game-icons.net) | CC BY 3.0 — voir `assets/game-icons/LICENSE-GAME-ICONS.txt` |
+| Registre V1-10B | `src/design-system/gameIconRegistry.ts`, `GameIcon.tsx` | — |
 
 Les packs Kenney listés ci-dessus sont embarqués depuis V1-08D. Tout nouvel import tiers : consigner ici avant commit.

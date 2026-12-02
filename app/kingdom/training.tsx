@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
-import { Body, Button, Screen, SecondaryLink } from '@/src/design-system/ui';
-import { CompactScreenHeader } from '@/src/design-system/ux/CompactScreenHeader';
+import { Body, Button, Screen } from '@/src/design-system/ui';
+import { RpgScreenHeader } from '@/src/design-system/ux/RpgScreenHeader';
 import { spacing } from '@/src/design-system/theme';
 import { startTrainingCombat } from '@/src/domain/services/kingdomService';
 import { useKingdomScreen } from '@/src/design-system/kingdom/useKingdomScreen';
+import { isTrainingCombatActive } from '@/src/design-system/kingdom/kingdomTrainingUi';
 
 export default function KingdomTrainingScreen() {
   const router = useRouter();
@@ -17,15 +18,14 @@ export default function KingdomTrainingScreen() {
     );
   }
 
-  const hasTraining =
-    kingdom.combat.combatMode === 'training' && (kingdom.combat.active || !!kingdom.combat.outcome);
+  const hasTraining = isTrainingCombatActive(kingdom.combat);
 
   return (
     <Screen style={{ paddingTop: spacing.md }}>
-      <CompactScreenHeader
+      <RpgScreenHeader
         title="Entraînement"
         subtitle="Combat sans or ni progression campagne."
-        trailing={<SecondaryLink label="Retour" onPress={() => router.back()} />}
+        onBack={() => router.back()}
       />
       {msg ? <Body muted>{msg}</Body> : null}
       {hasTraining ? (

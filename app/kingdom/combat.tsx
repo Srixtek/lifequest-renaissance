@@ -24,8 +24,7 @@ import { regionIdForCampaignFight } from '@/src/domain/rules/campaignRegion';
 import { useAppStore } from '@/src/state/appStore';
 import { kingdomUiLock } from '@/src/state/kingdomUiLock';
 import type { CombatPotionId } from '@/src/data/content/combatPotions';
-import { CompactScreenHeader } from '@/src/design-system/ux/CompactScreenHeader';
-import { SecondaryLink } from '@/src/design-system/ui';
+import { RpgScreenHeader } from '@/src/design-system/ux/RpgScreenHeader';
 
 export default function KingdomCombatScreen() {
   const router = useRouter();
@@ -243,10 +242,10 @@ export default function KingdomCombatScreen() {
 
   return (
     <Screen style={{ paddingTop: spacing.md }}>
-      <CompactScreenHeader
+      <RpgScreenHeader
         title="Combat"
         subtitle="Arène, campagne ou entraînement"
-        trailing={<SecondaryLink label="Retour" onPress={() => router.back()} />}
+        onBack={() => router.back()}
       />
       {msg ? <Body muted>{msg}</Body> : null}
       {kingdom.combat.active || kingdom.combat.outcome ? (

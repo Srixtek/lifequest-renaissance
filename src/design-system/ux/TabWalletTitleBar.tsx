@@ -38,7 +38,7 @@ export function TabWalletTitleBar({ title, leading }: Props) {
   const explain = () => {
     Alert.alert(
       'Or et éclats',
-      `Or : ${gold} — actions réelles et quêtes.\nÉclats : ${shards} — forge et compétences.\nLes gains nets tiennent compte des plafonds journaliers.`,
+      `Or : ${gold} — actions réelles et quêtes.\nÉclats : ${shards} — forge (équipement et potions).\nLes compétences se débloquent avec les points de niveau.\nLes gains nets tiennent compte des plafonds journaliers.`,
     );
   };
 

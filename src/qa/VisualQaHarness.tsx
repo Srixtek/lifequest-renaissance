@@ -167,7 +167,17 @@ export function VisualQaHarness({ initialScreen = 'combat', demoMode = true, sho
         return (
           <View>
             <Text style={typography.caption}>Fixture J1 — Royaume</Text>
-            <KingdomZoneGrid rempartsLevel={1} trainingLevel={1} onZone={NOOP} onCampaign={NOOP} />
+            <KingdomZoneGrid
+              rempartsLevel={2}
+              trainingLevel={1}
+              bastionLevel={1}
+              forgeBuildingLevel={2}
+              campaignCleared={3}
+              campaignTotal={100}
+              campaignZone="Forêt"
+              onZone={NOOP}
+              onCampaign={NOOP}
+            />
           </View>
         );
       case 'campaign':

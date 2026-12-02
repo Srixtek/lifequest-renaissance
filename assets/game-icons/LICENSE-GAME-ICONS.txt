@@ -1,0 +1,7 @@
+game-icons.net — Creative Commons Attribution 3.0 (CC BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+
+SVG sources in this folder are from https://game-icons.net
+Attribuez les auteurs indiqués sur chaque fiche d’icône (ex. Lorc, Delapouite, sbed, Skoll).
+
+Fichiers embarqués (V1-10B) : voir docs/graphic-assets-licenses.md

@@ -18,6 +18,8 @@ import type { ForgedEquipmentRow } from '../../data/db/repositories/forgeEquipme
 import type { EquipmentSlot, InventoryItem } from '../../domain/models/types';
 import type { ForgeSellConfirmation } from '../../domain/services/forgeEquipmentService';
 import { COMBAT_POTION_BY_ID, COMBAT_POTIONS, type CombatPotionId } from '../../data/content/combatPotions';
+import { GameIcon } from '../GameIcon';
+import type { EloriaIconId } from '../gameIconRegistry';
 
 type Props = {
   forged: ForgedEquipmentRow[];
@@ -165,17 +167,17 @@ export function HeroInventairePanel({
     sellFrozen.current = null;
   };
 
-  const filterChips: { id: InvFilter; label: string; accessibilityLabel: string }[] = pendingSlot
+  const filterChips: { id: InvFilter; icon: EloriaIconId; accessibilityLabel: string }[] = pendingSlot
     ? []
     : [
-        { id: 'all', label: '⊞', accessibilityLabel: 'Tout' },
-        { id: 'potions', label: '🧪', accessibilityLabel: 'Potions' },
-        { id: 'favorites', label: '★', accessibilityLabel: 'Favoris' },
-        { id: 'hand', label: '⚔', accessibilityLabel: 'Armes' },
-        { id: 'body', label: '🛡', accessibilityLabel: 'Armures' },
-        { id: 'trinket', label: '✦', accessibilityLabel: 'Charmes' },
-        { id: 'head', label: '⛑', accessibilityLabel: 'Tête' },
-        { id: 'feet', label: '👢', accessibilityLabel: 'Pieds' },
+        { id: 'all', icon: 'filter_all', accessibilityLabel: 'Tout' },
+        { id: 'potions', icon: 'filter_potions', accessibilityLabel: 'Potions' },
+        { id: 'favorites', icon: 'filter_favorites', accessibilityLabel: 'Favoris' },
+        { id: 'hand', icon: 'filter_hand', accessibilityLabel: 'Armes' },
+        { id: 'body', icon: 'filter_body', accessibilityLabel: 'Armures' },
+        { id: 'trinket', icon: 'filter_trinket', accessibilityLabel: 'Charmes' },
+        { id: 'head', icon: 'filter_head', accessibilityLabel: 'Tête' },
+        { id: 'feet', icon: 'filter_feet', accessibilityLabel: 'Pieds' },
       ];
 
   const statDeltaLine = (() => {
@@ -223,7 +225,7 @@ export function HeroInventairePanel({
                 onPress={() => setFilter(c.id)}
                 style={[styles.filterChip, on && styles.filterChipOn]}
               >
-                <Text style={[styles.filterLabel, on && styles.filterLabelOn]}>{c.label}</Text>
+                <GameIcon id={c.icon} size={22} accessibilityLabel={c.accessibilityLabel} />
                 {on ? (
                   <Text style={[styles.filterLabel, styles.filterLabelOn]} numberOfLines={1}>
                     {c.accessibilityLabel}
