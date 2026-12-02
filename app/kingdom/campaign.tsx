@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Body, Screen, SecondaryLink } from '@/src/design-system/ui';
+import { Body, Screen } from '@/src/design-system/ui';
 import { EloriaCampaignPanel } from '@/src/design-system/EloriaCampaignPanel';
-import { CompactScreenHeader } from '@/src/design-system/ux/CompactScreenHeader';
+import { RpgScreenHeader } from '@/src/design-system/ux/RpgScreenHeader';
 import { spacing } from '@/src/design-system/theme';
 import { getDb } from '@/src/data/db/client';
 import { friendlyDbError } from '@/src/utils/dbErrors';
@@ -41,11 +41,10 @@ export default function KingdomCampaignScreen() {
 
   return (
     <Screen style={{ paddingTop: spacing.md }}>
-      <CompactScreenHeader
-        kicker="Eloria"
+      <RpgScreenHeader
         title="Campagne"
         subtitle="Forêt d'Eloria — étapes narratives et combats scénarisés."
-        trailing={<SecondaryLink label="Retour" onPress={() => router.back()} />}
+        onBack={() => router.back()}
       />
       {msg ? <Body muted>{msg}</Body> : null}
       {kingdom ? (

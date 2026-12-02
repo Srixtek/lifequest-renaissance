@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Body, Button, Screen, SecondaryLink } from '@/src/design-system/ui';
-import { CompactScreenHeader } from '@/src/design-system/ux/CompactScreenHeader';
+import { Body, Button, Screen } from '@/src/design-system/ui';
+import { RpgScreenHeader } from '@/src/design-system/ux/RpgScreenHeader';
 import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
 import { confirmBuildingUpgrade } from '@/src/domain/services/kingdomService';
 import { useKingdomScreen } from '@/src/design-system/kingdom/useKingdomScreen';
@@ -36,10 +36,10 @@ export default function KingdomRempartsScreen() {
 
   return (
     <Screen style={{ paddingTop: spacing.md }}>
-      <CompactScreenHeader
+      <RpgScreenHeader
         title="Remparts"
         subtitle="Défense passive du royaume — or uniquement."
-        trailing={<SecondaryLink label="Retour" onPress={() => router.back()} />}
+        onBack={() => router.back()}
       />
       {msg ? <Body muted>{msg}</Body> : null}
       <Text style={styles.title}>

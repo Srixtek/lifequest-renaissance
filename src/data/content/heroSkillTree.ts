@@ -46,7 +46,7 @@ const RODEUR: HeroSkillNode[] = [
   { id: 'rod_2', name: 'Tir perçant', description: 'Compétence ignore partiellement la défense.', kind: 'upgrade', cost: 1, requires: ['rod_1'], effect: { penetrationBonus: 1, skillDamageBonus: 1 } },
   { id: 'rod_3', name: 'Pas sans bruit', description: '+1 concentration au départ.', kind: 'passive', cost: 1, requires: ['rod_2'], effect: { concentrationBonus: 1 } },
   { id: 'rod_4', name: 'Flèches multiples', description: 'Prépare Pluie de flèches.', kind: 'specialization', cost: 1, requires: ['rod_3'], effect: { skillDamageBonus: 2 } },
-  { id: 'rod_5', name: 'Traqueur', description: '+1 dégât et +1 PV max.', kind: 'specialization', cost: 1, requires: ['rod_3'], effect: { attackBonus: 1, hpBonus: 2 } },
+  { id: 'rod_5', name: 'Traqueur', description: '+1 dégât et +2 PV max.', kind: 'specialization', cost: 1, requires: ['rod_3'], effect: { attackBonus: 1, hpBonus: 2 } },
   { id: 'rod_6', name: 'Pluie de flèches', description: 'Ultime : salve sur 3 tours.', kind: 'ultimate', cost: 1, requires: ['rod_4'], effect: { ultimateUnlock: true } },
 ];
 

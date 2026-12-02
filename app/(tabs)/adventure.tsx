@@ -93,8 +93,10 @@ export default function AdventureScreen() {
       <KingdomZoneGrid
         rempartsLevel={kingdom.buildings.find((b) => b.id === 'remparts')?.level ?? 0}
         trainingLevel={kingdom.buildings.find((b) => b.id === 'training')?.level ?? 0}
+        bastionLevel={kingdom.buildings.find((b) => b.id === 'bastion')?.level ?? 0}
+        forgeBuildingLevel={kingdom.buildings.find((b) => b.id === 'forge')?.level ?? 0}
         campaignZone={kingdom.campaign.zoneName}
-        campaignCleared={kingdom.campaign.highestUnlocked}
+        campaignCleared={kingdom.campaign.clearedStageCount}
         campaignTotal={kingdom.campaign.stages.length}
         onZone={onZone}
         onCampaign={() => router.push('/kingdom/campaign')}

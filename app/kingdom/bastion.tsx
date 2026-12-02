@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Body, Button, Screen, SecondaryLink } from '@/src/design-system/ui';
-import { CompactScreenHeader } from '@/src/design-system/ux/CompactScreenHeader';
-import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
+import { Body, Button, Screen } from '@/src/design-system/ui';
+import { RpgScreenHeader } from '@/src/design-system/ux/RpgScreenHeader';
 import type { KingdomBuildingId } from '@/src/data/content/kingdomBuildings';
+import { KINGDOM_BUILDING_IDS } from '@/src/data/content/kingdomBuildings';
+import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
 import { confirmBuildingUpgrade } from '@/src/domain/services/kingdomService';
 import { useKingdomScreen } from '@/src/design-system/kingdom/useKingdomScreen';
 
@@ -12,9 +13,12 @@ export default function KingdomBastionScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ focus?: string }>();
   const { kingdom, msg, busy, runKingdom } = useKingdomScreen();
-  const [buildingConfirm, setBuildingConfirm] = useState<KingdomBuildingId | null>(
-    params.focus === 'remparts' ? 'remparts' : null,
-  );
+  const focusParam = params.focus;
+  const initialFocus =
+    focusParam && (KINGDOM_BUILDING_IDS as readonly string[]).includes(focusParam)
+      ? (focusParam as KingdomBuildingId)
+      : null;
+  const [buildingConfirm, setBuildingConfirm] = useState<KingdomBuildingId | null>(initialFocus);
   const styles = useThemedStyles((colors) => ({
     title: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.xs },
     meta: { ...typography.caption, color: colors.muted, marginBottom: spacing.sm, lineHeight: 18 },
@@ -31,10 +35,10 @@ export default function KingdomBastionScreen() {
 
   return (
     <Screen style={{ paddingTop: spacing.md }}>
-      <CompactScreenHeader
-        title="Bastion"
-        subtitle="Améliorations permanentes — or uniquement."
-        trailing={<SecondaryLink label="Retour" onPress={() => router.back()} />}
+      <RpgScreenHeader
+        title="Bâtiments du bastion"
+        subtitle="Toutes les améliorations permanentes — or uniquement."
+        onBack={() => router.back()}
       />
       {msg ? <Body muted>{msg}</Body> : null}
       {kingdom.buildings.map((b) => (

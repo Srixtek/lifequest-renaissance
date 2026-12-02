@@ -1,8 +1,15 @@
 /**
- * Registre des assets visuels Eloria (Kenney CC0 + SVG maison) — V1-08D.
+ * Registre des assets visuels Eloria — Kenney CC0, Lucide ISC, game-icons CC BY 3.0, SVG maison.
  * Licences : docs/art-assets-v1-08d.md, docs/graphic-assets-licenses.md
  */
 export const ELORIA_ASSET_REGISTRY = {
+  iconsV10b: {
+    registry: 'design-system/gameIconRegistry.ts',
+    component: 'design-system/GameIcon.tsx',
+    lucide: 'lucide-react-native',
+    gameIcons: 'assets/game-icons/',
+    kenney: 'data/content/kingdomAssets.ts',
+  },
   kingdom: {
     bastionScene: 'design-system/art/BastionSceneArt.tsx',
     kingdomLayout: 'design-system/kingdomSceneLayout.ts',

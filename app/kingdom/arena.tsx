@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Body, Button, Chip, Screen, SecondaryLink } from '@/src/design-system/ui';
-import { CompactScreenHeader } from '@/src/design-system/ux/CompactScreenHeader';
+import { Body, Button, Chip, Screen } from '@/src/design-system/ui';
+import { RpgScreenHeader } from '@/src/design-system/ux/RpgScreenHeader';
 import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
 import { MIST_WOLF_ID, THORN_GUARDIAN_ID, type ArenaEnemyId } from '@/src/data/content/kingdom';
 import { dismissCombat, startCombat } from '@/src/domain/services/kingdomService';
@@ -34,10 +34,7 @@ export default function KingdomArenaScreen() {
   if (campaignBlocksArena) {
     return (
       <Screen style={{ paddingTop: spacing.md }}>
-        <CompactScreenHeader
-          title="Arène"
-          trailing={<SecondaryLink label="Retour" onPress={() => router.back()} />}
-        />
+        <RpgScreenHeader title="Arène" onBack={() => router.back()} />
         <Body muted>Une étape de campagne est en cours — termine-la d&apos;abord.</Body>
         <Button label="Ouvrir la campagne" onPress={() => router.push('/kingdom/campaign')} />
       </Screen>
@@ -47,7 +44,7 @@ export default function KingdomArenaScreen() {
   if (arenaActive || (kingdom.combat.combatMode === 'arena' && kingdom.combat.outcome)) {
     return (
       <Screen style={{ paddingTop: spacing.md }}>
-        <CompactScreenHeader title="Arène" trailing={<SecondaryLink label="Retour" onPress={() => router.back()} />} />
+        <RpgScreenHeader title="Arène" onBack={() => router.back()} />
         <Body muted>Combat arène — écran dédié.</Body>
         <Button label="Reprendre" onPress={() => router.push('/kingdom/combat')} />
       </Screen>
@@ -56,10 +53,10 @@ export default function KingdomArenaScreen() {
 
   return (
     <Screen style={{ paddingTop: spacing.md }}>
-      <CompactScreenHeader
+      <RpgScreenHeader
         title="Arène"
         subtitle="Choisis un adversaire — récompenses limitées."
-        trailing={<SecondaryLink label="Retour" onPress={() => router.back()} />}
+        onBack={() => router.back()}
       />
       {msg ? <Body muted>{msg}</Body> : null}
       {arenaOutcomePending ? (

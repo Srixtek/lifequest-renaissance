@@ -78,7 +78,8 @@ describe('V1-10A — lot E héros', () => {
   test('inventaire — filtres icônes', () => {
     const src = fs.readFileSync(path.join(__dirname, '../design-system/hero/HeroInventairePanel.tsx'), 'utf8');
     expect(src).toMatch(/accessibilityLabel/);
-    expect(src).toMatch(/🧪/);
+    expect(src).toMatch(/GameIcon/);
+    expect(src).toMatch(/filter_potions/);
   });
 });
 

@@ -154,6 +154,7 @@ const campaignFixture: CampaignView = {
     isBoss: s.number % 10 === 0,
   })),
   highestUnlocked: 2,
+  clearedStageCount: 1,
   hasCampaignTrophy: true,
   activeStageId: null,
   canResumeCampaign: false,

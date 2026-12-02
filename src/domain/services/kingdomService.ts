@@ -148,6 +148,7 @@ export async function getKingdomView(db: Conn) {
       })),
       stages: campaignStages,
       highestUnlocked: campaignProgress.highestUnlocked,
+      clearedStageCount: campaignProgress.clearedStageIds.length,
       hasCampaignTrophy: !!inv,
       activeStageId:
         combat.combatMode === 'campaign' && combat.active && !combat.outcome ? combat.campaignStageId : null,
