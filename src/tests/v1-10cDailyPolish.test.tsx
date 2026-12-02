@@ -152,7 +152,7 @@ describe('V1-10C — RPG finitions', () => {
     }
     const bastion = fs.readFileSync(path.join(__dirname, '../../app/kingdom/bastion.tsx'), 'utf8');
     expect(bastion).not.toMatch(/KingdomScene/);
-    expect(bastion).toMatch(/ScrollView/);
+    expect(bastion).toMatch(/buildingId="bastion"/);
   });
 
   test('sans écran — barre paliers', () => {

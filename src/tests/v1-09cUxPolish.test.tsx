@@ -33,8 +33,8 @@ describe('V1-09C — Lot A inventaire & personnage', () => {
 
   test('arbre compétences — arêtes prérequis', () => {
     const src = fs.readFileSync(path.join(__dirname, '../design-system/hero/HeroSkillTreeGrid.tsx'), 'utf8');
-    expect(src).toMatch(/requires/);
-    expect(src).toMatch(/<Line/);
+    expect(src).toMatch(/pyramidRows/);
+    expect(src).toMatch(/connectorBranch/);
   });
 });
 

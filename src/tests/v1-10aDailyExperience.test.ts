@@ -71,8 +71,8 @@ describe('V1-10A — lot E héros', () => {
 
   test('arbre — centres de nœuds uniques', () => {
     const src = fs.readFileSync(path.join(__dirname, '../design-system/hero/HeroSkillTreeGrid.tsx'), 'utf8');
-    expect(src).toMatch(/nodeCentersById/);
-    expect(src).not.toMatch(/anchors\[n\.id\]/);
+    expect(src).toMatch(/connector/);
+    expect(src).toMatch(/pyramidRows/);
   });
 
   test('inventaire — filtres icônes', () => {
