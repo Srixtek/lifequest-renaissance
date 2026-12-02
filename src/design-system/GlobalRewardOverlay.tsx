@@ -109,6 +109,11 @@ export function GlobalRewardOverlay() {
               {current.actionLabel}
             </Text>
             {netGold > 0 ? <Text style={styles.gold}>Gain net · +{netGold} or</Text> : null}
+            {current.nominalGold != null && current.nominalGold > grossGold ? (
+              <Text style={styles.meta}>Nominal · {current.nominalGold} or (brut payé {grossGold})</Text>
+            ) : grossGold > netGold && netGold > 0 ? (
+              <Text style={styles.meta}>Brut · {grossGold} or</Text>
+            ) : null}
             {debtAbsorbed > 0 ? (
               <Text style={styles.warn}>
                 Dette · {debtAbsorbed} or absorbé (brut {grossGold})
@@ -128,6 +133,19 @@ export function GlobalRewardOverlay() {
             ) : null}
             {cap && base <= 0 ? <Text style={styles.warn}>Plafond d'or atteint — action enregistrée</Text> : null}
             {showZero ? <Text style={styles.meta}>Aucun gain d'or</Text> : null}
+            {current.nonPaymentReason && showZero ? (
+              <Text style={styles.warn}>
+                {current.nonPaymentReason === 'cap_reached'
+                  ? 'Plafond journalier — pas de versement'
+                  : current.nonPaymentReason === 'debt_absorbed_only'
+                    ? 'Or absorbé par la dette de compensation'
+                    : current.nonPaymentReason === 'policy_inactive'
+                      ? 'Politique économique inactive sur cette date'
+                      : current.nonPaymentReason === 'duplicate_proof'
+                        ? 'Preuve déjà récompensée'
+                        : 'Action enregistrée sans récompense'}
+              </Text>
+            ) : null}
             {current.detail ? (
               <Text style={styles.meta} numberOfLines={2}>
                 {current.detail}

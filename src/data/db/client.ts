@@ -1,4 +1,10 @@
 import * as SQLite from 'expo-sqlite';
+import {
+  activeDbFilenameForRuntime,
+  PERSONAL_DB_FILENAME,
+  VISUAL_QA_DB_FILENAME,
+  VISUAL_QA_DB_FLAG,
+} from './dbIdentity';
 import migration001 from './migrations/001_initial';
 import migration002 from './migrations/002_content_seed';
 import migration003 from './migrations/003_daily_rewards';
@@ -77,18 +83,59 @@ const MIGRATIONS: Array<{ version: number; sql: string }> = [
   { version: 34, sql: migration034 },
 ];
 
-let dbPromise: Promise<Db> | null = null;
+let dbPromises: Partial<Record<string, Promise<Db>>> = {};
+
+/** Injection de test (fichier SQLite nommé). */
+let injectedDbFilename: string | null = null;
+
+export function setDbFilenameForTests(filename: string | null): void {
+  injectedDbFilename = filename;
+  dbPromises = {};
+}
+
+export function resetDbForTests(): void {
+  dbPromises = {};
+  injectedDbFilename = null;
+}
+
+export async function isVisualQaDatabase(db: Db): Promise<boolean> {
+  const row = await db.getFirstAsync<{ value: string }>(`SELECT value FROM story_flags WHERE key = ?`, VISUAL_QA_DB_FLAG);
+  return row?.value === '1';
+}
+
+async function markVisualQaDatabase(db: Db): Promise<void> {
+  await db.runAsync(
+    `INSERT INTO story_flags (key, value) VALUES (?, '1')
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    VISUAL_QA_DB_FLAG,
+  );
+}
+
+async function openMigratedDb(filename: string, markQa: boolean): Promise<Db> {
+  const db = await SQLite.openDatabaseAsync(filename);
+  await db.execAsync('PRAGMA foreign_keys = ON;');
+  await migrate(db);
+  if (markQa) {
+    await markVisualQaDatabase(db);
+  }
+  return db;
+}
 
 export async function getDb(): Promise<Db> {
-  if (!dbPromise) {
-    dbPromise = (async () => {
-      const db = await SQLite.openDatabaseAsync('lifequest.db');
-      await db.execAsync('PRAGMA foreign_keys = ON;');
-      await migrate(db);
-      return db;
-    })();
+  const filename = injectedDbFilename ?? activeDbFilenameForRuntime();
+  if (!dbPromises[filename]) {
+    const markQa = filename === VISUAL_QA_DB_FILENAME;
+    dbPromises[filename] = openMigratedDb(filename, markQa);
   }
-  return dbPromise;
+  return dbPromises[filename]!;
+}
+
+/** Base personnelle — jamais le fichier isolé des captures QA. */
+export async function getPersonalDb(): Promise<Db> {
+  if (!dbPromises[PERSONAL_DB_FILENAME]) {
+    dbPromises[PERSONAL_DB_FILENAME] = openMigratedDb(PERSONAL_DB_FILENAME, false);
+  }
+  return dbPromises[PERSONAL_DB_FILENAME]!;
 }
 
 /** Test helper: open an in-memory DB with migrations applied. */
@@ -145,6 +192,3 @@ export async function migrate(db: Db, maxVersion = Number.POSITIVE_INFINITY): Pr
   }
 }
 
-export async function resetDbForTests(): Promise<void> {
-  dbPromise = null;
-}

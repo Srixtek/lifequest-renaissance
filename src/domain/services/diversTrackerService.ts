@@ -430,7 +430,7 @@ export async function confirmDiversActivity(
     });
     const completion = (await diversRepo.getCompletion(tx, id))!;
     const title = DIVERS_ACTIVITY_BY_ID[activityId]?.title ?? 'Activité';
-    const evidenceGroup = `divers:${ctx.today}:${activityId}`;
+    const evidenceGroup = `divers_activity:${id}`;
     const realAction = await creditRealActionBase(
       tx,
       {

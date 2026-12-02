@@ -10,6 +10,8 @@ import { ensureVisualQaSeed } from '@/src/qa/visualQaSeed';
 import { useAppStore } from '@/src/state/appStore';
 
 const HARNESS_ENABLED = __DEV__ || process.env.EXPO_PUBLIC_VISUAL_QA === '1';
+/** Le seed SQLite synthétique ne s’exécute qu’en build capture (pas en __DEV__ seul). */
+const VISUAL_QA_SEED_ENABLED = process.env.EXPO_PUBLIC_VISUAL_QA === '1';
 
 /**
  * Harness isolé — composants prod + fixtures QA.
@@ -27,6 +29,7 @@ export default function VisualPreviewScreen() {
   const bootstrap = useAppStore((s) => s.bootstrap);
   const refresh = useAppStore((s) => s.refresh);
   const [dbReady, setDbReady] = useState(false);
+  const [seedError, setSeedError] = useState<string | null>(null);
 
   const screen = (params.screen as VisualQaScreenId | undefined) ?? 'combat';
   const combatVictory = params.victory === '1' || params.victory === 'true';
@@ -42,10 +45,22 @@ export default function VisualPreviewScreen() {
     if (!HARNESS_ENABLED) return;
     let cancelled = false;
     (async () => {
-      await bootstrap();
-      await ensureVisualQaSeed(classId);
-      await refresh();
-      if (!cancelled) setDbReady(true);
+      setSeedError(null);
+      setDbReady(false);
+      try {
+        await bootstrap();
+        if (VISUAL_QA_SEED_ENABLED) {
+          await ensureVisualQaSeed(classId);
+        }
+        await refresh();
+        if (!cancelled) {
+          setDbReady(VISUAL_QA_SEED_ENABLED);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setSeedError(err instanceof Error ? err.message : 'Seed visual QA impossible');
+        }
+      }
     })();
     return () => {
       cancelled = true;
@@ -70,6 +85,8 @@ export default function VisualPreviewScreen() {
           showOverlay={showOverlay}
           classId={classId}
           dbReady={dbReady}
+          seedError={seedError}
+          requireProdDb={VISUAL_QA_SEED_ENABLED}
         />
       </View>
     </Screen>

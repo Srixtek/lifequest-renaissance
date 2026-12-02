@@ -90,7 +90,10 @@ export async function creditRealActionBase(tx: Conn, input: BaseRewardInput, now
     : groupPaid
       ? 0
       : await sharedGoldGrantForConfigured(tx, now, configured);
-  const ledgerKey = realActionBaseLedgerKey(input.evidenceKey);
+  const ledgerKey =
+    skip && input.evidenceGroup
+      ? input.evidenceGroup
+      : realActionBaseLedgerKey(input.evidenceKey);
   const at = now.toISOString();
 
   let baseBreakdown: RealActionGoldBreakdown | undefined;

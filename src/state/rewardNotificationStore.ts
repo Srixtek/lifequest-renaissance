@@ -19,6 +19,16 @@ export type RewardNotificationPayload = {
   detail?: string | null;
   /** Gain nul mais action enregistrée */
   zeroGain?: boolean;
+  /** Montant nominal avant plafond / courbe journalière */
+  nominalGold?: number;
+  /** Raison explicite lorsque aucun or n’est versé */
+  nonPaymentReason?:
+    | 'cap_reached'
+    | 'policy_inactive'
+    | 'duplicate_proof'
+    | 'debt_absorbed_only'
+    | 'not_eligible'
+    | null;
 };
 
 const DISMISS_MS = 2500;

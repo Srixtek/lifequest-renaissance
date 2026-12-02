@@ -39,19 +39,19 @@ suite('V1-06L-R — intégrité quotidienne', () => {
     expect(vape).not.toMatch(/RewardFeedback/);
   });
 
-  test('Divers — 2e explicitNew : solde +3, 2e base_gold = 0', async () => {
+  test('Divers — 2e explicitNew : seconde récompense payée (V1-10F)', async () => {
     const act = (await getDiversDashboard(t.db, o(`${DAY}T08:00:00.000Z`))).suggestions[0]!.activityId;
     const c1 = await confirmDiversActivity(t.db, act, 'lr-a', o(`${DAY}T09:00:00.000Z`));
     const c2 = await confirmDiversActivity(t.db, act, 'lr-b', { ...o(`${DAY}T09:10:00.000Z`), explicitNew: true });
     expect(c1.ok && c2.ok).toBe(true);
     if (!c1.ok || !c2.ok) throw new Error('confirm');
-    expect(c2.realAction?.baseGold ?? 0).toBe(0);
-    expect(await rpgRepo.getGoldBalance(t.db)).toBe(c1.realAction?.baseGold ?? 0);
+    expect(c2.realAction?.baseGold ?? 0).toBeGreaterThan(0);
+    expect(await rpgRepo.getGoldBalance(t.db)).toBe((c1.realAction?.baseGold ?? 0) + (c2.realAction?.baseGold ?? 0));
     const rows = await t.db.getAllAsync<{ base_gold: number }>(
       `SELECT base_gold FROM real_action_base_rewards WHERE source = 'divers' ORDER BY occurred_at`,
     );
     expect(rows.length).toBe(2);
-    expect(rows[1]!.base_gold).toBe(0);
+    expect(rows[1]!.base_gold).toBeGreaterThan(0);
   });
 
   test('hebdo legacy — compensation sans bonus payé → 0 or inversé', async () => {

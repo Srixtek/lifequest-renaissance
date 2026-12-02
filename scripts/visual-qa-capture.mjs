@@ -153,6 +153,12 @@ async function captureWithPlaywright(matrix, sha) {
             }, spec.scrollMarker);
             assertions.push(spec.scrollMarker);
           } catch (scrollErr) {
+            const mandatory =
+              spec.mandatoryProduction ||
+              (JSON.parse(fs.readFileSync(CONFIG, 'utf8')).mandatoryProductionScreens ?? []).includes(spec.screen);
+            if (mandatory) {
+              throw new Error(`scroll-marker obligatoire manquant ${spec.id} (${spec.scrollMarker}): ${scrollErr}`);
+            }
             note(`scroll-marker warn ${spec.id}: ${scrollErr}`);
             assertions.push('scroll-marker-missing');
           }

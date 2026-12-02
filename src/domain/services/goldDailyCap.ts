@@ -9,6 +9,10 @@ type Conn = Db | SqlRunner;
  * défis adaptatifs vape/porn, et récompenses de base « action réelle » (wallet).
  * Au-delà de la référence, les montants diminuent progressivement mais une récompense minimale reste possible (V1-06J).
  * Les paliers tracker utilisent skipWalletCredit sur real_action_base_rewards : pas de double compte ledger.
+ *
+ * Jour civile : **minuit UTC** (`utcDayStart`) — documenté V1-10F ; distinct du jour logique tracker (profil timezone).
+ * Le compteur utilise l’or **brut** (lignes `compensation:debt-repay` incluses), pas seulement le net crédité au solde.
+ * Les remboursements de dette (repay) ne compensent pas une seconde fois la dette : une seule passe d’absorption.
  */
 export const SHARED_DAILY_GOLD_CAP = RENEWABLE_GOLD_DAILY_CAP;
 
