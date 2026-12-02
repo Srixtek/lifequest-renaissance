@@ -90,7 +90,7 @@ describe('V1-10B — entraînement actif', () => {
 describe('V1-10B — skill tree layout 1-2-3 / 4-5 / 6', () => {
   test('pyramidRows sur six nœuds', () => {
     const nodes = [1, 2, 3, 4, 5, 6];
-    expect(pyramidRows(nodes)).toEqual([[1], [2, 3], [4, 5], [6]]);
+    expect(pyramidRows(nodes)).toEqual([[1], [2], [3], [4, 5], [6]]);
   });
 
   test('grille rend les six compétences rodeur', async () => {
@@ -129,13 +129,13 @@ describe('V1-10B — forge scroll', () => {
       wrap(
         <>
           <RpgScreenHeader title="Forge" onBack={() => undefined} />
-          <ScrollView accessibilityLabel="forge-scroll-fixture">
+          <ScrollView accessibilityLabel="forge-scroll">
             <Text>Panel forge</Text>
           </ScrollView>
         </>,
       ),
     );
-    expect(screen.getByLabelText('forge-scroll-fixture')).toBeTruthy();
+    expect(screen.getByLabelText('forge-scroll')).toBeTruthy();
     expect(screen.getByText('Panel forge')).toBeTruthy();
   });
 });

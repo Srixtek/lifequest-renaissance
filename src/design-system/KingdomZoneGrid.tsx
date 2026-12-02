@@ -87,11 +87,13 @@ export function KingdomZoneGrid({
         style={({ pressed }) => [styles.campaign, pressed && { opacity: 0.9 }]}
         onPress={onCampaign}
         accessibilityRole="button"
-        accessibilityLabel="Campagne Forêt d'Eloria"
+        accessibilityLabel={`Campagne — ${campaignZone?.trim() ? campaignZone : "Forêt d'Eloria"}`}
       >
         <View style={styles.campaignRow}>
           <GameIcon id="zone_campaign" size={44} accessibilityLabel="" />
-          <Text style={styles.campaignTitle}>Campagne — Forêt d&apos;Eloria</Text>
+          <Text style={styles.campaignTitle}>
+            Campagne — {campaignZone?.trim() ? campaignZone : "Forêt d'Eloria"}
+          </Text>
         </View>
         <Text style={styles.campaignMeta}>
           {campaignZone ?? 'Royaume'} · {campaignCleared} étape{campaignCleared !== 1 ? 's' : ''}{' '}

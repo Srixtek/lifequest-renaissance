@@ -48,7 +48,7 @@ suite('Adventure — campagne active', () => {
         <AdventureScreen />
       </SafeAreaProvider>,
     );
-    const bar = await screen.findByLabelText(/Campagne Forêt/i);
+    const bar = await screen.findByLabelText(/^Campagne — /);
     fireEvent.press(bar);
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/kingdom/campaign'));
   });

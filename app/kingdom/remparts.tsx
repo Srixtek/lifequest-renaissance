@@ -1,21 +1,16 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Body, Button, Screen } from '@/src/design-system/ui';
+import { Body, Screen } from '@/src/design-system/ui';
 import { RpgScreenHeader } from '@/src/design-system/ux/RpgScreenHeader';
-import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
+import { spacing } from '@/src/design-system/theme';
 import { confirmBuildingUpgrade } from '@/src/domain/services/kingdomService';
 import { useKingdomScreen } from '@/src/design-system/kingdom/useKingdomScreen';
+import { BuildingUpgradeCard } from '@/src/design-system/kingdom/BuildingUpgradeCard';
 
 export default function KingdomRempartsScreen() {
   const router = useRouter();
   const { kingdom, msg, busy, runKingdom } = useKingdomScreen();
   const [buildingConfirm, setBuildingConfirm] = useState(false);
-  const styles = useThemedStyles((colors) => ({
-    title: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.xs },
-    meta: { ...typography.caption, color: colors.muted, marginBottom: spacing.sm, lineHeight: 18 },
-    actions: { gap: spacing.xs, marginTop: spacing.xs },
-  }));
 
   if (!kingdom) {
     return (
@@ -42,40 +37,26 @@ export default function KingdomRempartsScreen() {
         onBack={() => router.back()}
       />
       {msg ? <Body muted>{msg}</Body> : null}
-      <Text style={styles.title}>
-        {b.label} · {b.levelLabel} (niv. {b.level})
-      </Text>
-      <Text style={styles.meta}>{b.effectSummary}</Text>
-      {b.nextLevel && b.upgradeCost ? (
-        buildingConfirm ? (
-          <View style={styles.actions}>
-            <Body>Dépenser {b.upgradeCost} or ?</Body>
-            <Button
-              label="Confirmer"
-              disabled={busy || !b.canUpgrade}
-              onPress={() =>
-                runKingdom(async (db) => {
-                  const r = await confirmBuildingUpgrade(db, b.id, b.level);
-                  setBuildingConfirm(false);
-                  return { message: r.message };
-                })
-              }
-            />
-            <Button label="Annuler" variant="ghost" onPress={() => setBuildingConfirm(false)} />
-          </View>
-        ) : (
-          <Button
-            label={
-              b.canUpgrade ? `Améliorer · ${b.upgradeCost} or` : `Améliorer · ${b.upgradeCost} or (insuffisant)`
-            }
-            variant={b.canUpgrade ? 'primary' : 'secondary'}
-            disabled={busy || !b.canUpgrade}
-            onPress={() => setBuildingConfirm(true)}
-          />
-        )
-      ) : (
-        <Body muted>Niveau maximum.</Body>
-      )}
+      <BuildingUpgradeCard
+        label={b.label}
+        levelLabel={b.levelLabel}
+        level={b.level}
+        effectSummary={b.effectSummary}
+        nextLevel={b.nextLevel}
+        upgradeCost={b.upgradeCost}
+        canUpgrade={b.canUpgrade}
+        busy={busy}
+        confirmOpen={buildingConfirm}
+        onRequestUpgrade={() => setBuildingConfirm(true)}
+        onCancelConfirm={() => setBuildingConfirm(false)}
+        onConfirm={() =>
+          runKingdom(async (db) => {
+            const r = await confirmBuildingUpgrade(db, b.id, b.level);
+            setBuildingConfirm(false);
+            return { message: r.message };
+          })
+        }
+      />
     </Screen>
   );
 }
