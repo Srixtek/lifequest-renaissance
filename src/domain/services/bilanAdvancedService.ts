@@ -1,6 +1,6 @@
 import type { Db } from '../../data/db/client';
 import type { HabitCategoryId } from '../models/types';
-import { HABIT_CATEGORY_BY_ID } from '../../data/content/habitCategories';
+import { HABIT_CATEGORIES, HABIT_CATEGORY_BY_ID } from '../../data/content/habitCategories';
 import { DIVERS_ACTIVITY_BY_ID } from '../../data/content/diversActivities';
 import * as vapeMainRepo from '../../data/db/repositories/vapeMainRepo';
 import * as pornMainRepo from '../../data/db/repositories/pornMainRepo';
@@ -47,6 +47,13 @@ export interface BilanRecordLine {
 export interface BilanDistributionSlice {
   label: string;
   value: number;
+  color: string;
+}
+
+export interface BilanCategoryActivityLine {
+  categoryId: HabitCategoryId | 'porn';
+  label: string;
+  count: number;
   color: string;
 }
 
@@ -222,58 +229,136 @@ async function sumSportMinutesDeduped(db: Db, from: string, to: string): Promise
   return Math.floor(Number(rows?.sec ?? 0) / 60);
 }
 
+async function countCategoryActivity(
+  db: Db,
+  categoryId: HabitCategoryId | 'porn',
+  from: string,
+  to: string,
+): Promise<number> {
+  switch (categoryId) {
+    case 'sport': {
+      const r = await db.getFirstAsync<{ c: number }>(
+        `SELECT COUNT(*) AS c FROM sport_sessions WHERE status = 'active' AND local_date BETWEEN ? AND ?`,
+        from,
+        to,
+      );
+      return Number(r?.c ?? 0);
+    }
+    case 'proches': {
+      const r = await db.getFirstAsync<{ c: number }>(
+        `SELECT COUNT(*) AS c FROM proches_calls WHERE status = 'active' AND substr(called_at, 1, 10) >= ? AND substr(called_at, 1, 10) <= ?`,
+        from,
+        to,
+      );
+      return Number(r?.c ?? 0);
+    }
+    case 'divers': {
+      const r = await db.getFirstAsync<{ c: number }>(
+        `SELECT COUNT(*) AS c FROM divers_completions WHERE status = 'active' AND local_date BETWEEN ? AND ?`,
+        from,
+        to,
+      );
+      return Number(r?.c ?? 0);
+    }
+    case 'vape': {
+      const r = await db.getFirstAsync<{ c: number }>(
+        `SELECT COUNT(*) AS c FROM vape_main_sessions WHERE status = 'closed' AND substr(started_at, 1, 10) BETWEEN ? AND ?`,
+        from,
+        to,
+      );
+      return Number(r?.c ?? 0);
+    }
+    case 'porn': {
+      const r = await db.getFirstAsync<{ c: number }>(
+        `SELECT COUNT(*) AS c FROM porn_main_sessions WHERE status = 'closed' AND substr(started_at, 1, 10) BETWEEN ? AND ?`,
+        from,
+        to,
+      );
+      return Number(r?.c ?? 0);
+    }
+    case 'alcool': {
+      const cons = await db.getFirstAsync<{ c: number }>(
+        `SELECT COUNT(*) AS c FROM alcohol_consumptions WHERE status = 'active' AND local_date BETWEEN ? AND ?`,
+        from,
+        to,
+      );
+      const abst = await db.getFirstAsync<{ c: number }>(
+        `SELECT COUNT(*) AS c FROM alcohol_abstinence_sessions
+         WHERE status = 'closed' AND substr(started_at, 1, 10) >= ? AND substr(COALESCE(ended_at, started_at), 1, 10) <= ?`,
+        from,
+        to,
+      );
+      return Number(cons?.c ?? 0) + Number(abst?.c ?? 0);
+    }
+    case 'sans_ecran': {
+      const r = await db.getFirstAsync<{ c: number }>(
+        `SELECT COUNT(*) AS c FROM challenge_sessions
+         WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1
+           AND substr(COALESCE(ended_utc, started_utc), 1, 10) >= ?
+           AND substr(COALESCE(ended_utc, started_utc), 1, 10) <= ?`,
+        from,
+        to,
+      );
+      return Number(r?.c ?? 0);
+    }
+    case 'personnel': {
+      const r = await db.getFirstAsync<{ c: number }>(
+        `SELECT COUNT(*) AS c FROM renewable_quest_instances
+         WHERE category = 'personnel' AND status = 'claimed'
+           AND substr(COALESCE(claimed_at, updated_at), 1, 10) BETWEEN ? AND ?`,
+        from,
+        to,
+      );
+      return Number(r?.c ?? 0);
+    }
+    default:
+      return 0;
+  }
+}
+
+export async function getBilanSevenCategoryActivity(
+  db: Db,
+  period: BilanPeriod,
+  anchorDate: string,
+  opts: BilanOpts = {},
+): Promise<BilanCategoryActivityLine[]> {
+  const ctx = await resolveToday(db, opts);
+  const range = periodRange(period, anchorDate, ctx.today);
+  const from = range[0];
+  const to = range[range.length - 1];
+  const lines: BilanCategoryActivityLine[] = [];
+  for (const c of HABIT_CATEGORIES) {
+    lines.push({
+      categoryId: c.id,
+      label: c.label,
+      color: c.color,
+      count: await countCategoryActivity(db, c.id, from, to),
+    });
+  }
+  lines.push({
+    categoryId: 'porn',
+    label: BILAN_EXTRA_CATEGORIES.porn.label,
+    color: BILAN_EXTRA_CATEGORIES.porn.color,
+    count: await countCategoryActivity(db, 'porn', from, to),
+  });
+  return lines;
+}
+
 export async function getCategoryDistribution(
   db: Db,
   period: BilanPeriod,
   anchorDate: string,
   opts: BilanOpts = {},
 ): Promise<BilanDistributionSlice[]> {
-  const ctx = await resolveToday(db, opts);
-  const range = periodRange(period, anchorDate, ctx.today);
-  const from = range[0];
-  const to = range[range.length - 1];
-  const counts: { id: string; n: number }[] = [];
-  const sport = await db.getFirstAsync<{ c: number }>(
-    `SELECT COUNT(*) AS c FROM sport_sessions WHERE status = 'active' AND local_date BETWEEN ? AND ?`,
-    from,
-    to,
-  );
-  counts.push({ id: 'sport', n: Number(sport?.c ?? 0) });
-  const proches = await db.getFirstAsync<{ c: number }>(
-    `SELECT COUNT(*) AS c FROM proches_calls WHERE status = 'active' AND substr(called_at, 1, 10) >= ? AND substr(called_at, 1, 10) <= ?`,
-    from,
-    to,
-  );
-  counts.push({ id: 'proches', n: Number(proches?.c ?? 0) });
-  const divers = await db.getFirstAsync<{ c: number }>(
-    `SELECT COUNT(*) AS c FROM divers_completions WHERE status = 'active' AND local_date BETWEEN ? AND ?`,
-    from,
-    to,
-  );
-  counts.push({ id: 'divers', n: Number(divers?.c ?? 0) });
-  const vape = await db.getFirstAsync<{ c: number }>(
-    `SELECT COUNT(*) AS c FROM vape_main_sessions WHERE status = 'closed' AND substr(started_at, 1, 10) BETWEEN ? AND ?`,
-    from,
-    to,
-  );
-  counts.push({ id: 'vape', n: Number(vape?.c ?? 0) });
-  const porn = await db.getFirstAsync<{ c: number }>(
-    `SELECT COUNT(*) AS c FROM porn_main_sessions WHERE status = 'closed' AND substr(started_at, 1, 10) BETWEEN ? AND ?`,
-    from,
-    to,
-  );
-  counts.push({ id: 'porn', n: Number(porn?.c ?? 0) });
-  const total = counts.reduce((s, x) => s + x.n, 0) || 1;
-  return counts
-    .filter((x) => x.n > 0)
-    .map((x) => {
-      const meta = x.id === 'porn' ? BILAN_EXTRA_CATEGORIES.porn : HABIT_CATEGORY_BY_ID[x.id as HabitCategoryId];
-      return {
-        label: meta?.label ?? x.id,
-        value: Math.round((x.n / total) * 100),
-        color: meta?.color ?? '#888',
-      };
-    });
+  const activity = await getBilanSevenCategoryActivity(db, period, anchorDate, opts);
+  const total = activity.reduce((s, x) => s + x.count, 0) || 1;
+  return activity
+    .filter((x) => x.count > 0)
+    .map((x) => ({
+      label: x.label,
+      value: Math.round((x.count / total) * 100),
+      color: x.color,
+    }));
 }
 
 export async function getEvolutionSeries(
@@ -305,6 +390,7 @@ export function evolutionSeriesUnit(buckets: ChartBucket[], category: BilanCateg
   if (hit?.unit) return hit.unit;
   if (category === 'sport') return 'min';
   if (category === 'alcool') return 'g';
+  if (category === 'personnel' || category === 'proches' || category === 'divers') return 'count';
   if (category == null) return 'count';
   return null;
 }
@@ -388,6 +474,17 @@ async function bucketMetricForCategory(
       );
       const min = Math.floor(Number(r?.sec ?? 0) / 60);
       return { value: min > 0 ? min : null, unit: 'min' };
+    }
+    case 'personnel': {
+      const r = await db.getFirstAsync<{ c: number }>(
+        `SELECT COUNT(*) AS c FROM renewable_quest_instances
+         WHERE category = 'personnel' AND status = 'claimed'
+           AND substr(COALESCE(claimed_at, updated_at), 1, 10) BETWEEN ? AND ?`,
+        from,
+        to,
+      );
+      const c = Number(r?.c ?? 0);
+      return { value: c > 0 ? c : null, unit: 'count' };
     }
     default:
       return { value: null, unit: 'count' };

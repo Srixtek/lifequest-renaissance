@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Body, Chip, TabScrollView } from '@/src/design-system/ui';
+import { HabitCategoryIcon } from '@/src/design-system/HabitCategoryIcon';
 import { MonthlyCalendar } from '@/src/design-system/MonthlyCalendar';
 import { BilanRecordGrid } from '@/src/design-system/BilanRecordGrid';
 import { BilanBarChart, BilanLineChart, BilanPieChart, BilanViewTabs } from '@/src/design-system/BilanCharts';
@@ -28,8 +29,10 @@ import {
   getBilanOverview,
   getBilanRecords,
   getCategoryDistribution,
+  getBilanSevenCategoryActivity,
   getEvolutionSeries,
   evolutionSeriesUnit,
+  type BilanCategoryActivityLine,
   getPornCategoryKpis,
   getPornMonthDayVisuals,
   type BilanDistributionSlice,
@@ -44,7 +47,8 @@ type BilanViewTab = 'overview' | 'calendar' | 'category';
 
 export default function StatsScreen() {
   const styles = useThemedStyles((colors) => ({
-  pageTitle: { color: colors.ink, fontWeight: '700', fontSize: 22, marginBottom: spacing.xs },
+  catOverviewRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 6 },
+  catOverviewVal: { color: colors.ink, fontWeight: '700', marginLeft: 'auto' as const },
   section: { color: colors.ember, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.sm },
   card: {
@@ -87,6 +91,7 @@ export default function StatsScreen() {
   const [records, setRecords] = useState<BilanRecordLine[]>([]);
   const [distribution, setDistribution] = useState<BilanDistributionSlice[]>([]);
   const [evolution, setEvolution] = useState<ChartBucket[]>([]);
+  const [sevenCategoryActivity, setSevenCategoryActivity] = useState<BilanCategoryActivityLine[]>([]);
 
   const habitCategoryId: HabitCategoryId | null =
     categoryFilter != null && categoryFilter !== 'porn' ? categoryFilter : null;
@@ -125,6 +130,7 @@ export default function StatsScreen() {
         const overviewNext = await getBilanOverview(db, period, periodAnchor);
         const recordsNext = await getBilanRecords(db, categoryFilter, period, periodAnchor);
         const distributionNext = await getCategoryDistribution(db, period, periodAnchor);
+        const sevenNext = await getBilanSevenCategoryActivity(db, period, periodAnchor);
         const evolutionNext = await getEvolutionSeries(db, categoryFilter, period, periodAnchor);
         if (!alive || snap !== `${categoryFilter}:${period}:${periodAnchor}:${monthYear}-${month}:${selectedDate}`) return;
         setMonthDays(monthDaysNext);
@@ -133,6 +139,7 @@ export default function StatsScreen() {
         setOverview(overviewNext);
         setRecords(recordsNext);
         setDistribution(distributionNext);
+        setSevenCategoryActivity(sevenNext);
         setEvolution(evolutionNext);
       })();
       return () => {
@@ -156,7 +163,6 @@ export default function StatsScreen() {
 
   return (
     <TabScrollView header={<TabWalletTitleBar title="Bilan" />}>
-      <Text style={styles.pageTitle}>Bilan</Text>
       <Body muted>Consultation uniquement — détails RPG : onglet Héros.</Body>
 
       <BilanViewTabs value={viewTab} onChange={setViewTab} />
@@ -175,13 +181,15 @@ export default function StatsScreen() {
         {HABIT_CATEGORIES.map((c) => (
           <Chip
             key={c.id}
-            label={c.symbol}
+            label={c.label}
+            leading={<HabitCategoryIcon categoryId={c.id} size={16} color={c.color} />}
             selected={categoryFilter === c.id}
             onPress={() => setCategoryFilter(c.id)}
           />
         ))}
         <Chip
-          label={BILAN_EXTRA_CATEGORIES.porn.symbol}
+          label={BILAN_EXTRA_CATEGORIES.porn.label}
+          leading={<HabitCategoryIcon categoryId="porn" size={16} color={BILAN_EXTRA_CATEGORIES.porn.color} />}
           selected={categoryFilter === 'porn'}
           onPress={() => setCategoryFilter('porn')}
         />
@@ -200,6 +208,16 @@ export default function StatsScreen() {
               <View key={k.label} style={styles.kpiRow}>
                 <Body muted>{k.label}</Body>
                 <Text style={styles.kpiVal}>{k.value}</Text>
+              </View>
+            ))}
+          </View>
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>7 catégories — activité période</Text>
+            {sevenCategoryActivity.map((line) => (
+              <View key={line.categoryId} style={styles.catOverviewRow}>
+                <HabitCategoryIcon categoryId={line.categoryId} size={18} color={line.color} />
+                <Body muted>{line.label}</Body>
+                <Text style={styles.catOverviewVal}>{line.count}</Text>
               </View>
             ))}
           </View>
