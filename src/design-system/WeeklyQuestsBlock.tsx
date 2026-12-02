@@ -236,6 +236,18 @@ export function WeeklyQuestsBlock({
                 icon: '⚔️',
                 actionLabel: c.template.title,
                 questBonusGold: r.gold,
+                realAction:
+                  r.goldGross != null || r.debtSettled
+                    ? {
+                        baseGold: 0,
+                        questBonusGold: r.gold,
+                        bonusBreakdown: {
+                          grossGold: r.goldGross ?? r.gold,
+                          netGold: r.gold,
+                          debtAbsorbed: r.debtSettled ?? 0,
+                        },
+                      }
+                    : { baseGold: 0, questBonusGold: r.gold },
               });
               return r.gold > 0
                 ? `+${r.gold} or crédités. Solde : ${r.balance} or.`

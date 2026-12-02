@@ -49,7 +49,7 @@ suite('V1-09K — économie dette / plafond / annulation', () => {
        VALUES ('gcd09k', 'void:x', 5, 'test', ?)`,
       DAY,
     );
-    const ins = await rpgRepo.creditGold(t.db, 4, 'palier', '09k-pal', DAY);
+    const ins = await rpgRepo.creditGold(t.db, 4, 'palier', 'vape:09k-pal', DAY);
     expect(ins.status).toBe('inserted');
     if (ins.status !== 'inserted') return;
     expect(ins.debtSettled).toBe(4);

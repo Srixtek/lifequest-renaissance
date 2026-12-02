@@ -2,7 +2,10 @@
  * Seed SQLite synthétique pour captures web (EXPO_PUBLIC_VISUAL_QA=1 uniquement).
  * N’affecte pas les builds Android prod sans ce flag.
  */
-import { getDb } from '../data/db/client';
+import type { Db } from '../data/db/client';
+import { getVisualQaDb, requireVisualQaDatabase, VisualQaSeedRejectedError } from './visualQaDb';
+
+export { VisualQaSeedRejectedError };
 import * as profileRepo from '../data/db/repositories/profileRepo';
 import * as goalRepo from '../data/db/repositories/goalRepo';
 import * as rpgRepo from '../data/db/repositories/rpgRepo';
@@ -49,7 +52,7 @@ function templateGoal(templateId: string, goalId: string): { goal: GoalDefinitio
   };
 }
 
-async function seedGoals(db: Awaited<ReturnType<typeof getDb>>) {
+async function seedGoals(db: Db) {
   const existing = await goalRepo.listGoals(db);
   if (existing.length > 0) return;
   for (const [templateId, goalId] of [
@@ -62,7 +65,7 @@ async function seedGoals(db: Awaited<ReturnType<typeof getDb>>) {
   }
 }
 
-async function seedKingdom(db: Awaited<ReturnType<typeof getDb>>) {
+async function seedKingdom(db: Db) {
   const now = '2026-12-01T12:00:00.000Z';
   await kingdomRepo.setBuildingLevel(db, 'forge', 2, now);
   await kingdomRepo.setBuildingLevel(db, 'bastion', 1, now);
@@ -70,7 +73,7 @@ async function seedKingdom(db: Awaited<ReturnType<typeof getDb>>) {
   await kingdomRepo.setBuildingLevel(db, 'training', 1, now);
 }
 
-async function seedEconomy(db: Awaited<ReturnType<typeof getDb>>) {
+async function seedEconomy(db: Db) {
   const bal = await rpgRepo.getGoldBalance(db);
   if (bal < 200) {
     await rpgRepo.addGold(db, 500, 'visual_qa_seed', `visual-qa-gold-${createId()}`, new Date().toISOString());
@@ -81,7 +84,7 @@ async function seedEconomy(db: Awaited<ReturnType<typeof getDb>>) {
   }
 }
 
-async function seedForge(db: Awaited<ReturnType<typeof getDb>>) {
+async function seedForge(db: Db) {
   for (const id of ['eq_dague_rustique', 'eq_cotte_emeraude']) {
     const row = await db.getFirstAsync<{ catalog_id: string }>(
       'SELECT catalog_id FROM forged_equipment WHERE catalog_id = ?',
@@ -93,7 +96,7 @@ async function seedForge(db: Awaited<ReturnType<typeof getDb>>) {
   }
 }
 
-async function seedSkills(db: Awaited<ReturnType<typeof getDb>>, classId: ClassId) {
+async function seedSkills(db: Db, classId: ClassId) {
   const nodes =
     classId === 'rodeur'
       ? (['rod_1', 'rod_2'] as const)
@@ -110,10 +113,11 @@ async function seedSkills(db: Awaited<ReturnType<typeof getDb>>, classId: ClassI
 /**
  * Idempotent : profil QA + objectifs + royaume + forge si base vide ou profil QA.
  */
-export async function ensureVisualQaSeed(classId: ClassId = 'rodeur'): Promise<void> {
-  if (seedPromise) return seedPromise;
-  seedPromise = (async () => {
-    const db = await getDb();
+export async function ensureVisualQaSeed(classId: ClassId = 'rodeur', conn?: Db): Promise<void> {
+  if (seedPromise && !conn) return seedPromise;
+  const run = async () => {
+    const db = conn ?? (await getVisualQaDb());
+    await requireVisualQaDatabase(db);
     const profile = await profileRepo.getProfile(db);
     const mark = profile?.pseudo === VISUAL_QA_PROFILE_PSEUDO;
     if (!profile || !profile.onboardingDone || !mark) {
@@ -133,6 +137,8 @@ export async function ensureVisualQaSeed(classId: ClassId = 'rodeur'): Promise<v
     await seedKingdom(db);
     await seedForge(db);
     await seedSkills(db, classId);
-  })();
+  };
+  if (conn) return run();
+  seedPromise = run();
   return seedPromise;
 }

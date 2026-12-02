@@ -48,14 +48,14 @@ suite('V1-06L — expérience quotidienne', () => {
     expect(Number(rows?.n)).toBe(2);
   });
 
-  test('§3 économie — 2e confirmation sans double or', async () => {
+  test('§3 économie — 2e confirmation récompensée jusqu’à 3/jour (V1-10F)', async () => {
     const act = (await getDiversDashboard(t.db, o(`${DAY}T08:00:00.000Z`))).suggestions[0]!.activityId;
     const c1 = await confirmDiversActivity(t.db, act, 'g1', o(`${DAY}T09:00:00.000Z`));
-  const c2 = await confirmDiversActivity(t.db, act, 'g2', { ...o(`${DAY}T09:05:00.000Z`), explicitNew: true });
+    const c2 = await confirmDiversActivity(t.db, act, 'g2', { ...o(`${DAY}T09:05:00.000Z`), explicitNew: true });
     if (!c1.ok || !c2.ok) throw new Error('confirm');
     expect(c1.realAction?.baseGold).toBeGreaterThan(0);
-    expect(c2.realAction?.baseGold ?? 0).toBe(0);
-    expect(await rpgRepo.getGoldBalance(t.db)).toBe(c1.realAction!.baseGold);
+    expect(c2.realAction?.baseGold ?? 0).toBeGreaterThan(0);
+    expect(await rpgRepo.getGoldBalance(t.db)).toBe((c1.realAction?.baseGold ?? 0) + (c2.realAction?.baseGold ?? 0));
   });
 
   test('§4 Divers UI — pas Suggestion 1/2, carte Autre quête', () => {

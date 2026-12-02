@@ -271,12 +271,55 @@ export async function closeAlcoholAbstinenceVoluntary(
   return result;
 }
 
+/**
+ * Dans une transaction déjà ouverte : clôture session active ou raccourcit une session close si la consommation
+ * tombe à l'intérieur (même logique que correction vape rétroactive).
+ */
+export async function reconcileAbstinenceSessionsOnConsumptionInTx(
+  tx: Db,
+  consumedAt: Date,
+  recordNow: Date,
+): Promise<CloseSessionResult> {
+  const consumedIso = consumedAt.toISOString();
+  const consumedMs = consumedAt.getTime();
+  const active = await alcoholAbstinenceRepo.getActiveSession(tx);
+  if (active && consumedMs >= Date.parse(active.startedAt)) {
+    return closeActiveSession(tx, recordNow, 'drank', consumedAt);
+  }
+  const hits = await alcoholAbstinenceRepo.listClosedSessionsContainingInstant(tx, consumedIso);
+  if (hits.length === 0) return { ok: false, code: 'no_active' };
+  let last: CloseSessionResult = { ok: false, code: 'no_active' };
+  for (const session of hits) {
+    const e = safeElapsedSec(session.startedAt, consumedAt.getTime());
+    if (e.anomaly) continue;
+    await reverseInvalidSessionClaims(tx, session.id, e.sec, 'Consommation rétroactive', recordNow);
+    await alcoholAbstinenceRepo.amendSessionEnd(tx, session.id, consumedIso, e.sec, recordNow.toISOString());
+    await tx.runAsync(`UPDATE alcohol_abstinence_sessions SET end_reason = 'drank' WHERE id = ?`, session.id);
+    await alcoholAbstinenceRepo.insertEvent(tx, {
+      id: createId('aev'),
+      kind: 'close_drank_retro',
+      sessionId: session.id,
+      occurredAt: recordNow.toISOString(),
+      payload: { consumedAt: consumedIso, durationSec: e.sec },
+    });
+    last = {
+      ok: true,
+      sessionId: session.id,
+      durationSec: e.sec,
+      newRecord: false,
+      unclaimedSteps: 0,
+      endedAt: consumedIso,
+    };
+  }
+  return last;
+}
+
 /** Clôture sur `endedAt` (heure de la consommation), pas « maintenant » — trace événement à l'enregistrement. */
 export async function closeAlcoholAbstinenceOnConsumption(db: Db, endedAt: Date = new Date()): Promise<CloseSessionResult> {
   let result: CloseSessionResult = { ok: false, code: 'no_active' };
   const recordAt = new Date();
   await db.withExclusiveTransactionAsync(async (tx) => {
-    result = await closeActiveSession(tx, recordAt, 'drank', endedAt);
+    result = await reconcileAbstinenceSessionsOnConsumptionInTx(tx, endedAt, recordAt);
   });
   return result;
 }
@@ -290,13 +333,45 @@ async function correctionConflictsWithClaims(tx: Db, sessionId: string, newDurat
   return b.maxStep > tiersReached(newDurationSec) || b.maxRecordMinutes * 60 > newDurationSec;
 }
 
+function abstinenceClaimStillValid(
+  kind: 'step' | 'record',
+  step: number,
+  newDurationSec: number,
+): boolean {
+  if (kind === 'step') return step <= tiersReached(newDurationSec);
+  return step * 60 <= newDurationSec;
+}
+
+function abstinenceClaimEvidenceKey(sessionId: string, kind: 'step' | 'record', step: number): string {
+  if (kind === 'step') return stepLedgerKey(sessionId, step);
+  return `alcohol_abstinence:record:${step}`;
+}
+
+/** Compense et retire uniquement les paliers/records plus longs que la nouvelle durée (pas tout le lot). */
+async function reverseInvalidSessionClaims(
+  tx: Db,
+  sessionId: string,
+  newDurationSec: number,
+  reason: string,
+  now: Date,
+): Promise<void> {
+  const claims = await alcoholAbstinenceRepo.listClaims(tx, sessionId);
+  const invalid = claims.filter((c) => !abstinenceClaimStillValid(c.kind, c.step, newDurationSec));
+  if (invalid.length === 0) return;
+  const keys = invalid.filter((c) => c.grantedGold > 0 || c.requestedGold > 0).map((c) => c.ledgerKey);
+  if (keys.length > 0) await compensateLedgerKeys(tx, keys, reason, now);
+  for (const c of invalid) {
+    await compensateAndReleaseEvidence(tx, abstinenceClaimEvidenceKey(sessionId, c.kind, c.step), reason, now);
+    await tx.runAsync(`DELETE FROM alcohol_abstinence_claims WHERE id = ?`, c.id);
+  }
+}
+
 async function reverseSessionClaims(tx: Db, sessionId: string, reason: string, now: Date): Promise<void> {
   const claims = await alcoholAbstinenceRepo.listClaims(tx, sessionId);
   const keys = claims.filter((c) => c.grantedGold > 0 || c.requestedGold > 0).map((c) => c.ledgerKey);
   if (keys.length > 0) await compensateLedgerKeys(tx, keys, reason, now);
   for (const c of claims) {
-    const ev = c.kind === 'step' ? stepLedgerKey(sessionId, c.step) : `alcohol:abstinence:record:${c.step}`;
-    await compensateAndReleaseEvidence(tx, ev, reason, now);
+    await compensateAndReleaseEvidence(tx, abstinenceClaimEvidenceKey(sessionId, c.kind, c.step), reason, now);
   }
   if (claims.length > 0) {
     await tx.runAsync(`DELETE FROM alcohol_abstinence_claims WHERE session_id = ?`, sessionId);

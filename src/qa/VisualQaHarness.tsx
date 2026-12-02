@@ -41,6 +41,9 @@ type Props = {
   showOverlay?: boolean;
   classId?: ClassId;
   dbReady?: boolean;
+  seedError?: string | null;
+  /** Si vrai, les écrans prod attendent le seed (sinon fixtures). */
+  requireProdDb?: boolean;
 };
 
 export function VisualQaHarness({
@@ -50,6 +53,8 @@ export function VisualQaHarness({
   showOverlay = true,
   classId = 'rodeur',
   dbReady = false,
+  seedError = null,
+  requireProdDb = false,
 }: Props) {
   const [screen, setScreen] = useState<VisualQaScreenId>(initialScreen);
   const [simulateFx, setSimulateFx] = useState(initialCombatVictory);
@@ -89,6 +94,9 @@ export function VisualQaHarness({
   };
 
   const fixtureLabel = VISUAL_QA_SCREEN_ORDER.find((s) => s.id === screen)?.fixture ?? '?';
+
+  const needsProdDb = requireProdDb && PROD_PANEL_SCREENS.includes(screen);
+  const contentReady = !needsProdDb || dbReady;
 
   const content = () => {
     if (PROD_PANEL_SCREENS.includes(screen) && dbReady) {
@@ -212,9 +220,30 @@ export function VisualQaHarness({
     }
   };
 
+  if (seedError) {
+    return (
+      <ThemeProvider>
+        <View testID="visual-qa-error" style={{ flex: 1, padding: spacing.md, justifyContent: 'center' }}>
+          <Text style={typography.subtitle}>Seed QA refusé</Text>
+          <Text style={typography.caption}>{seedError}</Text>
+        </View>
+      </ThemeProvider>
+    );
+  }
+
+  if (needsProdDb && !dbReady) {
+    return (
+      <ThemeProvider>
+        <View testID="visual-qa-loading" style={{ flex: 1, padding: spacing.md, justifyContent: 'center' }}>
+          <Text style={typography.body}>Chargement contenu QA…</Text>
+        </View>
+      </ThemeProvider>
+    );
+  }
+
   const body = (
     <View
-      testID="visual-qa-ready"
+      testID={contentReady ? 'visual-qa-ready' : 'visual-qa-loading'}
       style={{ flex: 1, padding: demoMode ? spacing.md : spacing.sm, maxWidth: 520, alignSelf: 'center', width: '100%' }}
     >
       {demoMode ? (
