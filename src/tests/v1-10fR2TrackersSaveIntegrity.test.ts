@@ -200,14 +200,14 @@ suite('V1-10F-R2 — R2-B consommation rétroactive & paliers', () => {
     expect(claim.ok).toBe(true);
     const goldAfterClaim = await rpgRepo.getGoldBalance(t.db);
     expect(goldAfterClaim).toBeGreaterThanOrEqual(gold0);
-    await addConsumption(t.db, { drink: beer(), consumedAt: at('2026-03-10T10:00:00.000Z') }, alcOpts('2026-03-11T16:00:00.000Z'));
+    await addConsumption(t.db, { drink: beer(), consumedAt: at('2026-03-10T08:30:00.000Z') }, alcOpts('2026-03-11T16:00:00.000Z'));
     const claims = await t.db.getFirstAsync<{ c: number }>(
       `SELECT COUNT(*) AS c FROM alcohol_abstinence_claims WHERE session_id = ? AND granted_gold > 0`,
       closed.sessionId,
     );
     expect(Number(claims?.c)).toBe(0);
     const s = await t.db.getFirstAsync<{ duration_sec: number }>(`SELECT duration_sec FROM alcohol_abstinence_sessions WHERE id = ?`, closed.sessionId);
-    expect(Number(s?.duration_sec)).toBe(2 * 3600);
+    expect(Number(s?.duration_sec)).toBe(30 * 60);
   });
 
   test('B4 — edit consommation déplace l’ancre chrono', async () => {
@@ -371,8 +371,8 @@ suite('V1-10F-R2 — R2-F sessions multi-jours (recoupement)', () => {
     const s11 = s10;
     const b10 = s11.find((b) => b.startDate <= '2026-03-10' && b.endDate >= '2026-03-10');
     const b11 = s11.find((b) => b.startDate <= '2026-03-11' && b.endDate >= '2026-03-11');
-    expect((b10?.value ?? 0)).toBeGreaterThan(0);
-    expect((b11?.value ?? 0)).toBeGreaterThan(0);
+    expect(b10?.value).toBe(300);
+    expect(b11?.value).toBe(420);
   });
 });
 

@@ -44,3 +44,23 @@ export function sessionOverlapsLogicalDates(
   const logicalEnd = alcoholLogicalDate(new Date(endIso), timeZone, dayStartHour);
   return logicalStart <= toLocal && logicalEnd >= fromLocal;
 }
+
+/** Secondes de recoupement entre une session close et une fenêtre [début jour logique from … fin jour logique to]. */
+export function sessionOverlapSecInLogicalWindow(
+  startedAtIso: string,
+  endedAtIso: string,
+  fromLocal: string,
+  toLocal: string,
+  timeZone: string | undefined,
+  dayStartHour: number,
+): number {
+  const sessionStart = Date.parse(startedAtIso);
+  const sessionEnd = Date.parse(endedAtIso);
+  if (!Number.isFinite(sessionStart) || !Number.isFinite(sessionEnd) || sessionEnd <= sessionStart) return 0;
+  const winStart = logicalDayStartInstant(fromLocal, timeZone, dayStartHour).getTime();
+  const winEnd = logicalDayEndInstant(toLocal, timeZone, dayStartHour).getTime();
+  const overlapStart = Math.max(sessionStart, winStart);
+  const overlapEnd = Math.min(sessionEnd, winEnd);
+  if (overlapEnd <= overlapStart) return 0;
+  return Math.floor((overlapEnd - overlapStart) / 1000);
+}

@@ -21,7 +21,10 @@ import {
 } from './bilanAnalyticsService';
 import * as profileRepo from '../../data/db/repositories/profileRepo';
 import { alcoholLogicalDate, formatGrams } from '../rules/alcohol';
-import { utcWindowForLogicalDateRange } from '../rules/bilanLogicalSession';
+import {
+  sessionOverlapSecInLogicalWindow,
+  utcWindowForLogicalDateRange,
+} from '../rules/bilanLogicalSession';
 import { datesInMonth, formatYearMonth, parseYearMonth } from '../rules/bilanCalendar';
 import type { BilanDayVisual, BilanMonthDay } from './bilanAnalyticsService';
 
@@ -129,6 +132,7 @@ async function resolveToday(db: Db, opts: BilanOpts = {}) {
 
 type BilanResolvedCtx = Awaited<ReturnType<typeof resolveToday>>;
 
+/** Record période : durée entière uniquement si la clôture tombe dans le jour logique [from..to]. */
 async function maxSessionDurationInLogicalWindow(
   db: Db,
   table: 'alcohol_abstinence_sessions' | 'vape_main_sessions' | 'porn_main_sessions',
@@ -137,14 +141,57 @@ async function maxSessionDurationInLogicalWindow(
   ctx: BilanResolvedCtx,
 ): Promise<number> {
   const { startIso, endIso } = utcWindowForLogicalDateRange(from, to, ctx.timeZone, ctx.dayStartHour);
-  const r = await db.getFirstAsync<{ m: number }>(
-    `SELECT MAX(duration_sec) AS m FROM ${table}
-     WHERE status = 'closed' AND duration_sec IS NOT NULL
-       AND started_at < ? AND COALESCE(ended_at, started_at) >= ?`,
+  const rows = await db.getAllAsync<{ duration_sec: number; ended_at: string }>(
+    `SELECT duration_sec, ended_at FROM ${table}
+     WHERE status = 'closed' AND duration_sec IS NOT NULL AND ended_at IS NOT NULL
+       AND started_at < ? AND ended_at >= ?`,
     endIso,
     startIso,
   );
-  return Number(r?.m ?? 0);
+  let best = 0;
+  for (const row of rows) {
+    const endDay = alcoholLogicalDate(new Date(row.ended_at), ctx.timeZone, ctx.dayStartHour);
+    if (endDay < from || endDay > to) continue;
+    best = Math.max(best, Number(row.duration_sec));
+  }
+  return best;
+}
+
+async function sumAbstinenceOverlapSecInLogicalWindow(
+  db: Db,
+  table: 'alcohol_abstinence_sessions' | 'vape_main_sessions' | 'porn_main_sessions',
+  from: string,
+  to: string,
+  ctx: BilanResolvedCtx,
+): Promise<number> {
+  const { startIso, endIso } = utcWindowForLogicalDateRange(from, to, ctx.timeZone, ctx.dayStartHour);
+  const rows = await db.getAllAsync<{ started_at: string; ended_at: string }>(
+    `SELECT started_at, ended_at FROM ${table}
+     WHERE status = 'closed' AND duration_sec IS NOT NULL AND ended_at IS NOT NULL
+       AND started_at < ? AND ended_at >= ?`,
+    endIso,
+    startIso,
+  );
+  let total = 0;
+  for (const row of rows) {
+    total += sessionOverlapSecInLogicalWindow(
+      row.started_at,
+      row.ended_at,
+      from,
+      to,
+      ctx.timeZone,
+      ctx.dayStartHour,
+    );
+  }
+  return total;
+}
+
+/** Grammes entiers pour évolution : < 0,5 g affiché 0, pas de valeur fantôme. */
+export function evolutionGramsFromMg(mg: number): number | null {
+  if (mg <= 0) return null;
+  const g = Math.round(mg / 1000);
+  if (g === 0) return 0;
+  return g;
 }
 
 export async function countQuestsClaimedInPeriod(db: Db, from: string, to: string): Promise<number> {
@@ -487,7 +534,8 @@ async function bucketMetricForEvolutionId(
         to,
       );
       const mg = Number(r?.mg ?? 0);
-      if (mg > 0) return { value: Math.round(mg / 1000), unit: 'g' };
+      const grams = evolutionGramsFromMg(mg);
+      if (grams != null) return { value: grams, unit: 'g' };
       const zeros = await db.getFirstAsync<{ c: number }>(
         `SELECT COUNT(*) AS c FROM alcohol_zero_days z
          WHERE z.revoked_at IS NULL AND z.local_date BETWEEN ? AND ?
@@ -502,7 +550,7 @@ async function bucketMetricForEvolutionId(
       return { value: null, unit: 'g' };
     }
     case 'alcool_abstinence_min': {
-      const abstSec = await maxSessionDurationInLogicalWindow(db, 'alcohol_abstinence_sessions', from, to, ctx);
+      const abstSec = await sumAbstinenceOverlapSecInLogicalWindow(db, 'alcohol_abstinence_sessions', from, to, ctx);
       const min = Math.round(abstSec / 60);
       return { value: min > 0 ? min : null, unit: 'min' };
     }
@@ -527,7 +575,7 @@ async function bucketMetricForEvolutionId(
     case 'vape_abstinence_min':
     case 'porn_abstinence_min': {
       const table = metricId === 'vape_abstinence_min' ? 'vape_main_sessions' : 'porn_main_sessions';
-      const abstSec = await maxSessionDurationInLogicalWindow(db, table, from, to, ctx);
+      const abstSec = await sumAbstinenceOverlapSecInLogicalWindow(db, table, from, to, ctx);
       const min = Math.round(abstSec / 60);
       return { value: min > 0 ? min : null, unit: 'min' };
     }
