@@ -42,7 +42,7 @@ export function CategoryHeader({
   return (
     <View style={styles.wrap} accessibilityRole="header">
       <View style={styles.row}>
-        <Button label="← Habitudes" variant="secondary" compact onPress={onBack} />
+        <Button label="‹ Habitudes" variant="secondary" compact onPress={onBack} />
         <Button label="Paramètres" variant="ghost" compact onPress={onSettings} />
       </View>
       <TabWalletTitleBar title={heading} />

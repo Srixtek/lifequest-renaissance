@@ -81,9 +81,9 @@ async function abstinenceMonthVisualsForDb(
   start: string,
   end: string,
   timeZone?: string,
-  dayStartHour = 4,
+  dayStartHour?: number,
 ): Promise<Record<string, BilanDayVisual>> {
-  const profile = timeZone == null ? await profileRepo.getProfile(db) : null;
+  const profile = timeZone == null || dayStartHour == null ? await profileRepo.getProfile(db) : null;
   const tz = timeZone ?? profile?.timezone ?? undefined;
   const dsh = dayStartHour ?? profile?.dayStartHour ?? 4;
   const rows = await db.getAllAsync<{ ended_at: string | null; started_at: string; end_reason: string | null; status: string }>(
@@ -128,9 +128,12 @@ export async function screenFreeMonthVisualsForDb(
   start: string,
   end: string,
   timeZone?: string,
-  dayStartHour = 4,
+  dayStartHour?: number,
 ): Promise<Record<string, BilanDayVisual>> {
-  const lo = addDays(start, -1);
+  const profile = timeZone == null || dayStartHour == null ? await profileRepo.getProfile(db) : null;
+  const tz = timeZone ?? profile?.timezone ?? undefined;
+  const dsh = dayStartHour ?? profile?.dayStartHour ?? 4;
+  const lo = addDays(start, -2);
   const hi = addDays(end, 2);
   const rows = await db.getAllAsync<{
     id: string;
@@ -148,7 +151,7 @@ export async function screenFreeMonthVisualsForDb(
   const sorted = [...rows].sort((a, b) => a.ended_utc.localeCompare(b.ended_utc) || a.id.localeCompare(b.id));
   const out: Record<string, BilanDayVisual> = {};
   for (const r of sorted) {
-    const day = alcoholLogicalDate(new Date(r.ended_utc), timeZone, dayStartHour);
+    const day = alcoholLogicalDate(new Date(r.ended_utc), tz, dsh);
     if (day < start || day > end) continue;
     const dur = r.duration_sec ?? 0;
     const confirmed = r.state === 'completed' && r.user_confirmed === 1;

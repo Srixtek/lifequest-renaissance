@@ -8,6 +8,7 @@ import {
   parseYearMonth,
 } from '@/src/domain/rules/bilanCalendar';
 import type { BilanDayVisual, BilanMonthDay } from '@/src/domain/services/bilanAnalyticsService';
+import { bilanDayAccessibilityLabel } from '@/src/domain/rules/bilanDayVisualA11y';
 import { colors, spacing, useColors } from './theme';
 
 type Props = {
@@ -107,6 +108,8 @@ export function MonthlyCalendar({
             <Pressable
               key={date}
               accessibilityRole="button"
+              accessibilityLabel={bilanDayAccessibilityLabel(date, visual, isToday, isSelected)}
+              accessibilityState={{ selected: isSelected }}
               onPress={() => onSelectDate(date)}
               style={[
                 styles.cell,

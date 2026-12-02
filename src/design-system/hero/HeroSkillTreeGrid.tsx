@@ -58,8 +58,8 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
     if (layout.w <= 0) return map;
     let yCursor = 0;
     rows.forEach((row, ri) => {
-      if (ri === 2) yCursor += ROW_HINT_H;
       if (ri === 3) yCursor += ROW_HINT_H;
+      if (ri === 4) yCursor += ROW_HINT_H;
       const rowH = NODE_MIN_H + spacing.sm;
       row.forEach((n, ci) => {
         let cx: number;
@@ -69,7 +69,7 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
         const cy = yCursor + NODE_MIN_H / 2;
         map.set(n.id, { cx, cy });
       });
-      yCursor += rowH + (ri === 1 || ri === 2 ? ROW_HINT_H : 0);
+      yCursor += rowH + (ri === 2 || ri === 3 ? ROW_HINT_H : 0);
     });
     return map;
   }, [layout.w, rows]);
@@ -124,8 +124,8 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
       ) : null}
       {rows.map((row, ri) => (
         <View key={`row-${ri}`}>
-          {ri === 2 ? <Text style={styles.rowHint}>Spécialisations</Text> : null}
-          {ri === 3 ? <Text style={styles.rowHint}>Ultime</Text> : null}
+          {ri === 3 ? <Text style={styles.rowHint}>Spécialisations</Text> : null}
+          {ri === 4 ? <Text style={styles.rowHint}>Ultime</Text> : null}
           <View style={[styles.row, row.length === 1 && { justifyContent: 'center' }]}>
             {row.map((n) => (
               <Pressable

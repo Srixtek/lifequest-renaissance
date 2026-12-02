@@ -29,6 +29,7 @@ import { notifyRealActionReward } from '../domain/services/rewardNotificationBri
 import { TrackerMonthCalendarSection, screenFreeMonthVisuals } from './TrackerMonthCalendarSection';
 import { TrackerDayDetailBlock } from './TrackerDayDetailBlock';
 import { historicScreenFreeMilestones } from '@/src/domain/services/trackerDayDetailService';
+import { ScreenFreeMilestoneBar } from './ScreenFreeMilestoneBar';
 
 function formatMilestone(min: number): string {
   if (min >= 60) {
@@ -116,18 +117,6 @@ export function ScreenFreeTracker() {
   const isFreeRun = running != null && running.targetDurationSec == null;
   const targetSec = running?.targetDurationSec ?? (goalOpen ? resolvedGoalTargetSec() : null);
   const progress = !isFreeRun ? progressTowardTarget(elapsedSec, targetSec) : null;
-
-  const milestonesReached = useMemo(() => {
-    if (!isFreeRun) return [];
-    const min = Math.floor(elapsedSec / 60);
-    return SCREEN_FREE_MILESTONE_MINUTES.filter((m) => min >= m);
-  }, [elapsedSec, isFreeRun]);
-
-  const nextMilestone = useMemo(() => {
-    if (!isFreeRun) return null;
-    const min = Math.floor(elapsedSec / 60);
-    return SCREEN_FREE_MILESTONE_MINUTES.find((m) => min < m) ?? null;
-  }, [elapsedSec, isFreeRun]);
 
   const startFree = async () => {
     if (startLock.current) return;
@@ -259,24 +248,7 @@ export function ScreenFreeTracker() {
             <Text style={styles.timer}>{formatChallengeHms(elapsedSec)}</Text>
             <Text style={styles.recordLine}>Record validé : {recordMin > 0 ? `${recordMin} min` : '—'}</Text>
             {isFreeRun ? (
-              <>
-                <Text style={styles.milestoneLine}>
-                  Paliers :{' '}
-                  {SCREEN_FREE_MILESTONE_MINUTES.map((m, i) => (
-                    <Text key={m}>
-                      {i > 0 ? ' · ' : ''}
-                      <Text style={milestonesReached.includes(m) ? styles.milestoneHit : undefined}>{formatMilestone(m)}</Text>
-                    </Text>
-                  ))}
-                </Text>
-                {nextMilestone != null ? (
-                  <Body muted>
-                    Prochain palier : {formatMilestone(nextMilestone)} ({Math.max(0, nextMilestone * 60 - elapsedSec)} s)
-                  </Body>
-                ) : (
-                  <Body muted>Tous les paliers jusqu&apos;à 8 h atteints.</Body>
-                )}
-              </>
+              <ScreenFreeMilestoneBar elapsedSec={elapsedSec} />
             ) : progress != null ? (
               <ProgressBar progress={progress} label={`Objectif · ${Math.round((targetSec ?? 0) / 60)} min`} />
             ) : null}
