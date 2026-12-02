@@ -46,6 +46,7 @@ import { DiversTracker } from '@/src/design-system/DiversTracker';
 import { ScreenFreeTracker } from '@/src/design-system/ScreenFreeTracker';
 import { PersonnelCategoryIntro } from '@/src/design-system/PersonnelCategoryIntro';
 import { CategoryHeader } from '@/src/design-system/CategoryHeader';
+import { HabitCategoryIcon } from '@/src/design-system/HabitCategoryIcon';
 import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
 import { DailyQuestsBlock } from '@/src/design-system/DailyQuestsBlock';
 import { WeeklyQuestsBlock } from '@/src/design-system/WeeklyQuestsBlock';
@@ -491,7 +492,7 @@ export default function GoalsScreen() {
     inCategory && categoryDef ? (
       <CategoryHeader
         title={categoryDef.label}
-        symbol={categoryDef.symbol}
+        categoryId={categoryDef.id}
         onBack={() => setCategoryId(null)}
         onSettings={() => router.push('/settings')}
       />
@@ -549,7 +550,7 @@ export default function GoalsScreen() {
                     pressed && { opacity: 0.85 },
                   ]}
                 >
-                  <Text style={styles.tileSymbol}>{c.symbol}</Text>
+                  <HabitCategoryIcon categoryId={c.id} size={28} color={c.color} />
                   <Text style={[styles.tileName, { color: c.color }]} numberOfLines={1}>
                     {c.label}
                   </Text>
