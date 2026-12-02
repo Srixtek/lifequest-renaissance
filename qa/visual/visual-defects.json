@@ -1,0 +1,56 @@
+{
+  "generatedAt": "2026-12-02T15:50:00+01:00",
+  "source": "V1-10E Playwright captures (expo web + harness)",
+  "defects": [
+    {
+      "id": "VD-P0-01",
+      "priority": "P0",
+      "title": "Habitudes harness = placeholder, pas grille Lucide prod",
+      "captures": ["A07-classic-360x800.png", "R05-tall-393x852.png"],
+      "note": "Fixture F statique ; /goals habits non rendu (SQLite)."
+    },
+    {
+      "id": "VD-P1-01",
+      "priority": "P1",
+      "title": "Forge harness statique — pas ForgeEquipmentPanel interactif",
+      "captures": ["A04-classic-360x800.png", "R03-tall-393x852.png"]
+    },
+    {
+      "id": "VD-P1-02",
+      "priority": "P1",
+      "title": "Accueil harness sans CampChronoSummaries / ForestScene",
+      "captures": ["A01-classic-360x800.png"]
+    },
+    {
+      "id": "VD-P2-01",
+      "priority": "P2",
+      "title": "Web bootstrap SQLite ~10–15s avant harness (spinner)",
+      "captures": ["A01-tall-393x852.png"],
+      "note": "Android natif non concerné."
+    },
+    {
+      "id": "VD-P2-02",
+      "priority": "P2",
+      "title": "Combat Kenney sprite clipping léger en 320px",
+      "captures": ["A05-narrow-320x640.png", "A06-narrow-320x640.png"]
+    },
+    {
+      "id": "VD-P2-03",
+      "priority": "P2",
+      "title": "Missions / Chronos / Bilan — panneaux texte QA, pas blocs prod",
+      "captures": ["A08-classic-360x800.png", "A09-classic-360x800.png", "R02-classic-360x800.png"]
+    },
+    {
+      "id": "VD-P3-01",
+      "priority": "P3",
+      "title": "Libellé harness encore « V1-09G » dans sous-titre composant",
+      "captures": ["A11-tall-393x852.png"]
+    },
+    {
+      "id": "VD-P3-02",
+      "priority": "P3",
+      "title": "Header stack « Aperçu visuel (dev) » consomme hauteur en 320px",
+      "captures": ["A02-narrow-320x640.png"]
+    }
+  ]
+}

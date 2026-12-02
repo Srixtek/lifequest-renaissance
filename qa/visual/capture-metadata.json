@@ -1,47 +1,882 @@
 {
-  "generatedAt": "2026-12-02T11:45:08.981Z",
-  "expoWeb": "failed-wa-sqlite-wasm",
-  "viewports": [
+  "generatedAt": "2026-12-02T14:38:39.872Z",
+  "solution": "A-expo-web-playwright",
+  "expoWeb": "ok",
+  "crossOriginIsolation": "credentialless+same-origin",
+  "shotCount": 66,
+  "shots": [
     {
-      "id": "narrow",
-      "width": 320,
-      "height": 640
-    },
-    {
-      "id": "classic",
+      "captureId": "A01",
+      "screen": "home",
+      "viewport": "classic",
       "width": 360,
-      "height": 800
+      "height": 800,
+      "path": "qa/visual/captures/A01-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=home&demo=0&victory=0&overlay=0"
     },
     {
-      "id": "tall",
+      "captureId": "A01",
+      "screen": "home",
+      "viewport": "tall",
       "width": 393,
-      "height": 852
+      "height": 852,
+      "path": "qa/visual/captures/A01-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=home&demo=0&victory=0&overlay=0"
     },
     {
-      "id": "wide",
+      "captureId": "A02",
+      "screen": "inventory",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "path": "qa/visual/captures/A02-narrow-320x640.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=inventory&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A02",
+      "screen": "inventory",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/A02-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=inventory&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A02",
+      "screen": "inventory",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/A02-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=inventory&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A02",
+      "screen": "inventory",
+      "viewport": "wide",
       "width": 412,
-      "height": 915
+      "height": 915,
+      "path": "qa/visual/captures/A02-wide-412x915.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=inventory&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A03",
+      "screen": "character",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/A03-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A03",
+      "screen": "character",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/A03-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A04",
+      "screen": "forge",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/A04-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=forge&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A04",
+      "screen": "forge",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/A04-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=forge&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A05",
+      "screen": "combat",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "path": "qa/visual/captures/A05-narrow-320x640.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A05",
+      "screen": "combat",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/A05-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A05",
+      "screen": "combat",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/A05-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A05",
+      "screen": "combat",
+      "viewport": "wide",
+      "width": 412,
+      "height": 915,
+      "path": "qa/visual/captures/A05-wide-412x915.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A06",
+      "screen": "combat",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "path": "qa/visual/captures/A06-narrow-320x640.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=1&overlay=0"
+    },
+    {
+      "captureId": "A06",
+      "screen": "combat",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/A06-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=1&overlay=0"
+    },
+    {
+      "captureId": "A06",
+      "screen": "combat",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/A06-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=1&overlay=0"
+    },
+    {
+      "captureId": "A06",
+      "screen": "combat",
+      "viewport": "wide",
+      "width": 412,
+      "height": 915,
+      "path": "qa/visual/captures/A06-wide-412x915.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=1&overlay=0"
+    },
+    {
+      "captureId": "A07",
+      "screen": "habits",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/A07-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=habits&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A07",
+      "screen": "habits",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/A07-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=habits&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A08",
+      "screen": "missions",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/A08-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=missions&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A08",
+      "screen": "missions",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/A08-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=missions&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A09",
+      "screen": "chronos",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/A09-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=chronos&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A09",
+      "screen": "chronos",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/A09-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=chronos&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A10",
+      "screen": "skills",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "path": "qa/visual/captures/A10-narrow-320x640.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A10",
+      "screen": "skills",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/A10-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A10",
+      "screen": "skills",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/A10-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A10",
+      "screen": "skills",
+      "viewport": "wide",
+      "width": 412,
+      "height": 915,
+      "path": "qa/visual/captures/A10-wide-412x915.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A11",
+      "screen": "kingdom",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "path": "qa/visual/captures/A11-narrow-320x640.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A11",
+      "screen": "kingdom",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/A11-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A11",
+      "screen": "kingdom",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/A11-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A11",
+      "screen": "kingdom",
+      "viewport": "wide",
+      "width": 412,
+      "height": 915,
+      "path": "qa/visual/captures/A11-wide-412x915.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A12",
+      "screen": "campaign",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "path": "qa/visual/captures/A12-narrow-320x640.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=campaign&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A12",
+      "screen": "campaign",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/A12-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=campaign&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A12",
+      "screen": "campaign",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/A12-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=campaign&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "A12",
+      "screen": "campaign",
+      "viewport": "wide",
+      "width": 412,
+      "height": 915,
+      "path": "qa/visual/captures/A12-wide-412x915.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=campaign&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R01",
+      "screen": "kingdom",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/R01-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R01",
+      "screen": "kingdom",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/R01-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=kingdom&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R02",
+      "screen": "bilan",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/R02-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=bilan&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R02",
+      "screen": "bilan",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/R02-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=bilan&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R03",
+      "screen": "forge",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/R03-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=forge&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R03",
+      "screen": "forge",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/R03-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=forge&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R04",
+      "screen": "chronos",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "path": "qa/visual/captures/R04-narrow-320x640.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=chronos&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R04",
+      "screen": "chronos",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/R04-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=chronos&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R04",
+      "screen": "chronos",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/R04-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=chronos&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R04",
+      "screen": "chronos",
+      "viewport": "wide",
+      "width": 412,
+      "height": 915,
+      "path": "qa/visual/captures/R04-wide-412x915.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=chronos&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R05",
+      "screen": "habits",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "path": "qa/visual/captures/R05-narrow-320x640.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=habits&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R05",
+      "screen": "habits",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/R05-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=habits&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R05",
+      "screen": "habits",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/R05-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=habits&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R05",
+      "screen": "habits",
+      "viewport": "wide",
+      "width": 412,
+      "height": 915,
+      "path": "qa/visual/captures/R05-wide-412x915.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=habits&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R06",
+      "screen": "missions",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "path": "qa/visual/captures/R06-narrow-320x640.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=missions&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R06",
+      "screen": "missions",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/R06-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=missions&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R06",
+      "screen": "missions",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/R06-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=missions&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R06",
+      "screen": "missions",
+      "viewport": "wide",
+      "width": 412,
+      "height": 915,
+      "path": "qa/visual/captures/R06-wide-412x915.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=missions&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R07",
+      "screen": "inventory",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/R07-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=inventory&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R07",
+      "screen": "inventory",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/R07-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=inventory&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R08",
+      "screen": "character",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "path": "qa/visual/captures/R08-narrow-320x640.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R08",
+      "screen": "character",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/R08-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R08",
+      "screen": "character",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/R08-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R08",
+      "screen": "character",
+      "viewport": "wide",
+      "width": 412,
+      "height": 915,
+      "path": "qa/visual/captures/R08-wide-412x915.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=character&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R09",
+      "screen": "skills",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/R09-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R09",
+      "screen": "skills",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/R09-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=skills&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R10",
+      "screen": "campaign",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/R10-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=campaign&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R10",
+      "screen": "campaign",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/R10-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=campaign&demo=0&victory=0&overlay=0"
+    },
+    {
+      "captureId": "R11",
+      "screen": "combat",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "path": "qa/visual/captures/R11-classic-360x800.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=1"
+    },
+    {
+      "captureId": "R11",
+      "screen": "combat",
+      "viewport": "tall",
+      "width": 393,
+      "height": 852,
+      "path": "qa/visual/captures/R11-tall-393x852.png",
+      "url": "http://127.0.0.1:4173/tools/visual-preview?screen=combat&demo=0&victory=0&overlay=1"
     }
   ],
-  "shots": [],
   "log": [
     {
-      "at": "2026-12-02T11:44:47.304Z",
-      "msg": "=== V1-09G visual QA capture ==="
+      "at": "2026-12-02T14:37:34.201Z",
+      "msg": "=== V1-10E visual QA capture ==="
     },
     {
-      "at": "2026-12-02T11:45:07.372Z",
-      "msg": "expo web export: FAILED (wa-sqlite.wasm) — voir expo-web-export.log"
+      "at": "2026-12-02T14:37:36.737Z",
+      "msg": "expo web export: OK"
     },
     {
-      "at": "2026-12-02T11:45:08.980Z",
-      "msg": "jest visual mount matrix: OK"
+      "at": "2026-12-02T14:37:38.970Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A01-classic-360x800.png"
     },
     {
-      "at": "2026-12-02T11:45:08.981Z",
-      "msg": "playwright import failed: Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'playwright' imported from /agent/repos/lifequest-renaissance/scripts/visual-qa-capture.mjs"
+      "at": "2026-12-02T14:37:39.394Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A01-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:37:41.325Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A02-narrow-320x640.png"
+    },
+    {
+      "at": "2026-12-02T14:37:41.744Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A02-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:37:42.177Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A02-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:37:42.610Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A02-wide-412x915.png"
+    },
+    {
+      "at": "2026-12-02T14:37:44.545Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A03-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:37:44.979Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A03-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:37:46.970Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A04-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:37:47.393Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A04-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:37:49.358Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A05-narrow-320x640.png"
+    },
+    {
+      "at": "2026-12-02T14:37:49.777Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A05-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:37:50.214Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A05-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:37:50.646Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A05-wide-412x915.png"
+    },
+    {
+      "at": "2026-12-02T14:37:52.590Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A06-narrow-320x640.png"
+    },
+    {
+      "at": "2026-12-02T14:37:53.009Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A06-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:37:53.426Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A06-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:37:53.845Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A06-wide-412x915.png"
+    },
+    {
+      "at": "2026-12-02T14:37:55.774Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A07-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:37:56.193Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A07-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:37:58.131Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A08-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:37:58.550Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A08-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:38:00.528Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A09-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:38:00.943Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A09-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:38:02.861Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A10-narrow-320x640.png"
+    },
+    {
+      "at": "2026-12-02T14:38:03.278Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A10-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:38:03.695Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A10-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:38:04.113Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A10-wide-412x915.png"
+    },
+    {
+      "at": "2026-12-02T14:38:06.039Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A11-narrow-320x640.png"
+    },
+    {
+      "at": "2026-12-02T14:38:06.458Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A11-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:38:06.878Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A11-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:38:07.310Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A11-wide-412x915.png"
+    },
+    {
+      "at": "2026-12-02T14:38:09.229Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A12-narrow-320x640.png"
+    },
+    {
+      "at": "2026-12-02T14:38:09.645Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A12-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:38:10.062Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A12-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:38:10.479Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/A12-wide-412x915.png"
+    },
+    {
+      "at": "2026-12-02T14:38:12.418Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R01-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:38:12.843Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R01-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:38:14.823Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R02-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:38:15.241Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R02-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:38:17.165Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R03-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:38:17.582Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R03-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:38:19.506Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R04-narrow-320x640.png"
+    },
+    {
+      "at": "2026-12-02T14:38:19.923Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R04-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:38:20.340Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R04-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:38:20.757Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R04-wide-412x915.png"
+    },
+    {
+      "at": "2026-12-02T14:38:22.673Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R05-narrow-320x640.png"
+    },
+    {
+      "at": "2026-12-02T14:38:23.091Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R05-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:38:23.510Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R05-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:38:23.929Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R05-wide-412x915.png"
+    },
+    {
+      "at": "2026-12-02T14:38:25.855Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R06-narrow-320x640.png"
+    },
+    {
+      "at": "2026-12-02T14:38:26.273Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R06-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:38:26.693Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R06-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:38:27.110Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R06-wide-412x915.png"
+    },
+    {
+      "at": "2026-12-02T14:38:29.041Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R07-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:38:29.458Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R07-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:38:31.406Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R08-narrow-320x640.png"
+    },
+    {
+      "at": "2026-12-02T14:38:31.823Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R08-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:38:32.241Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R08-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:38:32.682Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R08-wide-412x915.png"
+    },
+    {
+      "at": "2026-12-02T14:38:34.633Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R09-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:38:35.053Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R09-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:38:36.995Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R10-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:38:37.413Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R10-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:38:39.375Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R11-classic-360x800.png"
+    },
+    {
+      "at": "2026-12-02T14:38:39.810Z",
+      "msg": "screenshot: /agent/repos/lifequest-renaissance/qa/visual/captures/R11-tall-393x852.png"
+    },
+    {
+      "at": "2026-12-02T14:38:39.872Z",
+      "msg": "contact sheets: OK"
     }
   ],
-  "harnessRoute": "/tools/visual-preview",
-  "isolatedSqlite": true
+  "harnessRoute": "/tools/visual-preview"
 }

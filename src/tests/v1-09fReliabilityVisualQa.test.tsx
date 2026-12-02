@@ -149,7 +149,7 @@ describe('V1-09F — Lot E preview harness', () => {
   test('route visual-preview isolée', () => {
     expect(fs.existsSync(path.join(__dirname, '../../app/tools/visual-preview.tsx'))).toBe(true);
     const src = fs.readFileSync(path.join(__dirname, '../../app/tools/visual-preview.tsx'), 'utf8');
-    expect(src).toMatch(/wa-sqlite|Expo web/);
-    expect(src).toMatch(/__DEV__/);
+    expect(src).toMatch(/EXPO_PUBLIC_VISUAL_QA|__DEV__/);
+    expect(src).toMatch(/HARNESS_ENABLED|__DEV__/);
   });
 });

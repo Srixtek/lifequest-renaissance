@@ -108,6 +108,8 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (!ready) return;
+    const qaHarness = segments[0] === 'tools' && segments.includes('visual-preview');
+    if (qaHarness) return;
     const inOnboarding = segments[0] === 'onboarding';
     if (!profile?.onboardingDone && !inOnboarding) {
       router.replace('/onboarding');

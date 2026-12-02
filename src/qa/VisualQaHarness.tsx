@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { PixelRatio, Pressable, ScrollView, Text, View } from 'react-native';
 import { CombatPanel } from '../design-system/CombatPanel';
 import { GlobalRewardOverlay } from '../design-system/GlobalRewardOverlay';
@@ -26,14 +26,20 @@ const NOOP_ASYNC = async () => true;
 
 type Props = {
   initialScreen?: VisualQaScreenId;
+  initialCombatVictory?: boolean;
   /** Mode capture : labels explicites pour interactions simulées */
   demoMode?: boolean;
   showOverlay?: boolean;
 };
 
-export function VisualQaHarness({ initialScreen = 'combat', demoMode = true, showOverlay = true }: Props) {
+export function VisualQaHarness({
+  initialScreen = 'combat',
+  initialCombatVictory = false,
+  demoMode = true,
+  showOverlay = true,
+}: Props) {
   const [screen, setScreen] = useState<VisualQaScreenId>(initialScreen);
-  const [simulateFx, setSimulateFx] = useState(false);
+  const [simulateFx, setSimulateFx] = useState(initialCombatVictory);
   const turn = useMemo(() => fixtureCombatTurn(), []);
   const outcome = useMemo(() => fixtureCombatOutcome(), []);
   const hero = useMemo(() => fixtureHero(), []);
@@ -51,6 +57,13 @@ export function VisualQaHarness({ initialScreen = 'combat', demoMode = true, sho
       },
     });
   };
+
+  useEffect(() => {
+    if (showOverlay) {
+      triggerOverlay();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps — capture initiale R11
+  }, [showOverlay]);
 
   const content = () => {
     switch (screen) {

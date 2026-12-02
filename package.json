@@ -39,7 +39,8 @@
     "@types/react": "~19.3.0",
     "jest": "^30.5.2",
     "jest-expo": "^58.0.14",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "playwright": "^1.57.0"
   },
   "scripts": {
     "start": "expo start",
@@ -49,7 +50,9 @@
     "test": "jest",
     "typecheck": "tsc --noEmit",
     "prebuild": "expo prebuild --platform android",
-    "build:apk": "bash scripts/build-release-apk.sh"
+    "build:apk": "bash scripts/build-release-apk.sh",
+    "qa:visual:capture": "node scripts/visual-qa-capture.mjs",
+    "qa:visual": "node scripts/qa-visual-verify.mjs"
   },
   "private": true,
   "jest": {
