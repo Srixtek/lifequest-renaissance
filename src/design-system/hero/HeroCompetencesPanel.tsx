@@ -7,7 +7,7 @@ import { CompactScreenHeader } from '../ux/CompactScreenHeader';
 import { spacing, typography, useThemedStyles } from '../theme';
 import type { ClassId } from '../../domain/models/types';
 import type { HeroSkillBoard } from '../../domain/services/heroSkillService';
-import { ULTIMATE_LABEL } from '../../data/content/heroSkillTree';
+import { ULTIMATE_LABEL, heroSkillNextPointAtLevel } from '../../data/content/heroSkillTree';
 
 type Props = {
   classId: ClassId;
@@ -55,9 +55,16 @@ export function HeroCompetencesPanel({
       <CompactScreenHeader title="Compétences" subtitle="Arbre de classe — 6 nœuds par voie" />
       <FantasyPanel>
         {board ? (
-          <Text style={styles.points}>
-            Points {board.pointsSpent}/{board.pointsBudget} · disponibles {board.pointsAvailable}
-          </Text>
+          <>
+            <Text style={styles.points}>
+              Points {board.pointsSpent}/{board.pointsBudget} · disponibles {board.pointsAvailable}
+            </Text>
+            {board.pointsAvailable <= 0 && heroSkillNextPointAtLevel(board.level) != null ? (
+              <Text style={styles.meta}>
+                Prochain point de compétence : niveau héros {heroSkillNextPointAtLevel(board.level)}
+              </Text>
+            ) : null}
+          </>
         ) : (
           <Body muted>Chargement de l’arbre…</Body>
         )}

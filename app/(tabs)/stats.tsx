@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Body, Chip, TabScrollView } from '@/src/design-system/ui';
+import { HabitCategoryIcon } from '@/src/design-system/HabitCategoryIcon';
 import { MonthlyCalendar } from '@/src/design-system/MonthlyCalendar';
 import { BilanRecordGrid } from '@/src/design-system/BilanRecordGrid';
 import { BilanBarChart, BilanLineChart, BilanPieChart, BilanViewTabs } from '@/src/design-system/BilanCharts';
@@ -30,6 +31,14 @@ import {
   getCategoryDistribution,
   getEvolutionSeries,
   evolutionSeriesUnit,
+  defaultEvolutionMetric,
+  BILAN_CATEGORY_EVOLUTION_METRICS,
+  BILAN_EVOLUTION_METRIC_LABELS,
+  type BilanEvolutionMetricId,
+  getBilanPeriodOverviewKpis,
+  getBilanPersonnelPeriodKpi,
+  type BilanPeriodCategoryKpi,
+  type BilanPersonnelPeriodKpi,
   getPornCategoryKpis,
   getPornMonthDayVisuals,
   type BilanDistributionSlice,
@@ -44,7 +53,19 @@ type BilanViewTab = 'overview' | 'calendar' | 'category';
 
 export default function StatsScreen() {
   const styles = useThemedStyles((colors) => ({
-  pageTitle: { color: colors.ink, fontWeight: '700', fontSize: 22, marginBottom: spacing.xs },
+  kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
+  kpiTile: {
+    width: '48%',
+    minHeight: 72,
+    padding: spacing.sm,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.bg,
+  },
+  kpiTileLabel: { color: colors.muted, fontSize: 11, fontWeight: '600' },
+  kpiTileMetric: { color: colors.ink, fontWeight: '700', marginTop: 4, fontSize: 15 },
+  kpiTileHint: { color: colors.muted, fontSize: 10, marginTop: 2 },
   section: { color: colors.ember, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.sm },
   card: {
@@ -87,6 +108,9 @@ export default function StatsScreen() {
   const [records, setRecords] = useState<BilanRecordLine[]>([]);
   const [distribution, setDistribution] = useState<BilanDistributionSlice[]>([]);
   const [evolution, setEvolution] = useState<ChartBucket[]>([]);
+  const [periodOverviewKpis, setPeriodOverviewKpis] = useState<BilanPeriodCategoryKpi[]>([]);
+  const [personnelKpi, setPersonnelKpi] = useState<BilanPersonnelPeriodKpi | null>(null);
+  const [evolutionMetric, setEvolutionMetric] = useState<BilanEvolutionMetricId | null>(null);
 
   const habitCategoryId: HabitCategoryId | null =
     categoryFilter != null && categoryFilter !== 'porn' ? categoryFilter : null;
@@ -101,6 +125,16 @@ export default function StatsScreen() {
     () => bilanPeriodAnchor(period, monthYear, month, selectedDate),
     [period, monthYear, month, selectedDate],
   );
+
+  const activeEvolutionMetric = useMemo((): BilanEvolutionMetricId => {
+    if (evolutionMetric != null) return evolutionMetric;
+    return defaultEvolutionMetric(categoryFilter);
+  }, [categoryFilter, evolutionMetric]);
+
+  const evolutionMetricChoices = useMemo((): BilanEvolutionMetricId[] => {
+    if (categoryFilter == null) return ['real_actions'];
+    return [...BILAN_CATEGORY_EVOLUTION_METRICS[categoryFilter]];
+  }, [categoryFilter]);
 
   useFocusEffect(
     useCallback(() => {
@@ -125,7 +159,11 @@ export default function StatsScreen() {
         const overviewNext = await getBilanOverview(db, period, periodAnchor);
         const recordsNext = await getBilanRecords(db, categoryFilter, period, periodAnchor);
         const distributionNext = await getCategoryDistribution(db, period, periodAnchor);
-        const evolutionNext = await getEvolutionSeries(db, categoryFilter, period, periodAnchor);
+        const overviewKpisNext = await getBilanPeriodOverviewKpis(db, period, periodAnchor);
+        const personnelNext = await getBilanPersonnelPeriodKpi(db, period, periodAnchor);
+        const metric =
+          evolutionMetric ?? (categoryFilter != null ? defaultEvolutionMetric(categoryFilter) : 'real_actions');
+        const evolutionNext = await getEvolutionSeries(db, metric, period, periodAnchor);
         if (!alive || snap !== `${categoryFilter}:${period}:${periodAnchor}:${monthYear}-${month}:${selectedDate}`) return;
         setMonthDays(monthDaysNext);
         setKpis(kpisNext);
@@ -133,12 +171,14 @@ export default function StatsScreen() {
         setOverview(overviewNext);
         setRecords(recordsNext);
         setDistribution(distributionNext);
+        setPeriodOverviewKpis(overviewKpisNext);
+        setPersonnelKpi(personnelNext);
         setEvolution(evolutionNext);
       })();
       return () => {
         alive = false;
       };
-    }, [habitCategoryId, categoryFilter, monthYear, month, selectedDate, period, periodAnchor]),
+    }, [habitCategoryId, categoryFilter, monthYear, month, selectedDate, period, periodAnchor, evolutionMetric]),
   );
 
   const categoryHint = useMemo(() => {
@@ -148,15 +188,11 @@ export default function StatsScreen() {
   }, [categoryFilter, habitCategoryId]);
 
   const evolutionPoints = evolution.map((b) => ({ label: b.label, value: b.value }));
-  const evolutionUnit = useMemo(
-    () => evolutionSeriesUnit(evolution, categoryFilter),
-    [evolution, categoryFilter],
-  );
+  const evolutionUnit = useMemo(() => evolutionSeriesUnit(evolution, activeEvolutionMetric), [evolution, activeEvolutionMetric]);
   const evolutionUnitHint = evolutionUnit ? ` · ${bilanChartUnitLabel(evolutionUnit)}` : '';
 
   return (
     <TabScrollView header={<TabWalletTitleBar title="Bilan" />}>
-      <Text style={styles.pageTitle}>Bilan</Text>
       <Body muted>Consultation uniquement — détails RPG : onglet Héros.</Body>
 
       <BilanViewTabs value={viewTab} onChange={setViewTab} />
@@ -171,21 +207,51 @@ export default function StatsScreen() {
 
       <Text style={styles.section}>Catégorie</Text>
       <View style={styles.chipRow}>
-        <Chip label="Toutes" selected={categoryFilter == null} onPress={() => setCategoryFilter(null)} />
+        <Chip
+          label="Toutes"
+          selected={categoryFilter == null}
+          onPress={() => {
+            setCategoryFilter(null);
+            setEvolutionMetric(null);
+          }}
+        />
         {HABIT_CATEGORIES.map((c) => (
           <Chip
             key={c.id}
-            label={c.symbol}
+            label={c.label}
+            leading={<HabitCategoryIcon categoryId={c.id} size={16} color={c.color} />}
             selected={categoryFilter === c.id}
-            onPress={() => setCategoryFilter(c.id)}
+            onPress={() => {
+              setCategoryFilter(c.id);
+              setEvolutionMetric(null);
+            }}
           />
         ))}
         <Chip
-          label={BILAN_EXTRA_CATEGORIES.porn.symbol}
+          label={BILAN_EXTRA_CATEGORIES.porn.label}
+          leading={<HabitCategoryIcon categoryId="porn" size={16} color={BILAN_EXTRA_CATEGORIES.porn.color} />}
           selected={categoryFilter === 'porn'}
-          onPress={() => setCategoryFilter('porn')}
+          onPress={() => {
+            setCategoryFilter('porn');
+            setEvolutionMetric(null);
+          }}
         />
       </View>
+      {evolutionMetricChoices.length > 1 ? (
+        <>
+          <Text style={styles.section}>Métrique d&apos;évolution</Text>
+          <View style={styles.chipRow}>
+            {evolutionMetricChoices.map((id) => (
+              <Chip
+                key={id}
+                label={BILAN_EVOLUTION_METRIC_LABELS[id]}
+                selected={activeEvolutionMetric === id}
+                onPress={() => setEvolutionMetric(id)}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
       {categoryHint ? (
         <View style={{ marginBottom: spacing.xs }}>
           <Body muted>{categoryHint}</Body>
@@ -203,6 +269,32 @@ export default function StatsScreen() {
               </View>
             ))}
           </View>
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>7 catégories — indicateurs période</Text>
+            <View style={styles.kpiGrid}>
+              {periodOverviewKpis.map((line) => (
+                <View key={line.categoryId} style={[styles.kpiTile, { borderColor: line.color }]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <HabitCategoryIcon categoryId={line.categoryId} size={16} color={line.color} />
+                    <Text style={styles.kpiTileLabel} numberOfLines={1}>
+                      {line.label}
+                    </Text>
+                  </View>
+                  <Text style={styles.kpiTileMetric}>{line.value}</Text>
+                  <Text style={styles.kpiTileHint}>{line.metricLabel}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+          {personnelKpi ? (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Personnel</Text>
+              <View style={styles.kpiRow}>
+                <Body muted>{personnelKpi.label}</Body>
+                <Text style={styles.kpiVal}>{personnelKpi.value}</Text>
+              </View>
+            </View>
+          ) : null}
           {distribution.length > 0 ? (
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Répartition (période)</Text>

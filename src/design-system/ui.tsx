@@ -284,11 +284,13 @@ export function Field(props: TextInputProps) {
 
 export function Chip({
   label,
+  leading,
   selected,
   onPress,
   accessibilityLabel,
 }: {
   label: string;
+  leading?: React.ReactNode;
   selected?: boolean;
   onPress: () => void;
   accessibilityLabel?: string;
@@ -297,11 +299,12 @@ export function Chip({
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.chip, selected && styles.chipSelected]}
+      style={[styles.chip, selected && styles.chipSelected, leading ? { flexDirection: 'row', alignItems: 'center', gap: 6 } : null]}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       accessibilityLabel={accessibilityLabel ?? label}
     >
+      {leading}
       <Text
         style={[styles.chipText, selected && styles.chipTextSelected]}
         numberOfLines={2}

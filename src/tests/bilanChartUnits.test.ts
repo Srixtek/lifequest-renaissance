@@ -24,8 +24,8 @@ describe('bilanChartUnits', () => {
 
   test('evolutionSeriesUnit déduit km vs min', () => {
     const km: ChartBucket[] = [{ label: 'a', startDate: 'x', endDate: 'y', value: 1.2, unit: 'km' }];
-    expect(evolutionSeriesUnit(km, 'sport')).toBe('km');
+    expect(evolutionSeriesUnit(km, 'sport_walk_km')).toBe('km');
     const empty: ChartBucket[] = [{ label: 'a', startDate: 'x', endDate: 'y', value: null, unit: 'min' }];
-    expect(evolutionSeriesUnit(empty, 'sport')).toBe('min');
+    expect(evolutionSeriesUnit(empty, 'sport_minutes')).toBe('min');
   });
 });

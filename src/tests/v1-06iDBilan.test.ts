@@ -77,7 +77,7 @@ suite('V1-06I-D — Bilan avancé, plafond or, mig 023', () => {
   });
 
   test('8. évolution : null si aucune donnée', async () => {
-    const series = await getEvolutionSeries(t.db, null, '7d', '2026-03-15');
+    const series = await getEvolutionSeries(t.db, 'real_actions', '7d', '2026-03-15');
     expect(series.every((b) => b.value === null || b.value >= 0)).toBe(true);
   });
 

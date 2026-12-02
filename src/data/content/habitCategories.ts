@@ -1,8 +1,11 @@
 import type { GoalDefinition, HabitCategoryId } from '../../domain/models/types';
+import type { EloriaIconId } from '../../design-system/gameIconRegistry';
 
 export interface HabitCategoryDef {
   id: HabitCategoryId;
   label: string;
+  /** Icône Lucide (affichage UI). */
+  iconId: EloriaIconId;
   /** Symbole lisible sans la couleur. */
   symbol: string;
   color: string;
@@ -12,13 +15,13 @@ export interface HabitCategoryDef {
 
 /** Catalogue centralisé et typé : l'ordre est celui de la grille Habitudes. */
 export const HABIT_CATEGORIES: readonly HabitCategoryDef[] = [
-  { id: 'vape', label: 'Vape', symbol: '💨', color: '#C75C5C', emptyHint: 'Aucun objectif vape pour le moment.' },
-  { id: 'alcool', label: 'Alcool', symbol: '🍷', color: '#4F86C6', emptyHint: 'Aucun objectif alcool pour le moment.' },
-  { id: 'sport', label: 'Sport', symbol: '🏃', color: '#4DAF6A', emptyHint: 'Aucun objectif sport pour le moment.' },
-  { id: 'proches', label: 'Proches', symbol: '🤝', color: '#9A74C9', emptyHint: 'Aucun objectif avec tes proches pour le moment.' },
-  { id: 'personnel', label: 'Personnel', symbol: '🧭', color: '#7F8FA3', emptyHint: 'Aucun objectif personnel pour le moment.' },
-  { id: 'sans_ecran', label: 'Sans écran', symbol: '📵', color: '#D69A3C', emptyHint: 'Aucun objectif sans écran pour le moment.' },
-  { id: 'divers', label: 'Divers', symbol: '✨', color: '#8FA89F', emptyHint: 'Aucune autre habitude pour le moment.' },
+  { id: 'vape', label: 'Vape', iconId: 'habit_vape', symbol: '💨', color: '#C75C5C', emptyHint: 'Aucun objectif vape pour le moment.' },
+  { id: 'alcool', label: 'Alcool', iconId: 'habit_alcool', symbol: '🍷', color: '#4F86C6', emptyHint: 'Aucun objectif alcool pour le moment.' },
+  { id: 'sport', label: 'Sport', iconId: 'habit_sport', symbol: '🏃', color: '#4DAF6A', emptyHint: 'Aucun objectif sport pour le moment.' },
+  { id: 'proches', label: 'Proches', iconId: 'habit_proches', symbol: '🤝', color: '#9A74C9', emptyHint: 'Aucun objectif avec tes proches pour le moment.' },
+  { id: 'personnel', label: 'Personnel', iconId: 'habit_personnel', symbol: '🧭', color: '#7F8FA3', emptyHint: 'Aucun objectif personnel pour le moment.' },
+  { id: 'sans_ecran', label: 'Sans écran', iconId: 'habit_sans_ecran', symbol: '📵', color: '#D69A3C', emptyHint: 'Aucun objectif sans écran pour le moment.' },
+  { id: 'divers', label: 'Divers', iconId: 'habit_divers', symbol: '✨', color: '#8FA89F', emptyHint: 'Aucune autre habitude pour le moment.' },
 ];
 
 export const DEFAULT_HABIT_CATEGORY: HabitCategoryId = 'divers';

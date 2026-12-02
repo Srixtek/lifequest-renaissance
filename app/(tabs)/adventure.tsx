@@ -83,13 +83,6 @@ export default function AdventureScreen() {
 
   return (
     <TabScrollView header={<TabWalletTitleBar title="Royaume" />}>
-      <FantasyPanel accent>
-        <Body muted>
-          {`Forge : ${kingdom.forge.label} (+${kingdom.forge.damageBonus} dégâts). ${
-            kingdom.hasTrophy ? 'Bannière du bastion obtenue.' : 'Première victoire arène : bannière.'
-          }`}
-        </Body>
-      </FantasyPanel>
       <KingdomZoneGrid
         rempartsLevel={kingdom.buildings.find((b) => b.id === 'remparts')?.level ?? 0}
         trainingLevel={kingdom.buildings.find((b) => b.id === 'training')?.level ?? 0}

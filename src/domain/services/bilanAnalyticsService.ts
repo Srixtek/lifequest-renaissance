@@ -35,7 +35,7 @@ export interface BilanKpiLine {
 }
 
 export interface BilanDayAction {
-  categoryId: HabitCategoryId;
+  categoryId: HabitCategoryId | 'porn';
   symbol: string;
   title: string;
   detail: string;
@@ -495,18 +495,17 @@ export async function getDayActions(
 }
 
 export async function getPornDayActions(db: Db, localDate: string, opts: BilanOpts = {}): Promise<BilanDayAction[]> {
-  const { BILAN_EXTRA_CATEGORIES } = await import('./bilanAdvancedService');
   const out: BilanDayAction[] = [];
   const sessions = await db.getAllAsync<{ started_at: string; duration_sec: number | null; status: string; end_reason: string | null }>(
     `SELECT started_at, duration_sec, status, end_reason FROM porn_main_sessions
      WHERE status != 'voided' AND substr(started_at, 1, 10) = ?`,
     localDate,
   );
-  const sym = BILAN_EXTRA_CATEGORIES.porn.symbol;
+  const sym = '🎬';
   for (const s of sessions) {
     const title = s.end_reason === 'relapsed' ? 'Rechute déclarée' : 'Session pornographie';
     const dur = s.duration_sec ? `${Math.floor(s.duration_sec / 60)} min` : 'en cours';
-    out.push({ categoryId: 'personnel', symbol: sym, title, detail: dur, occurredAt: s.started_at });
+    out.push({ categoryId: 'porn', symbol: sym, title, detail: dur, occurredAt: s.started_at });
   }
   return out;
 }

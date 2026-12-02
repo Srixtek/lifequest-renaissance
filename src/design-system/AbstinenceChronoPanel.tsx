@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import { Body, Button } from './ui';
 import { spacing, typography, useColors, useThemedStyles } from './theme';
-import { FantasyPanel } from './FantasyPanel';
+import { ChronoPanelShell } from './ChronoPanelShell';
 import { ProgressBar } from './ProgressBar';
 import { AbstinenceMilestoneRail } from './AbstinenceMilestoneRail';
 import { AbstinenceTierRing } from './AbstinenceTierRing';
@@ -133,8 +133,12 @@ export function AbstinenceChronoPanel({
     }
   }
 
+  const panelTitle =
+    kind === 'vape' ? 'Chrono vape' : kind === 'porn' ? 'Chrono pornographie' : 'Chrono abstinence alcool';
+  const panelIntro = 'Compte le temps réel — paliers or selon plafonds quotidiens.';
+
   return (
-    <FantasyPanel accent>
+    <ChronoPanelShell title={panelTitle} intro={panelIntro} accent msg={msg}>
       {active ? (
         <>
           <Text style={styles.kicker}>{labels.activeKicker}</Text>
@@ -200,7 +204,6 @@ export function AbstinenceChronoPanel({
           </View>
         </>
       )}
-      {msg ? <Text style={styles.msg}>{msg}</Text> : null}
-    </FantasyPanel>
+    </ChronoPanelShell>
   );
 }

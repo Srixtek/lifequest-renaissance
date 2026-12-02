@@ -56,7 +56,9 @@ export function ScreenFreeMilestoneBar({ elapsedSec, accessibilityLabel }: Props
       {next != null ? (
         <>
           <ProgressBar progress={progress} label={`Prochain : ${formatMilestone(next)}`} />
-          <Text style={styles.caption}>{Math.max(0, next * 60 - elapsedSec)} s restantes</Text>
+          <Text style={styles.caption}>
+            {formatMilestone(Math.ceil(Math.max(0, next * 60 - elapsedSec) / 60))} restantes
+          </Text>
         </>
       ) : (
         <Text style={styles.caption}>Tous les paliers jusqu&apos;à 8 h atteints.</Text>

@@ -51,6 +51,7 @@ export default function TabsLayout() {
         name="goals"
         options={{
           title: 'Quêtes',
+          headerShown: false,
           tabBarIcon: ({ focused }) => <TabGoalsIcon focused={focused} />,
         }}
       />
@@ -58,6 +59,7 @@ export default function TabsLayout() {
         name="adventure"
         options={{
           title: 'Royaume',
+          headerShown: false,
           tabBarIcon: ({ focused }) => <TabAdventureIcon focused={focused} />,
         }}
       />
@@ -65,6 +67,7 @@ export default function TabsLayout() {
         name="character"
         options={{
           title: 'Héros',
+          headerShown: false,
           tabBarIcon: ({ focused }) => <TabHeroIcon focused={focused} />,
         }}
       />
@@ -72,6 +75,7 @@ export default function TabsLayout() {
         name="stats"
         options={{
           title: 'Bilan',
+          headerShown: false,
           tabBarIcon: ({ focused }) => <TabStatsIcon focused={focused} />,
         }}
       />

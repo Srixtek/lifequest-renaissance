@@ -5,6 +5,7 @@ import { Body, Button, Chip, Field, SecondaryLink } from './ui';
 import { CollapsibleSection } from './CollapsibleSection';
 import { spacing, typography, useThemedStyles } from './theme';
 import { FantasyPanel } from './FantasyPanel';
+import { ChronoPanelShell } from './ChronoPanelShell';
 import { ProgressBar } from './ProgressBar';
 import { getDb } from '../data/db/client';
 import * as challengeSessionRepo from '../data/db/repositories/challengeSessionRepo';
@@ -209,14 +210,12 @@ export function ScreenFreeTracker() {
 
   return (
     <View>
-      <FantasyPanel accent>
-        <Text style={styles.title}>Chrono sans écran</Text>
-        <Body muted>
-          Démarre un chrono libre (sans cible) ou un défi avec objectif. À l&apos;arrêt, choisis respecté ou interrompu.
-          Succès enregistré à partir de {SCREEN_SESSION_MIN_SEC / 60} min.
-        </Body>
-        {msg ? <Text style={styles.msg}>{msg}</Text> : null}
-
+      <ChronoPanelShell
+        title="Chrono sans écran"
+        intro={`Démarre un chrono libre ou un défi avec objectif. Succès enregistré à partir de ${SCREEN_SESSION_MIN_SEC / 60} min.`}
+        accent
+        msg={msg}
+      >
         {!running ? (
           <>
             <Button label="Démarrer le chrono libre" onPress={() => void startFree()} disabled={busy} />
@@ -265,7 +264,7 @@ export function ScreenFreeTracker() {
             )}
           </View>
         )}
-      </FantasyPanel>
+      </ChronoPanelShell>
 
       <FantasyPanel>
         <Text style={styles.historicTitle}>Succès validés (historique)</Text>

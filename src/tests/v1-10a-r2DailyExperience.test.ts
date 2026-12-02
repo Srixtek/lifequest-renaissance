@@ -46,8 +46,8 @@ describe('V1-10A-R2 — divers bloqué 3/3', () => {
 describe('V1-10A-R2 — compétences & équip', () => {
   test('graphe orthogonal + panneau bastion retiré', () => {
     const grid = fs.readFileSync(path.join(__dirname, '../design-system/hero/HeroSkillTreeGrid.tsx'), 'utf8');
-    expect(grid).toMatch(/:h/);
-    expect(grid).toMatch(/:v/);
+    expect(grid).toMatch(/connectorBranch/);
+    expect(grid).toMatch(/skill_locked/);
     const panel = fs.readFileSync(path.join(__dirname, '../design-system/hero/HeroCompetencesPanel.tsx'), 'utf8');
     expect(panel).not.toMatch(/Bonus bastion/);
     expect(panel).toMatch(/points insuffisants/);

@@ -90,11 +90,13 @@ export async function getKingdomView(db: Conn) {
       id,
       label: def.label,
       level,
+      maxLevel: def.maxLevel,
       levelLabel: def.levelLabels[level] ?? def.levelLabels[0]!,
       nextLevel,
       upgradeCost,
       canUpgrade: !!(nextLevel && upgradeCost !== null && gold >= upgradeCost),
       effectSummary: def.effectSummary(level),
+      nextEffectSummary: nextLevel != null ? def.effectSummary(nextLevel) : null,
     };
   });
   const combat = await kingdomRepo.getCombatState(db);
@@ -276,7 +278,11 @@ export async function startTrainingCombat(db: Db): Promise<{ ok: boolean; code?:
   await db.withExclusiveTransactionAsync(async (tx) => {
     const levels = await kingdomRepo.listBuildingLevels(tx);
     if ((levels.training ?? 0) < 1) {
-      result = { ok: false, code: 'no_gym', message: 'Construis la salle d’entraînement au bastion (niv. 1).' };
+      result = {
+        ok: false,
+        code: 'no_gym',
+        message: 'Améliore la cour d’entraînement ici (niv. 1) avant de combattre.',
+      };
       return;
     }
     const stored = await kingdomRepo.getCombatState(tx);

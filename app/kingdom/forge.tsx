@@ -5,7 +5,8 @@ import { Body, Screen } from '@/src/design-system/ui';
 import { RpgScreenHeader } from '@/src/design-system/ux/RpgScreenHeader';
 import { ForgeEquipmentPanel } from '@/src/design-system/ForgeEquipmentPanel';
 import { spacing } from '@/src/design-system/theme';
-import { FORGE_LEVEL_LABELS } from '@/src/data/content/kingdom';
+import { FORGE_LEVEL_LABELS, FORGE_MAX_LEVEL } from '@/src/data/content/kingdom';
+import { previewForgeDamageBonus } from '@/src/domain/combat/combatEngine';
 import { confirmForgeUpgrade } from '@/src/domain/services/kingdomService';
 import { useKingdomScreen } from '@/src/design-system/kingdom/useKingdomScreen';
 import { BuildingUpgradeCard } from '@/src/design-system/kingdom/BuildingUpgradeCard';
@@ -40,12 +41,17 @@ export default function KingdomForgeScreen() {
         accessibilityLabel="forge-scroll"
       >
         <BuildingUpgradeCard
+          buildingId="forge"
           label="Forge"
           levelLabel={FORGE_LEVEL_LABELS[kingdom.forge.level]}
           level={kingdom.forge.level}
-          effectSummary={`Dégâts ${kingdom.forge.baseDamagePreview}${
-            nextLabel && kingdom.forge.upgradeCost ? ` · prochain : ${nextLabel}` : ''
-          }`}
+          maxLevel={FORGE_MAX_LEVEL}
+          effectSummary={`Dégâts ${kingdom.forge.baseDamagePreview}`}
+          nextEffectSummary={
+            kingdom.forge.nextLevel != null
+              ? `Dégâts ${previewForgeDamageBonus(kingdom.forge.nextLevel)}`
+              : null
+          }
           nextLevel={kingdom.forge.nextLevel}
           upgradeCost={kingdom.forge.upgradeCost}
           canUpgrade={kingdom.canUpgrade}

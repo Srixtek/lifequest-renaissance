@@ -23,7 +23,7 @@ export function HeroPortraitArt({ classId, size = 108 }: Props) {
         <Rect x="4" y="4" width="88" height="88" rx="12" fill="url(#portraitBg)" stroke={colors.goldDim} strokeWidth="1.2" />
       </Svg>
       <View style={styles.spriteCenter}>
-        <KenneySpriteImage source={heroSprite(classId)} size={spriteBox} scale={5.25} />
+        <KenneySpriteImage source={heroSprite(classId)} size={spriteBox} scale={4.75} />
       </View>
     </View>
   );
@@ -39,6 +39,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: 4,
+    paddingTop: 2,
+    paddingBottom: 6,
   },
 });

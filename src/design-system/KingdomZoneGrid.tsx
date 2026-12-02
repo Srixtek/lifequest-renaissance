@@ -4,6 +4,8 @@ import type { KingdomZone } from './KingdomScene';
 import { ProgressBar } from './ProgressBar';
 import { GameIcon } from './GameIcon';
 import type { EloriaIconId } from './gameIconRegistry';
+import { KINGDOM_BUILDINGS } from '../data/content/kingdomBuildings';
+import { previewForgeDamageBonus } from '../domain/combat/combatEngine';
 
 const ZONES: { id: KingdomZone; label: string; hint: string; icon: EloriaIconId }[] = [
   { id: 'bastion', label: 'Bastion', hint: 'Cœur du royaume', icon: 'zone_bastion' },
@@ -79,6 +81,16 @@ export function KingdomZoneGrid({
     return null;
   };
 
+  const bonusFor = (id: KingdomZone): string | null => {
+    const lv = levelFor(id);
+    if (lv == null) return null;
+    if (id === 'forge') return `+${previewForgeDamageBonus(lv)} dégâts (niv. ${lv})`;
+    if (id === 'bastion' || id === 'remparts' || id === 'training') {
+      return KINGDOM_BUILDINGS[id].effectSummary(lv);
+    }
+    return null;
+  };
+
   const campaignProgress = campaignTotal > 0 ? Math.min(1, campaignCleared / campaignTotal) : 0;
 
   return (
@@ -115,7 +127,7 @@ export function KingdomZoneGrid({
             </View>
             <Text style={styles.label}>{z.label}</Text>
             <Text style={styles.hint}>{z.hint}</Text>
-            {levelFor(z.id) != null ? <Text style={styles.level}>Niv. {levelFor(z.id)}</Text> : null}
+            {bonusFor(z.id) ? <Text style={styles.level}>{bonusFor(z.id)}</Text> : null}
           </Pressable>
         ))}
       </View>
