@@ -55,6 +55,9 @@
     "qa:visual:capture": "node scripts/visual-qa-capture.mjs",
     "qa:visual:sync-hashes": "node scripts/sync-capture-metadata-hashes.mjs",
     "qa:visual": "node scripts/qa-visual-verify.mjs",
+    "qa:visual:integrity": "node scripts/qa-visual-integrity.mjs",
+    "qa:visual:current": "node scripts/qa-visual-current.mjs",
+    "sprites:contact-sheet-r2": "python3 scripts/generate_v1_10h_r2_plates.py",
     "sprites:prepare": "python3 scripts/prepare_eloria_sprites.py",
     "sprites:contact-sheet": "python3 scripts/generate_v1_10h_contact_sheet.py",
     "sprites:contact-sheet-r1": "python3 scripts/generate_v1_10h_r1_contact_sheets.py"

@@ -1,6 +1,8 @@
 import { useState, useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { HeroPortraitArt } from '../art/HeroPortraitArt';
+import { GameIcon } from '../GameIcon';
+import type { EloriaIconId } from '../gameIconRegistry';
 import { EquipmentItemArt } from '../art/equipment/EquipmentItemArt';
 import { spacing, typography, useThemedStyles } from '../theme';
 import { FORGE_EQUIPMENT_BY_ID, type ForgeEquipSlot } from '../../data/content/forgeEquipmentCatalog';
@@ -70,6 +72,14 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
     else onEquipSlot(slot);
   };
 
+  const emptyIcon: Record<ForgeEquipSlot, EloriaIconId> = {
+    head: 'filter_head',
+    hand: 'filter_hand',
+    body: 'filter_body',
+    trinket: 'filter_trinket',
+    feet: 'filter_feet',
+  };
+
   const renderSlot = (slot: ForgeEquipSlot) => {
     const view = doll[slot];
     const def = view.itemId ? FORGE_EQUIPMENT_BY_ID[view.itemId] : null;
@@ -94,8 +104,12 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
                 borderStyle: 'dashed',
                 borderWidth: 1,
                 borderColor: '#6B5E4A55',
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
-            />
+            >
+              <GameIcon id={emptyIcon[slot]} size={Math.round(size * 0.55)} accessibilityLabel="" />
+            </View>
           )}
         </View>
         <Text style={styles.slotLabel} numberOfLines={1}>

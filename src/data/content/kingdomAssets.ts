@@ -32,13 +32,14 @@ export const KENNEY = {
   enemySprite06: require('../../../assets/kingdom/prepared/enemy_sprite_06.png'),
   enemySprite07: require('../../../assets/kingdom/prepared/enemy_sprite_07.png'),
   enemySprite08: require('../../../assets/kingdom/prepared/enemy_sprite_08.png'),
+  enemySprite09: require('../../../assets/kingdom/prepared/enemy_sprite_09.png'),
   enemyBossSprite: require('../../../assets/kingdom/prepared/enemy_boss_sprite.png'),
   potionIcon: require('../../../assets/kingdom/prepared/potion_icon.png'),
   trophyIcon: require('../../../assets/kingdom/prepared/trophy_icon.png'),
   forgeFlameIcon: require('../../../assets/kingdom/prepared/forge_flame_icon.png'),
 } as const;
 
-/** Slots créatures (8 familles + boss) — indices micro Kenney documentés dans sprite-manifest.json. */
+/** Slots créatures (9 paliers ordinaires + boss) — indices micro Kenney documentés dans sprite-manifest.json. */
 const CAMPAIGN_FOE_SPRITES: readonly ImageSourcePropType[] = [
   KENNEY.enemySprite01,
   KENNEY.enemySprite02,
@@ -48,6 +49,7 @@ const CAMPAIGN_FOE_SPRITES: readonly ImageSourcePropType[] = [
   KENNEY.enemySprite06,
   KENNEY.enemySprite07,
   KENNEY.enemySprite08,
+  KENNEY.enemySprite09,
 ] as const;
 
 /** Créatures campagne — forêt (région 1) + aliases arène. */
@@ -62,7 +64,7 @@ const ENEMY_SPRITE_BY_ID: Record<string, ImageSourcePropType> = {
   forest_rootbinder: KENNEY.enemySprite06,
   forest_gloomstalker: KENNEY.enemySprite07,
   forest_fogwarden: KENNEY.enemySprite08,
-  forest_ancientbramble: KENNEY.enemySprite01,
+  forest_ancientbramble: KENNEY.enemySprite09,
   forest_mist_sovereign: KENNEY.enemyBossSprite,
 };
 

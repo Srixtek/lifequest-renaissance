@@ -6,6 +6,11 @@ import { skillKindLabelFr, type SkillNodeKind } from '../../data/content/heroSki
 import type { EloriaIconId } from '../gameIconRegistry';
 import { GameIcon } from '../GameIcon';
 import { pyramidRows } from './skillTreeLayout';
+import {
+  SKILL_NODE_WIDTH_PCT,
+  SKILL_ULTIMATE_MARGIN_LEFT_PCT,
+  SKILL_CONNECTOR_STEM_LEFT_PCT,
+} from './skillTreeGridMetrics';
 
 type Props = {
   board: HeroSkillBoard;
@@ -18,13 +23,13 @@ function skillSemanticIcon(kind: SkillNodeKind, locked: boolean): EloriaIconId {
   if (locked) return 'skill_locked';
   switch (kind) {
     case 'ultimate':
-      return 'zone_bastion';
+      return 'filter_trinket';
     case 'specialization':
-      return 'zone_campaign';
+      return 'filter_hand';
     case 'upgrade':
       return 'filter_body';
     default:
-      return 'zone_training';
+      return 'filter_hand';
   }
 }
 const ROW_HINT_H = 18;
@@ -66,21 +71,22 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
       backgroundColor: 'rgba(212, 168, 67, 0.55)',
     },
     connectorUltimateStem: {
-      alignSelf: 'flex-start',
-      marginLeft: '19%',
+      position: 'absolute' as const,
+      left: `${SKILL_CONNECTOR_STEM_LEFT_PCT}%`,
+      marginLeft: -1,
       width: 2,
       height: CONNECTOR_H,
       backgroundColor: 'rgba(212, 168, 67, 0.55)',
       marginVertical: 2,
     },
     nodeUltimate: {
-      width: '31%',
+      width: `${SKILL_NODE_WIDTH_PCT}%`,
       alignSelf: 'flex-start',
-      marginLeft: '19%',
+      marginLeft: `${SKILL_ULTIMATE_MARGIN_LEFT_PCT}%`,
     },
     row: { flexDirection: 'row', flexWrap: 'nowrap', gap: spacing.sm, justifyContent: 'space-evenly', marginBottom: spacing.sm },
     node: {
-      width: '31%',
+      width: `${SKILL_NODE_WIDTH_PCT}%`,
       minHeight: NODE_MIN_H,
       borderRadius: 10,
       borderWidth: 1.5,
@@ -120,7 +126,11 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
               <View style={styles.connectorForkStem} />
             </View>
           ) : null}
-          {ri === 4 ? <View style={styles.connectorUltimateStem} accessibilityElementsHidden importantForAccessibility="no" /> : null}
+          {ri === 4 ? (
+            <View style={{ position: 'relative', height: CONNECTOR_H, marginVertical: 2 }} accessibilityElementsHidden importantForAccessibility="no">
+              <View style={styles.connectorUltimateStem} />
+            </View>
+          ) : null}
           {ri === 3 ? <Text style={styles.rowHint}>Spécialisations</Text> : null}
           <View
             style={[

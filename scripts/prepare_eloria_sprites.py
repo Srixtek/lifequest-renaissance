@@ -150,6 +150,7 @@ def main() -> None:
         ("enemy_sprite_06", 21, "araignée — lieur de racines", "araignée"),
         ("enemy_sprite_07", 20, "rat — traqueur", "vermine"),
         ("enemy_sprite_08", 18, "serpent — gardien", "serpent"),
+        ("enemy_sprite_09", 17, "chauve-souris — pipistrelle", "chauve-souris"),
         ("enemy_mist_wolf", 19, "loup quadrupède — brumes", "loup"),
         ("enemy_boss_sprite", 13, "boss — tyran occulaire (agrandi)", "boss"),
     ]

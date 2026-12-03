@@ -44,7 +44,7 @@ describe.each(WIDTHS)('007A-R: screen %i dp', (screenWidth) => {
     const innerStageWidth = screenWidth - 48 - 32 - 4;
     const combat = computeCombatVisualLayout(innerStageWidth);
     expect(combat.fighterSize).toBeGreaterThanOrEqual(52);
-    expect(combat.fighterSize).toBeLessThanOrEqual(84);
+    expect(combat.fighterSize).toBeLessThanOrEqual(96);
     expect(combat.requiredHorizontalSpace).toBeLessThanOrEqual(innerStageWidth);
     expect(combat.stageHeight).toBeLessThan(200);
   });

@@ -2,9 +2,9 @@ import { Pressable, Text, View } from 'react-native';
 import { spacing, typography, useThemedStyles } from './theme';
 import type { KingdomZone } from './KingdomScene';
 import { ProgressBar } from './ProgressBar';
-import { GameIcon } from './GameIcon';
+import { BuildingSceneArt } from './art/BuildingSceneArt';
 import type { EloriaIconId } from './gameIconRegistry';
-import { KINGDOM_BUILDINGS } from '../data/content/kingdomBuildings';
+import { BUILDING_MAX_LEVEL, KINGDOM_BUILDINGS, type KingdomBuildingId } from '../data/content/kingdomBuildings';
 import { previewForgeDamageBonus } from '../domain/combat/combatEngine';
 
 const ZONES: { id: KingdomZone; label: string; hint: string; icon: EloriaIconId }[] = [
@@ -47,18 +47,30 @@ export function KingdomZoneGrid({
     },
     cell: {
       width: '48%',
-      minHeight: 96,
+      minHeight: 148,
       borderRadius: 12,
       borderWidth: 1,
       borderColor: colors.lineBright,
       backgroundColor: colors.bgElevated,
-      padding: spacing.sm,
-      justifyContent: 'center',
+      padding: spacing.xs,
+      overflow: 'hidden',
     },
-    iconWrap: { marginBottom: 6 },
+    artWrap: { marginBottom: spacing.xs, alignItems: 'center' },
     label: { ...typography.subtitle, color: colors.ink, fontWeight: '700' },
     hint: { ...typography.caption, color: colors.muted, marginTop: 2 },
     level: { ...typography.caption, color: colors.gold, marginTop: 2, fontWeight: '700' },
+    levelBadge: {
+      position: 'absolute',
+      top: 6,
+      right: 6,
+      borderRadius: 6,
+      borderWidth: 1,
+      borderColor: colors.goldDim,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      backgroundColor: 'rgba(7,15,14,0.82)',
+    },
+    levelBadgeText: { ...typography.caption, color: colors.goldBright, fontWeight: '800', fontSize: 10 },
     campaign: {
       marginTop: spacing.sm,
       marginBottom: spacing.md,
@@ -102,7 +114,7 @@ export function KingdomZoneGrid({
         accessibilityLabel={`Campagne — ${campaignZone?.trim() ? campaignZone : "Forêt d'Eloria"}`}
       >
         <View style={styles.campaignRow}>
-          <GameIcon id="zone_campaign" size={44} accessibilityLabel="" />
+          <BuildingSceneArt buildingId="bastion" level={bastionLevel} width={44} height={32} variant="card" />
           <Text style={styles.campaignTitle}>
             Campagne — {campaignZone?.trim() ? campaignZone : "Forêt d'Eloria"}
           </Text>
@@ -122,12 +134,26 @@ export function KingdomZoneGrid({
             accessibilityRole="button"
             accessibilityLabel={`${z.label} — ${z.hint}`}
           >
-            <View style={styles.iconWrap}>
-              <GameIcon id={z.icon} size={48} accessibilityLabel="" />
-            </View>
-            <Text style={styles.label}>{z.label}</Text>
-            <Text style={styles.hint}>{z.hint}</Text>
-            {bonusFor(z.id) ? <Text style={styles.level}>{bonusFor(z.id)}</Text> : null}
+            {(() => {
+              const lv = levelFor(z.id) ?? 0;
+              const progress = BUILDING_MAX_LEVEL > 0 ? Math.min(1, lv / BUILDING_MAX_LEVEL) : 0;
+              return (
+                <>
+                  <View style={styles.artWrap}>
+                    <BuildingSceneArt buildingId={z.id as KingdomBuildingId} level={lv} width={156} height={88} variant="card" />
+                  </View>
+                  <View style={styles.levelBadge}>
+                    <Text style={styles.levelBadgeText}>
+                      {lv}/{BUILDING_MAX_LEVEL}
+                    </Text>
+                  </View>
+                  <Text style={styles.label}>{z.label}</Text>
+                  <Text style={styles.hint}>{z.hint}</Text>
+                  <ProgressBar progress={progress} label={`Niveau ${lv} sur ${BUILDING_MAX_LEVEL}`} height={6} />
+                  {bonusFor(z.id) ? <Text style={styles.level}>{bonusFor(z.id)}</Text> : null}
+                </>
+              );
+            })()}
           </Pressable>
         ))}
       </View>

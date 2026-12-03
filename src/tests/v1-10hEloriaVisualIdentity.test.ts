@@ -67,6 +67,11 @@ describe('V1-10H — H02 créatures et classes', () => {
     expect(enemySprite('mist_wolf')).toEqual(KENNEY.enemyWolf);
   });
 
+  test('foe_09 slot dédié (neufième palier)', () => {
+    expect(enemySprite('dune_foe_09')).toEqual(KENNEY.enemySprite09);
+    expect(enemySprite('forest_ancientbramble')).toEqual(KENNEY.enemySprite09);
+  });
+
   test('mist_wolf ≠ boss · mapping régional foe_03', () => {
     const src = fs.readFileSync(path.join(ROOT, 'src/data/content/kingdomAssets.ts'), 'utf8');
     expect(src).toMatch(/prepared\/enemy_mist_wolf\.png/);
