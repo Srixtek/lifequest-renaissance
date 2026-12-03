@@ -7,7 +7,7 @@ cursor:
 
 **Branche :** `v1/10h-eloria-visual-identity`  
 **PR :** #76  
-**SHA livraison :** `08e50decbc452e1cd5bf53c3348f144f0ca5eb42`
+**SHA livraison :** `11348ae334c91219647234459e8aebb14173d51c`
 
 ## Synthèse
 
