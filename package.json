@@ -53,7 +53,10 @@
     "build:apk": "bash scripts/build-release-apk.sh",
     "qa:visual:config": "npx tsx scripts/export-visual-qa-config.ts",
     "qa:visual:capture": "node scripts/visual-qa-capture.mjs",
-    "qa:visual": "node scripts/qa-visual-verify.mjs"
+    "qa:visual:sync-hashes": "node scripts/sync-capture-metadata-hashes.mjs",
+    "qa:visual": "node scripts/qa-visual-verify.mjs",
+    "sprites:prepare": "python3 scripts/prepare_eloria_sprites.py",
+    "sprites:contact-sheet": "python3 scripts/generate_v1_10h_contact_sheet.py"
   },
   "private": true,
   "jest": {

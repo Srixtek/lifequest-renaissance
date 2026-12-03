@@ -23,7 +23,7 @@ export function HeroPortraitArt({ classId, size = 108 }: Props) {
         <Rect x="4" y="4" width="88" height="88" rx="12" fill="url(#portraitBg)" stroke={colors.goldDim} strokeWidth="1.2" />
       </Svg>
       <View style={styles.spriteCenter}>
-        <KenneySpriteImage source={heroSprite(classId)} size={spriteBox} scale={4.75} />
+        <KenneySpriteImage source={heroSprite(classId)} size={spriteBox} />
       </View>
     </View>
   );

@@ -44,7 +44,7 @@ export function CombatFighterArt({ kind, classId, enemyId, size = 72, pulse }: P
   return (
     <Animated.View style={[styles.wrap, { width: size, height: size, transform: [{ translateY }] }]}>
       {source ? (
-        <KenneySpriteImage source={source} size={size * 0.92} scale={4.2} />
+        <KenneySpriteImage source={source} size={size * 0.92} />
       ) : (
         <View style={[styles.fallback, { width: size * 0.8, height: size * 0.8, borderRadius: size * 0.2 }]} />
       )}

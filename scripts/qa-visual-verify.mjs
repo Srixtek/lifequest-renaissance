@@ -88,6 +88,10 @@ for (const fileName of expected) {
     console.error(`qa:visual — hash PNG divergent ${fileName} (meta ${shot.pngHash} ≠ fichier ${hash})`);
     process.exit(1);
   }
+  if (shot?.captureStatus === 'mismatch') {
+    console.error(`qa:visual — captureStatus mismatch: ${fileName}`);
+    process.exit(1);
+  }
   if (shot?.assertions?.includes('scroll-marker-missing')) {
     console.error(`qa:visual — capture sans marqueur obligatoire: ${fileName}`);
     process.exit(1);

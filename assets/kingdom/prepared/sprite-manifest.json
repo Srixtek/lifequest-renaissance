@@ -1,0 +1,643 @@
+{
+  "version": "v1-10h",
+  "entries": [
+    {
+      "id": "hero_ranger",
+      "author": "Kenney",
+      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "license": "CC0",
+      "origin": "Spritesheet row5 cols [0, 14, 20, 35]",
+      "transform": "compose \u00b7 trim \u00b7 NEAREST 64px \u00b7 R\u00f4deur \u2014 cape l\u00e9g\u00e8re",
+      "file": "assets/kingdom/prepared/hero_ranger.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        0,
+        1,
+        16,
+        16
+      ],
+      "trimmedSize": [
+        16,
+        15
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "hero_guardian",
+      "author": "Kenney",
+      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "license": "CC0",
+      "origin": "Spritesheet row5 cols [0, 12, 18, 22]",
+      "transform": "compose \u00b7 trim \u00b7 NEAREST 64px \u00b7 Gardien \u2014 armure lourde",
+      "file": "assets/kingdom/prepared/hero_guardian.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        0,
+        1,
+        16,
+        16
+      ],
+      "trimmedSize": [
+        16,
+        15
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "hero_sage",
+      "author": "Kenney",
+      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "license": "CC0",
+      "origin": "Spritesheet row5 cols [0, 11, 19, 24]",
+      "transform": "compose \u00b7 trim \u00b7 NEAREST 64px \u00b7 Sage \u2014 robes",
+      "file": "assets/kingdom/prepared/hero_sage.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        0,
+        1,
+        16,
+        16
+      ],
+      "trimmedSize": [
+        16,
+        15
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "hero_artisan",
+      "author": "Kenney",
+      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "license": "CC0",
+      "origin": "Spritesheet row5 cols [0, 13, 21, 32]",
+      "transform": "compose \u00b7 trim \u00b7 NEAREST 64px \u00b7 Artisan \u2014 \u00e9quipement",
+      "file": "assets/kingdom/prepared/hero_artisan.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        0,
+        1,
+        16,
+        16
+      ],
+      "trimmedSize": [
+        16,
+        15
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "enemy_thorn_guardian",
+      "author": "Kenney",
+      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "license": "CC0",
+      "origin": "Spritesheet r7c47",
+      "transform": "trim \u00b7 NEAREST 64px",
+      "file": "assets/kingdom/prepared/enemy_thorn_guardian.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        1,
+        2,
+        9,
+        12
+      ],
+      "trimmedSize": [
+        8,
+        10
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "enemy_sprite_01",
+      "author": "Kenney",
+      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "license": "CC0",
+      "origin": "Spritesheet r6c51",
+      "transform": "trim \u00b7 NEAREST 64px",
+      "file": "assets/kingdom/prepared/enemy_sprite_01.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        1,
+        1,
+        8,
+        16
+      ],
+      "trimmedSize": [
+        7,
+        15
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "enemy_sprite_02",
+      "author": "Kenney",
+      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "license": "CC0",
+      "origin": "Spritesheet r7c50",
+      "transform": "trim \u00b7 NEAREST 64px",
+      "file": "assets/kingdom/prepared/enemy_sprite_02.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        1,
+        1,
+        9,
+        16
+      ],
+      "trimmedSize": [
+        8,
+        15
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "enemy_sprite_03",
+      "author": "Kenney",
+      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "license": "CC0",
+      "origin": "Spritesheet r8c50",
+      "transform": "trim \u00b7 NEAREST 64px",
+      "file": "assets/kingdom/prepared/enemy_sprite_03.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        1,
+        1,
+        7,
+        16
+      ],
+      "trimmedSize": [
+        6,
+        15
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "enemy_sprite_04",
+      "author": "Kenney",
+      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "license": "CC0",
+      "origin": "Spritesheet r9c50",
+      "transform": "trim \u00b7 NEAREST 64px",
+      "file": "assets/kingdom/prepared/enemy_sprite_04.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        1,
+        1,
+        9,
+        16
+      ],
+      "trimmedSize": [
+        8,
+        15
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "enemy_sprite_05",
+      "author": "Kenney",
+      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "license": "CC0",
+      "origin": "Spritesheet r7c48",
+      "transform": "trim \u00b7 NEAREST 64px",
+      "file": "assets/kingdom/prepared/enemy_sprite_05.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        1,
+        3,
+        9,
+        12
+      ],
+      "trimmedSize": [
+        8,
+        9
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "enemy_sprite_06",
+      "author": "Kenney",
+      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "license": "CC0",
+      "origin": "Spritesheet r6c40",
+      "transform": "trim \u00b7 NEAREST 64px",
+      "file": "assets/kingdom/prepared/enemy_sprite_06.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        10,
+        5,
+        16,
+        16
+      ],
+      "trimmedSize": [
+        6,
+        11
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "enemy_sprite_07",
+      "author": "Kenney",
+      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "license": "CC0",
+      "origin": "Spritesheet r8c51",
+      "transform": "trim \u00b7 NEAREST 64px",
+      "file": "assets/kingdom/prepared/enemy_sprite_07.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        1,
+        1,
+        8,
+        16
+      ],
+      "trimmedSize": [
+        7,
+        15
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "enemy_sprite_08",
+      "author": "Kenney",
+      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "license": "CC0",
+      "origin": "Spritesheet r9c51",
+      "transform": "trim \u00b7 NEAREST 64px",
+      "file": "assets/kingdom/prepared/enemy_sprite_08.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        1,
+        1,
+        8,
+        16
+      ],
+      "trimmedSize": [
+        7,
+        15
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "enemy_mist_wolf",
+      "author": "OpenGameArt (pixel wolf)",
+      "source_url": "https://opengameart.org/content/pixel-wolf",
+      "license": "CC0",
+      "origin": "pixel_wolf.png frame quadrup\u00e8de",
+      "transform": "trim \u00b7 NEAREST 64px",
+      "file": "assets/kingdom/prepared/enemy_mist_wolf.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        0,
+        0,
+        263,
+        254
+      ],
+      "trimmedSize": [
+        263,
+        254
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "enemy_boss_sprite",
+      "author": "OpenGameArt (pixel wolf)",
+      "source_url": "https://opengameart.org/content/pixel-wolf",
+      "license": "CC0",
+      "origin": "pixel_wolf.png",
+      "transform": "trim \u00b7 NEAREST 80px \u2014 boss campagne",
+      "file": "assets/kingdom/prepared/enemy_boss_sprite.png",
+      "width": 80,
+      "height": 80,
+      "bbox": [
+        0,
+        0,
+        263,
+        254
+      ],
+      "trimmedSize": [
+        263,
+        254
+      ],
+      "exportPx": 80
+    },
+    {
+      "id": "terrain_grass",
+      "author": "Kenney",
+      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "license": "CC0",
+      "origin": "assets/kingdom/kenney/terrain_grass.png",
+      "transform": "legacy 16px \u00b7 NEAREST 48px",
+      "file": "assets/kingdom/prepared/terrain_grass.png",
+      "width": 48,
+      "height": 48,
+      "bbox": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "trimmedSize": [
+        16,
+        16
+      ],
+      "exportPx": 48
+    },
+    {
+      "id": "terrain_path",
+      "author": "Kenney",
+      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "license": "CC0",
+      "origin": "assets/kingdom/kenney/terrain_path.png",
+      "transform": "legacy 16px \u00b7 NEAREST 48px",
+      "file": "assets/kingdom/prepared/terrain_path.png",
+      "width": 48,
+      "height": 48,
+      "bbox": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "trimmedSize": [
+        16,
+        16
+      ],
+      "exportPx": 48
+    },
+    {
+      "id": "terrain_tree",
+      "author": "Kenney",
+      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "license": "CC0",
+      "origin": "assets/kingdom/kenney/terrain_tree.png",
+      "transform": "legacy 16px \u00b7 NEAREST 48px",
+      "file": "assets/kingdom/prepared/terrain_tree.png",
+      "width": 48,
+      "height": 48,
+      "bbox": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "trimmedSize": [
+        16,
+        16
+      ],
+      "exportPx": 48
+    },
+    {
+      "id": "building_camp",
+      "author": "Kenney",
+      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "license": "CC0",
+      "origin": "assets/kingdom/kenney/building_camp.png",
+      "transform": "legacy 16px \u00b7 NEAREST 48px",
+      "file": "assets/kingdom/prepared/building_camp.png",
+      "width": 48,
+      "height": 48,
+      "bbox": [
+        0,
+        0,
+        16,
+        15
+      ],
+      "trimmedSize": [
+        16,
+        15
+      ],
+      "exportPx": 48
+    },
+    {
+      "id": "building_wall",
+      "author": "Kenney",
+      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "license": "CC0",
+      "origin": "assets/kingdom/kenney/building_wall.png",
+      "transform": "legacy 16px \u00b7 NEAREST 48px",
+      "file": "assets/kingdom/prepared/building_wall.png",
+      "width": 48,
+      "height": 48,
+      "bbox": [
+        1,
+        1,
+        15,
+        15
+      ],
+      "trimmedSize": [
+        14,
+        14
+      ],
+      "exportPx": 48
+    },
+    {
+      "id": "building_tower_restored",
+      "author": "Kenney",
+      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "license": "CC0",
+      "origin": "assets/kingdom/kenney/building_tower_restored.png",
+      "transform": "legacy 16px \u00b7 NEAREST 48px",
+      "file": "assets/kingdom/prepared/building_tower_restored.png",
+      "width": 48,
+      "height": 48,
+      "bbox": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "trimmedSize": [
+        16,
+        16
+      ],
+      "exportPx": 48
+    },
+    {
+      "id": "building_tower_ruins",
+      "author": "Kenney",
+      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "license": "CC0",
+      "origin": "assets/kingdom/kenney/building_tower_ruins.png",
+      "transform": "legacy 16px \u00b7 NEAREST 48px",
+      "file": "assets/kingdom/prepared/building_tower_ruins.png",
+      "width": 48,
+      "height": 48,
+      "bbox": [
+        0,
+        2,
+        16,
+        16
+      ],
+      "trimmedSize": [
+        16,
+        14
+      ],
+      "exportPx": 48
+    },
+    {
+      "id": "building_gate",
+      "author": "Kenney",
+      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "license": "CC0",
+      "origin": "assets/kingdom/kenney/building_gate.png",
+      "transform": "legacy 16px \u00b7 NEAREST 48px",
+      "file": "assets/kingdom/prepared/building_gate.png",
+      "width": 48,
+      "height": 48,
+      "bbox": [
+        0,
+        2,
+        16,
+        16
+      ],
+      "trimmedSize": [
+        16,
+        14
+      ],
+      "exportPx": 48
+    },
+    {
+      "id": "forge_anvil",
+      "author": "Kenney",
+      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "license": "CC0",
+      "origin": "assets/kingdom/kenney/forge_anvil.png",
+      "transform": "legacy 16px \u00b7 NEAREST 64px",
+      "file": "assets/kingdom/prepared/forge_anvil.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "trimmedSize": [
+        16,
+        16
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "arena_floor",
+      "author": "Kenney",
+      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "license": "CC0",
+      "origin": "assets/kingdom/kenney/arena_floor.png",
+      "transform": "legacy 16px \u00b7 NEAREST 64px",
+      "file": "assets/kingdom/prepared/arena_floor.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "trimmedSize": [
+        16,
+        16
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "combat_backdrop",
+      "author": "Kenney",
+      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "license": "CC0",
+      "origin": "assets/kingdom/kenney/combat_backdrop.png",
+      "transform": "legacy 16px \u00b7 NEAREST 64px",
+      "file": "assets/kingdom/prepared/combat_backdrop.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "trimmedSize": [
+        16,
+        16
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "potion_icon",
+      "author": "Kenney",
+      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "license": "CC0",
+      "origin": "assets/kingdom/kenney/potion_icon.png",
+      "transform": "legacy 16px \u00b7 NEAREST 64px",
+      "file": "assets/kingdom/prepared/potion_icon.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        0,
+        0,
+        8,
+        8
+      ],
+      "trimmedSize": [
+        8,
+        8
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "trophy_icon",
+      "author": "Kenney",
+      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "license": "CC0",
+      "origin": "assets/kingdom/kenney/trophy_icon.png",
+      "transform": "legacy 16px \u00b7 NEAREST 64px",
+      "file": "assets/kingdom/prepared/trophy_icon.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        0,
+        0,
+        8,
+        8
+      ],
+      "trimmedSize": [
+        8,
+        8
+      ],
+      "exportPx": 64
+    },
+    {
+      "id": "forge_flame_icon",
+      "author": "Kenney",
+      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "license": "CC0",
+      "origin": "assets/kingdom/kenney/forge_flame_icon.png",
+      "transform": "legacy 16px \u00b7 NEAREST 64px",
+      "file": "assets/kingdom/prepared/forge_flame_icon.png",
+      "width": 64,
+      "height": 64,
+      "bbox": [
+        0,
+        0,
+        8,
+        8
+      ],
+      "trimmedSize": [
+        8,
+        8
+      ],
+      "exportPx": 64
+    }
+  ]
+}
