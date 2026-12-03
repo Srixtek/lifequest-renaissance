@@ -7,7 +7,7 @@ cursor:
 
 **Branche :** `v1/10h-eloria-visual-identity`  
 **PR :** #76  
-**SHA livraison :** _(post-push)_
+**SHA livraison :** `0468163349ec1512390e8e47056b9b2565305713`
 
 ## Tableau lots R2-A → R2-G
 
