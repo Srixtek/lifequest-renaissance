@@ -32,8 +32,10 @@ const head = headSha();
 const shots = (meta.shots ?? []).filter((s) => s.captureStatus !== 'historical');
 
 if (!shots.length) {
-  console.warn('qa:visual:current — aucune capture non-historique (acceptable si pipeline non recapturé)');
-  process.exit(0);
+  console.error(
+    'qa:visual:current — NON VALIDÉ : aucune capture « current » au HEAD (toutes historical ou manifest vide)',
+  );
+  process.exit(1);
 }
 
 let failed = false;

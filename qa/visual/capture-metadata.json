@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-03T19:37:41.390Z",
-  "gitSha": "8ae55265464e55c7a2bdd883890f8f08d2752bd1",
-  "solution": "A-expo-web-playwright",
+  "generatedAt": "2026-12-03T22:30:08.228Z",
+  "gitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+  "solution": "R3-vite-playwright",
   "expoWeb": "ok",
   "crossOriginIsolation": "credentialless+same-origin",
   "shotCount": 86,
@@ -1914,6 +1914,236 @@
       "verifiedAt": "2026-12-03T19:37:41.390Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
+    },
+    {
+      "captureId": "H3-01",
+      "screen": "kingdom",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/H3-01-classic-360x800.png",
+      "url": "http://127.0.0.1:5198/?screen=kingdom",
+      "gitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "pngHash": "194bbb2eb512db03",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-r3-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-03T22:29:59.118Z",
+      "captureGitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "capturedAt": "2026-12-03T22:29:59.118Z"
+    },
+    {
+      "captureId": "H3-02",
+      "screen": "character",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/H3-02-classic-360x800.png",
+      "url": "http://127.0.0.1:5198/?screen=character",
+      "gitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "pngHash": "6621071558aa7f63",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-r3-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-03T22:30:00.133Z",
+      "captureGitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "capturedAt": "2026-12-03T22:30:00.133Z"
+    },
+    {
+      "captureId": "H3-03",
+      "screen": "inventory",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/H3-03-classic-360x800.png",
+      "url": "http://127.0.0.1:5198/?screen=inventory",
+      "gitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "pngHash": "3ed136fa36e6110f",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-r3-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-03T22:30:01.125Z",
+      "captureGitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "capturedAt": "2026-12-03T22:30:01.125Z"
+    },
+    {
+      "captureId": "H3-04",
+      "screen": "forge",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/H3-04-classic-360x800.png",
+      "url": "http://127.0.0.1:5198/?screen=forge",
+      "gitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "pngHash": "b579ed120bd54d87",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-r3-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-03T22:30:02.161Z",
+      "captureGitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "capturedAt": "2026-12-03T22:30:02.161Z"
+    },
+    {
+      "captureId": "H3-05",
+      "screen": "skills",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/H3-05-classic-360x800.png",
+      "url": "http://127.0.0.1:5198/?screen=skills",
+      "gitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "pngHash": "1152557a502a1a04",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-r3-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-03T22:30:03.160Z",
+      "captureGitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "capturedAt": "2026-12-03T22:30:03.160Z"
+    },
+    {
+      "captureId": "H3-06",
+      "screen": "combat",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/H3-06-classic-360x800.png",
+      "url": "http://127.0.0.1:5198/?screen=combat",
+      "gitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "pngHash": "ffc7aa0266244da4",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-r3-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-03T22:30:04.162Z",
+      "captureGitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "capturedAt": "2026-12-03T22:30:04.162Z"
+    },
+    {
+      "captureId": "H3-07",
+      "screen": "combat-boss",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/H3-07-classic-360x800.png",
+      "url": "http://127.0.0.1:5198/?screen=combat-boss",
+      "gitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "pngHash": "4740cf1074448fff",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-r3-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-03T22:30:05.178Z",
+      "captureGitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "capturedAt": "2026-12-03T22:30:05.178Z"
+    },
+    {
+      "captureId": "H3-08",
+      "screen": "combat",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/H3-08-classic-360x800.png",
+      "url": "http://127.0.0.1:5198/?screen=combat&victory=1",
+      "gitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "pngHash": "7ef51deee1e01434",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-r3-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-03T22:30:06.176Z",
+      "captureGitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "capturedAt": "2026-12-03T22:30:06.176Z"
+    },
+    {
+      "captureId": "H3-09",
+      "screen": "equipment-grid",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/H3-09-classic-360x800.png",
+      "url": "http://127.0.0.1:5198/?screen=equipment-grid",
+      "gitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "pngHash": "9ad9b6f080ca3382",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-r3-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-03T22:30:07.202Z",
+      "captureGitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "capturedAt": "2026-12-03T22:30:07.202Z"
+    },
+    {
+      "captureId": "H3-10",
+      "screen": "rpg-plates",
+      "viewport": "classic",
+      "width": 393,
+      "height": 852,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/H3-10-classic-393x852.png",
+      "url": "http://127.0.0.1:5198/?screen=rpg-plates",
+      "gitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "pngHash": "c0712e60e56b5f62",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-r3-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-03T22:30:08.198Z",
+      "captureGitSha": "5fb513ca53db7c392eaab829e477f47bf03e29bd",
+      "capturedAt": "2026-12-03T22:30:08.198Z"
     }
   ],
   "log": [
@@ -2291,6 +2521,9 @@
   "provenance": {
     "lastMetadataSyncAt": "2026-12-03T19:37:41.390Z",
     "previousCaptureRunSha": "db476c5daff84a58d618332925c52b593346dfaa",
-    "note": "Les pngHash sont toujours lus depuis les fichiers ; historical = PNG d’un run antérieur mais hash OK."
-  }
+    "note": "Les pngHash sont toujours lus depuis les fichiers ; historical = PNG d’un run antérieur mais hash OK.",
+    "r3_note": "Captures H3-01…H3-10 au HEAD via Vite (sans SQLite)"
+  },
+  "viteHarness": "visual-vite/main.tsx",
+  "r3ShotCount": 10
 }

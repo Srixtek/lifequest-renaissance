@@ -10,6 +10,7 @@ pnpm-debug.*
 # Expo / Metro
 .expo/
 dist/
+dist-visual-vite/
 web-build/
 expo-env.d.ts
 .metro-health-check*

@@ -335,7 +335,6 @@ export function CombatPanel({
         </View>
         <HpBar
           inScene
-          label={`${combat.heroHp}`}
           current={combat.heroHp}
           max={combat.heroHpMax}
           tint={colors.emerald}
@@ -343,7 +342,6 @@ export function CombatPanel({
         />
         <HpBar
           inScene
-          label={`${combat.enemyHp}`}
           current={combat.enemyHp}
           max={combat.enemyHpMax}
           tint={colors.warn}
@@ -555,8 +553,10 @@ function HpBar({
   const pct = max > 0 ? Math.min(1, current / max) : 0;
   if (inScene) {
     return (
-      <View style={[styles.sceneHp, style]}>
-        {label ? <Text style={styles.sceneHpText}>{label}</Text> : null}
+      <View style={[styles.sceneHp, style]} accessibilityLabel={`${current}/${max} PV`}>
+        <Text style={styles.sceneHpText} numberOfLines={1}>
+          {current}/{max}
+        </Text>
         <View style={styles.hpTrackThin}>
           <View style={[styles.hpFill, { width: `${pct * 100}%`, backgroundColor: tint }]} />
         </View>

@@ -350,6 +350,32 @@
       "alignFeet": true
     },
     {
+      "id": "enemy_sprite_09",
+      "author": "Kenney",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
+      "license": "CC0",
+      "origin": "micro_extract/Tiles/Colored/tile_0017.png",
+      "transform": "tuile 0017 \u00b7 trim \u00b7 NEAREST pieds 64px \u00b7 chauve-souris \u2014 pipistrelle",
+      "semantic": "chauve-souris",
+      "file": "assets/kingdom/prepared/enemy_sprite_09.png",
+      "width": 64,
+      "height": 64,
+      "fileSha256": "d499d5d1295ad33227fbc1a59c110919d6cbe35789cf6536c6f381f66496527f",
+      "bbox": [
+        0,
+        0,
+        8,
+        8
+      ],
+      "trimmedSize": [
+        8,
+        8
+      ],
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
+    },
+    {
       "id": "enemy_mist_wolf",
       "author": "Kenney",
       "source_url": "https://kenney.nl/assets/micro-roguelike",

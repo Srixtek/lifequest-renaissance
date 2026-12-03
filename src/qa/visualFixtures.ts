@@ -16,13 +16,23 @@ import { buildLiveHeroStats } from '../design-system/hero/heroScreenModel';
 import { buildSkillBoard } from '../domain/services/heroSkillService';
 import { ELORIA_CAMPAIGN_STAGES, ELORIA_CAMPAIGN_ZONE } from '../data/content/eloriaCampaign';
 import { ELORIA_REGIONS } from '../data/content/eloriaCampaign';
+import {
+  effectiveForgeStats,
+  FORGE_EQUIPMENT,
+  type ForgeFilterSlot,
+} from '../data/content/forgeEquipmentCatalog';
+import type { ForgeRecipeView } from '../domain/services/forgeEquipmentService';
+import type { EnemyId } from '../data/content/kingdom';
 
 export type VisualQaScreenId =
   | 'home'
   | 'character'
   | 'inventory'
   | 'forge'
+  | 'equipment-grid'
+  | 'rpg-plates'
   | 'combat'
+  | 'combat-boss'
   | 'habits'
   | 'missions'
   | 'chronos'
@@ -69,7 +79,7 @@ const forgedRows: ForgedEquipmentRow[] = [
     isProtected: false,
   },
   {
-    catalogId: 'eq_cotte_emeraude',
+    catalogId: 'eq_cuirasse_rempart',
     upgradeLevel: 0,
     craftedAt: '2026-12-01T00:00:00.000Z',
     acquisitionCycleId: 'qa-cycle-2',
@@ -80,7 +90,7 @@ const forgedRows: ForgedEquipmentRow[] = [
 
 const equipmentSlots: EquipmentSlot[] = [
   { slot: 'hand', itemId: 'eq_dague_rustique' },
-  { slot: 'body', itemId: 'eq_cotte_emeraude' },
+  { slot: 'body', itemId: 'eq_cuirasse_rempart' },
   { slot: 'head', itemId: null },
   { slot: 'trinket', itemId: null },
   { slot: 'feet', itemId: null },
@@ -136,12 +146,12 @@ const campaignFixture: CampaignView = {
   canResumeCampaign: false,
 };
 
-export function fixtureCombatTurn() {
+export function fixtureCombatTurn(enemy: EnemyId = 'mist_wolf') {
   const stats = combatStatsFromBonuses(
     { forgeLevel: 2, bastionLevel: 1, rempartsLevel: 0, trainingLevel: 1 },
     classId,
   );
-  let combat = createInitialCombat(stats, 'mist_wolf');
+  let combat = createInitialCombat(stats, enemy);
   combat = applyPlayerAction(combat, 'attack', stats);
   const panelCombat = {
     ...combat,
@@ -192,11 +202,56 @@ export function fixtureHero(forClass: ClassId = classId) {
   };
 }
 
+export function fixtureForgeDashboard(filter: ForgeFilterSlot = 'all') {
+  const owned = new Map(forgedRows.map((f) => [f.catalogId, f]));
+  const recipes: ForgeRecipeView[] = FORGE_EQUIPMENT.filter((d) => filter === 'all' || d.slot === filter).map(
+    (def) => {
+      const row = owned.get(def.id);
+      const upgradeLevel = row?.upgradeLevel ?? 0;
+      const eff = effectiveForgeStats(def, upgradeLevel);
+      const statsParts: string[] = [];
+      if (eff.attack) statsParts.push(`+${eff.attack} attaque`);
+      if (eff.hp) statsParts.push(`+${eff.hp} PV`);
+      if (eff.defense) statsParts.push(`+${eff.defense} défense`);
+      if (eff.concentration) statsParts.push(`+${eff.concentration} concentration`);
+      const prereq: string[] = [];
+      if (def.minForgeBuilding > 0) prereq.push(`Forge niv. ${def.minForgeBuilding}`);
+      if (def.minBastionBuilding > 0) prereq.push(`Bastion niv. ${def.minBastionBuilding}`);
+      if (def.minCampaignStage) prereq.push(`Campagne palier ${def.minCampaignStage}`);
+      return {
+        catalogId: def.id,
+        name: def.name,
+        slot: def.slot,
+        rarity: def.rarity,
+        craftGold: def.craftGold,
+        craftShards: def.craftShards,
+        minForgeBuilding: def.minForgeBuilding,
+        minBastionBuilding: def.minBastionBuilding,
+        owned: !!row,
+        upgradeLevel,
+        canCraft: true,
+        canUpgrade: !!row && upgradeLevel < 3,
+        nextUpgradeCost: row && upgradeLevel < 3 ? def.upgradeGold[upgradeLevel] ?? null : null,
+        statsPreview: statsParts.join(' · ') || '—',
+        prerequisiteText: prereq.length ? prereq.join(' · ') : 'Aucun',
+        acquisitionCycleId: row?.acquisitionCycleId,
+      };
+    },
+  );
+  return {
+    gold: 240,
+    shards: 5,
+    forgeLv: 2,
+    bastionLv: 1,
+    recipes,
+  };
+}
+
 export const visualFixtures = {
   forgedRows,
   equipmentSlots,
   inventory,
   skillBoard,
   campaignFixture,
-  resaleByCatalog: { eq_dague_rustique: 12, eq_cotte_emeraude: 28 } as Record<string, number>,
+  resaleByCatalog: { eq_dague_rustique: 12, eq_cuirasse_rempart: 28 } as Record<string, number>,
 };

@@ -11,6 +11,9 @@ import { ThemeProvider } from '../design-system/ThemeProvider';
 import { spacing, typography } from '../design-system/theme';
 import { showRewardNotification } from '../state/rewardNotificationStore';
 import { VisualQaProdPanels } from './VisualQaProdPanels';
+import { ForgeEquipmentFixturePanel } from './ForgeEquipmentFixturePanel';
+import { EquipmentCatalogGrid } from './EquipmentCatalogGrid';
+import { VisualRpgCompositionPlates } from './VisualRpgCompositionPlates';
 import {
   fixtureCombatOutcome,
   fixtureCombatTurn,
@@ -142,8 +145,41 @@ export function VisualQaHarness({
         );
       case 'forge':
         return (
-          <View accessibilityLabel={`Fixture ${fixtureLabel}`} testID={`visual-qa-fixture-${fixtureLabel}`}>
-            <Text style={typography.title}>Forge — seed requis</Text>
+          <View accessibilityLabel={`Fixture D`} testID="visual-qa-fixture-D">
+            <ForgeEquipmentFixturePanel />
+          </View>
+        );
+      case 'equipment-grid':
+        return (
+          <View accessibilityLabel="Fixture équipement" testID="visual-qa-fixture-equipment">
+            <EquipmentCatalogGrid />
+          </View>
+        );
+      case 'combat-boss':
+        return (
+          <View accessibilityLabel="Fixture combat boss" testID="visual-qa-fixture-combat-boss">
+            <View testID="visual-qa-marker-combat-actions">
+              <CombatPanel
+                combat={{
+                  ...fixtureCombatTurn('forest_mist_sovereign').combat,
+                  enemyHp: 48,
+                  enemyHpMax: 120,
+                  enemyPhase: 1,
+                }}
+                classId={turn.classId}
+                skillLabel="Tir précis"
+                skillReady
+                potionsLeft={2}
+                potionStocks={{ potion_heal: 1, potion_focus: 0, potion_guard: 2 }}
+                busy={false}
+                combatMode="campaign"
+                regionId="forest"
+                onAttack={NOOP}
+                onDefend={NOOP}
+                onSkill={NOOP}
+                onPotion={NOOP}
+              />
+            </View>
           </View>
         );
       case 'combat':
@@ -213,6 +249,12 @@ export function VisualQaHarness({
               onStartStage={NOOP}
               onResume={NOOP}
             />
+          </View>
+        );
+      case 'rpg-plates':
+        return (
+          <View testID="visual-qa-fixture-plates">
+            <VisualRpgCompositionPlates />
           </View>
         );
       default:

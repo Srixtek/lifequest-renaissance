@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "assets" / "kingdom" / "source"
 CHAR_SHEET = SRC / "chars_extract" / "Spritesheet" / "roguelikeChar_transparent.png"
 MICRO = SRC / "micro_extract" / "Tiles" / "Colored"
+MICRO_ZIP = SRC / "kenney_microroguelike.zip"
+CHAR_ZIP = SRC / "kenney_roguelike_characters.zip"
 OUT = ROOT / "assets" / "kingdom" / "prepared"
 MANIFEST = OUT / "sprite-manifest.json"
 
@@ -104,11 +107,28 @@ def trim_and_upscale(im: Image.Image, px: int, *, feet: bool = True) -> tuple[Im
     }
 
 
-def main() -> None:
-    if not CHAR_SHEET.is_file():
-        raise SystemExit(f"manquant: {CHAR_SHEET}")
+def ensure_kenney_sources_extracted() -> None:
+    """Extrait les zips Kenney versionnés si chars_extract / micro_extract absents."""
     if not MICRO.is_dir():
-        raise SystemExit(f"manquant: {MICRO}")
+        if not MICRO_ZIP.is_file():
+            raise SystemExit(f"manquant: {MICRO_ZIP}")
+        print(f"extraction → {SRC / 'micro_extract'} depuis {MICRO_ZIP.name}")
+        with zipfile.ZipFile(MICRO_ZIP) as zf:
+            zf.extractall(SRC / "micro_extract")
+    if not CHAR_SHEET.is_file():
+        if not CHAR_ZIP.is_file():
+            raise SystemExit(f"manquant: {CHAR_ZIP}")
+        print(f"extraction → {SRC / 'chars_extract'} depuis {CHAR_ZIP.name}")
+        with zipfile.ZipFile(CHAR_ZIP) as zf:
+            zf.extractall(SRC / "chars_extract")
+    if not CHAR_SHEET.is_file():
+        raise SystemExit(f"manquant après extraction: {CHAR_SHEET}")
+    if not MICRO.is_dir():
+        raise SystemExit(f"manquant après extraction: {MICRO}")
+
+
+def main() -> None:
+    ensure_kenney_sources_extracted()
     sheet = Image.open(CHAR_SHEET).convert("RGBA")
     OUT.mkdir(parents=True, exist_ok=True)
 
