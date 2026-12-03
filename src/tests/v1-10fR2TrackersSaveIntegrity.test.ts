@@ -310,11 +310,11 @@ suite('V1-10F-R2 — R2-D bilan alcool_grams zéro explicite', () => {
     expect(day?.value).toBeNull();
   });
 
-  test('D3 — consommation → grammes entiers depuis alcohol_mg', async () => {
+  test('D3 — consommation → grammes décimaux depuis alcohol_mg', async () => {
     await addConsumption(t.db, { drink: beer(), consumedAt: at('2026-03-11T10:00:00.000Z') }, alcOpts('2026-03-11T12:00:00.000Z'));
     const series = await getEvolutionSeries(t.db, 'alcool_grams', '7d', '2026-03-11', bilanOpts('2026-03-11T12:00:00.000Z'));
     const day = series.find((b) => b.startDate <= '2026-03-11' && b.endDate >= '2026-03-11');
-    expect(day?.value).toBe(10);
+    expect(day?.value).toBe(9.9);
   });
 });
 

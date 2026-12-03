@@ -33,19 +33,14 @@ export function CategoryHeader({
       borderBottomColor: colors.line,
       backgroundColor: colors.bg,
     },
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: spacing.xs,
-    },
+    navCluster: { flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 0 },
     iconBtn: {
       minWidth: 48,
       minHeight: 48,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1 },
+    titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1, minWidth: 0 },
     title: { ...typography.subtitle, color: colors.ink, marginTop: 0, flexShrink: 1, fontSize: 16, lineHeight: 20 },
   }));
 
@@ -57,33 +52,42 @@ export function CategoryHeader({
           {title}
         </Text>
       </View>
+    ) : symbol ? (
+      <Text style={styles.title} numberOfLines={1}>
+        {`${symbol} ${title}`}
+      </Text>
     ) : (
-      symbol ? `${symbol} ${title}` : title
+      <Text style={styles.title} numberOfLines={1}>
+        {title}
+      </Text>
     );
 
+  const leading = (
+    <View style={styles.navCluster}>
+      <Pressable
+        onPress={onBack}
+        accessibilityRole="button"
+        accessibilityLabel="Retour aux habitudes"
+        style={styles.iconBtn}
+        hitSlop={8}
+      >
+        <GameIcon id="nav_back" size={22} color={palette.ink} accessibilityLabel="" />
+      </Pressable>
+      <Pressable
+        onPress={onSettings}
+        accessibilityRole="button"
+        accessibilityLabel="Paramètres de la catégorie"
+        style={styles.iconBtn}
+        hitSlop={8}
+      >
+        <GameIcon id="nav_settings" size={22} color={palette.ink} accessibilityLabel="" />
+      </Pressable>
+    </View>
+  );
+
   return (
-    <View style={styles.wrap} accessibilityRole="header">
-      <View style={styles.row}>
-        <Pressable
-          onPress={onBack}
-          accessibilityRole="button"
-          accessibilityLabel="Retour aux habitudes"
-          style={styles.iconBtn}
-          hitSlop={8}
-        >
-          <GameIcon id="nav_back" size={22} color={palette.ink} accessibilityLabel="" />
-        </Pressable>
-        <Pressable
-          onPress={onSettings}
-          accessibilityRole="button"
-          accessibilityLabel="Paramètres de la catégorie"
-          style={styles.iconBtn}
-          hitSlop={8}
-        >
-          <GameIcon id="nav_settings" size={22} color={palette.ink} accessibilityLabel="" />
-        </Pressable>
-      </View>
-      <TabWalletTitleBar title={titleLeading} />
+    <View style={styles.wrap}>
+      <TabWalletTitleBar title={titleLeading} leading={leading} />
     </View>
   );
 }

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-02T17:23:53.135Z",
-  "gitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+  "generatedAt": "2026-12-03T14:08:29.044Z",
+  "gitSha": "6f6702853bd54f1879b19f7033409077b978d386",
   "solution": "A-expo-web-playwright",
   "expoWeb": "ok",
   "crossOriginIsolation": "credentialless+same-origin",
@@ -1215,7 +1215,7 @@
       "pngHash": "e496e656560074c2",
       "assertions": [
         "visual-qa-ready",
-        "scroll-marker-missing"
+        "visual-qa-marker-forge-bottom"
       ]
     },
     {
@@ -1234,7 +1234,7 @@
       "pngHash": "9480d10765231dd5",
       "assertions": [
         "visual-qa-ready",
-        "scroll-marker-missing"
+        "visual-qa-marker-forge-bottom"
       ]
     },
     {
@@ -1367,7 +1367,7 @@
       "pngHash": "183999867d921290",
       "assertions": [
         "visual-qa-ready",
-        "scroll-marker-missing"
+        "visual-qa-marker-bilan-grid"
       ]
     },
     {
@@ -1386,7 +1386,7 @@
       "pngHash": "701e3e4a1beff146",
       "assertions": [
         "visual-qa-ready",
-        "scroll-marker-missing"
+        "visual-qa-marker-bilan-grid"
       ]
     },
     {

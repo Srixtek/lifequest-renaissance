@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Body, Chip, TabScrollView } from '@/src/design-system/ui';
 import { HabitCategoryIcon } from '@/src/design-system/HabitCategoryIcon';
@@ -63,6 +63,7 @@ export default function StatsScreen() {
     borderColor: colors.line,
     backgroundColor: colors.bg,
   },
+  kpiTilePressed: { opacity: 0.88 },
   kpiTileLabel: { color: colors.muted, fontSize: 11, fontWeight: '600' },
   kpiTileMetric: { color: colors.ink, fontWeight: '700', marginTop: 4, fontSize: 15 },
   kpiTileHint: { color: colors.muted, fontSize: 10, marginTop: 2 },
@@ -273,7 +274,21 @@ export default function StatsScreen() {
             <Text style={styles.cardTitle}>7 catégories — indicateurs période</Text>
             <View style={styles.kpiGrid}>
               {periodOverviewKpis.map((line) => (
-                <View key={line.categoryId} style={[styles.kpiTile, { borderColor: line.color }]}>
+                <Pressable
+                  key={line.categoryId}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${line.label}, ${line.value}, ${line.metricLabel}`}
+                  style={({ pressed }) => [
+                    styles.kpiTile,
+                    { borderColor: line.color },
+                    pressed ? styles.kpiTilePressed : null,
+                  ]}
+                  onPress={() => {
+                    setCategoryFilter(line.categoryId);
+                    setEvolutionMetric(null);
+                    setViewTab('category');
+                  }}
+                >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <HabitCategoryIcon categoryId={line.categoryId} size={16} color={line.color} />
                     <Text style={styles.kpiTileLabel} numberOfLines={1}>
@@ -282,7 +297,7 @@ export default function StatsScreen() {
                   </View>
                   <Text style={styles.kpiTileMetric}>{line.value}</Text>
                   <Text style={styles.kpiTileHint}>{line.metricLabel}</Text>
-                </View>
+                </Pressable>
               ))}
             </View>
           </View>
