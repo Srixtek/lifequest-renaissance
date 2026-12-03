@@ -7,7 +7,7 @@ cursor:
 
 **Branche :** `v1/10h-eloria-visual-identity`  
 **PR :** #76  
-**SHA livraison :** _(après push — voir git log)_
+**SHA livraison :** `62076244f19a9e9e52628e7d38c0760194b213f7`
 
 ## Tableau lots R3-A → R3-G
 
