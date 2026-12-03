@@ -157,6 +157,28 @@ async function maxSessionDurationInLogicalWindow(
   return best;
 }
 
+async function sumScreenFreeOverlapSecInLogicalWindow(
+  db: Db,
+  from: string,
+  to: string,
+  ctx: BilanResolvedCtx,
+): Promise<number> {
+  const { startIso, endIso } = utcWindowForLogicalDateRange(from, to, ctx.timeZone, ctx.dayStartHour);
+  const rows = await db.getAllAsync<{ started_utc: string; ended_utc: string }>(
+    `SELECT started_utc, ended_utc FROM challenge_sessions
+     WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1
+       AND started_utc < ? AND COALESCE(ended_utc, started_utc) >= ?`,
+    endIso,
+    startIso,
+  );
+  let total = 0;
+  for (const row of rows) {
+    const end = row.ended_utc ?? row.started_utc;
+    total += sessionOverlapSecInLogicalWindow(row.started_utc, end, from, to, ctx.timeZone, ctx.dayStartHour);
+  }
+  return total;
+}
+
 async function sumAbstinenceOverlapSecInLogicalWindow(
   db: Db,
   table: 'alcohol_abstinence_sessions' | 'vape_main_sessions' | 'porn_main_sessions',
@@ -186,12 +208,10 @@ async function sumAbstinenceOverlapSecInLogicalWindow(
   return total;
 }
 
-/** Grammes entiers pour évolution : < 0,5 g affiché 0, pas de valeur fantôme. */
+/** Grammes à une décimale pour évolution (aligné `formatGrams` des tuiles bilan). */
 export function evolutionGramsFromMg(mg: number): number | null {
   if (mg <= 0) return null;
-  const g = Math.round(mg / 1000);
-  if (g === 0) return 0;
-  return g;
+  return Math.round(mg / 100) / 10;
 }
 
 export async function countQuestsClaimedInPeriod(db: Db, from: string, to: string): Promise<number> {
@@ -580,14 +600,8 @@ async function bucketMetricForEvolutionId(
       return { value: min > 0 ? min : null, unit: 'min' };
     }
     case 'sans_ecran_min': {
-      const r = await db.getFirstAsync<{ sec: number }>(
-        `SELECT COALESCE(SUM(duration_sec), 0) AS sec FROM challenge_sessions
-         WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1
-           AND started_utc < ? AND COALESCE(ended_utc, started_utc) >= ?`,
-        endIso,
-        startIso,
-      );
-      const min = Math.floor(Number(r?.sec ?? 0) / 60);
+      const abstSec = await sumScreenFreeOverlapSecInLogicalWindow(db, from, to, ctx);
+      const min = Math.round(abstSec / 60);
       return { value: min > 0 ? min : null, unit: 'min' };
     }
     case 'personnel_claimed': {

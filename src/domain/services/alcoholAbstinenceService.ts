@@ -236,6 +236,13 @@ async function closeActiveSession(
   const endMs = (endedAtOpt ?? now).getTime();
   const e = safeElapsedSec(session.startedAt, endMs);
   if (e.anomaly) return { ok: false, code: 'clock_anomaly' };
+  await reverseInvalidSessionClaims(
+    tx,
+    session.id,
+    e.sec,
+    endedAtOpt != null ? 'Consommation rétroactive' : 'Clôture abstinence alcool',
+    now,
+  );
   const endedAt = new Date(endMs).toISOString();
   if (!(await alcoholAbstinenceRepo.closeSession(tx, session.id, endedAt, e.sec, now.toISOString(), endReason))) {
     return { ok: false, code: 'no_active' };

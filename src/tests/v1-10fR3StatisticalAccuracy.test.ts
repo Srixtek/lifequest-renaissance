@@ -334,9 +334,10 @@ suite('V1-10F-R3 — R3-C bilan statistiques', () => {
     expect(b10?.value).toBe(300);
   });
 
-  test('C5 — alcool_grams sous 0,5 g → 0', () => {
-    expect(evolutionGramsFromMg(499)).toBe(0);
-    expect(evolutionGramsFromMg(500)).toBe(1);
+  test('C5 — alcool_grams décimale alignée formatGrams', () => {
+    expect(evolutionGramsFromMg(400)).toBe(0.4);
+    expect(evolutionGramsFromMg(499)).toBe(0.5);
+    expect(evolutionGramsFromMg(500)).toBe(0.5);
     expect(evolutionGramsFromMg(0)).toBeNull();
   });
 
@@ -347,7 +348,7 @@ suite('V1-10F-R3 — R3-C bilan statistiques', () => {
     );
     const series = await getEvolutionSeries(t.db, 'alcool_grams', '7d', '2026-03-11', bilanOpts('2026-03-11T12:00:00.000Z'));
     const day = series.find((b) => b.startDate <= '2026-03-11' && b.endDate >= '2026-03-11');
-    expect(day?.value).toBe(0);
+    expect(day?.value).toBe(0.4);
   });
 
   test('C7 — KPI période alcool partiel (somme mg)', async () => {
