@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-03T19:00:39.241Z",
-  "gitSha": "db476c5daff84a58d618332925c52b593346dfaa",
+  "generatedAt": "2026-12-03T19:37:41.390Z",
+  "gitSha": "8ae55265464e55c7a2bdd883890f8f08d2752bd1",
   "solution": "A-expo-web-playwright",
   "expoWeb": "ok",
   "crossOriginIsolation": "credentialless+same-origin",
@@ -29,7 +29,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.237Z"
+      "verifiedAt": "2026-12-03T19:37:41.383Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A01",
@@ -49,7 +51,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.237Z"
+      "verifiedAt": "2026-12-03T19:37:41.383Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A02",
@@ -69,7 +73,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.237Z"
+      "verifiedAt": "2026-12-03T19:37:41.383Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A02",
@@ -89,7 +95,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.237Z"
+      "verifiedAt": "2026-12-03T19:37:41.384Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A02",
@@ -109,7 +117,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.237Z"
+      "verifiedAt": "2026-12-03T19:37:41.384Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A02",
@@ -129,7 +139,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.237Z"
+      "verifiedAt": "2026-12-03T19:37:41.384Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A03",
@@ -149,7 +161,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.237Z"
+      "verifiedAt": "2026-12-03T19:37:41.384Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A03",
@@ -169,7 +183,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.237Z"
+      "verifiedAt": "2026-12-03T19:37:41.384Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A04",
@@ -189,7 +205,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.237Z"
+      "verifiedAt": "2026-12-03T19:37:41.384Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A04",
@@ -209,7 +227,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.237Z"
+      "verifiedAt": "2026-12-03T19:37:41.384Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A05",
@@ -229,7 +249,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.237Z"
+      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A05",
@@ -249,7 +271,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.237Z"
+      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A05",
@@ -269,7 +293,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.238Z"
+      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A05",
@@ -289,7 +315,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.238Z"
+      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A06",
@@ -309,7 +337,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.238Z"
+      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A06",
@@ -329,7 +359,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.238Z"
+      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A06",
@@ -349,7 +381,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.238Z"
+      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A06",
@@ -369,7 +403,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.238Z"
+      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A07",
@@ -389,7 +425,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.238Z"
+      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A07",
@@ -409,7 +447,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.238Z"
+      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A08",
@@ -429,7 +469,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.238Z"
+      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A08",
@@ -449,7 +491,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.238Z"
+      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A09",
@@ -469,7 +513,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.238Z"
+      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A09",
@@ -489,7 +535,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.238Z"
+      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A10",
@@ -509,7 +557,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.238Z"
+      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A10",
@@ -529,7 +579,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.238Z"
+      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A10",
@@ -549,7 +601,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A10",
@@ -569,7 +623,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.386Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A11",
@@ -589,7 +645,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.386Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A11",
@@ -609,7 +667,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.386Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A11",
@@ -629,7 +689,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.386Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A11",
@@ -649,7 +711,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.386Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A12",
@@ -669,7 +733,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.386Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A12",
@@ -689,7 +755,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A12",
@@ -709,7 +777,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "A12",
@@ -729,7 +799,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R01",
@@ -749,7 +821,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R01",
@@ -769,7 +843,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R02",
@@ -789,7 +865,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R02",
@@ -809,7 +887,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R03",
@@ -829,7 +909,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R03",
@@ -849,7 +931,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R04",
@@ -869,7 +953,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R04",
@@ -889,7 +975,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R04",
@@ -909,7 +997,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R04",
@@ -929,7 +1019,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R05",
@@ -949,7 +1041,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R05",
@@ -969,7 +1063,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R05",
@@ -989,7 +1085,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R05",
@@ -1009,7 +1107,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R06",
@@ -1029,7 +1129,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R06",
@@ -1049,7 +1151,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R06",
@@ -1069,7 +1173,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R06",
@@ -1089,7 +1195,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R07",
@@ -1109,7 +1217,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.239Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R07",
@@ -1129,7 +1239,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R08",
@@ -1149,7 +1261,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R08",
@@ -1169,7 +1283,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R08",
@@ -1189,7 +1305,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R08",
@@ -1209,7 +1327,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R09",
@@ -1229,7 +1349,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R09",
@@ -1249,7 +1371,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R10",
@@ -1269,7 +1393,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R10",
@@ -1289,7 +1415,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R11",
@@ -1309,7 +1437,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "R11",
@@ -1329,7 +1459,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "SC01",
@@ -1347,10 +1479,12 @@
       "pngHash": "e496e656560074c2",
       "assertions": [
         "visual-qa-ready",
-        "visual-qa-marker-forge-bottom"
+        "scroll-marker-missing"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "SC01",
@@ -1368,10 +1502,12 @@
       "pngHash": "9480d10765231dd5",
       "assertions": [
         "visual-qa-ready",
-        "visual-qa-marker-forge-bottom"
+        "scroll-marker-missing"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "SC02",
@@ -1392,7 +1528,9 @@
         "visual-qa-marker-hero-slots"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "SC02",
@@ -1413,7 +1551,9 @@
         "visual-qa-marker-hero-slots"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "SC03",
@@ -1434,7 +1574,9 @@
         "visual-qa-marker-skills-6"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "SC03",
@@ -1455,7 +1597,9 @@
         "visual-qa-marker-skills-6"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "SC04",
@@ -1476,7 +1620,9 @@
         "visual-qa-marker-kingdom-buildings"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "SC04",
@@ -1497,7 +1643,9 @@
         "visual-qa-marker-kingdom-buildings"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "SC05",
@@ -1515,10 +1663,12 @@
       "pngHash": "183999867d921290",
       "assertions": [
         "visual-qa-ready",
-        "visual-qa-marker-bilan-grid"
+        "scroll-marker-missing"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "SC05",
@@ -1536,10 +1686,12 @@
       "pngHash": "701e3e4a1beff146",
       "assertions": [
         "visual-qa-ready",
-        "visual-qa-marker-bilan-grid"
+        "scroll-marker-missing"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.240Z"
+      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "SC06",
@@ -1560,7 +1712,9 @@
         "visual-qa-marker-combat-actions"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.241Z"
+      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "SC06",
@@ -1581,7 +1735,9 @@
         "visual-qa-marker-combat-actions"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.241Z"
+      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "C01",
@@ -1601,7 +1757,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.241Z"
+      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "C01",
@@ -1621,7 +1779,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.241Z"
+      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "C02",
@@ -1641,7 +1801,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.241Z"
+      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "C02",
@@ -1661,7 +1823,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.241Z"
+      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "C03",
@@ -1681,7 +1845,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.241Z"
+      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "C03",
@@ -1701,7 +1867,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.241Z"
+      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "C04",
@@ -1721,7 +1889,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.241Z"
+      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     },
     {
       "captureId": "C04",
@@ -1741,7 +1911,9 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:00:39.241Z"
+      "verifiedAt": "2026-12-03T19:37:41.390Z",
+      "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
+      "capturedAt": "2026-12-03T19:00:39.241Z"
     }
   ],
   "log": [
@@ -2117,8 +2289,8 @@
   "harnessRoute": "/tools/visual-preview",
   "config": "qa/visual/visual-qa-config.json",
   "provenance": {
-    "lastMetadataSyncAt": "2026-12-03T19:00:39.241Z",
-    "previousCaptureRunSha": "6f6702853bd54f1879b19f7033409077b978d386",
+    "lastMetadataSyncAt": "2026-12-03T19:37:41.390Z",
+    "previousCaptureRunSha": "db476c5daff84a58d618332925c52b593346dfaa",
     "note": "Les pngHash sont toujours lus depuis les fichiers ; historical = PNG d’un run antérieur mais hash OK."
   }
 }

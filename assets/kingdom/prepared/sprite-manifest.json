@@ -1,5 +1,15 @@
 {
-  "version": "v1-10h",
+  "version": "v1-10h-r1",
+  "sourceChecksums": {
+    "kenney_microroguelike.zip": "a25daf55f4005e21a7d5e09c5f21eb95e5fb03ee4b0fcb3ab408faca1d68d012",
+    "kenney_roguelike_characters.zip": "def6c164bb58b4bef7b865c1100c1ad257508bca8bb916cbba092bc72039992d"
+  },
+  "sourceNotes": {
+    "creatures_primary": "Kenney Micro Roguelike (CC0) \u2014 indices tuile explicites",
+    "creatures_target": "0x72 Dungeon Tileset II \u2014 t\u00e9l\u00e9chargement itch non automatis\u00e9 sur VM ; indices micro align\u00e9s 16\u00d716",
+    "architecture": "Kenney Micro Roguelike tuiles b\u00e2timent",
+    "heroes": "Kenney Roguelike Character pack (compose couches)"
+  },
   "entries": [
     {
       "id": "hero_ranger",
@@ -7,10 +17,12 @@
       "source_url": "https://opengameart.org/content/roguelike-character-pack",
       "license": "CC0",
       "origin": "Spritesheet row5 cols [0, 14, 20, 35]",
-      "transform": "compose \u00b7 trim \u00b7 NEAREST 64px \u00b7 R\u00f4deur \u2014 cape l\u00e9g\u00e8re",
+      "transform": "compose \u00b7 trim \u00b7 NEAREST pieds 64px \u00b7 R\u00f4deur \u2014 cape l\u00e9g\u00e8re",
+      "semantic": "h\u00e9ros joueur",
       "file": "assets/kingdom/prepared/hero_ranger.png",
       "width": 64,
       "height": 64,
+      "fileSha256": "5a9446c513e31b6124280fbc21b80bf6854209233fd451500f224478d1564376",
       "bbox": [
         0,
         1,
@@ -21,7 +33,9 @@
         16,
         15
       ],
-      "exportPx": 64
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "hero_guardian",
@@ -29,10 +43,12 @@
       "source_url": "https://opengameart.org/content/roguelike-character-pack",
       "license": "CC0",
       "origin": "Spritesheet row5 cols [0, 12, 18, 22]",
-      "transform": "compose \u00b7 trim \u00b7 NEAREST 64px \u00b7 Gardien \u2014 armure lourde",
+      "transform": "compose \u00b7 trim \u00b7 NEAREST pieds 64px \u00b7 Gardien \u2014 armure lourde",
+      "semantic": "h\u00e9ros joueur",
       "file": "assets/kingdom/prepared/hero_guardian.png",
       "width": 64,
       "height": 64,
+      "fileSha256": "e109eadf04e47697d408937cbeb0bfb6ee64587d1129792dd6b6c9650c84bbbe",
       "bbox": [
         0,
         1,
@@ -43,7 +59,9 @@
         16,
         15
       ],
-      "exportPx": 64
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "hero_sage",
@@ -51,10 +69,12 @@
       "source_url": "https://opengameart.org/content/roguelike-character-pack",
       "license": "CC0",
       "origin": "Spritesheet row5 cols [0, 11, 19, 24]",
-      "transform": "compose \u00b7 trim \u00b7 NEAREST 64px \u00b7 Sage \u2014 robes",
+      "transform": "compose \u00b7 trim \u00b7 NEAREST pieds 64px \u00b7 Sage \u2014 robes",
+      "semantic": "h\u00e9ros joueur",
       "file": "assets/kingdom/prepared/hero_sage.png",
       "width": 64,
       "height": 64,
+      "fileSha256": "de19e5693f153749f078732ab3f08939af13506f0c42432bfd57fc49e7d1bfa3",
       "bbox": [
         0,
         1,
@@ -65,7 +85,9 @@
         16,
         15
       ],
-      "exportPx": 64
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "hero_artisan",
@@ -73,10 +95,12 @@
       "source_url": "https://opengameart.org/content/roguelike-character-pack",
       "license": "CC0",
       "origin": "Spritesheet row5 cols [0, 13, 21, 32]",
-      "transform": "compose \u00b7 trim \u00b7 NEAREST 64px \u00b7 Artisan \u2014 \u00e9quipement",
+      "transform": "compose \u00b7 trim \u00b7 NEAREST pieds 64px \u00b7 Artisan \u2014 \u00e9quipement",
+      "semantic": "h\u00e9ros joueur",
       "file": "assets/kingdom/prepared/hero_artisan.png",
       "width": 64,
       "height": 64,
+      "fileSha256": "98efbfa48c9c0561e2784453b58ce497c0e5d9cbf02edb38fe3b7a0bec2bcb4f",
       "bbox": [
         0,
         1,
@@ -87,260 +111,308 @@
         16,
         15
       ],
-      "exportPx": 64
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "enemy_thorn_guardian",
       "author": "Kenney",
-      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "Spritesheet r7c47",
-      "transform": "trim \u00b7 NEAREST 64px",
+      "origin": "micro_extract/Tiles/Colored/tile_0012.png",
+      "transform": "tuile 0012 \u00b7 trim \u00b7 NEAREST pieds 64px \u00b7 crustac\u00e9 / garde \u00e9pineuse",
+      "semantic": "crustac\u00e9",
       "file": "assets/kingdom/prepared/enemy_thorn_guardian.png",
       "width": 64,
       "height": 64,
+      "fileSha256": "86a170e23d0af2e87aa2e836ef32ce3f9554f04c47c3c3ae8ff5cc133e5d9077",
       "bbox": [
-        1,
-        2,
-        9,
-        12
+        0,
+        0,
+        8,
+        8
       ],
       "trimmedSize": [
         8,
-        10
+        8
       ],
-      "exportPx": 64
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "enemy_sprite_01",
       "author": "Kenney",
-      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "Spritesheet r6c51",
-      "transform": "trim \u00b7 NEAREST 64px",
+      "origin": "micro_extract/Tiles/Colored/tile_0026.png",
+      "transform": "tuile 0026 \u00b7 trim \u00b7 NEAREST pieds 64px \u00b7 v\u00e9g\u00e9tal \u2014 mousse",
+      "semantic": "v\u00e9g\u00e9tal",
       "file": "assets/kingdom/prepared/enemy_sprite_01.png",
       "width": 64,
       "height": 64,
+      "fileSha256": "59bb133fe97781cf4bf4ced5db8d92cd0b0865326947a7078222dfd97a00ff43",
       "bbox": [
-        1,
-        1,
+        0,
+        0,
         8,
-        16
+        8
       ],
       "trimmedSize": [
-        7,
-        15
+        8,
+        8
       ],
-      "exportPx": 64
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "enemy_sprite_02",
       "author": "Kenney",
-      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "Spritesheet r7c50",
-      "transform": "trim \u00b7 NEAREST 64px",
+      "origin": "micro_extract/Tiles/Colored/tile_0011.png",
+      "transform": "tuile 0011 \u00b7 trim \u00b7 NEAREST pieds 64px \u00b7 gobelin \u2014 \u00e9claireur",
+      "semantic": "gobelin",
       "file": "assets/kingdom/prepared/enemy_sprite_02.png",
       "width": 64,
       "height": 64,
+      "fileSha256": "a087ca82cb9c8779959b52d6518bd15eacb1206e0dd144d9e2b6f45ea1dad5be",
       "bbox": [
-        1,
-        1,
-        9,
-        16
+        0,
+        0,
+        8,
+        8
       ],
       "trimmedSize": [
         8,
-        15
+        8
       ],
-      "exportPx": 64
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "enemy_sprite_03",
       "author": "Kenney",
-      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "Spritesheet r8c50",
-      "transform": "trim \u00b7 NEAREST 64px",
+      "origin": "micro_extract/Tiles/Colored/tile_0022.png",
+      "transform": "tuile 0022 \u00b7 trim \u00b7 NEAREST pieds 64px \u00b7 spectre \u2014 feu follet",
+      "semantic": "spectre",
       "file": "assets/kingdom/prepared/enemy_sprite_03.png",
       "width": 64,
       "height": 64,
+      "fileSha256": "674b5a379e052091f97b8cbf859c09a1b3a11343b6d1fefeebc9fb3a856443a4",
       "bbox": [
-        1,
-        1,
-        7,
-        16
+        0,
+        0,
+        8,
+        8
       ],
       "trimmedSize": [
-        6,
-        15
+        8,
+        8
       ],
-      "exportPx": 64
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "enemy_sprite_04",
       "author": "Kenney",
-      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "Spritesheet r9c50",
-      "transform": "trim \u00b7 NEAREST 64px",
+      "origin": "micro_extract/Tiles/Colored/tile_0010.png",
+      "transform": "tuile 0010 \u00b7 trim \u00b7 NEAREST pieds 64px \u00b7 squelette \u2014 garde d'\u00e9corce",
+      "semantic": "squelette",
       "file": "assets/kingdom/prepared/enemy_sprite_04.png",
       "width": 64,
       "height": 64,
+      "fileSha256": "db6f0f41d990541a8c876b43d3b2df1434a61d5da433a4e022ba3844c77b560f",
       "bbox": [
-        1,
-        1,
-        9,
-        16
+        0,
+        0,
+        8,
+        8
       ],
       "trimmedSize": [
         8,
-        15
+        8
       ],
-      "exportPx": 64
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "enemy_sprite_05",
       "author": "Kenney",
-      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "Spritesheet r7c48",
-      "transform": "trim \u00b7 NEAREST 64px",
+      "origin": "micro_extract/Tiles/Colored/tile_0025.png",
+      "transform": "tuile 0025 \u00b7 trim \u00b7 NEAREST pieds 64px \u00b7 imp \u2014 hurleur",
+      "semantic": "d\u00e9mon",
       "file": "assets/kingdom/prepared/enemy_sprite_05.png",
       "width": 64,
       "height": 64,
+      "fileSha256": "c3dc8dae945c81107d26baa17c4996db350eef41bc26a511968db91c461512f9",
       "bbox": [
-        1,
-        3,
-        9,
-        12
+        0,
+        0,
+        8,
+        8
       ],
       "trimmedSize": [
         8,
-        9
+        8
       ],
-      "exportPx": 64
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "enemy_sprite_06",
       "author": "Kenney",
-      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "Spritesheet r6c40",
-      "transform": "trim \u00b7 NEAREST 64px",
+      "origin": "micro_extract/Tiles/Colored/tile_0021.png",
+      "transform": "tuile 0021 \u00b7 trim \u00b7 NEAREST pieds 64px \u00b7 araign\u00e9e \u2014 lieur de racines",
+      "semantic": "araign\u00e9e",
       "file": "assets/kingdom/prepared/enemy_sprite_06.png",
       "width": 64,
       "height": 64,
+      "fileSha256": "fee3d3c1d3335ef2422c9bb95df90103081b44ef0d68dc9cc9ea5d1674739dcb",
       "bbox": [
-        10,
-        5,
-        16,
-        16
+        0,
+        0,
+        8,
+        8
       ],
       "trimmedSize": [
-        6,
-        11
+        8,
+        8
       ],
-      "exportPx": 64
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "enemy_sprite_07",
       "author": "Kenney",
-      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "Spritesheet r8c51",
-      "transform": "trim \u00b7 NEAREST 64px",
+      "origin": "micro_extract/Tiles/Colored/tile_0020.png",
+      "transform": "tuile 0020 \u00b7 trim \u00b7 NEAREST pieds 64px \u00b7 rat \u2014 traqueur",
+      "semantic": "vermine",
       "file": "assets/kingdom/prepared/enemy_sprite_07.png",
       "width": 64,
       "height": 64,
+      "fileSha256": "face6298266ea35de81a5e168684def6442114f34559d3d2ad93c06d5691fbe6",
       "bbox": [
-        1,
-        1,
+        0,
+        0,
         8,
-        16
+        8
       ],
       "trimmedSize": [
-        7,
-        15
+        8,
+        8
       ],
-      "exportPx": 64
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "enemy_sprite_08",
       "author": "Kenney",
-      "source_url": "https://opengameart.org/content/roguelike-character-pack",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "Spritesheet r9c51",
-      "transform": "trim \u00b7 NEAREST 64px",
+      "origin": "micro_extract/Tiles/Colored/tile_0018.png",
+      "transform": "tuile 0018 \u00b7 trim \u00b7 NEAREST pieds 64px \u00b7 serpent \u2014 gardien",
+      "semantic": "serpent",
       "file": "assets/kingdom/prepared/enemy_sprite_08.png",
       "width": 64,
       "height": 64,
+      "fileSha256": "e820f3bebc8d2381c281a66bd25068a5c1e1f32b743caf66ce9d6b9cd52c405b",
       "bbox": [
-        1,
-        1,
+        0,
+        0,
         8,
-        16
+        8
       ],
       "trimmedSize": [
-        7,
-        15
+        8,
+        8
       ],
-      "exportPx": 64
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "enemy_mist_wolf",
-      "author": "OpenGameArt (pixel wolf)",
-      "source_url": "https://opengameart.org/content/pixel-wolf",
+      "author": "Kenney",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "pixel_wolf.png frame quadrup\u00e8de",
-      "transform": "trim \u00b7 NEAREST 64px",
+      "origin": "micro_extract/Tiles/Colored/tile_0019.png",
+      "transform": "tuile 0019 \u00b7 trim \u00b7 NEAREST pieds 64px \u00b7 loup quadrup\u00e8de \u2014 brumes",
+      "semantic": "loup",
       "file": "assets/kingdom/prepared/enemy_mist_wolf.png",
       "width": 64,
       "height": 64,
+      "fileSha256": "f37b5d478c25290eb03325b3bdf26c7106183472e471204cae6da69d6e2af662",
       "bbox": [
         0,
         0,
-        263,
-        254
+        8,
+        8
       ],
       "trimmedSize": [
-        263,
-        254
+        8,
+        8
       ],
-      "exportPx": 64
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "enemy_boss_sprite",
-      "author": "OpenGameArt (pixel wolf)",
-      "source_url": "https://opengameart.org/content/pixel-wolf",
+      "author": "Kenney",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "pixel_wolf.png",
-      "transform": "trim \u00b7 NEAREST 80px \u2014 boss campagne",
+      "origin": "micro_extract/Tiles/Colored/tile_0013.png",
+      "transform": "tuile 0013 \u00b7 trim \u00b7 NEAREST pieds 80px \u00b7 boss \u2014 tyran occulaire (agrandi)",
+      "semantic": "boss",
       "file": "assets/kingdom/prepared/enemy_boss_sprite.png",
       "width": 80,
       "height": 80,
+      "fileSha256": "79f0e43fc03bdeb6b4b11bd2ce2466a616a936d97c60a5b3a9694dd09bae2ee9",
       "bbox": [
         0,
         0,
-        263,
-        254
+        8,
+        8
       ],
       "trimmedSize": [
-        263,
-        254
+        8,
+        8
       ],
-      "exportPx": 80
+      "exportPx": 80,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "terrain_grass",
-      "author": "Kenney",
-      "source_url": "https://kenney.nl/assets/tiny-dungeon",
-      "license": "CC0",
-      "origin": "assets/kingdom/kenney/terrain_grass.png",
-      "transform": "legacy 16px \u00b7 NEAREST 48px",
+      "author": "LifeQuest (d\u00e9riv\u00e9)",
+      "source_url": "scripts/prepare_eloria_sprites.py",
+      "license": "projet",
+      "origin": "pixel_grass_16()",
+      "transform": "herbe originale \u00b7 NEAREST 48px \u00b7 herbe",
+      "semantic": "terrain",
       "file": "assets/kingdom/prepared/terrain_grass.png",
       "width": 48,
       "height": 48,
+      "fileSha256": "75612d766daa8827f7deb94023da20105ba661410431779c0f8524addab80c4c",
       "bbox": [
         0,
         0,
@@ -351,238 +423,282 @@
         16,
         16
       ],
-      "exportPx": 48
+      "exportPx": 48,
+      "scaleInt": 3,
+      "alignFeet": true
     },
     {
       "id": "terrain_path",
       "author": "Kenney",
-      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "assets/kingdom/kenney/terrain_path.png",
-      "transform": "legacy 16px \u00b7 NEAREST 48px",
+      "origin": "micro tile_0099.png",
+      "transform": "tuile 0099 \u00b7 NEAREST 48px \u00b7 chemin",
+      "semantic": "terrain",
       "file": "assets/kingdom/prepared/terrain_path.png",
       "width": 48,
       "height": 48,
+      "fileSha256": "6e99dca6345107ff1c3ffb0ccf05700c88b021f2aa32f6947d8c6d669a25096b",
       "bbox": [
         0,
         0,
-        16,
-        16
+        8,
+        8
       ],
       "trimmedSize": [
-        16,
-        16
+        8,
+        8
       ],
-      "exportPx": 48
+      "exportPx": 48,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "terrain_tree",
       "author": "Kenney",
-      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "assets/kingdom/kenney/terrain_tree.png",
-      "transform": "legacy 16px \u00b7 NEAREST 48px",
+      "origin": "micro tile_0076.png",
+      "transform": "tuile 0076 \u00b7 NEAREST 48px \u00b7 arbre",
+      "semantic": "terrain",
       "file": "assets/kingdom/prepared/terrain_tree.png",
       "width": 48,
       "height": 48,
+      "fileSha256": "a8059e4ba9e75bfa67f3bfab760ce3aa6f43682e4952aba61986667fc334f0ac",
       "bbox": [
         0,
         0,
-        16,
-        16
+        8,
+        8
       ],
       "trimmedSize": [
-        16,
-        16
+        8,
+        8
       ],
-      "exportPx": 48
+      "exportPx": 48,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "building_camp",
       "author": "Kenney",
-      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "assets/kingdom/kenney/building_camp.png",
-      "transform": "legacy 16px \u00b7 NEAREST 48px",
+      "origin": "micro tile_0103.png",
+      "transform": "tuile 0103 \u00b7 NEAREST 48px \u00b7 repaire / maison",
+      "semantic": "bastion",
       "file": "assets/kingdom/prepared/building_camp.png",
       "width": 48,
       "height": 48,
+      "fileSha256": "f9b5b1fdd7999c4e8d7c958abff340abcc457c2f12a3183013c0aba549fa7266",
       "bbox": [
         0,
         0,
-        16,
-        15
+        8,
+        8
       ],
       "trimmedSize": [
-        16,
-        15
+        8,
+        8
       ],
-      "exportPx": 48
+      "exportPx": 48,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "building_wall",
       "author": "Kenney",
-      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "assets/kingdom/kenney/building_wall.png",
-      "transform": "legacy 16px \u00b7 NEAREST 48px",
+      "origin": "micro tile_0000.png",
+      "transform": "tuile 0000 \u00b7 NEAREST 48px \u00b7 rempart",
+      "semantic": "rempart",
       "file": "assets/kingdom/prepared/building_wall.png",
       "width": 48,
       "height": 48,
+      "fileSha256": "d4b771d5743829ce1a3ce071599428e4c92e669e93627bc50bd853c9496a170c",
       "bbox": [
-        1,
-        1,
-        15,
-        15
+        0,
+        0,
+        8,
+        8
       ],
       "trimmedSize": [
-        14,
-        14
+        8,
+        8
       ],
-      "exportPx": 48
+      "exportPx": 48,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "building_tower_restored",
       "author": "Kenney",
-      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "assets/kingdom/kenney/building_tower_restored.png",
-      "transform": "legacy 16px \u00b7 NEAREST 48px",
+      "origin": "micro tile_0104.png",
+      "transform": "tuile 0104 \u00b7 NEAREST 48px \u00b7 tour restaur\u00e9e",
+      "semantic": "rempart",
       "file": "assets/kingdom/prepared/building_tower_restored.png",
       "width": 48,
       "height": 48,
+      "fileSha256": "aeffc81819b2e026c6f7838ad02c3b9767d343c38008817961530a154c33032e",
       "bbox": [
         0,
         0,
-        16,
-        16
+        8,
+        8
       ],
       "trimmedSize": [
-        16,
-        16
+        8,
+        8
       ],
-      "exportPx": 48
+      "exportPx": 48,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "building_tower_ruins",
       "author": "Kenney",
-      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "assets/kingdom/kenney/building_tower_ruins.png",
-      "transform": "legacy 16px \u00b7 NEAREST 48px",
+      "origin": "micro tile_0126.png",
+      "transform": "tuile 0126 \u00b7 NEAREST 48px \u00b7 tour en ruine",
+      "semantic": "rempart",
       "file": "assets/kingdom/prepared/building_tower_ruins.png",
       "width": 48,
       "height": 48,
+      "fileSha256": "fde35d2b8bcd45ef26d5816b3aa885aa069b612c8dc7b66c382eab0f601e0898",
       "bbox": [
         0,
-        2,
-        16,
-        16
+        0,
+        8,
+        8
       ],
       "trimmedSize": [
-        16,
-        14
+        8,
+        8
       ],
-      "exportPx": 48
+      "exportPx": 48,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "building_gate",
       "author": "Kenney",
-      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "assets/kingdom/kenney/building_gate.png",
-      "transform": "legacy 16px \u00b7 NEAREST 48px",
+      "origin": "micro tile_0128.png",
+      "transform": "tuile 0128 \u00b7 NEAREST 48px \u00b7 portail",
+      "semantic": "rempart",
       "file": "assets/kingdom/prepared/building_gate.png",
       "width": 48,
       "height": 48,
+      "fileSha256": "575385a4e315d164ea9936b5f197e5be54cdb7c6d8a7866c43266db2b5c6e1d2",
       "bbox": [
         0,
-        2,
-        16,
-        16
+        0,
+        8,
+        8
       ],
       "trimmedSize": [
-        16,
-        14
+        8,
+        8
       ],
-      "exportPx": 48
+      "exportPx": 48,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "forge_anvil",
       "author": "Kenney",
-      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "assets/kingdom/kenney/forge_anvil.png",
-      "transform": "legacy 16px \u00b7 NEAREST 64px",
+      "origin": "micro tile_0027.png",
+      "transform": "tuile 0027 \u00b7 NEAREST 64px \u00b7 enclume",
+      "semantic": "forge",
       "file": "assets/kingdom/prepared/forge_anvil.png",
       "width": 64,
       "height": 64,
+      "fileSha256": "6f96e7568b9128cb8eb4a1c6faf4916ae271d8603fe10853d8ffe3e04da60f2e",
       "bbox": [
         0,
         0,
-        16,
-        16
+        8,
+        8
       ],
       "trimmedSize": [
-        16,
-        16
+        8,
+        8
       ],
-      "exportPx": 64
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "arena_floor",
       "author": "Kenney",
-      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "assets/kingdom/kenney/arena_floor.png",
-      "transform": "legacy 16px \u00b7 NEAREST 64px",
+      "origin": "micro tile_0098.png",
+      "transform": "tuile 0098 \u00b7 NEAREST 48px \u00b7 sol ar\u00e8ne",
+      "semantic": "entra\u00eenement",
       "file": "assets/kingdom/prepared/arena_floor.png",
-      "width": 64,
-      "height": 64,
+      "width": 48,
+      "height": 48,
+      "fileSha256": "788b2a2d75cae2db70319cce88d16e9ccaeda46244e6634bd4eb3995a902fd1d",
       "bbox": [
         0,
         0,
-        16,
-        16
+        8,
+        8
       ],
       "trimmedSize": [
-        16,
-        16
+        8,
+        8
       ],
-      "exportPx": 64
+      "exportPx": 48,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "combat_backdrop",
       "author": "Kenney",
-      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "assets/kingdom/kenney/combat_backdrop.png",
-      "transform": "legacy 16px \u00b7 NEAREST 64px",
+      "origin": "micro tile_0072.png",
+      "transform": "tuile 0072 \u00b7 NEAREST 48px \u00b7 fond combat",
+      "semantic": "ar\u00e8ne",
       "file": "assets/kingdom/prepared/combat_backdrop.png",
-      "width": 64,
-      "height": 64,
+      "width": 48,
+      "height": 48,
+      "fileSha256": "60ec62379a94b37a23e3bbdce972fa074638007c2dc885a414983aae762b2fd2",
       "bbox": [
         0,
         0,
-        16,
-        16
+        8,
+        8
       ],
       "trimmedSize": [
-        16,
-        16
+        8,
+        8
       ],
-      "exportPx": 64
+      "exportPx": 48,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "potion_icon",
       "author": "Kenney",
-      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "assets/kingdom/kenney/potion_icon.png",
-      "transform": "legacy 16px \u00b7 NEAREST 64px",
+      "origin": "micro tile_0095.png",
+      "transform": "tuile 0095 \u00b7 NEAREST 64px \u00b7 potion",
+      "semantic": "accessoire",
       "file": "assets/kingdom/prepared/potion_icon.png",
       "width": 64,
       "height": 64,
+      "fileSha256": "05961d809bcf6407aab937dbea68a5ef81b12690bd93cf12a762c90a33d8b849",
       "bbox": [
         0,
         0,
@@ -593,18 +709,22 @@
         8,
         8
       ],
-      "exportPx": 64
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "trophy_icon",
       "author": "Kenney",
-      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "assets/kingdom/kenney/trophy_icon.png",
-      "transform": "legacy 16px \u00b7 NEAREST 64px",
+      "origin": "micro tile_0094.png",
+      "transform": "tuile 0094 \u00b7 NEAREST 64px \u00b7 troph\u00e9e",
+      "semantic": "accessoire",
       "file": "assets/kingdom/prepared/trophy_icon.png",
       "width": 64,
       "height": 64,
+      "fileSha256": "9b526d1173dbe4e620669f5febd696a2044028d84b243f7d5886a8cb0729260d",
       "bbox": [
         0,
         0,
@@ -615,18 +735,22 @@
         8,
         8
       ],
-      "exportPx": 64
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
     },
     {
       "id": "forge_flame_icon",
       "author": "Kenney",
-      "source_url": "https://kenney.nl/assets/tiny-dungeon",
+      "source_url": "https://kenney.nl/assets/micro-roguelike",
       "license": "CC0",
-      "origin": "assets/kingdom/kenney/forge_flame_icon.png",
-      "transform": "legacy 16px \u00b7 NEAREST 64px",
+      "origin": "micro tile_0120.png",
+      "transform": "tuile 0120 \u00b7 NEAREST 64px \u00b7 feu de forge",
+      "semantic": "accessoire",
       "file": "assets/kingdom/prepared/forge_flame_icon.png",
       "width": 64,
       "height": 64,
+      "fileSha256": "1f9aef2d217f9109413e9848f6ecc32094277b0796fe45b4ae6d27ad7e6b15f1",
       "bbox": [
         0,
         0,
@@ -637,7 +761,9 @@
         8,
         8
       ],
-      "exportPx": 64
+      "exportPx": 64,
+      "scaleInt": 4,
+      "alignFeet": true
     }
   ]
 }

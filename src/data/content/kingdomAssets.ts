@@ -38,7 +38,19 @@ export const KENNEY = {
   forgeFlameIcon: require('../../../assets/kingdom/prepared/forge_flame_icon.png'),
 } as const;
 
-/** Créatures campagne — sprites Kenney (silhouettes, pas d’armes comme ennemis). */
+/** Slots créatures (8 familles + boss) — indices micro Kenney documentés dans sprite-manifest.json. */
+const CAMPAIGN_FOE_SPRITES: readonly ImageSourcePropType[] = [
+  KENNEY.enemySprite01,
+  KENNEY.enemySprite02,
+  KENNEY.enemySprite03,
+  KENNEY.enemySprite04,
+  KENNEY.enemySprite05,
+  KENNEY.enemySprite06,
+  KENNEY.enemySprite07,
+  KENNEY.enemySprite08,
+] as const;
+
+/** Créatures campagne — forêt (région 1) + aliases arène. */
 const ENEMY_SPRITE_BY_ID: Record<string, ImageSourcePropType> = {
   mist_wolf: KENNEY.enemyWolf,
   thorn_guardian: KENNEY.enemyThorn,
@@ -69,12 +81,24 @@ export function heroSprite(classId: ClassId): ImageSourcePropType {
   }
 }
 
+function spriteForRegionalFoe(enemyId: string): ImageSourcePropType | null {
+  const m = /^[a-z]+_foe_(\d{2})$/.exec(enemyId);
+  if (!m) return null;
+  const step = Number(m[1]);
+  if (step < 1 || step > CAMPAIGN_FOE_SPRITES.length) return null;
+  return CAMPAIGN_FOE_SPRITES[step - 1]!;
+}
+
+/** 100 paliers : forêt explicite + régions 2–10 par slot palier (foe_01…09) ; boss = sprite boss. */
 export function enemySprite(enemyId: EnemyId): ImageSourcePropType {
   const mapped = ENEMY_SPRITE_BY_ID[enemyId];
   if (mapped) return mapped;
+  const regional = spriteForRegionalFoe(enemyId);
+  if (regional) return regional;
   if (enemyId.includes('sovereign') || enemyId.includes('boss') || enemyId.endsWith('_10')) {
     return KENNEY.enemyBossSprite;
   }
+  if (enemyId === 'mist_wolf') return KENNEY.enemyWolf;
   return KENNEY.enemyThorn;
 }
 

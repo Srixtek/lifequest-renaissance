@@ -39,9 +39,12 @@ const shots = (meta.shots ?? []).map((shot) => {
   const status =
     shot.captureStatus ??
     (shotSha && shotSha !== head ? 'historical' : shot.pngHash && shot.pngHash !== hash ? 'mismatch' : 'authentic');
+  const capturedAt = shot.capturedAt ?? shot.generatedAt ?? meta.generatedAt ?? null;
   return {
     ...shot,
     pngHash: hash,
+    captureGitSha: shot.captureGitSha ?? shot.gitSha ?? null,
+    capturedAt,
     captureStatus: status === 'mismatch' && shotSha !== head ? 'historical' : status,
     verifiedAt: new Date().toISOString(),
   };
