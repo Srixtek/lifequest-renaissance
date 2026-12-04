@@ -86,6 +86,38 @@ const forgedRows: ForgedEquipmentRow[] = [
     isFavorite: false,
     isProtected: true,
   },
+  {
+    catalogId: 'eq_arc_brume',
+    upgradeLevel: 2,
+    craftedAt: '2026-12-01T00:00:00.000Z',
+    acquisitionCycleId: 'qa-cycle-3',
+    isFavorite: false,
+    isProtected: false,
+  },
+  {
+    catalogId: 'eq_amulette_souffle',
+    upgradeLevel: 0,
+    craftedAt: '2026-12-01T00:00:00.000Z',
+    acquisitionCycleId: 'qa-cycle-4',
+    isFavorite: true,
+    isProtected: false,
+  },
+  {
+    catalogId: 'eq_bottes_voyage',
+    upgradeLevel: 1,
+    craftedAt: '2026-12-01T00:00:00.000Z',
+    acquisitionCycleId: 'qa-cycle-5',
+    isFavorite: false,
+    isProtected: false,
+  },
+  {
+    catalogId: 'eq_heaume_bastion',
+    upgradeLevel: 0,
+    craftedAt: '2026-12-01T00:00:00.000Z',
+    acquisitionCycleId: 'qa-cycle-6',
+    isFavorite: false,
+    isProtected: false,
+  },
 ];
 
 const equipmentSlots: EquipmentSlot[] = [
@@ -167,15 +199,18 @@ export function fixtureCombatOutcome() {
     classId,
   );
   const base = createInitialCombat(stats, 'thorn_guardian');
+  const heroHp = Math.max(18, Math.round(base.heroHpMax * 0.58));
   const combat = {
     ...base,
     active: false as const,
-    heroHp: 42,
+    heroHp,
+    heroHpMax: base.heroHpMax,
     enemyHp: 0,
+    enemyHpMax: base.enemyHpMax,
     outcome: 'victory' as const,
     updatedAt: '2026-12-01T12:30:00.000Z',
     fxSequence: [{ kind: 'outcome_win' as const }],
-    log: [...base.log, 'Victoire !'],
+    log: [...base.log, 'Épineux tombe. Victoire !', 'Palier de campagne marqué — progression enregistrée.'],
   };
   return { combat, stats, classId };
 }
@@ -192,7 +227,7 @@ export function fixtureHero(forClass: ClassId = classId) {
     classId: forClass,
     pseudo: 'Aventurier·ère QA',
     level: 6,
-    inLevelXp: 120,
+    inLevelXp: 42,
     goldBalance: 86,
     shards: 3,
     slots: equipmentSlots,

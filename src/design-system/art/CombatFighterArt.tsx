@@ -55,7 +55,8 @@ export function CombatFighterArt({ kind, classId, enemyId, size = 72, pulse }: P
     kind === 'hero' && classId ? heroSprite(classId) : kind === 'enemy' && enemyId ? enemySprite(enemyId) : null;
   const boss = kind === 'enemy' && isBossEnemy(enemyId);
   const variant = enemyId ? bossVariantIndex(enemyId) : 0;
-  const spriteSize = size * 0.92;
+  const scale = boss ? 1.18 : 1;
+  const spriteSize = size * 0.94 * scale;
 
   return (
     <Animated.View style={[styles.wrap, { width: size, height: size + 8, transform: [{ translateY }] }]}>

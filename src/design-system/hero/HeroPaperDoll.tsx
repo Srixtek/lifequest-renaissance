@@ -7,7 +7,7 @@ import { EquipmentItemArt } from '../art/equipment/EquipmentItemArt';
 import { spacing, typography, useThemedStyles } from '../theme';
 import { FORGE_EQUIPMENT_BY_ID, type ForgeEquipSlot } from '../../data/content/forgeEquipmentCatalog';
 import type { ClassId } from '../../domain/models/types';
-import { slotLabel, type mergeSlotView } from './heroScreenModel';
+import { paperDollSlotLabel, slotLabel, type mergeSlotView } from './heroScreenModel';
 import { DetailSheet } from '../ux/DetailSheet';
 import { Body, Button } from '../ui';
 
@@ -29,7 +29,7 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
   const styles = useThemedStyles((colors) => ({
     frame: {
       alignItems: 'center',
-      paddingVertical: spacing.sm,
+      paddingVertical: spacing.xs,
     },
     bodyRow: {
       flexDirection: 'row',
@@ -113,7 +113,7 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
           )}
         </View>
         <Text style={styles.slotLabel} numberOfLines={1}>
-          {slotLabel(slot)}
+          {paperDollSlotLabel(slot)}
         </Text>
         {def ? (
           <Text style={styles.slotEmpty} numberOfLines={1} ellipsizeMode="tail">

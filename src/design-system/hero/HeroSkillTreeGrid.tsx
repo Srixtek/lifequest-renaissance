@@ -33,7 +33,8 @@ function skillSemanticIcon(kind: SkillNodeKind, locked: boolean): EloriaIconId {
   }
 }
 const ROW_HINT_H = 18;
-const CONNECTOR_H = 10;
+const CONNECTOR_H = 14;
+const CONNECTOR_COLOR = 'rgba(212, 168, 67, 0.62)';
 
 export function HeroSkillTreeGrid({ board, onSelect }: Props) {
   const styles = useThemedStyles((colors) => ({
@@ -42,8 +43,8 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
       alignSelf: 'center',
       width: 2,
       height: CONNECTOR_H,
-      backgroundColor: 'rgba(212, 168, 67, 0.55)',
-      marginVertical: 2,
+      backgroundColor: CONNECTOR_COLOR,
+      marginVertical: -1,
     },
     connectorRow: {
       flexDirection: 'row',
@@ -51,33 +52,34 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
       marginVertical: 2,
       paddingHorizontal: '8%',
     },
-    connectorBranch: { width: 2, height: CONNECTOR_H, backgroundColor: 'rgba(212, 168, 67, 0.55)' },
+    connectorBranch: { width: 2, height: CONNECTOR_H, backgroundColor: CONNECTOR_COLOR, marginTop: -1 },
     connectorForkBar: {
       flexDirection: 'row',
-      alignItems: 'flex-end',
+      alignItems: 'flex-start',
       justifyContent: 'center',
-      marginVertical: 2,
-      height: CONNECTOR_H + 2,
+      marginVertical: -1,
+      height: CONNECTOR_H + 4,
+      paddingHorizontal: '10%',
     },
     connectorForkStem: {
       width: 2,
       height: CONNECTOR_H,
-      backgroundColor: 'rgba(212, 168, 67, 0.55)',
+      backgroundColor: CONNECTOR_COLOR,
     },
     connectorForkHoriz: {
       height: 2,
       flex: 1,
-      maxWidth: '44%',
-      backgroundColor: 'rgba(212, 168, 67, 0.55)',
+      marginTop: CONNECTOR_H - 1,
+      backgroundColor: CONNECTOR_COLOR,
     },
     connectorUltimateStem: {
       position: 'absolute' as const,
       left: `${SKILL_CONNECTOR_STEM_LEFT_PCT}%`,
       marginLeft: -1,
       width: 2,
-      height: CONNECTOR_H,
-      backgroundColor: 'rgba(212, 168, 67, 0.55)',
-      marginVertical: 2,
+      height: CONNECTOR_H + 2,
+      backgroundColor: CONNECTOR_COLOR,
+      top: 0,
     },
     nodeUltimate: {
       width: `${SKILL_NODE_WIDTH_PCT}%`,
@@ -118,16 +120,21 @@ export function HeroSkillTreeGrid({ board, onSelect }: Props) {
     <View accessibilityRole="list" style={styles.wrap}>
       {rows.map((row, ri) => (
         <View key={`row-${ri}`}>
-          {ri === 1 || ri === 2 ? <View style={styles.connector} accessibilityElementsHidden importantForAccessibility="no" /> : null}
+          {ri > 0 && ri < 3 ? (
+            <View style={styles.connector} accessibilityElementsHidden importantForAccessibility="no" />
+          ) : null}
           {ri === 3 ? (
-            <View style={styles.connectorForkBar} accessibilityElementsHidden importantForAccessibility="no">
-              <View style={styles.connectorForkStem} />
-              <View style={styles.connectorForkHoriz} />
-              <View style={styles.connectorForkStem} />
+            <View accessibilityElementsHidden importantForAccessibility="no">
+              <View style={styles.connector} />
+              <View style={styles.connectorForkBar}>
+                <View style={styles.connectorForkStem} />
+                <View style={styles.connectorForkHoriz} />
+                <View style={styles.connectorForkStem} />
+              </View>
             </View>
           ) : null}
           {ri === 4 ? (
-            <View style={{ position: 'relative', height: CONNECTOR_H, marginVertical: 2 }} accessibilityElementsHidden importantForAccessibility="no">
+            <View style={{ position: 'relative', height: CONNECTOR_H + 2, marginVertical: -1 }} accessibilityElementsHidden importantForAccessibility="no">
               <View style={styles.connectorUltimateStem} />
             </View>
           ) : null}

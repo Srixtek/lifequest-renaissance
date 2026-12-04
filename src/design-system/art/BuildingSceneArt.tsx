@@ -148,6 +148,12 @@ function BastionLayers({
         <>
           <Path d={`M${cx - 4} ${groundY - 50 * scale} L${cx} ${groundY - 58 * scale} L${cx + 5} ${groundY - 48 * scale} Z`} fill={colors.goldBright} />
           <Rect x={w * 0.12} y={groundY - 24 * scale} width={w * 0.08} height={w * 0.05} fill={colors.copperDim} opacity={0.6} />
+          <Path
+            d={`M${w * 0.72} ${groundY - 46 * scale} Q${w * 0.74} ${groundY - 56 * scale} ${w * 0.76} ${groundY - 42 * scale}`}
+            stroke={colors.goldDim}
+            strokeWidth="1.2"
+            fill="none"
+          />
         </>
       ) : null}
       <Ellipse cx={cx} cy={groundY - 6} rx={bw * 0.4} ry={8} fill={colors.ember} opacity={0.25} />
@@ -178,6 +184,13 @@ function ForgeLayers({ cx, groundY, lv, scale }: { cx: number; groundY: number; 
               <Rect x={cx - bw * 0.1} y={groundY - 58 * scale} width={bw * 0.2} height={12 * scale} fill={ep.stoneDark} />
               <Circle cx={cx} cy={groundY - 30 * scale} r={9 * scale} fill={colors.ember} opacity="0.55" />
               <Path d={`M${cx - 3} ${groundY - 28 * scale} Q${cx} ${groundY - 38 * scale} ${cx + 3} ${groundY - 28 * scale}`} fill={colors.goldBright} />
+              <Path
+                d={`M${cx - 10 * scale} ${groundY - 52 * scale} Q${cx - 6 * scale} ${groundY - 66 * scale} ${cx - 2 * scale} ${groundY - 52 * scale}`}
+                stroke={colors.mist}
+                strokeWidth="1.4"
+                fill="none"
+                opacity={0.75}
+              />
             </>
           ) : (
             <Circle cx={cx} cy={groundY - 26 * scale} r={7 * scale} fill={colors.ember} opacity="0.45" />

@@ -65,7 +65,8 @@
     "sprites:contact-sheet-r1": "python3 scripts/generate_v1_10h_r1_contact_sheets.py",
     "preview:rpg:vite": "vite --config vite.visual.config.ts",
     "preview:rpg:vite:build": "vite build --config vite.visual.config.ts",
-    "qa:visual:r3:capture": "node scripts/visual-r3-capture.mjs"
+    "qa:visual:r3:capture": "node scripts/visual-r3-capture.mjs",
+    "qa:visual:r4:capture": "node scripts/visual-r4-capture.mjs"
   },
   "private": true,
   "jest": {

@@ -100,8 +100,8 @@ export function HeroPersonnagePanel(props: Props) {
         </FantasyPanel>
       ) : null}
 
-      <Text style={styles.sectionLabel}>Équipement</Text>
-      <FantasyPanel>
+      <Text style={[styles.sectionLabel, { marginTop: spacing.sm }]}>Équipement</Text>
+      <FantasyPanel style={{ paddingVertical: spacing.sm }}>
         <HeroPaperDoll
           classId={classId}
           doll={doll}

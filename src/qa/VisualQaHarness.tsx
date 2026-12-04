@@ -11,13 +11,15 @@ import { ThemeProvider } from '../design-system/ThemeProvider';
 import { spacing, typography } from '../design-system/theme';
 import { showRewardNotification } from '../state/rewardNotificationStore';
 import { VisualQaProdPanels } from './VisualQaProdPanels';
-import { ForgeEquipmentFixturePanel } from './ForgeEquipmentFixturePanel';
+import { ForgeEquipmentPanel } from '../design-system/ForgeEquipmentPanel';
+import { BuildingUpgradeCard } from '../design-system/kingdom/BuildingUpgradeCard';
 import { EquipmentCatalogGrid } from './EquipmentCatalogGrid';
 import { VisualRpgCompositionPlates } from './VisualRpgCompositionPlates';
 import {
   fixtureCombatOutcome,
   fixtureCombatTurn,
   fixtureHero,
+  fixtureForgeDashboard,
   fixtureSkillBoard,
   VISUAL_QA_SCREEN_ORDER,
   visualFixtures,
@@ -146,7 +148,31 @@ export function VisualQaHarness({
       case 'forge':
         return (
           <View accessibilityLabel={`Fixture D`} testID="visual-qa-fixture-D">
-            <ForgeEquipmentFixturePanel />
+            <View testID="visual-qa-marker-forge">
+              <BuildingUpgradeCard
+                buildingId="forge"
+                label="Forge"
+                levelLabel="Atelier maîtrisé"
+                level={2}
+                maxLevel={2}
+                effectSummary="Dégâts +8"
+                nextEffectSummary={null}
+                nextLevel={null}
+                upgradeCost={null}
+                canUpgrade={false}
+                busy={false}
+                confirmOpen={false}
+                onRequestUpgrade={NOOP}
+                onConfirm={NOOP}
+                onCancelConfirm={NOOP}
+              />
+              <ForgeEquipmentPanel
+                busy={false}
+                onMessage={NOOP}
+                onRefresh={async () => undefined}
+                resolvePreviewDashboard={fixtureForgeDashboard}
+              />
+            </View>
           </View>
         );
       case 'equipment-grid':

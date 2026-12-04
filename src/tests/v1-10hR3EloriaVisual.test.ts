@@ -33,7 +33,7 @@ suite('V1-10H-R3 — équipement & rendu RPG', () => {
     expect(fs.existsSync(path.join(ROOT, 'vite.visual.config.ts'))).toBe(true);
     expect(fs.existsSync(path.join(ROOT, 'visual-vite/main.tsx'))).toBe(true);
     const harness = fs.readFileSync(path.join(ROOT, 'src/qa/VisualQaHarness.tsx'), 'utf8');
-    expect(harness).toMatch(/ForgeEquipmentFixturePanel/);
+    expect(harness).toMatch(/ForgeEquipmentPanel/);
     expect(harness).toMatch(/equipment-grid/);
     expect(harness).toMatch(/combat-boss/);
   });

@@ -28,6 +28,24 @@ export function slotLabel(slot: string): string {
   return EQUIP_SLOT_LABELS[slot as ForgeEquipSlot] ?? slot;
 }
 
+/** Libellés courts paper doll (V1-10H-R4). */
+export function paperDollSlotLabel(slot: ForgeEquipSlot): string {
+  switch (slot) {
+    case 'head':
+      return 'Casque';
+    case 'hand':
+      return 'Arme';
+    case 'trinket':
+      return 'Talisman';
+    case 'body':
+      return 'Armure';
+    case 'feet':
+      return 'Bottes';
+    default:
+      return slotLabel(slot);
+  }
+}
+
 export function buildLiveHeroStats(
   equipped: Array<{ catalogId: string; upgradeLevel: number }>,
   bonuses: KingdomCombatBonuses,

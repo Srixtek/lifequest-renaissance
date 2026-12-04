@@ -5,6 +5,7 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { computeVisualRenderFingerprint } from './visual-render-fingerprint.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CAPTURES = path.join(ROOT, 'qa', 'visual', 'captures');
@@ -29,6 +30,18 @@ if (!fs.existsSync(META)) {
 
 const meta = JSON.parse(fs.readFileSync(META, 'utf8'));
 const head = headSha();
+const expectedFingerprint = computeVisualRenderFingerprint();
+const metaFp = meta.renderSourceFingerprint ?? meta.provenance?.renderSourceFingerprint ?? null;
+if (metaFp && metaFp !== expectedFingerprint) {
+  console.error(
+    `qa:visual:current — empreinte sources divergente (meta ${metaFp} ≠ courant ${expectedFingerprint})`,
+  );
+  process.exit(1);
+}
+if (!metaFp) {
+  console.error('qa:visual:current — renderSourceFingerprint manquant dans capture-metadata.json');
+  process.exit(1);
+}
 const shots = (meta.shots ?? []).filter((s) => s.captureStatus !== 'historical');
 
 if (!shots.length) {
