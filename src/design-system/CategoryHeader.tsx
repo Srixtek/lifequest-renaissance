@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabWalletTitleBar } from './ux/TabWalletTitleBar';
 import { spacing, typography, useColors, useThemedStyles } from './theme';
@@ -20,6 +20,10 @@ export function CategoryHeader({
   onSettings: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const narrow = width <= 320;
+  const titleFontSize = narrow ? 14 : 16;
+  const titleLineHeight = narrow ? 18 : 20;
   const palette = useColors();
   const styles = useThemedStyles((colors) => ({
     wrap: {
@@ -39,7 +43,14 @@ export function CategoryHeader({
       justifyContent: 'center',
     },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1, minWidth: 0 },
-    title: { ...typography.subtitle, color: colors.ink, marginTop: 0, flexShrink: 1, fontSize: 16, lineHeight: 20 },
+    title: {
+      ...typography.subtitle,
+      color: colors.ink,
+      marginTop: 0,
+      flexShrink: 1,
+      fontSize: titleFontSize,
+      lineHeight: titleLineHeight,
+    },
   }));
 
   const titleLeading =

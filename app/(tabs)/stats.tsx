@@ -110,14 +110,12 @@ export default function StatsScreen() {
   const [personnelKpi, setPersonnelKpi] = useState<BilanPersonnelPeriodKpi | null>(null);
   const [evolutionMetric, setEvolutionMetric] = useState<BilanEvolutionMetricId | null>(null);
 
-  const habitCategoryId: HabitCategoryId | null =
-    categoryFilter != null && categoryFilter !== 'porn' ? categoryFilter : null;
+  const habitCategoryId: HabitCategoryId | null = categoryFilter;
 
   const accent = useMemo(() => {
-    if (categoryFilter === 'porn') return BILAN_EXTRA_CATEGORIES.porn.color;
-    if (habitCategoryId) return HABIT_CATEGORY_BY_ID[habitCategoryId].color;
+    if (categoryFilter) return HABIT_CATEGORY_BY_ID[categoryFilter].color;
     return palette.ember;
-  }, [categoryFilter, habitCategoryId, palette.ember]);
+  }, [categoryFilter, palette.ember]);
 
   const periodAnchor = useMemo(
     () => bilanPeriodAnchor(period, monthYear, month, selectedDate),
@@ -223,15 +221,6 @@ export default function StatsScreen() {
             }}
           />
         ))}
-        <Chip
-          label={BILAN_EXTRA_CATEGORIES.porn.label}
-          leading={<HabitCategoryIcon categoryId="porn" size={16} color={BILAN_EXTRA_CATEGORIES.porn.color} />}
-          selected={categoryFilter === 'porn'}
-          onPress={() => {
-            setCategoryFilter('porn');
-            setEvolutionMetric(null);
-          }}
-        />
       </View>
       {evolutionMetricChoices.length > 1 ? (
         <>
@@ -292,6 +281,11 @@ export default function StatsScreen() {
                   </View>
                   <Text style={styles.kpiTileMetric}>{line.value}</Text>
                   <Text style={styles.kpiTileHint}>{line.metricLabel}</Text>
+                  {line.secondaryMetricLabel ? (
+                    <Text style={styles.kpiTileHint}>
+                      {line.secondaryMetricLabel} : {line.secondaryValue ?? '—'}
+                    </Text>
+                  ) : null}
                 </Pressable>
               ))}
             </View>

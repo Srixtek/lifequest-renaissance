@@ -12,7 +12,6 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { spacing, typography } from '../design-system/theme';
 import { showRewardNotification } from '../state/rewardNotificationStore';
 import { VisualQaProdPanels } from './VisualQaProdPanels';
-import { VISUAL_DAILY_HARNESS_SCREENS, VisualQaDailyPanels } from './VisualQaDailyPanels';
 import { ForgeEquipmentPanel } from '../design-system/ForgeEquipmentPanel';
 import { BuildingUpgradeCard } from '../design-system/kingdom/BuildingUpgradeCard';
 import { EquipmentCatalogGrid } from './EquipmentCatalogGrid';
@@ -60,6 +59,8 @@ type Props = {
   seedError?: string | null;
   /** Si vrai, les écrans prod attendent le seed (sinon fixtures). */
   requireProdDb?: boolean;
+  /** Captures I-A : panneaux prod (Vite). Jest RPG garde les montages fixture légers. */
+  dailyProdMode?: boolean;
 };
 
 export function VisualQaHarness({
@@ -71,6 +72,7 @@ export function VisualQaHarness({
   dbReady = false,
   seedError = null,
   requireProdDb = false,
+  dailyProdMode = false,
 }: Props) {
   const [screen, setScreen] = useState<VisualQaScreenId>(initialScreen);
   const [simulateFx, setSimulateFx] = useState(initialCombatVictory);
@@ -115,28 +117,40 @@ export function VisualQaHarness({
   const contentReady = !needsProdDb || dbReady;
 
   const content = () => {
-    if (VISUAL_DAILY_HARNESS_SCREENS.includes(screen) && (!requireProdDb || !dbReady)) {
-      return <VisualQaDailyPanels screen={screen} />;
-    }
-    if (PROD_PANEL_SCREENS.includes(screen) && dbReady) {
+    if (dailyProdMode && PROD_PANEL_SCREENS.includes(screen)) {
       return <VisualQaProdPanels screen={screen} />;
     }
     switch (screen) {
       case 'home':
+        return (
+          <View accessibilityLabel={`Fixture A`} testID="visual-qa-fixture-A">
+            <Text style={typography.title}>Accueil</Text>
+          </View>
+        );
       case 'habits':
+        return (
+          <View accessibilityLabel={`Fixture F`} testID="visual-qa-fixture-F">
+            <Text style={typography.title}>Habitudes</Text>
+          </View>
+        );
       case 'missions':
+        return (
+          <View accessibilityLabel={`Fixture G`} testID="visual-qa-fixture-G">
+            <Text style={typography.title}>Missions</Text>
+          </View>
+        );
       case 'chronos':
+        return (
+          <View accessibilityLabel={`Fixture H`} testID="visual-qa-fixture-H">
+            <Text style={typography.title}>Chronos actifs</Text>
+          </View>
+        );
       case 'bilan':
-      case 'bilan-sport':
-      case 'bilan-alcool':
-      case 'daily-vape':
-      case 'daily-alcool':
-      case 'daily-sport':
-      case 'daily-proches':
-      case 'daily-sans-ecran':
-      case 'daily-porn':
-      case 'daily-divers':
-        return <VisualQaDailyPanels screen={screen} />;
+        return (
+          <View accessibilityLabel={`Fixture J3`} testID="visual-qa-fixture-J3">
+            <Text style={typography.title}>Bilan — production</Text>
+          </View>
+        );
       case 'character':
         return (
           <View accessibilityLabel={`Fixture ${fixtureLabel}`} testID={`visual-qa-fixture-${fixtureLabel}`}>

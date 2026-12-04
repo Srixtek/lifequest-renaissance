@@ -26,6 +26,7 @@ function RpgVitePreview() {
       classId={classId}
       dbReady={false}
       requireProdDb={false}
+      dailyProdMode
     />
   );
 }

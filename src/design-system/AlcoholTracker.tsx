@@ -8,7 +8,6 @@ import { ProgressBar } from './ProgressBar';
 import { CollapsibleSection } from './CollapsibleSection';
 import { TrackerMonthCalendarSection, alcoholMonthVisuals } from './TrackerMonthCalendarSection';
 import { getDb } from '../data/db/client';
-import { HELP_LINES } from '../data/content/helpLines';
 import type { AlcoholConsumption } from '../data/db/repositories/alcoholRepo';
 import {
   ALCOHOL_PRESETS,
@@ -690,9 +689,6 @@ export function AlcoholTracker() {
         />
       </FantasyPanel>
 
-      <Body muted>
-        Repères santé et lignes d&apos;aide : Paramètres → Journal ou {HELP_LINES[1].phone} ({HELP_LINES[1].hours}).
-      </Body>
     </View>
   );
 }

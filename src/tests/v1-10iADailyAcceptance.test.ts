@@ -7,8 +7,8 @@ const ROOT = path.join(__dirname, '../..');
 describe('V1-10I-A — prévisualisation quotidienne (I-A01 / I-A14)', () => {
   test('harness quotidien + script capture IA', () => {
     const harness = fs.readFileSync(path.join(ROOT, 'src/qa/VisualQaHarness.tsx'), 'utf8');
-    expect(harness).toMatch(/VisualQaDailyPanels/);
-    const daily = fs.readFileSync(path.join(ROOT, 'src/qa/VisualQaDailyPanels.tsx'), 'utf8');
+    expect(harness).toMatch(/VisualQaProdPanels/);
+    const daily = fs.readFileSync(path.join(ROOT, 'src/qa/VisualQaProdPanels.tsx'), 'utf8');
     for (const id of [
       'home',
       'habits',
@@ -33,9 +33,10 @@ describe('V1-10I-A — prévisualisation quotidienne (I-A01 / I-A14)', () => {
   test('empreinte rendu — dépendances quotidiennes', () => {
     const fp = fs.readFileSync(path.join(ROOT, 'scripts/visual-render-fingerprint.mjs'), 'utf8');
     for (const rel of [
-      'src/qa/VisualQaDailyPanels.tsx',
+      'src/qa/VisualQaProdPanels.tsx',
       'src/design-system/VapeTracker.tsx',
       'app/(tabs)/camp.tsx',
+      'src/data/content/habitCategories.ts',
     ]) {
       expect(fp.includes(rel)).toBe(true);
     }

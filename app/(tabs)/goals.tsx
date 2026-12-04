@@ -15,8 +15,9 @@ import {
 } from '@/src/data/db/repositories/goalRepo';
 import { GOAL_TEMPLATES } from '@/src/data/content/goalTemplates';
 import {
-  HABIT_CATEGORIES,
+  DAILY_HABIT_NAV_CATEGORIES,
   HABIT_CATEGORY_BY_ID,
+  PERSONNEL_HABIT_CATEGORY,
   activeCountLabel,
   groupGoalsByCategory,
 } from '@/src/data/content/habitCategories';
@@ -514,12 +515,8 @@ export default function GoalsScreen() {
             {categoryId === 'sport' ? <SportTracker intent={activityIntent?.target === 'sport' ? activityIntent : null} /> : null}
             {categoryId === 'proches' ? <ProchesTracker intent={activityIntent?.target === 'proches' ? activityIntent : null} /> : null}
             {categoryId === 'sans_ecran' ? <ScreenFreeTracker /> : null}
-            {categoryId === 'personnel' ? (
-              <>
-                <PersonnelCategoryIntro />
-                <PornTracker abstinenceMode={pornAbstinenceMode} />
-              </>
-            ) : null}
+            {categoryId === 'porn' ? <PornTracker abstinenceMode={pornAbstinenceMode} /> : null}
+            {categoryId === 'personnel' ? <PersonnelCategoryIntro /> : null}
             {categoryId === 'divers' ? <DiversTracker intent={activityIntent?.target === 'divers' ? activityIntent : null} /> : null}
           </>
         ) : (
@@ -535,7 +532,7 @@ export default function GoalsScreen() {
 
         {mode === 'habitudes' && !inCategory ? (
           <View style={styles.grid}>
-            {HABIT_CATEGORIES.map((c) => {
+            {DAILY_HABIT_NAV_CATEGORIES.map((c) => {
               const count = goalsByCategory[c.id].length;
               return (
                 <Pressable
@@ -558,6 +555,23 @@ export default function GoalsScreen() {
                 </Pressable>
               );
             })}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${PERSONNEL_HABIT_CATEGORY.label}, ${activeCountLabel(goalsByCategory.personnel.length)}`}
+              onPress={() => setCategoryId('personnel')}
+              style={({ pressed }) => [
+                styles.tile,
+                { borderColor: PERSONNEL_HABIT_CATEGORY.color },
+                goalsByCategory.personnel.length === 0 && styles.tileEmpty,
+                pressed && { opacity: 0.85 },
+              ]}
+            >
+              <HabitCategoryIcon categoryId="personnel" size={28} color={PERSONNEL_HABIT_CATEGORY.color} />
+              <Text style={[styles.tileName, { color: PERSONNEL_HABIT_CATEGORY.color }]} numberOfLines={1}>
+                {PERSONNEL_HABIT_CATEGORY.label}
+              </Text>
+              <Text style={styles.tileCount}>{activeCountLabel(goalsByCategory.personnel.length)}</Text>
+            </Pressable>
           </View>
         ) : null}
 
@@ -610,7 +624,8 @@ export default function GoalsScreen() {
             categoryId !== 'proches' &&
             categoryId !== 'divers' &&
             categoryId !== 'sans_ecran' &&
-            categoryId !== 'personnel')) &&
+            categoryId !== 'personnel' &&
+            categoryId !== 'porn')) &&
         goalsToRender.length === 0 ? (
           <EmptyState
             title={chronoDefisOpen && !inCategory ? 'Aucun défi disponible' : 'Aucune habitude ici'}
