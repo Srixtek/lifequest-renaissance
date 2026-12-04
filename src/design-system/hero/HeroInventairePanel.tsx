@@ -14,6 +14,7 @@ import {
   type ForgeEquipSlot,
 } from '../../data/content/forgeEquipmentCatalog';
 import { EquipmentItemArt } from '../art/equipment/EquipmentItemArt';
+import { CombatPotionArt } from '../art/equipment/CombatPotionArt';
 import type { ForgedEquipmentRow } from '../../data/db/repositories/forgeEquipmentRepo';
 import type { EquipmentSlot, InventoryItem } from '../../domain/models/types';
 import type { ForgeSellConfirmation } from '../../domain/services/forgeEquipmentService';
@@ -251,9 +252,11 @@ export function HeroInventairePanel({
             return (
               <View style={colStyle}>
                 <ItemTile
+                  compact
                   label={def.name}
                   sublabel={`×${item.quantity}`}
                   badge="Potion"
+                  art={<CombatPotionArt potionId={item.potionId} size={42} />}
                   onPress={() => {
                     closeDetail();
                     setDetailPotion(item.potionId);
@@ -276,7 +279,7 @@ export function HeroInventairePanel({
                 highlight={row.isFavorite}
                 selected={equipped}
                 badge={equipped ? 'Équipé' : row.isProtected ? 'Protégé' : undefined}
-                art={<EquipmentItemArt catalogId={row.catalogId} size={44} highlight={row.isFavorite} />}
+                art={<EquipmentItemArt catalogId={row.catalogId} size={48} highlight={row.isFavorite} />}
                 onPress={() => {
                   setDetailPotion(null);
                   setConfirmSell(false);

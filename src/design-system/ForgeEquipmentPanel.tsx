@@ -15,6 +15,7 @@ import { createId } from '../utils/id';
 import { ItemTile } from './ux/ItemTile';
 import { DetailSheet } from './ux/DetailSheet';
 import { EquipmentItemArt } from './art/equipment/EquipmentItemArt';
+import { CombatPotionArt } from './art/equipment/CombatPotionArt';
 import { useContainerGridColumns } from './ux/adaptiveGrid';
 import { UXErrorState } from './ux/EmptyErrorStates';
 import { kingdomUiLock } from '../state/kingdomUiLock';
@@ -25,11 +26,14 @@ type Props = {
   busy: boolean;
   onMessage: (msg: string) => void;
   onRefresh: () => Promise<void>;
+  /** Capture QA sans SQLite (V1-10H-R4). */
+  previewDashboard?: Awaited<ReturnType<typeof getForgeEquipmentDashboard>> | null;
+  resolvePreviewDashboard?: (filter: ForgeFilterSlot) => Awaited<ReturnType<typeof getForgeEquipmentDashboard>>;
 };
 
 type ForgeTab = 'equipment' | 'potions';
 
-export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
+export function ForgeEquipmentPanel({ busy, onMessage, onRefresh, previewDashboard, resolvePreviewDashboard }: Props) {
   const { columns, onGridLayout } = useContainerGridColumns();
   const styles = useThemedStyles((colors) => ({
     title: { ...typography.subtitle, color: colors.gold, marginBottom: spacing.xs },
@@ -50,6 +54,18 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
   const potionCraftNonce = useRef<string | null>(null);
 
   const load = useCallback(async () => {
+    if (resolvePreviewDashboard) {
+      setDash(resolvePreviewDashboard(filter));
+      setLoadError(null);
+      setLoadBusy(false);
+      return;
+    }
+    if (previewDashboard != null) {
+      setDash(previewDashboard);
+      setLoadError(null);
+      setLoadBusy(false);
+      return;
+    }
     setLoadBusy(true);
     setLoadError(null);
     try {
@@ -61,7 +77,7 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
     } finally {
       setLoadBusy(false);
     }
-  }, [filter]);
+  }, [filter, previewDashboard, resolvePreviewDashboard]);
 
   useEffect(() => {
     void load();
@@ -150,7 +166,7 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
                   label={r.name}
                   sublabel={r.owned ? `+${r.upgradeLevel}` : FORGE_RARITY_LABELS[r.rarity as ForgeRarity]}
                   badge={r.owned ? 'Possédé' : undefined}
-                  art={<EquipmentItemArt catalogId={r.catalogId} size={40} />}
+                  art={<EquipmentItemArt catalogId={r.catalogId} size={46} />}
                   onPress={() => {
                     setConfirmCraft(false);
                     setConfirmUpgrade(false);
@@ -172,9 +188,11 @@ export function ForgeEquipmentPanel({ busy, onMessage, onRefresh }: Props) {
           renderItem={({ item: p }) => (
             <View style={{ flex: 1, maxWidth: columns > 1 ? `${100 / columns}%` : '100%' }}>
               <ItemTile
+                compact
                 label={p.name}
                 sublabel={`${p.craftGold} or`}
                 badge="Potion"
+                art={<CombatPotionArt potionId={p.id} size={42} />}
                 onPress={() => {
                   potionCraftNonce.current = null;
                   setDetailPotion(p.id);

@@ -121,7 +121,7 @@ export interface BilanPersonnelPeriodKpi {
   value: string;
 }
 
-async function resolveToday(db: Db, opts: BilanOpts = {}) {
+export async function resolveToday(db: Db, opts: BilanOpts = {}) {
   const profile = await profileRepo.getProfile(db);
   const now = opts.now ?? new Date();
   const timeZone = opts.timeZone ?? profile?.timezone ?? undefined;
@@ -157,7 +157,7 @@ async function maxSessionDurationInLogicalWindow(
   return best;
 }
 
-async function sumScreenFreeOverlapSecInLogicalWindow(
+export async function sumScreenFreeOverlapSecInLogicalWindow(
   db: Db,
   from: string,
   to: string,
@@ -691,15 +691,8 @@ export async function getBilanPeriodOverviewKpis(
     value: Number(proches?.c ?? 0) > 0 ? String(proches?.c) : '—',
   });
 
-  const { startIso: screenStart, endIso: screenEnd } = utcWindowForLogicalDateRange(from, to, ctx.timeZone, ctx.dayStartHour);
-  const screenSec = await db.getFirstAsync<{ sec: number }>(
-    `SELECT COALESCE(SUM(duration_sec), 0) AS sec FROM challenge_sessions
-     WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1
-       AND started_utc < ? AND COALESCE(ended_utc, started_utc) >= ?`,
-    screenEnd,
-    screenStart,
-  );
-  const screenMin = Math.floor(Number(screenSec?.sec ?? 0) / 60);
+  const screenSec = await sumScreenFreeOverlapSecInLogicalWindow(db, from, to, ctx);
+  const screenMin = Math.floor(screenSec / 60);
   out.push({
     categoryId: 'sans_ecran',
     label: HABIT_CATEGORY_BY_ID.sans_ecran.label,

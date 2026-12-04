@@ -2,6 +2,7 @@ import React from 'react';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { ep } from './eloriaPalette';
 import { colors } from '../theme';
+import { REGION_BACKDROP_RENDERERS } from './regionBackdropScenes';
 
 const REGION_TINT: Record<string, [string, string]> = {
   forest: ['#1A3528', '#0E1F1A'],
@@ -23,17 +24,29 @@ type Props = {
   height: number;
 };
 
+/** Décor de combat par région — ciel, relief, sol et premier plan (pas seulement un dégradé). */
 export function RegionCombatBackdropArt({ regionId, width, height }: Props) {
-  const [top, bottom] = REGION_TINT[regionId ?? 'default'] ?? REGION_TINT.default;
+  const key = regionId ?? 'default';
+  const [top, bottom] = REGION_TINT[key] ?? REGION_TINT.default;
+  const Scene = REGION_BACKDROP_RENDERERS[key];
+  const groundY = height * 0.62;
+
   return (
     <Svg width={width} height={height} style={{ position: 'absolute', top: 0, left: 0 }} pointerEvents="none">
       <Defs>
-        <LinearGradient id="regionBg" x1="0" y1="0" x2="0" y2="1">
+        <LinearGradient id={`regionBg-${key}`} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor={top} />
-          <Stop offset="1" stopColor={bottom} />
+          <Stop offset="0.65" stopColor={bottom} />
+          <Stop offset="1" stopColor={colors.bg} />
+        </LinearGradient>
+        <LinearGradient id={`regionGround-${key}`} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={bottom} stopOpacity="0.5" />
+          <Stop offset="1" stopColor="#050A09" stopOpacity="0.95" />
         </LinearGradient>
       </Defs>
-      <Rect x={0} y={0} width={width} height={height} fill="url(#regionBg)" opacity={0.92} />
+      <Rect x={0} y={0} width={width} height={height} fill={`url(#regionBg-${key})`} />
+      {Scene ? <Scene width={width} height={height} groundY={groundY} /> : null}
+      <Rect x={0} y={groundY + 8} width={width} height={height - groundY} fill={`url(#regionGround-${key})`} opacity={0.75} />
     </Svg>
   );
 }

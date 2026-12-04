@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Text, useWindowDimensions, View } from 'react-native';
 import type { KingdomBuildingId } from '../../data/content/kingdomBuildings';
 import { Body, Button } from '../ui';
 import { FantasyPanel } from '../FantasyPanel';
@@ -6,6 +7,8 @@ import { GameIcon } from '../GameIcon';
 import type { EloriaIconId } from '../gameIconRegistry';
 import { ProgressBar } from '../ProgressBar';
 import { spacing, typography, useColors, useThemedStyles } from '../theme';
+import { BuildingSceneArt } from '../art/BuildingSceneArt';
+import { useReduceMotion } from '../useReduceMotion';
 
 const BUILDING_ICON: Record<KingdomBuildingId, EloriaIconId> = {
   bastion: 'zone_bastion',
@@ -51,8 +54,27 @@ export function BuildingUpgradeCard({
   onCancelConfirm,
 }: Props) {
   const palette = useColors();
+  const { width: windowW } = useWindowDimensions();
+  const sceneW = Math.min(320, Math.max(280, Math.floor(windowW - 48)));
+  const reduceMotion = useReduceMotion();
+  const prevLevel = useRef(level);
+  const flash = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (level > prevLevel.current && !reduceMotion) {
+      flash.setValue(0);
+      Animated.sequence([
+        Animated.timing(flash, { toValue: 1, duration: 220, useNativeDriver: true }),
+        Animated.timing(flash, { toValue: 0, duration: 480, useNativeDriver: true }),
+      ]).start();
+    }
+    prevLevel.current = level;
+  }, [flash, level, reduceMotion]);
+
+  const flashScale = flash.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] });
   const styles = useThemedStyles((colors) => ({
     wrap: { marginBottom: spacing.md },
+    sceneWrap: { marginBottom: spacing.sm, alignItems: 'center', borderRadius: 12, overflow: 'hidden' },
     head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
     levelPill: {
       borderRadius: 6,
@@ -76,6 +98,9 @@ export function BuildingUpgradeCard({
   return (
     <View style={styles.wrap} accessibilityRole="summary">
       <FantasyPanel>
+        <Animated.View style={[styles.sceneWrap, { transform: [{ scale: flashScale }], opacity: flash.interpolate({ inputRange: [0, 1], outputRange: [1, 0.92] }) }]}>
+          <BuildingSceneArt buildingId={buildingId} level={level} width={sceneW} height={148} variant="hero" />
+        </Animated.View>
         <View style={styles.head}>
           <GameIcon id={BUILDING_ICON[buildingId]} size={36} color={palette.gold} accessibilityLabel={label} />
           <View style={{ flex: 1 }}>

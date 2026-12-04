@@ -4,19 +4,16 @@ import { Image, type ImageSourcePropType, StyleSheet, View } from 'react-native'
 type Props = {
   source: ImageSourcePropType;
   size: number;
-  /** upscale facteur pour sprites 16×16 */
-  scale?: number;
 };
 
-/** Sprite Kenney pixel art — upscale net sans flou excessif. */
-export function KenneySpriteImage({ source, size, scale = 4 }: Props) {
-  const inner = size / scale;
+/** Sprite bitmap préparé — rendu à la taille cible sans scale interne flou. */
+export function KenneySpriteImage({ source, size }: Props) {
   return (
     <View style={[styles.frame, { width: size, height: size, borderRadius: size * 0.12 }]}>
       <Image
         source={source}
-        style={{ width: inner, height: inner, transform: [{ scaleX: scale }, { scaleY: scale }] }}
-        resizeMode="center"
+        style={{ width: size, height: size }}
+        resizeMode="contain"
         accessibilityIgnoresInvertColors
       />
     </View>

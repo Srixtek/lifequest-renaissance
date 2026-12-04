@@ -40,7 +40,9 @@
     "jest": "^30.5.2",
     "jest-expo": "^58.0.14",
     "typescript": "~6.0.3",
-    "playwright": "^1.57.0"
+    "playwright": "^1.57.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
   },
   "scripts": {
     "start": "expo start",
@@ -53,7 +55,18 @@
     "build:apk": "bash scripts/build-release-apk.sh",
     "qa:visual:config": "npx tsx scripts/export-visual-qa-config.ts",
     "qa:visual:capture": "node scripts/visual-qa-capture.mjs",
-    "qa:visual": "node scripts/qa-visual-verify.mjs"
+    "qa:visual:sync-hashes": "node scripts/sync-capture-metadata-hashes.mjs",
+    "qa:visual": "node scripts/qa-visual-verify.mjs",
+    "qa:visual:integrity": "node scripts/qa-visual-integrity.mjs",
+    "qa:visual:current": "node scripts/qa-visual-current.mjs",
+    "sprites:contact-sheet-r2": "python3 scripts/generate_v1_10h_r2_plates.py",
+    "sprites:prepare": "python3 scripts/prepare_eloria_sprites.py",
+    "sprites:contact-sheet": "python3 scripts/generate_v1_10h_contact_sheet.py",
+    "sprites:contact-sheet-r1": "python3 scripts/generate_v1_10h_r1_contact_sheets.py",
+    "preview:rpg:vite": "vite --config vite.visual.config.ts",
+    "preview:rpg:vite:build": "vite build --config vite.visual.config.ts",
+    "qa:visual:r3:capture": "node scripts/visual-r3-capture.mjs",
+    "qa:visual:r4:capture": "node scripts/visual-r4-capture.mjs"
   },
   "private": true,
   "jest": {

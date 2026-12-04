@@ -1,0 +1,4 @@
+chars_extract/
+micro_extract/
+*.png
+!README.md

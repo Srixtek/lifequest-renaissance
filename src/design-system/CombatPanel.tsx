@@ -335,7 +335,6 @@ export function CombatPanel({
         </View>
         <HpBar
           inScene
-          label={`${combat.heroHp}`}
           current={combat.heroHp}
           max={combat.heroHpMax}
           tint={colors.emerald}
@@ -343,7 +342,6 @@ export function CombatPanel({
         />
         <HpBar
           inScene
-          label={`${combat.enemyHp}`}
           current={combat.enemyHp}
           max={combat.enemyHpMax}
           tint={colors.warn}
@@ -467,10 +465,15 @@ function OutcomeRecap({
   enemyName: string;
 }) {
   const won = combat.outcome === 'victory';
-  const rewardLine = [...combat.log].reverse().find((l) => /bannière|inventaire|or\b/i.test(l));
+  const rewardLine = [...combat.log]
+    .reverse()
+    .find((l) => /bannière|progression|palier|inventaire/i.test(l) && !/or fictif|\+\d+ or/i.test(l));
   return (
     <View style={[styles.outcome, won ? styles.winStage : styles.loseStage]}>
-      <Text style={won ? styles.win : styles.lose}>{won ? 'Victoire' : 'Défaite'}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs }}>
+        {won ? <Text style={{ fontSize: 22 }} accessibilityLabel="Trophée">🏆</Text> : null}
+        <Text style={won ? styles.win : styles.lose}>{won ? 'Victoire' : 'Défaite'}</Text>
+      </View>
       <Text style={styles.outcomeDetail}>
         {CLASS_LABELS[classId]} · {combat.heroHp}/{combat.heroHpMax} PV — {enemyName} · {combat.enemyHp}/
         {combat.enemyHpMax} PV
@@ -555,8 +558,10 @@ function HpBar({
   const pct = max > 0 ? Math.min(1, current / max) : 0;
   if (inScene) {
     return (
-      <View style={[styles.sceneHp, style]}>
-        {label ? <Text style={styles.sceneHpText}>{label}</Text> : null}
+      <View style={[styles.sceneHp, style]} accessibilityLabel={`${current}/${max} PV`}>
+        <Text style={styles.sceneHpText} numberOfLines={1}>
+          {current}/{max}
+        </Text>
         <View style={styles.hpTrackThin}>
           <View style={[styles.hpFill, { width: `${pct * 100}%`, backgroundColor: tint }]} />
         </View>

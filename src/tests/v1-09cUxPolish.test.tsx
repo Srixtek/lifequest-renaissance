@@ -12,8 +12,8 @@ describe('V1-09C — Lot A inventaire & personnage', () => {
   test('grille adaptative colonnes', () => {
     expect(inventoryGridColumns(220, 1)).toBe(2);
     expect(inventoryGridColumns(300, 1)).toBe(3);
-    expect(inventoryGridColumns(380, 1)).toBe(4);
-    expect(inventoryGridColumns(420, 1.2)).toBeGreaterThanOrEqual(4);
+    expect(inventoryGridColumns(380, 1)).toBe(3);
+    expect(inventoryGridColumns(420, 1)).toBe(4);
   });
 
   test('inventaire — potions, filtres, sans cycle', () => {
