@@ -35,6 +35,24 @@ ERROR | Software CPU emulation (-accel off) is not supported. A hardware CPU acc
 
 Correctif appliqué post-run : `ANDROID_I_WANT_MY_TCG=yes` + package `emulator` dans Setup Android SDK (push suivant).
 
+### Run #2 (push `9e1c47a`)
+
+**URL :** https://github.com/Srixtek/lifequest-renaissance/actions/runs/47344939681
+
+| Couche | Résultat | Détail |
+|--------|----------|--------|
+| **Build** | **ÉCHEC (flaky)** | `assembleRelease` — plugin Gradle `foojay-resolver-convention` 1.0.0 non résolu (3 tentatives) |
+| **Assertions Android** | **NON EXÉCUTÉES** | Étapes smoke sautées |
+
+**Erreur exacte (build CI, pas code métier) :**
+
+```text
+Plugin [id: 'org.gradle.toolchains.foojay-resolver-convention', version: '1.0.0'] was not found
+Gradle assembleRelease failed after 3 attempt(s)
+```
+
+**HEAD branche :** `9e1c47a4a937c2b4bdaa2666064bbc2fc09268cf`
+
 ## Lots brief R2
 
 | Lot | Statut | Notes |
