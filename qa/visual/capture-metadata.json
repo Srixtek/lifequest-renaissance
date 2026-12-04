@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-04T11:53:45.283Z",
-  "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+  "generatedAt": "2026-12-04T11:54:03.967Z",
+  "gitSha": "8e63cd58e12f2f4577d79842dd35941b737f8367",
   "solution": "IA-vite-playwright",
   "expoWeb": "ok",
   "crossOriginIsolation": "credentialless+same-origin",
@@ -29,7 +29,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.275Z",
+      "verifiedAt": "2026-12-04T11:54:03.958Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -51,7 +51,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.275Z",
+      "verifiedAt": "2026-12-04T11:54:03.958Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -73,7 +73,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.275Z",
+      "verifiedAt": "2026-12-04T11:54:03.958Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -95,7 +95,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.275Z",
+      "verifiedAt": "2026-12-04T11:54:03.958Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -117,7 +117,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.275Z",
+      "verifiedAt": "2026-12-04T11:54:03.958Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -139,7 +139,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.275Z",
+      "verifiedAt": "2026-12-04T11:54:03.958Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -161,7 +161,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.275Z",
+      "verifiedAt": "2026-12-04T11:54:03.959Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -183,7 +183,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.276Z",
+      "verifiedAt": "2026-12-04T11:54:03.960Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -205,7 +205,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.276Z",
+      "verifiedAt": "2026-12-04T11:54:03.960Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -227,7 +227,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.276Z",
+      "verifiedAt": "2026-12-04T11:54:03.960Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -249,7 +249,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.276Z",
+      "verifiedAt": "2026-12-04T11:54:03.960Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -271,7 +271,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.276Z",
+      "verifiedAt": "2026-12-04T11:54:03.960Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -293,7 +293,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.276Z",
+      "verifiedAt": "2026-12-04T11:54:03.960Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -315,7 +315,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.276Z",
+      "verifiedAt": "2026-12-04T11:54:03.960Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -337,7 +337,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.277Z",
+      "verifiedAt": "2026-12-04T11:54:03.960Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -359,7 +359,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.277Z",
+      "verifiedAt": "2026-12-04T11:54:03.960Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -381,7 +381,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.277Z",
+      "verifiedAt": "2026-12-04T11:54:03.960Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -403,7 +403,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.277Z",
+      "verifiedAt": "2026-12-04T11:54:03.960Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -425,7 +425,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.277Z",
+      "verifiedAt": "2026-12-04T11:54:03.960Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -447,7 +447,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.277Z",
+      "verifiedAt": "2026-12-04T11:54:03.960Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -469,7 +469,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.277Z",
+      "verifiedAt": "2026-12-04T11:54:03.961Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -491,7 +491,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.277Z",
+      "verifiedAt": "2026-12-04T11:54:03.961Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -513,7 +513,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.277Z",
+      "verifiedAt": "2026-12-04T11:54:03.961Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -535,7 +535,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.277Z",
+      "verifiedAt": "2026-12-04T11:54:03.961Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -557,7 +557,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.277Z",
+      "verifiedAt": "2026-12-04T11:54:03.961Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -579,7 +579,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.277Z",
+      "verifiedAt": "2026-12-04T11:54:03.961Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -601,7 +601,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.277Z",
+      "verifiedAt": "2026-12-04T11:54:03.961Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -623,7 +623,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.277Z",
+      "verifiedAt": "2026-12-04T11:54:03.961Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -645,7 +645,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.277Z",
+      "verifiedAt": "2026-12-04T11:54:03.961Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -667,7 +667,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.277Z",
+      "verifiedAt": "2026-12-04T11:54:03.961Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -689,7 +689,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.277Z",
+      "verifiedAt": "2026-12-04T11:54:03.961Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -711,7 +711,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.277Z",
+      "verifiedAt": "2026-12-04T11:54:03.961Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -733,7 +733,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.961Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -755,7 +755,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.961Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -777,7 +777,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.961Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -799,7 +799,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -821,7 +821,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -843,7 +843,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -865,7 +865,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -887,7 +887,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -909,7 +909,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -931,7 +931,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -953,7 +953,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -975,7 +975,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -997,7 +997,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1019,7 +1019,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1041,7 +1041,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1063,7 +1063,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1085,7 +1085,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1107,7 +1107,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1129,7 +1129,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1151,7 +1151,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1173,7 +1173,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1195,7 +1195,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1217,7 +1217,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1239,7 +1239,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1261,7 +1261,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1283,7 +1283,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1305,7 +1305,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1327,7 +1327,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1349,7 +1349,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.278Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1371,7 +1371,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1393,7 +1393,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1415,7 +1415,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.962Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1437,7 +1437,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1459,7 +1459,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1482,7 +1482,7 @@
         "scroll-marker-missing"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1505,7 +1505,7 @@
         "scroll-marker-missing"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1528,7 +1528,7 @@
         "visual-qa-marker-hero-slots"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1551,7 +1551,7 @@
         "visual-qa-marker-hero-slots"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1574,7 +1574,7 @@
         "visual-qa-marker-skills-6"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1597,7 +1597,7 @@
         "visual-qa-marker-skills-6"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1620,7 +1620,7 @@
         "visual-qa-marker-kingdom-buildings"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1643,7 +1643,7 @@
         "visual-qa-marker-kingdom-buildings"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1666,7 +1666,7 @@
         "scroll-marker-missing"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1689,7 +1689,7 @@
         "scroll-marker-missing"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1712,7 +1712,7 @@
         "visual-qa-marker-combat-actions"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1735,7 +1735,7 @@
         "visual-qa-marker-combat-actions"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1757,7 +1757,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1779,7 +1779,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1801,7 +1801,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1823,7 +1823,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.279Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1845,7 +1845,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.280Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1867,7 +1867,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.280Z",
+      "verifiedAt": "2026-12-04T11:54:03.963Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1889,7 +1889,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.280Z",
+      "verifiedAt": "2026-12-04T11:54:03.964Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1911,7 +1911,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-04T11:53:45.280Z",
+      "verifiedAt": "2026-12-04T11:54:03.964Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1934,7 +1934,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.280Z",
+      "verifiedAt": "2026-12-04T11:54:03.964Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:17:52.834Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -1958,7 +1958,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.280Z",
+      "verifiedAt": "2026-12-04T11:54:03.964Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:17:53.939Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -1982,7 +1982,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.280Z",
+      "verifiedAt": "2026-12-04T11:54:03.964Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:17:55.021Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2006,7 +2006,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.280Z",
+      "verifiedAt": "2026-12-04T11:54:03.964Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:17:56.162Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2030,7 +2030,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.280Z",
+      "verifiedAt": "2026-12-04T11:54:03.964Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:17:57.220Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2054,7 +2054,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.280Z",
+      "verifiedAt": "2026-12-04T11:54:03.964Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:17:58.288Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2078,7 +2078,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.280Z",
+      "verifiedAt": "2026-12-04T11:54:03.964Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:17:59.369Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2102,7 +2102,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.280Z",
+      "verifiedAt": "2026-12-04T11:54:03.964Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:00.450Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2126,7 +2126,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.280Z",
+      "verifiedAt": "2026-12-04T11:54:03.964Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:01.558Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2150,7 +2150,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.280Z",
+      "verifiedAt": "2026-12-04T11:54:03.964Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:02.628Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2174,7 +2174,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.280Z",
+      "verifiedAt": "2026-12-04T11:54:03.964Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:03.704Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2198,7 +2198,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "verifiedAt": "2026-12-04T11:54:03.964Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:04.806Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2222,7 +2222,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "verifiedAt": "2026-12-04T11:54:03.964Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:05.865Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2246,7 +2246,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "verifiedAt": "2026-12-04T11:54:03.964Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:06.935Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2270,7 +2270,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "verifiedAt": "2026-12-04T11:54:03.965Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:08.047Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2294,7 +2294,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "verifiedAt": "2026-12-04T11:54:03.965Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:09.162Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2318,7 +2318,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "verifiedAt": "2026-12-04T11:54:03.965Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:10.246Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2342,7 +2342,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "verifiedAt": "2026-12-04T11:54:03.965Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:11.297Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2366,7 +2366,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "verifiedAt": "2026-12-04T11:54:03.965Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:12.387Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2390,7 +2390,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "verifiedAt": "2026-12-04T11:54:03.965Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:13.454Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2415,7 +2415,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "verifiedAt": "2026-12-04T11:54:03.965Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:28.834Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2440,7 +2440,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "verifiedAt": "2026-12-04T11:54:03.965Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:29.482Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2465,7 +2465,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "verifiedAt": "2026-12-04T11:54:03.965Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:30.085Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2490,7 +2490,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "verifiedAt": "2026-12-04T11:54:03.965Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:30.682Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2515,7 +2515,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "verifiedAt": "2026-12-04T11:54:03.965Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:31.285Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2540,7 +2540,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "verifiedAt": "2026-12-04T11:54:03.965Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:31.918Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2565,7 +2565,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "verifiedAt": "2026-12-04T11:54:03.965Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:32.574Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2590,7 +2590,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "verifiedAt": "2026-12-04T11:54:03.966Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:33.229Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2615,7 +2615,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "verifiedAt": "2026-12-04T11:54:03.966Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:34.066Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2640,7 +2640,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "verifiedAt": "2026-12-04T11:54:03.966Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:34.869Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2665,7 +2665,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "verifiedAt": "2026-12-04T11:54:03.966Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:35.602Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2690,7 +2690,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "verifiedAt": "2026-12-04T11:54:03.966Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:36.253Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2715,7 +2715,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "verifiedAt": "2026-12-04T11:54:03.966Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:36.856Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2740,7 +2740,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "verifiedAt": "2026-12-04T11:54:03.966Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:37.455Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2765,7 +2765,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "verifiedAt": "2026-12-04T11:54:03.966Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:38.068Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2790,7 +2790,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "verifiedAt": "2026-12-04T11:54:03.966Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:38.690Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2815,7 +2815,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "verifiedAt": "2026-12-04T11:54:03.966Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:39.341Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2840,7 +2840,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "verifiedAt": "2026-12-04T11:54:03.966Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:40.022Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2865,7 +2865,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "verifiedAt": "2026-12-04T11:54:03.966Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:40.627Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2890,7 +2890,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.283Z",
+      "verifiedAt": "2026-12-04T11:54:03.966Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:41.226Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2915,7 +2915,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.283Z",
+      "verifiedAt": "2026-12-04T11:54:03.966Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:41.837Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2940,7 +2940,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.283Z",
+      "verifiedAt": "2026-12-04T11:54:03.966Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:42.470Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2965,7 +2965,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.283Z",
+      "verifiedAt": "2026-12-04T11:54:03.967Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:43.105Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -2990,7 +2990,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.283Z",
+      "verifiedAt": "2026-12-04T11:54:03.967Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:43.774Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -3015,7 +3015,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.283Z",
+      "verifiedAt": "2026-12-04T11:54:03.967Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:44.454Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -3040,7 +3040,7 @@
         "vite-ia-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T11:53:45.283Z",
+      "verifiedAt": "2026-12-04T11:54:03.967Z",
       "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
       "capturedAt": "2026-12-04T11:53:45.105Z",
       "renderSourceFingerprint": "0222b2746c258019"
@@ -3419,7 +3419,7 @@
   "harnessRoute": "/tools/visual-preview",
   "config": "qa/visual/visual-qa-config.json",
   "provenance": {
-    "lastMetadataSyncAt": "2026-12-04T11:53:45.283Z",
+    "lastMetadataSyncAt": "2026-12-04T11:54:03.967Z",
     "previousCaptureRunSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
     "note": "Les pngHash sont toujours lus depuis les fichiers ; historical = PNG d’un run antérieur mais hash OK."
   },
