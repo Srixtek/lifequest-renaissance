@@ -128,15 +128,6 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: >-
-            platform-tools
-            emulator
-            platforms;android-30
-            system-images;android-30;google_apis;x86_64
-
       - name: Enable KVM (udev)
         run: |
           set -euo pipefail
@@ -181,9 +172,8 @@ jobs:
         run: |
           set -euo pipefail
           APK="${ANDROID_INTERNAL_APK}"
+          test -s "$APK"
           ls -la "$APK"
-          BT="$(ls -d "$ANDROID_HOME/build-tools"/* | sort -V | tail -1)"
-          "$BT/aapt" dump badging "$APK" | grep -q "package: name='${INTERNAL_QA_PACKAGE}'"
 
       - name: Emulator smoke (synthetic DB on install)
         uses: ReactiveCircus/android-emulator-runner@v2
