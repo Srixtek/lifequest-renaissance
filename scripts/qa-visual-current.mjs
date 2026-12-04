@@ -82,6 +82,12 @@ for (const shot of shots) {
     console.error(`qa:visual:current — captureStatus mismatch: ${fileName}`);
     failed = true;
   }
+  if (shot.captureStatus === 'loading' || shot.captureStatus === 'invalid') {
+    console.error(
+      `qa:visual:current — capture « ${shot.captureStatus} » invalide pour validation: ${fileName} (recapturer hors état chargement)`,
+    );
+    failed = true;
+  }
 }
 
 if (failed) process.exit(1);
