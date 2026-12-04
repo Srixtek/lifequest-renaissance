@@ -302,19 +302,81 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
         <Body muted>Aucune mission proposée aujourd&apos;hui — reviens demain ou vérifie tes habitudes actives.</Body>
       ) : null}
 
-      {block.cards.map((c) => (
-        <MissionCard
-          key={c.offerId}
-          card={c}
-          busy={busy}
-          slotsFull={block.slotsFull}
-          onAccept={() => void accept(c)}
-          onReplace={() => void replace(c)}
-          onClaim={() => void claim(c)}
-          onAbandon={() => void abandon(c)}
-          onOpen={() => onOpenActivity(resolveDailyOpenRoute(c))}
-        />
-      ))}
+      {block.cards.some((c) => c.state === 'ready') ? (
+        <>
+          <Text style={[styles.heading, { fontSize: 14, marginTop: spacing.sm }]}>À réclamer</Text>
+          {block.cards
+            .filter((c) => c.state === 'ready')
+            .map((c) => (
+              <MissionCard
+                key={c.offerId}
+                card={c}
+                busy={busy}
+                slotsFull={block.slotsFull}
+                onAccept={() => void accept(c)}
+                onReplace={() => void replace(c)}
+                onClaim={() => void claim(c)}
+                onAbandon={() => void abandon(c)}
+                onOpen={() => onOpenActivity(resolveDailyOpenRoute(c))}
+              />
+            ))}
+        </>
+      ) : null}
+      {block.cards.some((c) => c.state === 'active') ? (
+        <>
+          <Text style={[styles.heading, { fontSize: 14, marginTop: spacing.sm }]}>En cours</Text>
+          {block.cards
+            .filter((c) => c.state === 'active')
+            .map((c) => (
+              <MissionCard
+                key={c.offerId}
+                card={c}
+                busy={busy}
+                slotsFull={block.slotsFull}
+                onAccept={() => void accept(c)}
+                onReplace={() => void replace(c)}
+                onClaim={() => void claim(c)}
+                onAbandon={() => void abandon(c)}
+                onOpen={() => onOpenActivity(resolveDailyOpenRoute(c))}
+              />
+            ))}
+        </>
+      ) : null}
+      {block.cards.some((c) => c.state === 'offered') ? (
+        <>
+          <Text style={[styles.heading, { fontSize: 14, marginTop: spacing.sm }]}>Disponibles</Text>
+          {block.cards
+            .filter((c) => c.state === 'offered')
+            .map((c) => (
+              <MissionCard
+                key={c.offerId}
+                card={c}
+                busy={busy}
+                slotsFull={block.slotsFull}
+                onAccept={() => void accept(c)}
+                onReplace={() => void replace(c)}
+                onClaim={() => void claim(c)}
+                onAbandon={() => void abandon(c)}
+                onOpen={() => onOpenActivity(resolveDailyOpenRoute(c))}
+              />
+            ))}
+        </>
+      ) : null}
+      {block.cards
+        .filter((c) => !['ready', 'active', 'offered'].includes(c.state))
+        .map((c) => (
+          <MissionCard
+            key={c.offerId}
+            card={c}
+            busy={busy}
+            slotsFull={block.slotsFull}
+            onAccept={() => void accept(c)}
+            onReplace={() => void replace(c)}
+            onClaim={() => void claim(c)}
+            onAbandon={() => void abandon(c)}
+            onOpen={() => onOpenActivity(resolveDailyOpenRoute(c))}
+          />
+        ))}
 
       <CollapsibleSection title="Infos missions du jour" hint="Règles et historique" defaultOpen={false}>
         <Body muted>

@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-04T00:18:13.493Z",
-  "gitSha": "86239dca666a963db895a12913c349a222926006",
-  "solution": "R4-vite-playwright",
+  "generatedAt": "2026-12-04T11:53:45.283Z",
+  "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+  "solution": "IA-vite-playwright",
   "expoWeb": "ok",
   "crossOriginIsolation": "credentialless+same-origin",
   "shotCount": 86,
@@ -29,7 +29,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.383Z",
+      "verifiedAt": "2026-12-04T11:53:45.275Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -51,7 +51,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.383Z",
+      "verifiedAt": "2026-12-04T11:53:45.275Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -73,7 +73,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.383Z",
+      "verifiedAt": "2026-12-04T11:53:45.275Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -95,7 +95,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.384Z",
+      "verifiedAt": "2026-12-04T11:53:45.275Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -117,7 +117,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.384Z",
+      "verifiedAt": "2026-12-04T11:53:45.275Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -139,7 +139,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.384Z",
+      "verifiedAt": "2026-12-04T11:53:45.275Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -161,7 +161,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.384Z",
+      "verifiedAt": "2026-12-04T11:53:45.275Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -183,7 +183,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.384Z",
+      "verifiedAt": "2026-12-04T11:53:45.276Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -205,7 +205,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.384Z",
+      "verifiedAt": "2026-12-04T11:53:45.276Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -227,7 +227,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.384Z",
+      "verifiedAt": "2026-12-04T11:53:45.276Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -249,7 +249,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "verifiedAt": "2026-12-04T11:53:45.276Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -271,7 +271,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "verifiedAt": "2026-12-04T11:53:45.276Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -293,7 +293,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "verifiedAt": "2026-12-04T11:53:45.276Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -315,7 +315,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "verifiedAt": "2026-12-04T11:53:45.276Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -337,7 +337,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "verifiedAt": "2026-12-04T11:53:45.277Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -359,7 +359,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "verifiedAt": "2026-12-04T11:53:45.277Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -381,7 +381,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "verifiedAt": "2026-12-04T11:53:45.277Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -403,7 +403,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "verifiedAt": "2026-12-04T11:53:45.277Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -425,7 +425,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "verifiedAt": "2026-12-04T11:53:45.277Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -447,7 +447,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "verifiedAt": "2026-12-04T11:53:45.277Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -469,7 +469,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "verifiedAt": "2026-12-04T11:53:45.277Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -491,7 +491,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "verifiedAt": "2026-12-04T11:53:45.277Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -513,7 +513,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "verifiedAt": "2026-12-04T11:53:45.277Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -535,7 +535,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "verifiedAt": "2026-12-04T11:53:45.277Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -557,7 +557,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "verifiedAt": "2026-12-04T11:53:45.277Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -579,7 +579,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "verifiedAt": "2026-12-04T11:53:45.277Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -601,7 +601,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.385Z",
+      "verifiedAt": "2026-12-04T11:53:45.277Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -623,7 +623,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.386Z",
+      "verifiedAt": "2026-12-04T11:53:45.277Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -645,7 +645,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.386Z",
+      "verifiedAt": "2026-12-04T11:53:45.277Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -667,7 +667,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.386Z",
+      "verifiedAt": "2026-12-04T11:53:45.277Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -689,7 +689,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.386Z",
+      "verifiedAt": "2026-12-04T11:53:45.277Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -711,7 +711,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.386Z",
+      "verifiedAt": "2026-12-04T11:53:45.277Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -733,7 +733,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.386Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -755,7 +755,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -777,7 +777,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -799,7 +799,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -821,7 +821,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -843,7 +843,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -865,7 +865,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -887,7 +887,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -909,7 +909,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -931,7 +931,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -953,7 +953,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -975,7 +975,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -997,7 +997,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1019,7 +1019,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1041,7 +1041,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1063,7 +1063,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1085,7 +1085,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1107,7 +1107,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1129,7 +1129,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1151,7 +1151,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1173,7 +1173,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1195,7 +1195,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1217,7 +1217,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1239,7 +1239,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1261,7 +1261,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1283,7 +1283,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1305,7 +1305,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1327,7 +1327,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1349,7 +1349,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "verifiedAt": "2026-12-04T11:53:45.278Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1371,7 +1371,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1393,7 +1393,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1415,7 +1415,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1437,7 +1437,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1459,7 +1459,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1482,7 +1482,7 @@
         "scroll-marker-missing"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1505,7 +1505,7 @@
         "scroll-marker-missing"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1528,7 +1528,7 @@
         "visual-qa-marker-hero-slots"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1551,7 +1551,7 @@
         "visual-qa-marker-hero-slots"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1574,7 +1574,7 @@
         "visual-qa-marker-skills-6"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1597,7 +1597,7 @@
         "visual-qa-marker-skills-6"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.388Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1620,7 +1620,7 @@
         "visual-qa-marker-kingdom-buildings"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1643,7 +1643,7 @@
         "visual-qa-marker-kingdom-buildings"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1666,7 +1666,7 @@
         "scroll-marker-missing"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1689,7 +1689,7 @@
         "scroll-marker-missing"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1712,7 +1712,7 @@
         "visual-qa-marker-combat-actions"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1735,7 +1735,7 @@
         "visual-qa-marker-combat-actions"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1757,7 +1757,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1779,7 +1779,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1801,7 +1801,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1823,7 +1823,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "verifiedAt": "2026-12-04T11:53:45.279Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1845,7 +1845,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "verifiedAt": "2026-12-04T11:53:45.280Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1867,7 +1867,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "verifiedAt": "2026-12-04T11:53:45.280Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1889,7 +1889,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.389Z",
+      "verifiedAt": "2026-12-04T11:53:45.280Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1911,7 +1911,7 @@
         "visual-qa-ready"
       ],
       "captureStatus": "historical",
-      "verifiedAt": "2026-12-03T19:37:41.390Z",
+      "verifiedAt": "2026-12-04T11:53:45.280Z",
       "captureGitSha": "409c2280c58be302a385195aa3cef68dfda102f8",
       "capturedAt": "2026-12-03T19:00:39.241Z"
     },
@@ -1934,7 +1934,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:52.834Z",
+      "verifiedAt": "2026-12-04T11:53:45.280Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:17:52.834Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -1958,7 +1958,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:53.939Z",
+      "verifiedAt": "2026-12-04T11:53:45.280Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:17:53.939Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -1982,7 +1982,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:55.021Z",
+      "verifiedAt": "2026-12-04T11:53:45.280Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:17:55.021Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2006,7 +2006,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:56.162Z",
+      "verifiedAt": "2026-12-04T11:53:45.280Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:17:56.162Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2030,7 +2030,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:57.220Z",
+      "verifiedAt": "2026-12-04T11:53:45.280Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:17:57.220Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2054,7 +2054,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:58.288Z",
+      "verifiedAt": "2026-12-04T11:53:45.280Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:17:58.288Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2078,7 +2078,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:59.369Z",
+      "verifiedAt": "2026-12-04T11:53:45.280Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:17:59.369Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2102,7 +2102,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:18:00.450Z",
+      "verifiedAt": "2026-12-04T11:53:45.280Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:00.450Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2126,7 +2126,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:18:01.558Z",
+      "verifiedAt": "2026-12-04T11:53:45.280Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:01.558Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2150,7 +2150,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:18:02.628Z",
+      "verifiedAt": "2026-12-04T11:53:45.280Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:02.628Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2174,7 +2174,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:18:03.704Z",
+      "verifiedAt": "2026-12-04T11:53:45.280Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:03.704Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2198,7 +2198,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:18:04.806Z",
+      "verifiedAt": "2026-12-04T11:53:45.281Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:04.806Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2222,7 +2222,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:18:05.865Z",
+      "verifiedAt": "2026-12-04T11:53:45.281Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:05.865Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2246,7 +2246,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:18:06.935Z",
+      "verifiedAt": "2026-12-04T11:53:45.281Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:06.935Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2270,7 +2270,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:18:08.047Z",
+      "verifiedAt": "2026-12-04T11:53:45.281Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:08.047Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2294,7 +2294,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:18:09.162Z",
+      "verifiedAt": "2026-12-04T11:53:45.281Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:09.162Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2318,7 +2318,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:18:10.246Z",
+      "verifiedAt": "2026-12-04T11:53:45.281Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:10.246Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2342,7 +2342,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:18:11.297Z",
+      "verifiedAt": "2026-12-04T11:53:45.281Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:11.297Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2366,7 +2366,7 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:18:12.387Z",
+      "verifiedAt": "2026-12-04T11:53:45.281Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:12.387Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
@@ -2390,10 +2390,660 @@
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:18:13.454Z",
+      "verifiedAt": "2026-12-04T11:53:45.281Z",
       "captureGitSha": "86239dca666a963db895a12913c349a222926006",
       "capturedAt": "2026-12-04T00:18:13.454Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
+    },
+    {
+      "captureId": "IA01",
+      "label": "Accueil",
+      "screen": "home",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA01-classic-360x800.png",
+      "url": "http://127.0.0.1:5199/?screen=home",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "a9e47c2124dbdef0",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:28.834Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA01",
+      "label": "Accueil",
+      "screen": "home",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA01-narrow-320x640.png",
+      "url": "http://127.0.0.1:5199/?screen=home",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "f7eeb6b23e58e535",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:29.482Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA02",
+      "label": "Habitudes",
+      "screen": "habits",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA02-classic-360x800.png",
+      "url": "http://127.0.0.1:5199/?screen=habits",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "945c60b763927ee6",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:30.085Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA02",
+      "label": "Habitudes",
+      "screen": "habits",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA02-narrow-320x640.png",
+      "url": "http://127.0.0.1:5199/?screen=habits",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "c55d8095c716ff30",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:30.682Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA03",
+      "label": "Missions",
+      "screen": "missions",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA03-classic-360x800.png",
+      "url": "http://127.0.0.1:5199/?screen=missions",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "9340850bdbd1aed1",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:31.285Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA03",
+      "label": "Missions",
+      "screen": "missions",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA03-narrow-320x640.png",
+      "url": "http://127.0.0.1:5199/?screen=missions",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "87dbd2533a60029a",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.281Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:31.918Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA04",
+      "label": "Vape",
+      "screen": "daily-vape",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA04-classic-360x800.png",
+      "url": "http://127.0.0.1:5199/?screen=daily-vape",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "72f36511ba50ff93",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:32.574Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA04",
+      "label": "Vape",
+      "screen": "daily-vape",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA04-narrow-320x640.png",
+      "url": "http://127.0.0.1:5199/?screen=daily-vape",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "65bb7234e26721a8",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:33.229Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA05",
+      "label": "Alcool",
+      "screen": "daily-alcool",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA05-classic-360x800.png",
+      "url": "http://127.0.0.1:5199/?screen=daily-alcool",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "cbfff0ada7db07b4",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:34.066Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA05",
+      "label": "Alcool",
+      "screen": "daily-alcool",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA05-narrow-320x640.png",
+      "url": "http://127.0.0.1:5199/?screen=daily-alcool",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "bcbb7824de3d3414",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:34.869Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA06",
+      "label": "Sport",
+      "screen": "daily-sport",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA06-classic-360x800.png",
+      "url": "http://127.0.0.1:5199/?screen=daily-sport",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "6b799271c1c2f4a7",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:35.602Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA06",
+      "label": "Sport",
+      "screen": "daily-sport",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA06-narrow-320x640.png",
+      "url": "http://127.0.0.1:5199/?screen=daily-sport",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "63ecc5cb15b3c289",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:36.253Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA07",
+      "label": "Proches",
+      "screen": "daily-proches",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA07-classic-360x800.png",
+      "url": "http://127.0.0.1:5199/?screen=daily-proches",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "39e9ccf8c5f06aa0",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:36.856Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA07",
+      "label": "Proches",
+      "screen": "daily-proches",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA07-narrow-320x640.png",
+      "url": "http://127.0.0.1:5199/?screen=daily-proches",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "e86a010ff456de7b",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:37.455Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA08",
+      "label": "Sans écran",
+      "screen": "daily-sans-ecran",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA08-classic-360x800.png",
+      "url": "http://127.0.0.1:5199/?screen=daily-sans-ecran",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "e732600877f87579",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:38.068Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA08",
+      "label": "Sans écran",
+      "screen": "daily-sans-ecran",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA08-narrow-320x640.png",
+      "url": "http://127.0.0.1:5199/?screen=daily-sans-ecran",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "64a40381f7126658",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:38.690Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA09",
+      "label": "Pornographie",
+      "screen": "daily-porn",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA09-classic-360x800.png",
+      "url": "http://127.0.0.1:5199/?screen=daily-porn",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "34b5f5ae08bdbf63",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:39.341Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA09",
+      "label": "Pornographie",
+      "screen": "daily-porn",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA09-narrow-320x640.png",
+      "url": "http://127.0.0.1:5199/?screen=daily-porn",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "4153820442665b6f",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:40.022Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA10",
+      "label": "Divers",
+      "screen": "daily-divers",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA10-classic-360x800.png",
+      "url": "http://127.0.0.1:5199/?screen=daily-divers",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "b2ed2e77097738db",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.282Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:40.627Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA10",
+      "label": "Divers",
+      "screen": "daily-divers",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA10-narrow-320x640.png",
+      "url": "http://127.0.0.1:5199/?screen=daily-divers",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "7c23d21359a9ff30",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.283Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:41.226Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA11",
+      "label": "Bilan général",
+      "screen": "bilan",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA11-classic-360x800.png",
+      "url": "http://127.0.0.1:5199/?screen=bilan",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "9d72638cb949edaf",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.283Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:41.837Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA11",
+      "label": "Bilan général",
+      "screen": "bilan",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA11-narrow-320x640.png",
+      "url": "http://127.0.0.1:5199/?screen=bilan",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "7a57d6c78bfb4089",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.283Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:42.470Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA12",
+      "label": "Bilan sport détaillé",
+      "screen": "bilan-sport",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA12-classic-360x800.png",
+      "url": "http://127.0.0.1:5199/?screen=bilan-sport",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "fa133c381d6fd01f",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.283Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:43.105Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA12",
+      "label": "Bilan sport détaillé",
+      "screen": "bilan-sport",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA12-narrow-320x640.png",
+      "url": "http://127.0.0.1:5199/?screen=bilan-sport",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "f8212c0406854d96",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.283Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:43.774Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA13",
+      "label": "Bilan alcool détaillé",
+      "screen": "bilan-alcool",
+      "viewport": "classic",
+      "width": 360,
+      "height": 800,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA13-classic-360x800.png",
+      "url": "http://127.0.0.1:5199/?screen=bilan-alcool",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "d160bb36a2edba74",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.283Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:44.454Z",
+      "renderSourceFingerprint": "0222b2746c258019"
+    },
+    {
+      "captureId": "IA13",
+      "label": "Bilan alcool détaillé",
+      "screen": "bilan-alcool",
+      "viewport": "narrow",
+      "width": 320,
+      "height": 640,
+      "renderType": "fullPage",
+      "captureKind": "production-component",
+      "scrollMarker": null,
+      "scrollY": 0,
+      "path": "qa/visual/captures/IA13-narrow-320x640.png",
+      "url": "http://127.0.0.1:5199/?screen=bilan-alcool",
+      "gitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "pngHash": "fe783098b19cb165",
+      "assertions": [
+        "visual-qa-ready",
+        "vite-ia-harness"
+      ],
+      "captureStatus": "current",
+      "verifiedAt": "2026-12-04T11:53:45.283Z",
+      "captureGitSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+      "capturedAt": "2026-12-04T11:53:45.105Z",
+      "renderSourceFingerprint": "0222b2746c258019"
     }
   ],
   "log": [
@@ -2769,14 +3419,14 @@
   "harnessRoute": "/tools/visual-preview",
   "config": "qa/visual/visual-qa-config.json",
   "provenance": {
-    "lastMetadataSyncAt": "2026-12-03T19:37:41.390Z",
-    "previousCaptureRunSha": "db476c5daff84a58d618332925c52b593346dfaa",
-    "note": "Les pngHash sont toujours lus depuis les fichiers ; historical = PNG d’un run antérieur mais hash OK.",
-    "r3_note": "Captures H3-01…H3-10 au HEAD via Vite (sans SQLite)",
-    "r4_note": "Captures H3 + 320/393 via Vite · empreinte sources dans renderSourceFingerprint"
+    "lastMetadataSyncAt": "2026-12-04T11:53:45.283Z",
+    "previousCaptureRunSha": "6d36676f09b872e3b3fe0e042c3ed0679151f821",
+    "note": "Les pngHash sont toujours lus depuis les fichiers ; historical = PNG d’un run antérieur mais hash OK."
   },
   "viteHarness": "visual-vite/main.tsx",
   "r3ShotCount": 10,
-  "renderSourceFingerprint": "5a02dde279e0732e",
-  "r4ShotCount": 20
+  "renderSourceFingerprint": "0222b2746c258019",
+  "r4ShotCount": 20,
+  "iaShotCount": 26,
+  "iaManifestRequired": true
 }

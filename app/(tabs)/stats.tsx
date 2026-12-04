@@ -5,7 +5,7 @@ import { Body, Chip, TabScrollView } from '@/src/design-system/ui';
 import { HabitCategoryIcon } from '@/src/design-system/HabitCategoryIcon';
 import { MonthlyCalendar } from '@/src/design-system/MonthlyCalendar';
 import { BilanRecordGrid } from '@/src/design-system/BilanRecordGrid';
-import { BilanBarChart, BilanLineChart, BilanPieChart, BilanViewTabs } from '@/src/design-system/BilanCharts';
+import { BilanBarChart, BilanLineChart, BilanViewTabs } from '@/src/design-system/BilanCharts';
 import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
 import { spacing, useColors, useThemedStyles } from '@/src/design-system/theme';
 import { useAppStore } from '@/src/state/appStore';
@@ -28,7 +28,6 @@ import {
   type BilanCategoryFilter,
   getBilanOverview,
   getBilanRecords,
-  getCategoryDistribution,
   getEvolutionSeries,
   evolutionSeriesUnit,
   defaultEvolutionMetric,
@@ -41,7 +40,6 @@ import {
   type BilanPersonnelPeriodKpi,
   getPornCategoryKpis,
   getPornMonthDayVisuals,
-  type BilanDistributionSlice,
   type BilanOverviewLine,
   type BilanRecordLine,
 } from '@/src/domain/services/bilanAdvancedService';
@@ -107,7 +105,6 @@ export default function StatsScreen() {
   const [dayActions, setDayActions] = useState<BilanDayAction[]>([]);
   const [overview, setOverview] = useState<BilanOverviewLine[]>([]);
   const [records, setRecords] = useState<BilanRecordLine[]>([]);
-  const [distribution, setDistribution] = useState<BilanDistributionSlice[]>([]);
   const [evolution, setEvolution] = useState<ChartBucket[]>([]);
   const [periodOverviewKpis, setPeriodOverviewKpis] = useState<BilanPeriodCategoryKpi[]>([]);
   const [personnelKpi, setPersonnelKpi] = useState<BilanPersonnelPeriodKpi | null>(null);
@@ -159,7 +156,6 @@ export default function StatsScreen() {
             : await getDayActions(db, selectedDate, habitCategoryId);
         const overviewNext = await getBilanOverview(db, period, periodAnchor);
         const recordsNext = await getBilanRecords(db, categoryFilter, period, periodAnchor);
-        const distributionNext = await getCategoryDistribution(db, period, periodAnchor);
         const overviewKpisNext = await getBilanPeriodOverviewKpis(db, period, periodAnchor);
         const personnelNext = await getBilanPersonnelPeriodKpi(db, period, periodAnchor);
         const metric =
@@ -171,7 +167,6 @@ export default function StatsScreen() {
         setDayActions(dayActionsNext);
         setOverview(overviewNext);
         setRecords(recordsNext);
-        setDistribution(distributionNext);
         setPeriodOverviewKpis(overviewKpisNext);
         setPersonnelKpi(personnelNext);
         setEvolution(evolutionNext);
@@ -308,12 +303,6 @@ export default function StatsScreen() {
                 <Body muted>{personnelKpi.label}</Body>
                 <Text style={styles.kpiVal}>{personnelKpi.value}</Text>
               </View>
-            </View>
-          ) : null}
-          {distribution.length > 0 ? (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Répartition (période)</Text>
-              <BilanPieChart slices={distribution} />
             </View>
           ) : null}
           {evolutionPoints.some((p) => p.value != null) ? (

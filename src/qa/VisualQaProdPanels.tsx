@@ -17,6 +17,7 @@ import { getBilanRecords, type BilanRecordLine } from '../domain/services/bilanA
 import { getMonthDayVisuals, type BilanMonthDay } from '../domain/services/bilanAnalyticsService';
 import { useAppStore } from '../state/appStore';
 import { VISUAL_QA_SCREEN_ORDER, type VisualQaScreenId } from './visualFixtures';
+import { VISUAL_DAILY_HARNESS_SCREENS, VisualQaDailyPanels } from './VisualQaDailyPanels';
 
 function fixtureTestId(screen: VisualQaScreenId): string {
   const fx = VISUAL_QA_SCREEN_ORDER.find((s) => s.id === screen)?.fixture ?? 'X';
@@ -30,6 +31,9 @@ type Props = {
 };
 
 export function VisualQaProdPanels({ screen }: Props) {
+  if (VISUAL_DAILY_HARNESS_SCREENS.includes(screen)) {
+    return <VisualQaDailyPanels screen={screen} />;
+  }
   const profile = useAppStore((s) => s.profile);
   const [bilanRecords, setBilanRecords] = useState<BilanRecordLine[]>([]);
   const [monthDays, setMonthDays] = useState<BilanMonthDay[]>([]);

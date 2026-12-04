@@ -8,9 +8,11 @@ import { HeroSkillTreeGrid } from '../design-system/hero/HeroSkillTreeGrid';
 import { EloriaCampaignPanel } from '../design-system/EloriaCampaignPanel';
 import { KingdomZoneGrid } from '../design-system/KingdomZoneGrid';
 import { ThemeProvider } from '../design-system/ThemeProvider';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { spacing, typography } from '../design-system/theme';
 import { showRewardNotification } from '../state/rewardNotificationStore';
 import { VisualQaProdPanels } from './VisualQaProdPanels';
+import { VISUAL_DAILY_HARNESS_SCREENS, VisualQaDailyPanels } from './VisualQaDailyPanels';
 import { ForgeEquipmentPanel } from '../design-system/ForgeEquipmentPanel';
 import { BuildingUpgradeCard } from '../design-system/kingdom/BuildingUpgradeCard';
 import { EquipmentCatalogGrid } from './EquipmentCatalogGrid';
@@ -36,6 +38,15 @@ const PROD_PANEL_SCREENS: VisualQaScreenId[] = [
   'missions',
   'chronos',
   'bilan',
+  'bilan-sport',
+  'bilan-alcool',
+  'daily-vape',
+  'daily-alcool',
+  'daily-sport',
+  'daily-proches',
+  'daily-sans-ecran',
+  'daily-porn',
+  'daily-divers',
   'forge',
 ];
 
@@ -104,16 +115,28 @@ export function VisualQaHarness({
   const contentReady = !needsProdDb || dbReady;
 
   const content = () => {
+    if (VISUAL_DAILY_HARNESS_SCREENS.includes(screen) && (!requireProdDb || !dbReady)) {
+      return <VisualQaDailyPanels screen={screen} />;
+    }
     if (PROD_PANEL_SCREENS.includes(screen) && dbReady) {
       return <VisualQaProdPanels screen={screen} />;
     }
     switch (screen) {
       case 'home':
-        return (
-          <View accessibilityLabel={`Fixture ${fixtureLabel}`} testID={`visual-qa-fixture-${fixtureLabel}`}>
-            <Text style={typography.title}>Accueil — en attente seed</Text>
-          </View>
-        );
+      case 'habits':
+      case 'missions':
+      case 'chronos':
+      case 'bilan':
+      case 'bilan-sport':
+      case 'bilan-alcool':
+      case 'daily-vape':
+      case 'daily-alcool':
+      case 'daily-sport':
+      case 'daily-proches':
+      case 'daily-sans-ecran':
+      case 'daily-porn':
+      case 'daily-divers':
+        return <VisualQaDailyPanels screen={screen} />;
       case 'character':
         return (
           <View accessibilityLabel={`Fixture ${fixtureLabel}`} testID={`visual-qa-fixture-${fixtureLabel}`}>
@@ -230,15 +253,6 @@ export function VisualQaHarness({
             </View>
           </View>
         );
-      case 'habits':
-      case 'missions':
-      case 'chronos':
-      case 'bilan':
-        return (
-          <View testID={`visual-qa-fixture-${fixtureLabel}`} accessibilityLabel={`Fixture ${fixtureLabel}`}>
-            <Text style={typography.body}>Chargement composants prod…</Text>
-          </View>
-        );
       case 'skills':
         return (
           <View accessibilityLabel={`Fixture I`} testID="visual-qa-fixture-I">
@@ -290,22 +304,26 @@ export function VisualQaHarness({
 
   if (seedError) {
     return (
-      <ThemeProvider>
+      <SafeAreaProvider>
+        <ThemeProvider>
         <View testID="visual-qa-error" style={{ flex: 1, padding: spacing.md, justifyContent: 'center' }}>
           <Text style={typography.subtitle}>Seed QA refusé</Text>
           <Text style={typography.caption}>{seedError}</Text>
         </View>
-      </ThemeProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
     );
   }
 
   if (needsProdDb && !dbReady) {
     return (
-      <ThemeProvider>
+      <SafeAreaProvider>
+        <ThemeProvider>
         <View testID="visual-qa-loading" style={{ flex: 1, padding: spacing.md, justifyContent: 'center' }}>
           <Text style={typography.body}>Chargement contenu QA…</Text>
         </View>
-      </ThemeProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
     );
   }
 
@@ -356,5 +374,9 @@ export function VisualQaHarness({
     </View>
   );
 
-  return <ThemeProvider>{body}</ThemeProvider>;
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>{body}</ThemeProvider>
+    </SafeAreaProvider>
+  );
 }

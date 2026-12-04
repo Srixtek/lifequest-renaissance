@@ -65,9 +65,9 @@ suite('V1-06L — expérience quotidienne', () => {
     expect(src).toMatch(/Refaire/);
   });
 
-  test('§7 CategoryHeader compact 360', () => {
+  test('§7 CategoryHeader — pleine largeur (V1-10I-A)', () => {
     const src = fs.readFileSync(path.join(__dirname, '../design-system/CategoryHeader.tsx'), 'utf8');
-    expect(src).toMatch(/maxWidth:\s*360/);
+    expect(src).not.toMatch(/maxWidth:\s*360/);
   });
 
   test('§6 Personnel — intro courte', () => {
