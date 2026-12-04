@@ -53,15 +53,27 @@ Gradle assembleRelease failed after 3 attempt(s)
 
 **HEAD branche :** `9e1c47a4a937c2b4bdaa2666064bbc2fc09268cf`
 
+### Run #3 (push `241084d`)
+
+**URL :** https://github.com/Srixtek/lifequest-renaissance/actions/runs/47345474143
+
+| Couche | Résultat | Détail |
+|--------|----------|--------|
+| **Build** | **OK** | typecheck, jest, overlay, `build:apk`, `aapt` |
+| **Assertions Android** | **NON TERMINÉES** | Job **cancelled** (timeout 90 min) ; smoke bloqué sur premier `wait` UI (« Chronos ») ~67 min |
+| **Artefacts** | Partiel | `android-internal-smoke-47345474143` — **144 octets** (pas de captures complètes) |
+
+**Note subscription CI :** notification « success » sur `241084d` = check `emulator-smoke` **cancelled**, pas smoke vert.
+
 ## Lots brief R2
 
 | Lot | Statut | Notes |
 |-----|--------|-------|
 | **1** Push trigger GHA | **OK** | Run déclenché par push |
 | **2** Build Android | **OK (run #1)** | APK release debug signing, package internalqa |
-| **3** Test Android réel | **BLOQUÉ run #1** | UIAutomator prêt ; attendre run #2 après fix TCG |
+| **3** Test Android réel | **BLOQUÉ** | Run #1 émulateur ; #2 build flaky ; #3 build OK mais smoke timeout / wait UI |
 | **4** Corrections métier | **OK** | géométrie bilan + `ensureFrozenWeeklyShares` + S11 |
-| **5** Livraison | **PARTIEL** | Rapport + fix émulateur poussé ; run #2 à suivre |
+| **5** Livraison | **PARTIEL** | Code + rapport ; acceptance émulateur à valider sur re-run manuel |
 
 ## Build vs assertions (run #1)
 
