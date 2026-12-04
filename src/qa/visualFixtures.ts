@@ -39,7 +39,16 @@ export type VisualQaScreenId =
   | 'skills'
   | 'kingdom'
   | 'campaign'
-  | 'bilan';
+  | 'bilan'
+  | 'bilan-sport'
+  | 'bilan-alcool'
+  | 'daily-vape'
+  | 'daily-alcool'
+  | 'daily-sport'
+  | 'daily-proches'
+  | 'daily-sans-ecran'
+  | 'daily-porn'
+  | 'daily-divers';
 
 export const VISUAL_QA_VIEWPORTS = [
   { id: 'narrow', width: 320, height: 640, fontScale: 1 },

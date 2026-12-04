@@ -1,6 +1,7 @@
 import type { Db } from '../../data/db/client';
 import type { HabitCategoryId } from '../models/types';
-import { HABIT_CATEGORIES, HABIT_CATEGORY_BY_ID } from '../../data/content/habitCategories';
+import { DAILY_HABIT_NAV_CATEGORIES, HABIT_CATEGORIES, HABIT_CATEGORY_BY_ID } from '../../data/content/habitCategories';
+import * as prochesRepo from '../../data/db/repositories/prochesRepo';
 import { DIVERS_ACTIVITY_BY_ID } from '../../data/content/diversActivities';
 import * as vapeMainRepo from '../../data/db/repositories/vapeMainRepo';
 import * as pornMainRepo from '../../data/db/repositories/pornMainRepo';
@@ -30,11 +31,12 @@ import type { BilanDayVisual, BilanMonthDay } from './bilanAnalyticsService';
 
 export type BilanViewTab = 'overview' | 'calendar' | 'category';
 
-/** Filtre Bilan : catégories habitudes + pornographie (tables 023, distincte de masturbation). */
-export type BilanCategoryFilter = HabitCategoryId | 'porn' | null;
+/** Filtre Bilan : catégories habitudes (pornographie incluse dans les 7). */
+export type BilanCategoryFilter = HabitCategoryId | null;
 
+/** Compatibilité libellés pornographie (distinct de personnel). */
 export const BILAN_EXTRA_CATEGORIES = {
-  porn: { id: 'porn' as const, label: 'Pornographie', symbol: '🎬', color: '#8B6B9E', emptyHint: 'Chrono pornographie — distinct de la régulation personnelle.' },
+  porn: HABIT_CATEGORY_BY_ID.porn,
 };
 
 export interface BilanOverviewLine {
@@ -109,11 +111,13 @@ export function defaultEvolutionMetric(category: BilanCategoryFilter): BilanEvol
 }
 
 export interface BilanPeriodCategoryKpi {
-  categoryId: HabitCategoryId | 'porn';
+  categoryId: HabitCategoryId;
   label: string;
   color: string;
   metricLabel: string;
   value: string;
+  secondaryMetricLabel?: string;
+  secondaryValue?: string;
 }
 
 export interface BilanPersonnelPeriodKpi {
@@ -358,7 +362,7 @@ async function sumSportMinutesDeduped(db: Db, from: string, to: string): Promise
 
 async function countCategoryActivity(
   db: Db,
-  categoryId: HabitCategoryId | 'porn',
+  categoryId: HabitCategoryId,
   from: string,
   to: string,
   ctx: BilanResolvedCtx,
@@ -457,12 +461,6 @@ export async function getBilanSevenCategoryActivity(
       count: await countCategoryActivity(db, c.id, from, to, ctx),
     });
   }
-  lines.push({
-    categoryId: 'porn',
-    label: BILAN_EXTRA_CATEGORIES.porn.label,
-    color: BILAN_EXTRA_CATEGORIES.porn.color,
-    count: await countCategoryActivity(db, 'porn', from, to, ctx),
-  });
   return lines;
 }
 
@@ -623,15 +621,16 @@ async function sumAlcoholMgBetween(db: Db, from: string, to: string): Promise<nu
   return Number(r?.mg ?? 0);
 }
 
-const BILAN_OVERVIEW_CATEGORY_IDS = [
-  'vape',
-  'alcool',
-  'sport',
-  'proches',
-  'sans_ecran',
-  'divers',
-  'porn',
-] as const satisfies readonly (HabitCategoryId | 'porn')[];
+async function countAlcoholZeroDaysBetween(db: Db, from: string, to: string): Promise<number> {
+  const r = await db.getFirstAsync<{ c: number }>(
+    `SELECT COUNT(*) AS c FROM alcohol_zero_days WHERE revoked_at IS NULL AND local_date BETWEEN ? AND ?`,
+    from,
+    to,
+  );
+  return Number(r?.c ?? 0);
+}
+
+const BILAN_OVERVIEW_CATEGORY_IDS = DAILY_HABIT_NAV_CATEGORIES.map((c) => c.id);
 
 export async function getBilanPeriodOverviewKpis(
   db: Db,
@@ -646,36 +645,41 @@ export async function getBilanPeriodOverviewKpis(
   const out: BilanPeriodCategoryKpi[] = [];
 
   const vapeBest = await bestVapeDurationBetween(db, from, to, ctx);
+  const vapeSessions = await countCategoryActivity(db, 'vape', from, to, ctx);
   out.push({
     categoryId: 'vape',
     label: HABIT_CATEGORY_BY_ID.vape.label,
     color: HABIT_CATEGORY_BY_ID.vape.color,
     metricLabel: 'Meilleure abstinence',
     value: vapeBest > 0 ? formatDuration(vapeBest) : '—',
+    secondaryMetricLabel: 'Sessions closes',
+    secondaryValue: vapeSessions > 0 ? String(vapeSessions) : '—',
   });
 
   const alcoolMg = await sumAlcoholMgBetween(db, from, to);
+  const alcoolZero = await countAlcoholZeroDaysBetween(db, from, to);
   out.push({
     categoryId: 'alcool',
     label: HABIT_CATEGORY_BY_ID.alcool.label,
     color: HABIT_CATEGORY_BY_ID.alcool.color,
     metricLabel: 'Alcool pur',
     value: alcoolMg > 0 ? formatGrams(alcoolMg) : '—',
+    secondaryMetricLabel: 'Jours sans alcool',
+    secondaryValue: alcoolZero > 0 ? String(alcoolZero) : '—',
   });
 
   const sportMin = await sumSportMinutesDeduped(db, from, to);
   const walkM = await sumWalkDistanceMDeduped(db, from, to);
+  const walkKm =
+    walkM > 0 ? `${(walkM / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km` : '—';
   out.push({
     categoryId: 'sport',
     label: HABIT_CATEGORY_BY_ID.sport.label,
     color: HABIT_CATEGORY_BY_ID.sport.color,
-    metricLabel: 'Activité',
-    value:
-      sportMin > 0
-        ? `${sportMin} min`
-        : walkM > 0
-          ? `${(walkM / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`
-          : '—',
+    metricLabel: 'Minutes (période)',
+    value: sportMin > 0 ? `${sportMin} min` : '—',
+    secondaryMetricLabel: 'Marche (période)',
+    secondaryValue: walkKm,
   });
 
   const proches = await db.getFirstAsync<{ c: number }>(
@@ -683,40 +687,64 @@ export async function getBilanPeriodOverviewKpis(
     from,
     to,
   );
+  const prochesContacts = await prochesRepo.distinctContactsCalledBetween(db, from, to);
   out.push({
     categoryId: 'proches',
     label: HABIT_CATEGORY_BY_ID.proches.label,
     color: HABIT_CATEGORY_BY_ID.proches.color,
     metricLabel: 'Appels',
     value: Number(proches?.c ?? 0) > 0 ? String(proches?.c) : '—',
+    secondaryMetricLabel: 'Contacts distincts',
+    secondaryValue: prochesContacts > 0 ? String(prochesContacts) : '—',
   });
 
   const screenSec = await sumScreenFreeOverlapSecInLogicalWindow(db, from, to, ctx);
   const screenMin = Math.floor(screenSec / 60);
+  const screenCount = await db.getFirstAsync<{ c: number }>(
+    `SELECT COUNT(*) AS c FROM challenge_sessions
+     WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1
+       AND substr(COALESCE(ended_utc, started_utc), 1, 10) BETWEEN ? AND ?`,
+    from,
+    to,
+  );
   out.push({
     categoryId: 'sans_ecran',
     label: HABIT_CATEGORY_BY_ID.sans_ecran.label,
     color: HABIT_CATEGORY_BY_ID.sans_ecran.color,
     metricLabel: 'Temps validé',
     value: screenMin > 0 ? `${screenMin} min` : '—',
+    secondaryMetricLabel: 'Sessions',
+    secondaryValue: Number(screenCount?.c ?? 0) > 0 ? String(screenCount?.c) : '—',
+  });
+
+  const pornBest = await bestPornDurationBetween(db, from, to, ctx);
+  const pornSessions = await countCategoryActivity(db, 'porn', from, to, ctx);
+  out.push({
+    categoryId: 'porn',
+    label: HABIT_CATEGORY_BY_ID.porn.label,
+    color: HABIT_CATEGORY_BY_ID.porn.color,
+    metricLabel: 'Meilleure abstinence',
+    value: pornBest > 0 ? formatDuration(pornBest) : '—',
+    secondaryMetricLabel: 'Sessions closes',
+    secondaryValue: pornSessions > 0 ? String(pornSessions) : '—',
   });
 
   const divers = await countCategoryActivity(db, 'divers', from, to, ctx);
+  const diversDays = await db.getFirstAsync<{ c: number }>(
+    `SELECT COUNT(DISTINCT local_date) AS c FROM divers_completions
+     WHERE status = 'active' AND local_date BETWEEN ? AND ?`,
+    from,
+    to,
+  );
+  const diversDayCount = Number(diversDays?.c ?? 0);
   out.push({
     categoryId: 'divers',
     label: HABIT_CATEGORY_BY_ID.divers.label,
     color: HABIT_CATEGORY_BY_ID.divers.color,
     metricLabel: 'Journal',
     value: divers > 0 ? String(divers) : '—',
-  });
-
-  const pornBest = await bestPornDurationBetween(db, from, to, ctx);
-  out.push({
-    categoryId: 'porn',
-    label: BILAN_EXTRA_CATEGORIES.porn.label,
-    color: BILAN_EXTRA_CATEGORIES.porn.color,
-    metricLabel: 'Meilleure abstinence',
-    value: pornBest > 0 ? formatDuration(pornBest) : '—',
+    secondaryMetricLabel: 'Jours actifs',
+    secondaryValue: diversDayCount > 0 ? String(diversDayCount) : '—',
   });
 
   expectOverviewOrder(out);

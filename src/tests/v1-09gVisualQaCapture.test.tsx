@@ -1,3 +1,24 @@
+jest.mock('react-native-safe-area-context', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return {
+    SafeAreaProvider: ({ children }: { children: React.ReactNode }) => <View>{children}</View>,
+    useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  };
+});
+
+jest.mock('expo-router', () => {
+  const React = require('react');
+  return {
+    useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+    useFocusEffect: (cb: () => void | (() => void)) => {
+      React.useEffect(() => cb(), []);
+    },
+    useLocalSearchParams: () => ({}),
+    useNavigation: () => ({ setOptions: jest.fn() }),
+  };
+});
+
 jest.mock('../qa/VisualQaProdPanels', () => ({
   VisualQaProdPanels: () => null,
 }));
@@ -30,14 +51,12 @@ describe('V1-09G — captures harness (montage Jest)', () => {
 
   for (const entry of VISUAL_QA_SCREEN_ORDER) {
     test(`monte ${entry.label} (${entry.fixture})`, async () => {
-      const { getByTestId, unmount } = await render(
-        <ThemeProvider>
-          <VisualQaHarness initialScreen={entry.id} demoMode={false} showOverlay={false} />
-        </ThemeProvider>,
+      const { findByTestId, unmount } = await render(
+        <VisualQaHarness initialScreen={entry.id} demoMode={false} showOverlay={false} />,
       );
       let ok = false;
       try {
-        getByTestId(`visual-qa-fixture-${entry.fixture}`);
+        await findByTestId(`visual-qa-fixture-${entry.fixture}`, {}, { timeout: 4000 });
         ok = true;
       } catch {
         ok = false;

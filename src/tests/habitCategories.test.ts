@@ -21,8 +21,8 @@ describe('catalogue des catégories', () => {
       'alcool',
       'sport',
       'proches',
-      'personnel',
       'sans_ecran',
+      'porn',
       'divers',
     ]);
     expect(new Set(HABIT_CATEGORIES.map((c) => c.symbol)).size).toBe(7);
@@ -36,7 +36,7 @@ describe('catalogue des catégories', () => {
       sport_minutes: 'sport',
       call_family: 'proches',
       freq_regulation: 'personnel',
-      porn_abstinence: 'personnel',
+      porn_abstinence: 'porn',
       screen_free: 'sans_ecran',
       breathing5: 'divers',
     });

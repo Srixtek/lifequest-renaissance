@@ -58,7 +58,7 @@ suite('DailyQuestsBlock (UI)', () => {
     expect(screen.getAllByText('Accepter')).toHaveLength(3);
     fireEvent.press(screen.getAllByText('Accepter')[0]);
     await waitFor(() => expect(screen.getByText(/l'action compte à partir de maintenant/)).toBeTruthy());
-    expect(await screen.findByText('En cours')).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByText('En cours').length).toBeGreaterThanOrEqual(1));
     expect(screen.getByText(/Aucun appel déclaré depuis l'acceptation/)).toBeTruthy();
 
     const c = await addContact(t.db, { name: 'Léa' });

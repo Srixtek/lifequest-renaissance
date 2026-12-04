@@ -13,7 +13,7 @@ type BarProps = {
 
 export function BilanBarChart({ points, accent, height = 72 }: BarProps) {
   if (points.length === 0) return null;
-  const w = Math.max(points.length * 16, 120);
+  const w = Math.max(points.length * 16, 320);
   const numeric = points.map((p) => (p.value != null && p.value >= 0 ? p.value : 0));
   const max = Math.max(...numeric, 1);
   return (
@@ -54,7 +54,7 @@ export function BilanLineChart({ points, accent, height = 80 }: LineProps) {
   const vals = points.map((p) => p.value);
   const known = vals.filter((v): v is number => v != null);
   if (known.length === 0) return null;
-  const w = Math.max(points.length * 20, 140);
+  const w = Math.max(points.length * 20, 320);
   const max = Math.max(...known, 1);
   const min = Math.min(...known, 0);
   const span = max - min || 1;

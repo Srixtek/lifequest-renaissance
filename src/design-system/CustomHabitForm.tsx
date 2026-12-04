@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Body, Button, Chip, Field } from './ui';
 import { colors, spacing, typography } from './theme';
 import { getDb } from '@/src/data/db/client';
-import { HABIT_CATEGORIES, HABIT_CATEGORY_BY_ID } from '@/src/data/content/habitCategories';
+import { HABIT_CATEGORY_BY_ID, HABIT_CATEGORY_PICKER } from '@/src/data/content/habitCategories';
 import { GOAL_KIND_LABELS } from '@/src/data/content/goalTemplates';
 import { createCustomGoal } from '@/src/domain/services/goalCreationService';
 import { kindRequiresNumericTarget } from '@/src/domain/rules/trackingStatus';
@@ -62,7 +62,7 @@ export function CustomHabitForm({ onCreated }: { onCreated: () => Promise<void> 
 
       <Text style={styles.label}>Catégorie</Text>
       <View style={styles.row}>
-        {HABIT_CATEGORIES.map((c) => (
+        {HABIT_CATEGORY_PICKER.map((c) => (
           <Chip
             key={c.id}
             label={`${c.symbol} ${c.label}`}

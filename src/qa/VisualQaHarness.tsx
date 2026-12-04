@@ -8,6 +8,7 @@ import { HeroSkillTreeGrid } from '../design-system/hero/HeroSkillTreeGrid';
 import { EloriaCampaignPanel } from '../design-system/EloriaCampaignPanel';
 import { KingdomZoneGrid } from '../design-system/KingdomZoneGrid';
 import { ThemeProvider } from '../design-system/ThemeProvider';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { spacing, typography } from '../design-system/theme';
 import { showRewardNotification } from '../state/rewardNotificationStore';
 import { VisualQaProdPanels } from './VisualQaProdPanels';
@@ -36,6 +37,15 @@ const PROD_PANEL_SCREENS: VisualQaScreenId[] = [
   'missions',
   'chronos',
   'bilan',
+  'bilan-sport',
+  'bilan-alcool',
+  'daily-vape',
+  'daily-alcool',
+  'daily-sport',
+  'daily-proches',
+  'daily-sans-ecran',
+  'daily-porn',
+  'daily-divers',
   'forge',
 ];
 
@@ -49,6 +59,8 @@ type Props = {
   seedError?: string | null;
   /** Si vrai, les écrans prod attendent le seed (sinon fixtures). */
   requireProdDb?: boolean;
+  /** Captures I-A : panneaux prod (Vite). Jest RPG garde les montages fixture légers. */
+  dailyProdMode?: boolean;
 };
 
 export function VisualQaHarness({
@@ -60,6 +72,7 @@ export function VisualQaHarness({
   dbReady = false,
   seedError = null,
   requireProdDb = false,
+  dailyProdMode = false,
 }: Props) {
   const [screen, setScreen] = useState<VisualQaScreenId>(initialScreen);
   const [simulateFx, setSimulateFx] = useState(initialCombatVictory);
@@ -104,14 +117,38 @@ export function VisualQaHarness({
   const contentReady = !needsProdDb || dbReady;
 
   const content = () => {
-    if (PROD_PANEL_SCREENS.includes(screen) && dbReady) {
+    if (dailyProdMode && PROD_PANEL_SCREENS.includes(screen)) {
       return <VisualQaProdPanels screen={screen} />;
     }
     switch (screen) {
       case 'home':
         return (
-          <View accessibilityLabel={`Fixture ${fixtureLabel}`} testID={`visual-qa-fixture-${fixtureLabel}`}>
-            <Text style={typography.title}>Accueil — en attente seed</Text>
+          <View accessibilityLabel={`Fixture A`} testID="visual-qa-fixture-A">
+            <Text style={typography.title}>Accueil</Text>
+          </View>
+        );
+      case 'habits':
+        return (
+          <View accessibilityLabel={`Fixture F`} testID="visual-qa-fixture-F">
+            <Text style={typography.title}>Habitudes</Text>
+          </View>
+        );
+      case 'missions':
+        return (
+          <View accessibilityLabel={`Fixture G`} testID="visual-qa-fixture-G">
+            <Text style={typography.title}>Missions</Text>
+          </View>
+        );
+      case 'chronos':
+        return (
+          <View accessibilityLabel={`Fixture H`} testID="visual-qa-fixture-H">
+            <Text style={typography.title}>Chronos actifs</Text>
+          </View>
+        );
+      case 'bilan':
+        return (
+          <View accessibilityLabel={`Fixture J3`} testID="visual-qa-fixture-J3">
+            <Text style={typography.title}>Bilan — production</Text>
           </View>
         );
       case 'character':
@@ -230,15 +267,6 @@ export function VisualQaHarness({
             </View>
           </View>
         );
-      case 'habits':
-      case 'missions':
-      case 'chronos':
-      case 'bilan':
-        return (
-          <View testID={`visual-qa-fixture-${fixtureLabel}`} accessibilityLabel={`Fixture ${fixtureLabel}`}>
-            <Text style={typography.body}>Chargement composants prod…</Text>
-          </View>
-        );
       case 'skills':
         return (
           <View accessibilityLabel={`Fixture I`} testID="visual-qa-fixture-I">
@@ -290,22 +318,26 @@ export function VisualQaHarness({
 
   if (seedError) {
     return (
-      <ThemeProvider>
+      <SafeAreaProvider>
+        <ThemeProvider>
         <View testID="visual-qa-error" style={{ flex: 1, padding: spacing.md, justifyContent: 'center' }}>
           <Text style={typography.subtitle}>Seed QA refusé</Text>
           <Text style={typography.caption}>{seedError}</Text>
         </View>
-      </ThemeProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
     );
   }
 
   if (needsProdDb && !dbReady) {
     return (
-      <ThemeProvider>
+      <SafeAreaProvider>
+        <ThemeProvider>
         <View testID="visual-qa-loading" style={{ flex: 1, padding: spacing.md, justifyContent: 'center' }}>
           <Text style={typography.body}>Chargement contenu QA…</Text>
         </View>
-      </ThemeProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
     );
   }
 
@@ -356,5 +388,9 @@ export function VisualQaHarness({
     </View>
   );
 
-  return <ThemeProvider>{body}</ThemeProvider>;
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>{body}</ThemeProvider>
+    </SafeAreaProvider>
+  );
 }

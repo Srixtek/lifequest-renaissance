@@ -18,6 +18,10 @@ import { buildWhatToDoNow, type WhatToDoNow } from '@/src/domain/services/whatTo
 import { delayMinutesForTier } from '@/src/domain/content/vapeChallengeDefs';
 import { CampChronoSummaries } from '@/src/design-system/CampChronoSummaries';
 import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
+import { HABIT_CATEGORIES } from '@/src/data/content/habitCategories';
+import { HabitCategoryIcon } from '@/src/design-system/HabitCategoryIcon';
+import { DailyQuestsBlock } from '@/src/design-system/DailyQuestsBlock';
+import type { DailyOpenRoute } from '@/src/domain/services/dailyQuestNavigation';
 
 function todayStatusLabel(
   goal: GoalDefinition,
@@ -61,6 +65,17 @@ export default function CampScreen() {
   sectionTitle: { ...typography.title, color: colors.ink, marginTop: spacing.sm, fontSize: 17, lineHeight: 22 },
   quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xs },
   compactBlock: { gap: spacing.xs, marginBottom: spacing.sm },
+  habitRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs, marginBottom: spacing.sm },
+  habitChip: {
+    width: '24%',
+    minWidth: 72,
+    alignItems: 'center',
+    paddingVertical: spacing.xs,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  habitChipLabel: { ...typography.caption, fontSize: 10, marginTop: 2, textAlign: 'center' },
 }));
 
   const router = useRouter();
@@ -140,6 +155,23 @@ export default function CampScreen() {
     }, [reloadCampOnFocus]),
   );
 
+  const openDailyFromCamp = useCallback(
+    (route: DailyOpenRoute) => {
+      const q = new URLSearchParams();
+      if (route.kind === 'category') {
+        q.set('category', route.target);
+        if (route.action) q.set('action', route.action);
+        if (route.activityId) q.set('activityId', route.activityId);
+        router.push(`/(tabs)/goals?${q.toString()}`);
+        return;
+      }
+      if (route.instanceId) q.set('instanceId', route.instanceId);
+      const qs = q.toString();
+      router.push(qs ? `/(tabs)/goals?${qs}` : '/(tabs)/goals?mode=missions');
+    },
+    [router],
+  );
+
   const onWhatToDo = useCallback(() => {
     if (!whatToDo) return;
     const r = whatToDo.route;
@@ -182,6 +214,24 @@ export default function CampScreen() {
             <Text style={styles.realm}>Eloria</Text>
             <Text style={styles.welcomeLine}>Vie réelle — quêtes et habitudes du jour</Text>
           </View>
+        </View>
+
+        <Text style={styles.sectionTitle}>7 habitudes</Text>
+        <View style={styles.habitRow}>
+          {HABIT_CATEGORIES.map((c) => (
+            <Pressable
+              key={c.id}
+              accessibilityRole="button"
+              accessibilityLabel={c.label}
+              onPress={() => router.push(`/(tabs)/goals?category=${c.id}`)}
+              style={({ pressed }) => [styles.habitChip, pressed && { opacity: 0.85 }]}
+            >
+              <HabitCategoryIcon categoryId={c.id} size={22} color={c.color} />
+              <Text style={styles.habitChipLabel} numberOfLines={1}>
+                {c.label}
+              </Text>
+            </Pressable>
+          ))}
         </View>
 
         <View style={styles.compactBlock}>
@@ -241,6 +291,10 @@ export default function CampScreen() {
           <SecondaryLink label="Tout voir dans Quêtes" onPress={() => router.push('/(tabs)/goals')} />
         ) : null}
         </View>
+
+        <CollapsibleSection title="Missions du jour" hint="Réclamables, en cours, disponibles" defaultOpen={false}>
+          <DailyQuestsBlock onOpenActivity={openDailyFromCamp} />
+        </CollapsibleSection>
 
         <Text style={styles.sectionTitle}>Raccourcis</Text>
         <View style={styles.quickRow}>

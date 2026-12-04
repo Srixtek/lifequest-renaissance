@@ -20,7 +20,7 @@ export interface GoalTemplate {
 export const GOAL_TEMPLATES: GoalTemplate[] = [
   {
     id: 'vape_sessions',
-    title: 'Vape — séances déclarées',
+    title: 'Vape',
     kind: 'limit',
     unit: 'séances',
     defaultTier: 'normal',

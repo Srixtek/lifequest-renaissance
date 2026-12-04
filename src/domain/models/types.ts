@@ -13,6 +13,7 @@ export type HabitCategoryId =
   | 'proches'
   | 'personnel'
   | 'sans_ecran'
+  | 'porn'
   | 'divers';
 
 export type GoalScheduleKind = 'daily' | 'weekly';
