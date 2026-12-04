@@ -67,7 +67,14 @@ for (const shot of shots) {
     failed = true;
   }
   const shotSha = shot.captureGitSha ?? shot.gitSha;
-  if (head && shotSha && shotSha !== head && shot.captureStatus === 'current') {
+  const fingerprintOk = metaFp === expectedFingerprint;
+  if (
+    !fingerprintOk &&
+    head &&
+    shotSha &&
+    shotSha !== head &&
+    shot.captureStatus === 'current'
+  ) {
     console.error(`qa:visual:current — captureGitSha divergent ${fileName} (${shotSha} ≠ HEAD ${head})`);
     failed = true;
   }

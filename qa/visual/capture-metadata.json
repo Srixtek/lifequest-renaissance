@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-04T00:17:41.072Z",
-  "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
+  "generatedAt": "2026-12-04T00:18:13.493Z",
+  "gitSha": "86239dca666a963db895a12913c349a222926006",
   "solution": "R4-vite-playwright",
   "expoWeb": "ok",
   "crossOriginIsolation": "credentialless+same-origin",
@@ -1927,16 +1927,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-01-classic-360x800.png",
       "url": "http://127.0.0.1:5199/?screen=kingdom",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
       "pngHash": "844c7a1bc2baa65f",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:20.488Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:20.488Z",
+      "verifiedAt": "2026-12-04T00:17:52.834Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:17:52.834Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -1951,16 +1951,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-02-classic-360x800.png",
       "url": "http://127.0.0.1:5199/?screen=character",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "pngHash": "07c70d52991d8011",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
+      "pngHash": "8762b1e69cfa6e83",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:21.573Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:21.574Z",
+      "verifiedAt": "2026-12-04T00:17:53.939Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:17:53.939Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -1975,16 +1975,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-03-classic-360x800.png",
       "url": "http://127.0.0.1:5199/?screen=inventory",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "pngHash": "334b39ac8c391c29",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
+      "pngHash": "142b47654f1734d6",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:22.634Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:22.634Z",
+      "verifiedAt": "2026-12-04T00:17:55.021Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:17:55.021Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -1999,16 +1999,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-04-classic-360x800.png",
       "url": "http://127.0.0.1:5199/?screen=forge",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
       "pngHash": "214a896e84a7f750",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:23.745Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:23.745Z",
+      "verifiedAt": "2026-12-04T00:17:56.162Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:17:56.162Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -2023,16 +2023,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-05-classic-360x800.png",
       "url": "http://127.0.0.1:5199/?screen=skills",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
       "pngHash": "4aff099b5f1649c0",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:24.801Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:24.801Z",
+      "verifiedAt": "2026-12-04T00:17:57.220Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:17:57.220Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -2047,16 +2047,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-06-classic-360x800.png",
       "url": "http://127.0.0.1:5199/?screen=combat",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "pngHash": "8ab74f5335090f22",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
+      "pngHash": "1035957c160e433e",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:25.898Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:25.898Z",
+      "verifiedAt": "2026-12-04T00:17:58.288Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:17:58.288Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -2071,16 +2071,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-07-classic-360x800.png",
       "url": "http://127.0.0.1:5199/?screen=combat-boss",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "pngHash": "b388c51d8b251567",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
+      "pngHash": "87330b1725f9ea6f",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:26.973Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:26.973Z",
+      "verifiedAt": "2026-12-04T00:17:59.369Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:17:59.369Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -2095,16 +2095,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-08-classic-360x800.png",
       "url": "http://127.0.0.1:5199/?screen=combat&victory=1",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
       "pngHash": "4d63d638ef373c4d",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:28.027Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:28.027Z",
+      "verifiedAt": "2026-12-04T00:18:00.450Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:18:00.450Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -2119,16 +2119,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-09-classic-360x800.png",
       "url": "http://127.0.0.1:5199/?screen=equipment-grid",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
       "pngHash": "3aed341f192ae19b",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:29.127Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:29.127Z",
+      "verifiedAt": "2026-12-04T00:18:01.558Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:18:01.558Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -2143,16 +2143,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-10-classic-393x852.png",
       "url": "http://127.0.0.1:5199/?screen=rpg-plates",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
       "pngHash": "b0832ba3887b0fbb",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:30.192Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:30.192Z",
+      "verifiedAt": "2026-12-04T00:18:02.628Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:18:02.628Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -2167,16 +2167,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-02-narrow-320x640.png",
       "url": "http://127.0.0.1:5199/?screen=character",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "pngHash": "589426db8239283f",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
+      "pngHash": "99e5d2d16df9c516",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:31.291Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:31.291Z",
+      "verifiedAt": "2026-12-04T00:18:03.704Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:18:03.704Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -2191,16 +2191,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-02-tall-393x852.png",
       "url": "http://127.0.0.1:5199/?screen=character",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "pngHash": "23255b698a52d61d",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
+      "pngHash": "7f4229298ee3c8d1",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:32.376Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:32.376Z",
+      "verifiedAt": "2026-12-04T00:18:04.806Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:18:04.806Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -2215,16 +2215,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-03-narrow-320x640.png",
       "url": "http://127.0.0.1:5199/?screen=inventory",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "pngHash": "ff9c3ce144d85a39",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
+      "pngHash": "e91bbf472e94f48c",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:33.453Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:33.453Z",
+      "verifiedAt": "2026-12-04T00:18:05.865Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:18:05.865Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -2239,16 +2239,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-03-tall-393x852.png",
       "url": "http://127.0.0.1:5199/?screen=inventory",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "pngHash": "bce85fc5d4933f01",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
+      "pngHash": "1cbc6b4ddbdc513e",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:34.538Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:34.538Z",
+      "verifiedAt": "2026-12-04T00:18:06.935Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:18:06.935Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -2263,16 +2263,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-04-narrow-320x640.png",
       "url": "http://127.0.0.1:5199/?screen=forge",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
       "pngHash": "24cc0a6e78bcd438",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:35.650Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:35.650Z",
+      "verifiedAt": "2026-12-04T00:18:08.047Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:18:08.047Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -2287,16 +2287,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-04-tall-393x852.png",
       "url": "http://127.0.0.1:5199/?screen=forge",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "pngHash": "83d32a2cf2db4d63",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
+      "pngHash": "bb0c4c0763d09711",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:36.756Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:36.756Z",
+      "verifiedAt": "2026-12-04T00:18:09.162Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:18:09.162Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -2311,16 +2311,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-05-narrow-320x640.png",
       "url": "http://127.0.0.1:5199/?screen=skills",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
       "pngHash": "3a74fc416cdbb16d",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:37.832Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:37.832Z",
+      "verifiedAt": "2026-12-04T00:18:10.246Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:18:10.246Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -2335,16 +2335,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-05-tall-393x852.png",
       "url": "http://127.0.0.1:5199/?screen=skills",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
       "pngHash": "4f2685e469b02d6e",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:38.889Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:38.889Z",
+      "verifiedAt": "2026-12-04T00:18:11.297Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:18:11.297Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -2359,16 +2359,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-06-narrow-320x640.png",
       "url": "http://127.0.0.1:5199/?screen=combat",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "pngHash": "59c042e93e1789dc",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
+      "pngHash": "13be5fb708ca5659",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:39.968Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:39.968Z",
+      "verifiedAt": "2026-12-04T00:18:12.387Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:18:12.387Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     },
     {
@@ -2383,16 +2383,16 @@
       "scrollY": 0,
       "path": "qa/visual/captures/H3-06-tall-393x852.png",
       "url": "http://127.0.0.1:5199/?screen=combat",
-      "gitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "pngHash": "6b8fdc29629c4490",
+      "gitSha": "86239dca666a963db895a12913c349a222926006",
+      "pngHash": "e463aabb47f47f03",
       "assertions": [
         "visual-qa-ready",
         "vite-r4-harness"
       ],
       "captureStatus": "current",
-      "verifiedAt": "2026-12-04T00:17:41.038Z",
-      "captureGitSha": "9ba9fe8dabee9842e6781557d24f76b586744ad7",
-      "capturedAt": "2026-12-04T00:17:41.038Z",
+      "verifiedAt": "2026-12-04T00:18:13.454Z",
+      "captureGitSha": "86239dca666a963db895a12913c349a222926006",
+      "capturedAt": "2026-12-04T00:18:13.454Z",
       "renderSourceFingerprint": "5a02dde279e0732e"
     }
   ],
