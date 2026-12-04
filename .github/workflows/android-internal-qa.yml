@@ -10,20 +10,19 @@ concurrency:
   group: android-internal-qa-${{ github.ref }}
   cancel-in-progress: true
 
-jobs:
-  emulator-smoke:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    env:
-      LIFEQUEST_RELEASE_SIGNING: debug
-      ANDROID_I_WANT_MY_TCG: 'yes'
-      EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
-      INTERNAL_QA_PACKAGE: lifequest.renaissance.internalqa
-      INTERNAL_QA_APP_NAME: LifeQuest Internal QA
-      INTERNAL_QA_VERSION_CODE: '901'
-      ANDROID_INTERNAL_PACKAGE: lifequest.renaissance.internalqa
-      ANDROID_INTERNAL_APK: android/app/build/outputs/apk/release/app-release.apk
+env:
+  LIFEQUEST_RELEASE_SIGNING: debug
+  EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
+  INTERNAL_QA_PACKAGE: lifequest.renaissance.internalqa
+  INTERNAL_QA_APP_NAME: LifeQuest Internal QA
+  INTERNAL_QA_VERSION_CODE: '901'
+  ANDROID_INTERNAL_PACKAGE: lifequest.renaissance.internalqa
+  ANDROID_INTERNAL_APK: android/app/build/outputs/apk/release/app-release.apk
 
+jobs:
+  build-internal-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -45,12 +44,16 @@ jobs:
         with:
           packages: >-
             platform-tools
-            emulator
             platforms;android-35
             platforms;android-36
             build-tools;35.0.0
             build-tools;36.0.0
             ndk;27.1.12297006
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
 
       - name: Install dependencies
         run: npm ci
@@ -103,6 +106,85 @@ jobs:
           "$BT/aapt" dump badging "$APK" | tee /tmp/internal-apk-badging.txt
           grep -q "package: name='${INTERNAL_QA_PACKAGE}'" /tmp/internal-apk-badging.txt
 
+      - name: Upload internal QA APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: internal-qa-apk-${{ github.run_id }}
+          path: ${{ env.ANDROID_INTERNAL_APK }}
+          if-no-files-found: error
+          retention-days: 14
+
+  emulator-smoke:
+    needs: build-internal-apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: >-
+            platform-tools
+            emulator
+            platforms;android-30
+            system-images;android-30;google_apis;x86_64
+
+      - name: Enable KVM (udev)
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -la /dev/kvm
+
+      - name: Hardware accel-check (fail fast if no KVM)
+        run: |
+          set -euo pipefail
+          if [[ ! -e /dev/kvm ]]; then
+            echo "::error::/dev/kvm missing — GitHub runner has no KVM node."
+            exit 1
+          fi
+          if [[ ! -r /dev/kvm ]]; then
+            echo "::error::/dev/kvm not readable after udev rules."
+            exit 1
+          fi
+          EMU="$ANDROID_HOME/emulator/emulator"
+          if [[ -x "$EMU" ]]; then
+            echo "=== emulator -accel-check ==="
+            "$EMU" -accel-check | tee /tmp/emulator-accel-check.txt
+            if grep -qiE 'accel.*(on|enabled|working|ok)|HAX|WHPX|KVM' /tmp/emulator-accel-check.txt; then
+              echo "ACCEL_CHECK=pass" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::accel-check output unclear; proceeding with KVM readable."
+              echo "ACCEL_CHECK=kvm_readable" | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            echo "ACCEL_CHECK=kvm_only (emulator binary not ready yet)" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "KVM_READABLE=1" >> "$GITHUB_ENV"
+
+      - name: Download internal QA APK
+        uses: actions/download-artifact@v4
+        with:
+          name: internal-qa-apk-${{ github.run_id }}
+          path: android/app/build/outputs/apk/release
+
+      - name: Verify downloaded APK
+        run: |
+          set -euo pipefail
+          APK="${ANDROID_INTERNAL_APK}"
+          ls -la "$APK"
+          BT="$(ls -d "$ANDROID_HOME/build-tools"/* | sort -V | tail -1)"
+          "$BT/aapt" dump badging "$APK" | grep -q "package: name='${INTERNAL_QA_PACKAGE}'"
+
       - name: Emulator smoke (synthetic DB on install)
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
@@ -111,6 +193,7 @@ jobs:
           arch: x86_64
           ram-size: 4096M
           disable-animations: true
+          emulator-options: -no-snapshot-save -no-boot-anim
           script: bash scripts/android-internal-smoke.sh
 
       - name: Upload smoke artefacts
