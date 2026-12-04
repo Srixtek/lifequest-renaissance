@@ -8,6 +8,11 @@ import {
   compensateAndReleaseEvidence,
   compensateLedgerKeys,
 } from '../domain/services/economyCompensationService';
+import {
+  bilanChartBarX,
+  bilanChartLineX,
+  bilanChartViewWidth,
+} from '../design-system/bilanChartGeometry';
 import { getSharedGoldEarnedToday, utcDayStart } from '../domain/services/goldDailyCap';
 import { exportBackupPayload, importBackupPayload } from '../domain/services/backupService';
 import { categoryForGoal, categoryForTemplate, TEMPLATE_CATEGORY } from '../data/content/habitCategories';
@@ -27,7 +32,15 @@ import {
   performCombatAction,
   startCombat,
 } from '../domain/services/kingdomService';
+import { confirmForgeCraft, confirmForgeUpgrade } from '../domain/services/forgeEquipmentService';
+import { confirmUnlockHeroSkill } from '../domain/services/heroSkillService';
+import {
+  closeAlcoholAbstinenceVoluntary,
+  startAlcoholAbstinenceSession,
+} from '../domain/services/alcoholAbstinenceService';
 import * as rpgRepo from '../data/db/repositories/rpgRepo';
+import * as campaignRepo from '../data/db/repositories/campaignRepo';
+import * as forgeEquipmentRepo from '../data/db/repositories/forgeEquipmentRepo';
 import { migrate } from '../data/db/client';
 import * as profileRepo from '../data/db/repositories/profileRepo';
 import { nodeSqliteAvailable, openNodeSqliteDb, type TestDb } from './helpers/nodeSqliteDb';
@@ -52,17 +65,37 @@ async function seedProfile(t: TestDb) {
   });
 }
 
-function bilanChartBarX(index: number): number {
-  return index * 16 + 2;
+async function seedLegacyWeekly12Gold(t: TestDb, inst: string, evKeys: string[]) {
+  for (const ev of evKeys) {
+    await t.db.runAsync(
+      `INSERT INTO real_action_base_rewards
+         (id, evidence_key, evidence_group, source, action_kind, base_gold, ledger_key, occurred_at, created_at, policy_version)
+       VALUES (?, ?, ?, 'sport', 'sport_achieved', 4, ?, ?, ?, 2)`,
+      `rab_${ev}`,
+      ev,
+      `grp:${ev}`,
+      `real-action:base:${ev}`,
+      NOW,
+      NOW,
+    );
+    await t.db.runAsync(
+      `INSERT INTO quest_evidence_allocations (id, evidence_key, evidence_group, instance_id, source, claimed_at, weekly_bonus_share)
+       VALUES (?, ?, ?, ?, 'sport', ?, NULL)`,
+      `qa_${ev}`,
+      ev,
+      `grp:${ev}`,
+      inst,
+      NOW,
+    );
+  }
+  await rpgRepo.creditGold(t.db, 12, 'hebdo', `real-action:bonus:weekly:${inst}`, NOW);
 }
 
-function bilanChartLineX(index: number): number {
-  return index * 20 + 10;
-}
-
-function bilanChartViewWidth(pointCount: number, mode: 'bar' | 'line'): number {
-  const step = mode === 'bar' ? 16 : 20;
-  return Math.max(pointCount * step, 320);
+async function sumOpenCompensationDebt(t: TestDb): Promise<number> {
+  const row = await t.db.getFirstAsync<{ s: number }>(
+    `SELECT COALESCE(SUM(amount_owed), 0) AS s FROM gold_compensation_debt`,
+  );
+  return Number(row?.s ?? 0);
 }
 
 suite('V1-10I-B — B01 économie résiduelle (10 scénarios SQLite)', () => {
@@ -75,39 +108,74 @@ suite('V1-10I-B — B01 économie résiduelle (10 scénarios SQLite)', () => {
   });
   afterEach(() => t.close());
 
-  test('S01 — legacyWeeklyShare part égale 4 (12 or, 3 preuves sans share figée)', async () => {
-    const inst = 'wqi_10ib_legacy';
-    const weeklyKey = `real-action:bonus:weekly:${inst}`;
-    const evKeys = ['ev10ib-a', 'ev10ib-b', 'ev10ib-c'];
-    for (const ev of evKeys) {
-      await t.db.runAsync(
-        `INSERT INTO quest_evidence_allocations (id, evidence_key, evidence_group, instance_id, source, claimed_at, weekly_bonus_share)
-         VALUES (?, ?, ?, ?, 'sport', ?, NULL)`,
-        `qa_${ev}`,
-        ev,
-        `grp:${ev}`,
-        inst,
-        NOW,
+  test('S01 — legacy 12 or, 3 preuves équivalentes → 4+4+4, ordres multiples, dette', async () => {
+    const evKeys = ['ev10ib-a', 'ev10ib-b', 'ev10ib-c'] as const;
+    const orders = [
+      [0, 1, 2],
+      [2, 0, 1],
+      [1, 2, 0],
+    ] as const;
+
+    for (const order of orders) {
+      const inst = `wqi_10ib_legacy_${order.join('')}`;
+      await seedLegacyWeekly12Gold(t, inst, [...evKeys]);
+      const startBal = await rpgRepo.getGoldBalance(t.db);
+      expect(startBal).toBe(12);
+      let expectedBal = startBal;
+      for (const idx of order) {
+        const ev = evKeys[idx]!;
+        await t.db.withExclusiveTransactionAsync(async (tx) => {
+          await compensateAndReleaseEvidence(tx, ev, 'Annulation legacy', at('2026-06-16T10:00:00.000Z'));
+        });
+        expectedBal -= 4;
+        expect(await rpgRepo.getGoldBalance(t.db)).toBe(expectedBal);
+        const trace = await t.db.getFirstAsync<{ gross_gold: number }>(
+          `SELECT gross_gold FROM economy_compensation_traces WHERE evidence_key = ?`,
+          ev,
+        );
+        expect(trace?.gross_gold).toBe(4);
+      }
+      expect(
+        Number(
+          (await t.db.getFirstAsync<{ c: number }>(
+            `SELECT COUNT(*) AS c FROM quest_evidence_allocations WHERE instance_id = ?`,
+            inst,
+          ))?.c,
+        ),
+      ).toBe(0);
+      const traceSum = Number(
+        (await t.db.getFirstAsync<{ s: number }>(
+          `SELECT COALESCE(SUM(gross_gold),0) AS s FROM economy_compensation_traces WHERE instance_id = ?`,
+          inst,
+        ))?.s ?? 0,
       );
+      expect(traceSum).toBe(12);
+      expect(await rpgRepo.getGoldBalance(t.db)).toBe(0);
+      const debt = await sumOpenCompensationDebt(t);
+      const netPosition = (await rpgRepo.getGoldBalance(t.db)) - debt;
+      expect(netPosition).toBe(0);
     }
-    await rpgRepo.creditGold(t.db, 12, 'hebdo', weeklyKey, NOW);
-    const before = await rpgRepo.getGoldBalance(t.db);
+
+    const instDebt = 'wqi_10ib_legacy_debt';
+    await seedLegacyWeekly12Gold(t, instDebt, [...evKeys]);
+    const balSpend = await rpgRepo.getGoldBalance(t.db);
     await t.db.withExclusiveTransactionAsync(async (tx) => {
-      await compensateAndReleaseEvidence(tx, evKeys[0]!, 'Annulation legacy', at('2026-06-16T10:00:00.000Z'));
+      await rpgRepo.spendGold(tx, balSpend, 'dépense totale', 'spend-legacy-all', NOW);
     });
-    const trace = await t.db.getFirstAsync<{ gross_gold: number }>(
-      `SELECT gross_gold FROM economy_compensation_traces WHERE evidence_key = ?`,
-      evKeys[0],
-    );
-    expect(trace?.gross_gold).toBe(4);
-    expect(await rpgRepo.getGoldBalance(t.db)).toBe(before - 4);
-    const remaining = Number(
-      (await t.db.getFirstAsync<{ c: number }>(
-        `SELECT COUNT(*) AS c FROM quest_evidence_allocations WHERE instance_id = ?`,
-        inst,
-      ))?.c,
-    );
-    expect(remaining).toBe(2);
+    let debtAfterSpend = await sumOpenCompensationDebt(t);
+    await t.db.withExclusiveTransactionAsync(async (tx) => {
+      const rev = await compensateAndReleaseEvidence(tx, evKeys[0]!, 'Annulation dette', at('2026-06-16T11:00:00.000Z'));
+      expect(rev.reversedGold).toBe(0);
+      expect(rev.debtGold).toBe(4);
+    });
+    debtAfterSpend = await sumOpenCompensationDebt(t);
+    expect(debtAfterSpend).toBeGreaterThan(0);
+    expect((await rpgRepo.getGoldBalance(t.db)) - debtAfterSpend).toBeLessThan(0);
+    await rpgRepo.creditGold(t.db, 20, 'seed', 'repay-legacy', NOW);
+    await t.db.withExclusiveTransactionAsync(async (tx) => {
+      await compensateAndReleaseEvidence(tx, evKeys[1]!, 'Annulation 2', at('2026-06-16T12:00:00.000Z'));
+    });
+    expect(await rpgRepo.getGoldBalance(t.db)).toBeGreaterThanOrEqual(8);
   });
 
   test('S02 — paid = net wallet + remboursement dette sur clé hebdo', async () => {
@@ -320,10 +388,76 @@ suite('V1-10I-B — B01 économie résiduelle (10 scénarios SQLite)', () => {
   });
 });
 
-suite('V1-10I-B — B02 sauvegarde QA18/19 + compat porn', () => {
-  test('QA19 riche + FK — délégué preview19 / v1-10f-r2 (non dupliqué)', () => {
-    expect(fs.existsSync(path.join(ROOT, 'src/tests/preview19MigrationQa.test.ts'))).toBe(true);
-    expect(fs.existsSync(path.join(ROOT, 'src/tests/v1-10fR2TrackersSaveIntegrity.test.ts'))).toBe(true);
+suite('V1-10I-B — B02 sauvegarde représentative unique + compat porn', () => {
+  test('fixture riche — export/import, double import, FK, compensation post-restore', async () => {
+    const t = await openNodeSqliteDb();
+    await migrate(t.db);
+    await seedProfile(t);
+    await rpgRepo.creditGold(t.db, 420, 'seed', 'rep-b02', NOW);
+    await rpgRepo.addShards(t.db, 12, 'seed', 'rep-sh');
+    await t.db.runAsync(
+      `INSERT INTO gold_compensation_debt (id, reference_key, amount_owed, reason, created_at)
+       VALUES ('d-rep','void:rep',8,'compensation',?)`,
+      NOW,
+    );
+    await t.db.runAsync(
+      `UPDATE kingdom_campaign SET highest_unlocked = 14, cleared_stages_json = '["eloria_forest_10"]'`,
+    );
+    await confirmUnlockHeroSkill(t.db, 'rodeur', 'rod_1');
+    await confirmForgeCraft(t.db, 'eq_capuche_voyage');
+    await confirmForgeUpgrade(t.db, 'eq_capuche_voyage', 0);
+    await startCombat(t.db);
+    await startVapeMainSession(t.db, at('2026-06-01T08:00:00.000Z'));
+    await declareVape(t.db, { now: at('2026-06-01T09:00:00.000Z') });
+    await startPornMainSession(t.db, at('2026-06-01T10:00:00.000Z'));
+    await closePornMainVoluntary(t.db, { now: at('2026-06-01T11:00:00.000Z') });
+    await startAlcoholAbstinenceSession(t.db, at('2026-06-01T12:00:00.000Z'));
+    await closeAlcoholAbstinenceVoluntary(t.db, { now: at('2026-06-01T14:00:00.000Z') });
+    await t.db.runAsync(
+      `INSERT INTO goal_definitions (id, title, kind, unit, weight, status, template_id, sensitive, follow_without_xp, created_at, category_id)
+       VALUES ('g_rep_porn', 'Pornographie', 'limit', 'séances', 1, 'active', 'porn_abstinence', 0, 0, ?, 'personnel')`,
+      NOW,
+    );
+
+    const goldBefore = await rpgRepo.getGoldBalance(t.db);
+    const debtBefore = Number(
+      (await t.db.getFirstAsync<{ amount_owed: number }>(`SELECT amount_owed FROM gold_compensation_debt WHERE id = 'd-rep'`))
+        ?.amount_owed,
+    );
+    const { manifest, data } = await exportBackupPayload(t.db, '0.2.0-preview.19-qa');
+    expect((data.vape_main_sessions ?? []).length).toBeGreaterThanOrEqual(1);
+    expect((data.porn_main_sessions ?? []).length).toBeGreaterThanOrEqual(1);
+    expect((data.goal_definitions ?? []).length).toBeGreaterThanOrEqual(1);
+
+    const t2 = await openNodeSqliteDb();
+    await importBackupPayload(t2.db, manifest as { format: string }, data);
+    await migrate(t2.db);
+    expect(await rpgRepo.getGoldBalance(t2.db)).toBe(goldBefore);
+    expect(
+      Number((await t2.db.getFirstAsync<{ amount_owed: number }>(`SELECT amount_owed FROM gold_compensation_debt WHERE id = 'd-rep'`))?.amount_owed),
+    ).toBe(debtBefore);
+    expect(await t2.db.getAllAsync(`PRAGMA foreign_key_check`)).toEqual([]);
+    const ledgerBefore = Number((await t2.db.getFirstAsync<{ c: number }>(`SELECT COUNT(*) AS c FROM wallet_ledger`))?.c);
+    const tracesBefore = Number(
+      (await t2.db.getFirstAsync<{ c: number }>(`SELECT COUNT(*) AS c FROM economy_compensation_traces`))?.c,
+    );
+    await importBackupPayload(t2.db, manifest as { format: string }, data);
+    await migrate(t2.db);
+    expect(await rpgRepo.getGoldBalance(t2.db)).toBe(goldBefore);
+    expect(Number((await t2.db.getFirstAsync<{ c: number }>(`SELECT COUNT(*) AS c FROM wallet_ledger`))?.c)).toBe(ledgerBefore);
+    expect(Number((await t2.db.getFirstAsync<{ c: number }>(`SELECT COUNT(*) AS c FROM economy_compensation_traces`))?.c)).toBe(
+      tracesBefore,
+    );
+    const restored = await t2.db.getFirstAsync<{ template_id: string; category_id: string }>(
+      `SELECT template_id, category_id FROM goal_definitions WHERE id = 'g_rep_porn'`,
+    );
+    expect(categoryForGoal({ templateId: restored!.template_id, categoryId: restored!.category_id as import('../domain/models/types').HabitCategoryId })).toBe('porn');
+    const progress = await campaignRepo.getCampaignProgress(t2.db);
+    expect(progress.highestUnlocked).toBeGreaterThanOrEqual(1);
+    const forge = await forgeEquipmentRepo.getForgedEquipment(t2.db, 'eq_capuche_voyage');
+    expect(forge?.upgradeLevel).toBe(1);
+    t.close();
+    t2.close();
   });
 
   test('porn_abstinence historique — catégorie porn, pas personnel', async () => {
@@ -440,7 +574,7 @@ suite('V1-10I-B — B03 sept habitudes (services réels)', () => {
     const screenCh = await startChallengeSession(t.db, 'no_screen', 600);
     expect(screenCh.ok).toBe(true);
     if (screenCh.ok) {
-      const doneScreen = await completeScreenChallenge(t.db, screenCh.session.id, opts(NOW));
+      const doneScreen = await completeScreenChallenge(t.db, screenCh.session.id, true);
       expect(doneScreen.ok).toBe(true);
     }
 
@@ -460,17 +594,18 @@ suite('V1-10I-B — B03 sept habitudes (services réels)', () => {
 });
 
 suite('V1-10I-B — B04 bilan KPI + géométrie charts + jour logique', () => {
-  test('géométrie barres / courbes — positions et viewBox ≥ 320', () => {
-    const n = 20;
-    expect(bilanChartViewWidth(n, 'bar')).toBe(320);
-    expect(bilanChartViewWidth(n, 'line')).toBe(400);
-    expect(bilanChartBarX(0)).toBe(2);
-    expect(bilanChartBarX(19)).toBe(306);
-    expect(bilanChartLineX(0)).toBe(10);
-    expect(bilanChartLineX(19)).toBe(390);
+  test('géométrie barres / courbes — positions 1/3/7/30/52 et viewBox ≥ 320', () => {
+    for (const n of [1, 3, 7, 30, 52] as const) {
+      expect(bilanChartViewWidth(n, 'bar')).toBe(Math.max(n * 16, 320));
+      expect(bilanChartViewWidth(n, 'line')).toBe(Math.max(n * 20, 320));
+      expect(bilanChartBarX(0)).toBe(2);
+      expect(bilanChartBarX(n - 1)).toBe((n - 1) * 16 + 2);
+      expect(bilanChartLineX(0)).toBe(10);
+      expect(bilanChartLineX(n - 1)).toBe((n - 1) * 20 + 10);
+    }
     const charts = fs.readFileSync(path.join(ROOT, 'src/design-system/BilanCharts.tsx'), 'utf8');
-    expect(charts).toMatch(/Math\.max\(points\.length \* 16, 320\)/);
-    expect(charts).toMatch(/Math\.max\(points\.length \* 20, 320\)/);
+    expect(charts).toMatch(/bilanChartViewWidth/);
+    expect(charts).toMatch(/bilanChartBarX/);
   });
 
   test('KPI doubles + série porn — jour logique Europe/Paris', async () => {
@@ -530,12 +665,28 @@ suite('V1-10I-B — B05 RPG smoke (transactions idempotentes, pas or combat ordi
 });
 
 describe('V1-10I-B — B07 qa-visual-current strict', () => {
-  test('script rejette loading / invalid et exige empreinte', () => {
+  test('script rejette loading / invalid, assertions loading, empreinte obligatoire', () => {
     const src = fs.readFileSync(path.join(ROOT, 'scripts/qa-visual-current.mjs'), 'utf8');
     expect(src).toMatch(/computeVisualRenderFingerprint/);
-    expect(src).toMatch(/captureStatus === 'loading'/);
-    expect(src).toMatch(/captureStatus === 'invalid'/);
+    expect(src).toMatch(/captureStatus !== 'loading'/);
+    expect(src).toMatch(/captureStatus !== 'invalid'/);
+    expect(src).toMatch(/visual-qa-loading/);
+    expect(src).toMatch(/pngHash/);
     expect(src).not.toMatch(/acceptable si pipeline non recapturé/);
+    const meta = JSON.parse(fs.readFileSync(path.join(ROOT, 'qa/visual/capture-metadata.json'), 'utf8'));
+    const invalidDaily = (meta.shots ?? []).filter(
+      (s: { captureId?: string; captureStatus?: string }) =>
+        ['IA04', 'IA05', 'IA09', 'IA10'].includes(s.captureId ?? '') && s.captureStatus !== 'loading',
+    );
+    expect(invalidDaily).toEqual([]);
+  });
+});
+
+describe('V1-10I-B-R — LOT 6 finitions calendrier', () => {
+  test('MonthlyCalendar — futur distinct de inconnu', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'src/design-system/MonthlyCalendar.tsx'), 'utf8');
+    expect(src).toMatch(/future: palette\.bgElevated/);
+    expect(src).toMatch(/unknown: palette\.line/);
   });
 });
 

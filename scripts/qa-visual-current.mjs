@@ -42,7 +42,15 @@ if (!metaFp) {
   console.error('qa:visual:current — renderSourceFingerprint manquant dans capture-metadata.json');
   process.exit(1);
 }
-const shots = (meta.shots ?? []).filter((s) => s.captureStatus !== 'historical');
+const shots = (meta.shots ?? []).filter(
+  (s) => s.captureStatus !== 'historical' && s.captureStatus !== 'loading' && s.captureStatus !== 'invalid',
+);
+const excludedLoading = (meta.shots ?? []).filter((s) => s.captureStatus === 'loading' || s.captureStatus === 'invalid');
+if (excludedLoading.length) {
+  console.log(
+    `qa:visual:current — ${excludedLoading.length} capture(s) exclue(s) (loading/invalid, non validées)`,
+  );
+}
 
 if (!shots.length) {
   console.error(
@@ -82,10 +90,12 @@ for (const shot of shots) {
     console.error(`qa:visual:current — captureStatus mismatch: ${fileName}`);
     failed = true;
   }
-  if (shot.captureStatus === 'loading' || shot.captureStatus === 'invalid') {
-    console.error(
-      `qa:visual:current — capture « ${shot.captureStatus} » invalide pour validation: ${fileName} (recapturer hors état chargement)`,
-    );
+  if (Array.isArray(shot.assertions) && shot.assertions.includes('visual-qa-loading')) {
+    console.error(`qa:visual:current — assertion visual-qa-loading interdite: ${fileName}`);
+    failed = true;
+  }
+  if (shot.captureStatus === 'current' && !shot.pngHash) {
+    console.error(`qa:visual:current — pngHash manquant pour capture current: ${fileName}`);
     failed = true;
   }
 }

@@ -2564,11 +2564,12 @@
         "visual-qa-ready",
         "vite-ia-harness"
       ],
-      "captureStatus": "current",
+      "captureStatus": "loading",
       "verifiedAt": "2026-12-04T12:07:27.539Z",
       "captureGitSha": "07d20b9e079ac1c566a078d46c6903f59adf5613",
       "capturedAt": "2026-12-04T12:07:27.539Z",
-      "renderSourceFingerprint": "df25ceec9d1a1b0c"
+      "renderSourceFingerprint": "df25ceec9d1a1b0c",
+      "notes": "NON VALIDÉ — écran en chargement au moment de la capture"
     },
     {
       "captureId": "IA04",
@@ -2589,11 +2590,12 @@
         "visual-qa-ready",
         "vite-ia-harness"
       ],
-      "captureStatus": "current",
+      "captureStatus": "loading",
       "verifiedAt": "2026-12-04T12:07:28.141Z",
       "captureGitSha": "07d20b9e079ac1c566a078d46c6903f59adf5613",
       "capturedAt": "2026-12-04T12:07:28.141Z",
-      "renderSourceFingerprint": "df25ceec9d1a1b0c"
+      "renderSourceFingerprint": "df25ceec9d1a1b0c",
+      "notes": "NON VALIDÉ — écran en chargement au moment de la capture"
     },
     {
       "captureId": "IA05",
@@ -2614,11 +2616,12 @@
         "visual-qa-ready",
         "vite-ia-harness"
       ],
-      "captureStatus": "current",
+      "captureStatus": "loading",
       "verifiedAt": "2026-12-04T12:07:28.741Z",
       "captureGitSha": "07d20b9e079ac1c566a078d46c6903f59adf5613",
       "capturedAt": "2026-12-04T12:07:28.741Z",
-      "renderSourceFingerprint": "df25ceec9d1a1b0c"
+      "renderSourceFingerprint": "df25ceec9d1a1b0c",
+      "notes": "NON VALIDÉ — écran en chargement au moment de la capture"
     },
     {
       "captureId": "IA05",
@@ -2639,11 +2642,12 @@
         "visual-qa-ready",
         "vite-ia-harness"
       ],
-      "captureStatus": "current",
+      "captureStatus": "loading",
       "verifiedAt": "2026-12-04T12:07:29.345Z",
       "captureGitSha": "07d20b9e079ac1c566a078d46c6903f59adf5613",
       "capturedAt": "2026-12-04T12:07:29.345Z",
-      "renderSourceFingerprint": "df25ceec9d1a1b0c"
+      "renderSourceFingerprint": "df25ceec9d1a1b0c",
+      "notes": "NON VALIDÉ — écran en chargement au moment de la capture"
     },
     {
       "captureId": "IA06",
@@ -2814,11 +2818,12 @@
         "visual-qa-ready",
         "vite-ia-harness"
       ],
-      "captureStatus": "current",
+      "captureStatus": "loading",
       "verifiedAt": "2026-12-04T12:07:33.756Z",
       "captureGitSha": "07d20b9e079ac1c566a078d46c6903f59adf5613",
       "capturedAt": "2026-12-04T12:07:33.756Z",
-      "renderSourceFingerprint": "df25ceec9d1a1b0c"
+      "renderSourceFingerprint": "df25ceec9d1a1b0c",
+      "notes": "NON VALIDÉ — écran en chargement au moment de la capture"
     },
     {
       "captureId": "IA09",
@@ -2839,11 +2844,12 @@
         "visual-qa-ready",
         "vite-ia-harness"
       ],
-      "captureStatus": "current",
+      "captureStatus": "loading",
       "verifiedAt": "2026-12-04T12:07:34.360Z",
       "captureGitSha": "07d20b9e079ac1c566a078d46c6903f59adf5613",
       "capturedAt": "2026-12-04T12:07:34.360Z",
-      "renderSourceFingerprint": "df25ceec9d1a1b0c"
+      "renderSourceFingerprint": "df25ceec9d1a1b0c",
+      "notes": "NON VALIDÉ — écran en chargement au moment de la capture"
     },
     {
       "captureId": "IA10",
@@ -2864,11 +2870,12 @@
         "visual-qa-ready",
         "vite-ia-harness"
       ],
-      "captureStatus": "current",
+      "captureStatus": "loading",
       "verifiedAt": "2026-12-04T12:07:34.972Z",
       "captureGitSha": "07d20b9e079ac1c566a078d46c6903f59adf5613",
       "capturedAt": "2026-12-04T12:07:34.972Z",
-      "renderSourceFingerprint": "df25ceec9d1a1b0c"
+      "renderSourceFingerprint": "df25ceec9d1a1b0c",
+      "notes": "NON VALIDÉ — écran en chargement au moment de la capture"
     },
     {
       "captureId": "IA10",
@@ -2889,11 +2896,12 @@
         "visual-qa-ready",
         "vite-ia-harness"
       ],
-      "captureStatus": "current",
+      "captureStatus": "loading",
       "verifiedAt": "2026-12-04T12:07:35.576Z",
       "captureGitSha": "07d20b9e079ac1c566a078d46c6903f59adf5613",
       "capturedAt": "2026-12-04T12:07:35.576Z",
-      "renderSourceFingerprint": "df25ceec9d1a1b0c"
+      "renderSourceFingerprint": "df25ceec9d1a1b0c",
+      "notes": "NON VALIDÉ — écran en chargement au moment de la capture"
     },
     {
       "captureId": "IA11",

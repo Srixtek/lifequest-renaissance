@@ -1,0 +1,76 @@
+name: Android Internal QA
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: android-internal-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emulator-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      LIFEQUEST_RELEASE_SIGNING: debug
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: >-
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test -- --ci
+
+      - name: Prepare React Native Gradle toolchain
+        run: bash scripts/prepare-rn-gradle-ci.sh
+
+      - name: Build debug APK (non publié)
+        run: |
+          set -euo pipefail
+          cd android
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Emulator smoke (synthetic DB on install)
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          disable-animations: true
+          script: bash scripts/android-internal-smoke.sh
+
+      - name: Upload smoke artefacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-internal-smoke-${{ github.run_id }}
+          path: android-internal-artifacts/
+          if-no-files-found: warn
+          retention-days: 14

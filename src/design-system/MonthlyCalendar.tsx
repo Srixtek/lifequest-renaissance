@@ -35,7 +35,7 @@ export function MonthlyCalendar({
   const palette = useColors();
   const visualFill = useMemo<Record<BilanDayVisual, string>>(
     () => ({
-      future: palette.line,
+      future: palette.bgElevated,
       unknown: palette.line,
       success: palette.success,
       partial: palette.warn,
