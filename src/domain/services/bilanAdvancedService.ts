@@ -630,6 +630,18 @@ async function countAlcoholZeroDaysBetween(db: Db, from: string, to: string): Pr
   return Number(r?.c ?? 0);
 }
 
+async function bestScreenValidatedMinutesBetween(db: Db, from: string, to: string): Promise<number> {
+  const r = await db.getFirstAsync<{ best_sec: number | null }>(
+    `SELECT MAX(COALESCE(user_confirmed_duration_sec, duration_sec)) AS best_sec FROM challenge_sessions
+     WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1
+       AND substr(COALESCE(ended_utc, started_utc), 1, 10) BETWEEN ? AND ?`,
+    from,
+    to,
+  );
+  const sec = Number(r?.best_sec ?? 0);
+  return sec > 0 ? Math.floor(sec / 60) : 0;
+}
+
 const BILAN_OVERVIEW_CATEGORY_IDS = DAILY_HABIT_NAV_CATEGORIES.map((c) => c.id);
 
 export async function getBilanPeriodOverviewKpis(
@@ -645,15 +657,15 @@ export async function getBilanPeriodOverviewKpis(
   const out: BilanPeriodCategoryKpi[] = [];
 
   const vapeBest = await bestVapeDurationBetween(db, from, to, ctx);
-  const vapeSessions = await countCategoryActivity(db, 'vape', from, to, ctx);
+  const vapeTotalSec = await sumAbstinenceOverlapSecInLogicalWindow(db, 'vape_main_sessions', from, to, ctx);
   out.push({
     categoryId: 'vape',
     label: HABIT_CATEGORY_BY_ID.vape.label,
     color: HABIT_CATEGORY_BY_ID.vape.color,
     metricLabel: 'Meilleure abstinence',
     value: vapeBest > 0 ? formatDuration(vapeBest) : '—',
-    secondaryMetricLabel: 'Sessions closes',
-    secondaryValue: vapeSessions > 0 ? String(vapeSessions) : '—',
+    secondaryMetricLabel: 'Durée cumulée',
+    secondaryValue: vapeTotalSec > 0 ? formatDuration(vapeTotalSec) : '—',
   });
 
   const alcoolMg = await sumAlcoholMgBetween(db, from, to);
@@ -700,33 +712,27 @@ export async function getBilanPeriodOverviewKpis(
 
   const screenSec = await sumScreenFreeOverlapSecInLogicalWindow(db, from, to, ctx);
   const screenMin = Math.floor(screenSec / 60);
-  const screenCount = await db.getFirstAsync<{ c: number }>(
-    `SELECT COUNT(*) AS c FROM challenge_sessions
-     WHERE type = 'no_screen' AND state = 'completed' AND user_confirmed = 1
-       AND substr(COALESCE(ended_utc, started_utc), 1, 10) BETWEEN ? AND ?`,
-    from,
-    to,
-  );
+  const screenBest = await bestScreenValidatedMinutesBetween(db, from, to);
   out.push({
     categoryId: 'sans_ecran',
     label: HABIT_CATEGORY_BY_ID.sans_ecran.label,
     color: HABIT_CATEGORY_BY_ID.sans_ecran.color,
     metricLabel: 'Temps validé',
     value: screenMin > 0 ? `${screenMin} min` : '—',
-    secondaryMetricLabel: 'Sessions',
-    secondaryValue: Number(screenCount?.c ?? 0) > 0 ? String(screenCount?.c) : '—',
+    secondaryMetricLabel: 'Meilleure session',
+    secondaryValue: screenBest > 0 ? `${screenBest} min` : '—',
   });
 
   const pornBest = await bestPornDurationBetween(db, from, to, ctx);
-  const pornSessions = await countCategoryActivity(db, 'porn', from, to, ctx);
+  const pornTotalSec = await sumAbstinenceOverlapSecInLogicalWindow(db, 'porn_main_sessions', from, to, ctx);
   out.push({
     categoryId: 'porn',
     label: HABIT_CATEGORY_BY_ID.porn.label,
     color: HABIT_CATEGORY_BY_ID.porn.color,
     metricLabel: 'Meilleure abstinence',
     value: pornBest > 0 ? formatDuration(pornBest) : '—',
-    secondaryMetricLabel: 'Sessions closes',
-    secondaryValue: pornSessions > 0 ? String(pornSessions) : '—',
+    secondaryMetricLabel: 'Durée cumulée',
+    secondaryValue: pornTotalSec > 0 ? formatDuration(pornTotalSec) : '—',
   });
 
   const divers = await countCategoryActivity(db, 'divers', from, to, ctx);

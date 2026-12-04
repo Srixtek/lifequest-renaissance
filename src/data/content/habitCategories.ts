@@ -76,10 +76,19 @@ export function categoryForTemplate(templateId: string | null | undefined): Habi
   return (templateId && TEMPLATE_CATEGORY[templateId]) || DEFAULT_HABIT_CATEGORY;
 }
 
+/** Modèles sensibles : le template prime sur un `category_id` historique erroné (sauvegardes pré-porn). */
+const TEMPLATE_OVERRIDES_CATEGORY: Partial<Record<string, HabitCategoryId>> = {
+  porn_abstinence: 'porn',
+  freq_regulation: 'personnel',
+};
+
 /** Catégorie persistée en priorité, puis modèle, puis « Divers » (anciennes habitudes perso). */
 export function categoryForGoal(
   goal: Pick<GoalDefinition, 'categoryId' | 'templateId'>,
 ): HabitCategoryId {
+  if (goal.templateId && TEMPLATE_OVERRIDES_CATEGORY[goal.templateId]) {
+    return TEMPLATE_OVERRIDES_CATEGORY[goal.templateId]!;
+  }
   if (isHabitCategoryId(goal.categoryId)) return goal.categoryId;
   return categoryForTemplate(goal.templateId);
 }

@@ -50,6 +50,8 @@ describe('catalogue des catégories', () => {
     expect(categoryForGoal({ templateId: null })).toBe('divers');
     expect(categoryForGoal({ categoryId: 'sport', templateId: null })).toBe('sport');
     expect(categoryForGoal({ categoryId: 'inconnue' as never, templateId: 'alcohol_limit' })).toBe('alcool');
+    expect(categoryForGoal({ categoryId: 'personnel', templateId: 'porn_abstinence' })).toBe('porn');
+    expect(categoryForGoal({ categoryId: 'porn', templateId: 'freq_regulation' })).toBe('personnel');
   });
 
   test('regroupement et libellés de comptage', () => {

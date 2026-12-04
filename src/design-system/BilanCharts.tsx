@@ -1,6 +1,12 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
+import {
+  bilanChartBarX,
+  bilanChartBarWidth,
+  bilanChartLineX,
+  bilanChartViewWidth,
+} from './bilanChartGeometry';
 import { colors, spacing } from './theme';
 
 export type ChartPoint = { label: string; value: number | null };
@@ -13,7 +19,9 @@ type BarProps = {
 
 export function BilanBarChart({ points, accent, height = 72 }: BarProps) {
   if (points.length === 0) return null;
-  const w = Math.max(points.length * 16, 320);
+  const n = points.length;
+  const w = bilanChartViewWidth(n, 'bar');
+  const barW = bilanChartBarWidth(n);
   const numeric = points.map((p) => (p.value != null && p.value >= 0 ? p.value : 0));
   const max = Math.max(...numeric, 1);
   return (
@@ -24,9 +32,9 @@ export function BilanBarChart({ points, accent, height = 72 }: BarProps) {
           return (
             <Rect
               key={p.label + i}
-              x={i * 16 + 2}
+              x={bilanChartBarX(i, n)}
               y={height - 16}
-              width={12}
+              width={barW}
               height={3}
               fill={colors.bgElevated}
               stroke={colors.line}
@@ -38,7 +46,15 @@ export function BilanBarChart({ points, accent, height = 72 }: BarProps) {
         const h = Math.max(val > 0 ? 4 : 3, (val / max) * (height - 22));
         const fill = val > 0 ? accent : colors.muted;
         return (
-          <Rect key={p.label + i} x={i * 16 + 2} y={height - 14 - h} width={12} height={h} fill={fill} rx={2} />
+          <Rect
+            key={p.label + i}
+            x={bilanChartBarX(i, n)}
+            y={height - 14 - h}
+            width={barW}
+            height={h}
+            fill={fill}
+            rx={2}
+          />
         );
       })}
       <SvgText x={0} y={height - 2} fill={colors.muted} fontSize="7">
@@ -54,7 +70,8 @@ export function BilanLineChart({ points, accent, height = 80 }: LineProps) {
   const vals = points.map((p) => p.value);
   const known = vals.filter((v): v is number => v != null);
   if (known.length === 0) return null;
-  const w = Math.max(points.length * 20, 320);
+  const n = points.length;
+  const w = bilanChartViewWidth(n, 'line');
   const max = Math.max(...known, 1);
   const min = Math.min(...known, 0);
   const span = max - min || 1;
@@ -68,7 +85,7 @@ export function BilanLineChart({ points, accent, height = 80 }: LineProps) {
       started = false;
       return;
     }
-    const x = i * 20 + 10;
+    const x = bilanChartLineX(i, n);
     const y = height - 16 - ((p.value - min) / span) * (height - 28);
     d += `${started ? 'L' : 'M'}${x},${y} `;
     started = true;
@@ -81,7 +98,7 @@ export function BilanLineChart({ points, accent, height = 80 }: LineProps) {
       ))}
       {points.map((p, i) => {
         if (p.value == null) return null;
-        const x = i * 20 + 10;
+        const x = bilanChartLineX(i, n);
         const y = height - 16 - ((p.value - min) / span) * (height - 28);
         return (
           <Circle

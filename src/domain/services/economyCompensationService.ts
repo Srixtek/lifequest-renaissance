@@ -158,41 +158,64 @@ export async function computeFrozenWeeklyShares(
   return out;
 }
 
+/** Figee les parts hebdo avant la première compensation si elles étaient NULL (legacy). */
+async function ensureFrozenWeeklyShares(
+  tx: Conn,
+  instanceId: string,
+  paid: number,
+): Promise<void> {
+  if (paid <= 0) return;
+  const rows = await tx.getAllAsync<{ evidence_key: string; weekly_bonus_share: number | null }>(
+    `SELECT evidence_key, weekly_bonus_share FROM quest_evidence_allocations WHERE instance_id = ? ORDER BY evidence_key`,
+    instanceId,
+  );
+  if (rows.length === 0) return;
+  if (rows.every((r) => r.weekly_bonus_share != null)) return;
+
+  const alreadyGross = Number(
+    (
+      await tx.getFirstAsync<{ s: number }>(
+        `SELECT COALESCE(SUM(gross_gold), 0) AS s FROM economy_compensation_traces
+         WHERE instance_id = ? AND scope = 'weekly_partial'`,
+        instanceId,
+      )
+    )?.s ?? 0,
+  );
+  const compensableTotal = Math.max(0, paid - alreadyGross);
+  const frozenSum = rows.reduce((s, r) => s + (r.weekly_bonus_share != null ? Number(r.weekly_bonus_share) : 0), 0);
+  const poolForUnset = Math.max(0, compensableTotal - frozenSum);
+
+  const unset = rows.filter((r) => r.weekly_bonus_share == null);
+  if (unset.length === 0) return;
+
+  const items = unset.map((r) => ({ evidenceKey: r.evidence_key }));
+  const shares = await computeFrozenWeeklyShares(tx, items, poolForUnset);
+  for (const row of unset) {
+    const share = shares.get(row.evidence_key) ?? 0;
+    await tx.runAsync(
+      `UPDATE quest_evidence_allocations SET weekly_bonus_share = ? WHERE evidence_key = ? AND instance_id = ?`,
+      share,
+      row.evidence_key,
+      instanceId,
+    );
+  }
+}
+
 async function legacyWeeklyShare(
   tx: Conn,
   evidenceKey: string,
   instanceId: string,
   paid: number,
 ): Promise<number> {
-  const allocCount = Number(
-    (
-      await tx.getFirstAsync<{ c: number }>(
-        `SELECT COUNT(*) AS c FROM quest_evidence_allocations WHERE instance_id = ?`,
-        instanceId,
-      )
-    )?.c ?? 0,
-  );
-  if (allocCount <= 0) return 0;
   if (paid <= 0) return 0;
-  const baseRow = await getBaseRewardRow(tx, evidenceKey);
-  const base = baseRow?.baseGold ?? 0;
-  let share: number;
-  if (base > 0) {
-    const totalBase = Number(
-      (
-        await tx.getFirstAsync<{ s: number }>(
-          `SELECT COALESCE(SUM(r.base_gold), 0) AS s
-           FROM quest_evidence_allocations a
-           JOIN real_action_base_rewards r ON r.evidence_key = a.evidence_key
-           WHERE a.instance_id = ?`,
-          instanceId,
-        )
-      )?.s ?? 0,
-    );
-    share = totalBase > 0 ? Math.floor((paid * base) / totalBase) : Math.floor(paid / allocCount);
-  } else {
-    share = Math.floor(paid / allocCount);
-  }
+  const rows = await tx.getAllAsync<{ evidence_key: string }>(
+    `SELECT evidence_key FROM quest_evidence_allocations WHERE instance_id = ? ORDER BY evidence_key`,
+    instanceId,
+  );
+  if (rows.length === 0) return 0;
+  const items = rows.map((r) => ({ evidenceKey: r.evidence_key }));
+  const shares = await computeFrozenWeeklyShares(tx, items, paid);
+  const share = shares.get(evidenceKey) ?? 0;
   return Math.max(0, Math.min(share, paid));
 }
 
@@ -213,6 +236,7 @@ async function compensateWeeklyAllocationPartial(
   const paid = paidNet + debtPaid;
   if (paid <= 0) return { reversedGold: 0, debtGold: 0 };
 
+  await ensureFrozenWeeklyShares(tx, instanceId, paid);
   const frozen = await tx.getFirstAsync<{ weekly_bonus_share: number | null }>(
     `SELECT weekly_bonus_share FROM quest_evidence_allocations WHERE evidence_key = ? AND instance_id = ?`,
     evidenceKey,

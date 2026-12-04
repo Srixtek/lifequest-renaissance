@@ -98,7 +98,8 @@ dbSuite('V1-10I-A-R — LOT 2 bilan KPI doubles', () => {
 describe('V1-10I-A-R — BilanCharts viewBox', () => {
   test('largeur minimale 320 pour barres et courbes', () => {
     const src = fs.readFileSync(path.join(ROOT, 'src/design-system/BilanCharts.tsx'), 'utf8');
-    expect(src).toMatch(/Math\.max\(points\.length \* 16, 320\)/);
-    expect(src).toMatch(/Math\.max\(points\.length \* 20, 320\)/);
+    expect(src).toMatch(/bilanChartViewWidth/);
+    const geom = fs.readFileSync(path.join(ROOT, 'src/design-system/bilanChartGeometry.ts'), 'utf8');
+    expect(geom).toMatch(/BILAN_CHART_MIN_VIEW_WIDTH = 320/);
   });
 });
