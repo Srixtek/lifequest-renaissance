@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { getDb } from '../data/db/client';
+import { isAndroidInternalQaBuild } from '../data/db/dbIdentity';
+import { ensureAndroidInternalQaSeed } from '../qa/androidInternalQaSeed';
 import * as profileRepo from '../data/db/repositories/profileRepo';
 import * as goalRepo from '../data/db/repositories/goalRepo';
 import * as rpgRepo from '../data/db/repositories/rpgRepo';
@@ -33,6 +35,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   todayTracking: {},
   bootstrap: async () => {
     const db = await getDb();
+    if (isAndroidInternalQaBuild()) {
+      await ensureAndroidInternalQaSeed(undefined, db);
+    }
     await useThemeStore.getState().hydrate();
     await reconcileAllHabitProjectionsFromTrackers(db);
     await get().refresh();

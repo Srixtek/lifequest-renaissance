@@ -10,8 +10,11 @@ import {
 } from '../domain/services/economyCompensationService';
 import {
   bilanChartBarX,
+  bilanChartBarWidth,
   bilanChartLineX,
   bilanChartViewWidth,
+  BILAN_CHART_BAR_INSET,
+  BILAN_CHART_LINE_INSET,
 } from '../design-system/bilanChartGeometry';
 import { getSharedGoldEarnedToday, utcDayStart } from '../domain/services/goldDailyCap';
 import { exportBackupPayload, importBackupPayload } from '../domain/services/backupService';
@@ -352,6 +355,44 @@ suite('V1-10I-B — B01 économie résiduelle (10 scénarios SQLite)', () => {
     expect(sumGross).toBeLessThanOrEqual(8);
   });
 
+  test('S11 — partiel compensé puis deux annulations : parts figées + plafond brut', async () => {
+    const inst = 'wqi_10ib_r2_partial';
+    const weeklyKey = `real-action:bonus:weekly:${inst}`;
+    const evKeys = ['ev10ib-p1', 'ev10ib-p2', 'ev10ib-p3'] as const;
+    await seedLegacyWeekly12Gold(t, inst, [...evKeys]);
+    await t.db.withExclusiveTransactionAsync(async (tx) => {
+      await compensateAndReleaseEvidence(tx, evKeys[0]!, 'Annulation 1', at('2026-06-16T10:00:00.000Z'));
+    });
+    const sharesAfterFirst = await t.db.getAllAsync<{ evidence_key: string; weekly_bonus_share: number }>(
+      `SELECT evidence_key, weekly_bonus_share FROM quest_evidence_allocations WHERE instance_id = ? ORDER BY evidence_key`,
+      inst,
+    );
+    for (const row of sharesAfterFirst) {
+      expect(Number(row.weekly_bonus_share)).toBe(4);
+    }
+    await t.db.withExclusiveTransactionAsync(async (tx) => {
+      await compensateAndReleaseEvidence(tx, evKeys[1]!, 'Annulation 2', at('2026-06-16T11:00:00.000Z'));
+    });
+    await t.db.withExclusiveTransactionAsync(async (tx) => {
+      await compensateAndReleaseEvidence(tx, evKeys[2]!, 'Annulation 3', at('2026-06-16T12:00:00.000Z'));
+    });
+    const traceSum = Number(
+      (await t.db.getFirstAsync<{ s: number }>(
+        `SELECT COALESCE(SUM(gross_gold),0) AS s FROM economy_compensation_traces WHERE instance_id = ?`,
+        inst,
+      ))?.s ?? 0,
+    );
+    expect(traceSum).toBe(12);
+    expect(traceSum).toBeLessThanOrEqual(12);
+    const paid = Number(
+      (await t.db.getFirstAsync<{ amount: number }>(
+        `SELECT amount FROM wallet_ledger WHERE idempotency_key = ? AND resource = 'gold'`,
+        weeklyKey,
+      ))?.amount ?? 0,
+    );
+    expect(traceSum).toBeLessThanOrEqual(paid);
+  });
+
   test('S10 — dette initiale : remboursement lié à la clé hebdo compte dans paid', async () => {
     await t.db.runAsync(
       `INSERT INTO gold_compensation_debt (id, reference_key, amount_owed, reason, created_at)
@@ -596,12 +637,17 @@ suite('V1-10I-B — B03 sept habitudes (services réels)', () => {
 suite('V1-10I-B — B04 bilan KPI + géométrie charts + jour logique', () => {
   test('géométrie barres / courbes — positions 1/3/7/30/52 et viewBox ≥ 320', () => {
     for (const n of [1, 3, 7, 30, 52] as const) {
-      expect(bilanChartViewWidth(n, 'bar')).toBe(Math.max(n * 16, 320));
-      expect(bilanChartViewWidth(n, 'line')).toBe(Math.max(n * 20, 320));
-      expect(bilanChartBarX(0)).toBe(2);
-      expect(bilanChartBarX(n - 1)).toBe((n - 1) * 16 + 2);
-      expect(bilanChartLineX(0)).toBe(10);
-      expect(bilanChartLineX(n - 1)).toBe((n - 1) * 20 + 10);
+      const wBar = bilanChartViewWidth(n, 'bar');
+      const wLine = bilanChartViewWidth(n, 'line');
+      expect(wBar).toBe(Math.max(n * 16, 320));
+      expect(wLine).toBe(Math.max(n * 20, 320));
+      expect(bilanChartBarX(0, n)).toBe(BILAN_CHART_BAR_INSET);
+      expect(bilanChartLineX(0, n)).toBe(BILAN_CHART_LINE_INSET);
+      if (n >= 2) {
+        const barW = bilanChartBarWidth(n);
+        expect(bilanChartBarX(n - 1, n)).toBe(wBar - BILAN_CHART_BAR_INSET - barW);
+        expect(bilanChartLineX(n - 1, n)).toBe(wLine - BILAN_CHART_LINE_INSET);
+      }
     }
     const charts = fs.readFileSync(path.join(ROOT, 'src/design-system/BilanCharts.tsx'), 'utf8');
     expect(charts).toMatch(/bilanChartViewWidth/);

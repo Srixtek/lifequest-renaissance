@@ -171,9 +171,26 @@ async function ensureFrozenWeeklyShares(
   );
   if (rows.length === 0) return;
   if (rows.every((r) => r.weekly_bonus_share != null)) return;
-  const items = rows.map((r) => ({ evidenceKey: r.evidence_key }));
-  const shares = await computeFrozenWeeklyShares(tx, items, paid);
-  for (const row of rows) {
+
+  const alreadyGross = Number(
+    (
+      await tx.getFirstAsync<{ s: number }>(
+        `SELECT COALESCE(SUM(gross_gold), 0) AS s FROM economy_compensation_traces
+         WHERE instance_id = ? AND scope = 'weekly_partial'`,
+        instanceId,
+      )
+    )?.s ?? 0,
+  );
+  const compensableTotal = Math.max(0, paid - alreadyGross);
+  const frozenSum = rows.reduce((s, r) => s + (r.weekly_bonus_share != null ? Number(r.weekly_bonus_share) : 0), 0);
+  const poolForUnset = Math.max(0, compensableTotal - frozenSum);
+
+  const unset = rows.filter((r) => r.weekly_bonus_share == null);
+  if (unset.length === 0) return;
+
+  const items = unset.map((r) => ({ evidenceKey: r.evidence_key }));
+  const shares = await computeFrozenWeeklyShares(tx, items, poolForUnset);
+  for (const row of unset) {
     const share = shares.get(row.evidence_key) ?? 0;
     await tx.runAsync(
       `UPDATE quest_evidence_allocations SET weekly_bonus_share = ? WHERE evidence_key = ? AND instance_id = ?`,

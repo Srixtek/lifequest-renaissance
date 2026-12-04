@@ -1,6 +1,8 @@
 import * as SQLite from 'expo-sqlite';
 import {
   activeDbFilenameForRuntime,
+  INTERNAL_QA_DB_FILENAME,
+  INTERNAL_QA_DB_FLAG,
   PERSONAL_DB_FILENAME,
   VISUAL_QA_DB_FILENAME,
   VISUAL_QA_DB_FLAG,
@@ -103,20 +105,34 @@ export async function isVisualQaDatabase(db: Db): Promise<boolean> {
   return row?.value === '1';
 }
 
-async function markVisualQaDatabase(db: Db): Promise<void> {
-  await db.runAsync(
-    `INSERT INTO story_flags (key, value) VALUES (?, '1')
-     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-    VISUAL_QA_DB_FLAG,
-  );
+export async function isInternalQaDatabase(db: Db): Promise<boolean> {
+  const row = await db.getFirstAsync<{ value: string }>(`SELECT value FROM story_flags WHERE key = ?`, INTERNAL_QA_DB_FLAG);
+  return row?.value === '1';
 }
 
-async function openMigratedDb(filename: string, markQa: boolean): Promise<Db> {
+async function markQaDatabaseFlags(db: Db, opts: { visual: boolean; internal: boolean }): Promise<void> {
+  if (opts.visual) {
+    await db.runAsync(
+      `INSERT INTO story_flags (key, value) VALUES (?, '1')
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      VISUAL_QA_DB_FLAG,
+    );
+  }
+  if (opts.internal) {
+    await db.runAsync(
+      `INSERT INTO story_flags (key, value) VALUES (?, '1')
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      INTERNAL_QA_DB_FLAG,
+    );
+  }
+}
+
+async function openMigratedDb(filename: string, opts: { visual: boolean; internal: boolean }): Promise<Db> {
   const db = await SQLite.openDatabaseAsync(filename);
   await db.execAsync('PRAGMA foreign_keys = ON;');
   await migrate(db);
-  if (markQa) {
-    await markVisualQaDatabase(db);
+  if (opts.visual || opts.internal) {
+    await markQaDatabaseFlags(db, opts);
   }
   return db;
 }
@@ -124,8 +140,10 @@ async function openMigratedDb(filename: string, markQa: boolean): Promise<Db> {
 export async function getDb(): Promise<Db> {
   const filename = injectedDbFilename ?? activeDbFilenameForRuntime();
   if (!dbPromises[filename]) {
-    const markQa = filename === VISUAL_QA_DB_FILENAME;
-    dbPromises[filename] = openMigratedDb(filename, markQa);
+    dbPromises[filename] = openMigratedDb(filename, {
+      visual: filename === VISUAL_QA_DB_FILENAME,
+      internal: filename === INTERNAL_QA_DB_FILENAME,
+    });
   }
   return dbPromises[filename]!;
 }
@@ -133,7 +151,7 @@ export async function getDb(): Promise<Db> {
 /** Base personnelle — jamais le fichier isolé des captures QA. */
 export async function getPersonalDb(): Promise<Db> {
   if (!dbPromises[PERSONAL_DB_FILENAME]) {
-    dbPromises[PERSONAL_DB_FILENAME] = openMigratedDb(PERSONAL_DB_FILENAME, false);
+    dbPromises[PERSONAL_DB_FILENAME] = openMigratedDb(PERSONAL_DB_FILENAME, { visual: false, internal: false });
   }
   return dbPromises[PERSONAL_DB_FILENAME]!;
 }

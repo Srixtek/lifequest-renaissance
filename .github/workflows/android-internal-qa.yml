@@ -1,6 +1,9 @@
 name: Android Internal QA
 
 on:
+  push:
+    branches:
+      - v1/10i-b-final-acceptance
   workflow_dispatch:
 
 concurrency:
@@ -13,6 +16,12 @@ jobs:
     timeout-minutes: 90
     env:
       LIFEQUEST_RELEASE_SIGNING: debug
+      EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
+      INTERNAL_QA_PACKAGE: lifequest.renaissance.internalqa
+      INTERNAL_QA_APP_NAME: LifeQuest Internal QA
+      INTERNAL_QA_VERSION_CODE: '901'
+      ANDROID_INTERNAL_PACKAGE: lifequest.renaissance.internalqa
+      ANDROID_INTERNAL_APK: android/app/build/outputs/apk/release/app-release.apk
 
     steps:
       - name: Checkout
@@ -36,7 +45,10 @@ jobs:
           packages: >-
             platform-tools
             platforms;android-35
+            platforms;android-36
             build-tools;35.0.0
+            build-tools;36.0.0
+            ndk;27.1.12297006
 
       - name: Install dependencies
         run: npm ci
@@ -47,14 +59,47 @@ jobs:
       - name: Unit tests
         run: npm test -- --ci
 
+      - name: Apply internal QA overlay (ephemeral, not committed)
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const path = 'app.json';
+          const cfg = JSON.parse(fs.readFileSync(path, 'utf8'));
+          const before = {
+            name: cfg.expo.name,
+            package: cfg.expo.android.package,
+            versionCode: cfg.expo.android.versionCode,
+          };
+          cfg.expo.name = process.env.INTERNAL_QA_APP_NAME;
+          cfg.expo.android.package = process.env.INTERNAL_QA_PACKAGE;
+          cfg.expo.android.versionCode = Number(process.env.INTERNAL_QA_VERSION_CODE);
+          fs.writeFileSync(path, JSON.stringify(cfg, null, 2) + '\n');
+          console.log('Internal QA overlay applied:', { before, after: {
+            name: cfg.expo.name,
+            package: cfg.expo.android.package,
+            versionCode: cfg.expo.android.versionCode,
+          }});
+          NODE
+        env:
+          INTERNAL_QA_APP_NAME: ${{ env.INTERNAL_QA_APP_NAME }}
+          INTERNAL_QA_PACKAGE: ${{ env.INTERNAL_QA_PACKAGE }}
+          INTERNAL_QA_VERSION_CODE: ${{ env.INTERNAL_QA_VERSION_CODE }}
+
       - name: Prepare React Native Gradle toolchain
         run: bash scripts/prepare-rn-gradle-ci.sh
 
-      - name: Build debug APK (non publié)
+      - name: Build internal QA APK (debug signing)
+        run: npm run build:apk
+        env:
+          EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
+
+      - name: Verify APK package
         run: |
           set -euo pipefail
-          cd android
-          ./gradlew assembleDebug --no-daemon
+          APK="${ANDROID_INTERNAL_APK}"
+          BT="$(ls -d "$ANDROID_HOME/build-tools"/* | sort -V | tail -1)"
+          "$BT/aapt" dump badging "$APK" | tee /tmp/internal-apk-badging.txt
+          grep -q "package: name='${INTERNAL_QA_PACKAGE}'" /tmp/internal-apk-badging.txt
 
       - name: Emulator smoke (synthetic DB on install)
         uses: ReactiveCircus/android-emulator-runner@v2
