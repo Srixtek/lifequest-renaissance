@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 90
     env:
       LIFEQUEST_RELEASE_SIGNING: debug
+      ANDROID_I_WANT_MY_TCG: 'yes'
       EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
       INTERNAL_QA_PACKAGE: lifequest.renaissance.internalqa
       INTERNAL_QA_APP_NAME: LifeQuest Internal QA
@@ -44,6 +45,7 @@ jobs:
         with:
           packages: >-
             platform-tools
+            emulator
             platforms;android-35
             platforms;android-36
             build-tools;35.0.0
