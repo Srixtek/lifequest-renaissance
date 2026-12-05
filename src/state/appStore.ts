@@ -10,6 +10,11 @@ import type { CharacterProgress, GoalDefinition, Profile, TrackingEvent } from '
 import { localDateWithDayStart } from '../domain/rules/dates';
 import { reconcileAllHabitProjectionsFromTrackers } from '../domain/services/habitTrackerProjectionService';
 import { runDailyAutoBackupIfDue, runWeeklyAutoBackupIfDue } from '../domain/services/autoBackupService';
+import {
+  loadEconomySnapshot,
+  reconcileProgressionOnStartup,
+} from '../domain/services/progressionIntegrityService';
+import { registerProgressionEconomySync } from '../domain/services/progressionUiSync';
 import { resumePendingRestoreIfAny } from '../domain/services/restoreProtocolService';
 import { useThemeStore } from './themeStore';
 
@@ -24,6 +29,8 @@ interface AppState {
   todayTracking: Record<string, TrackingEvent | null>;
   bootstrap: () => Promise<void>;
   refresh: () => Promise<void>;
+  /** Or / éclats / niveau uniquement — sans recharger tous les objectifs. */
+  refreshEconomy: () => Promise<void>;
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -45,19 +52,31 @@ export const useAppStore = create<AppState>((set, get) => ({
       await ensureAndroidInternalQaSeed(undefined, db);
     }
     await useThemeStore.getState().hydrate();
+    if (restoreResume.corruptJournal && restoreResume.message) {
+      console.error('[backup]', restoreResume.message);
+    }
+    await reconcileProgressionOnStartup(db);
     await reconcileAllHabitProjectionsFromTrackers(db);
     await runDailyAutoBackupIfDue(db);
     await runWeeklyAutoBackupIfDue(db);
     await get().refresh();
     set({ ready: true });
   },
+  refreshEconomy: async () => {
+    const db = await getDb();
+    const snap = await loadEconomySnapshot(db);
+    set({
+      character: snap.character,
+      goldBalance: snap.goldBalance,
+      shardBalance: snap.shardBalance,
+    });
+  },
   refresh: async () => {
     const db = await getDb();
     const profile = await profileRepo.getProfile(db);
     const goals = await goalRepo.listGoals(db);
-    let character = await rpgRepo.getCharacter(db);
-    await xpRepo.refreshCharacterFromLedger(db);
-    character = await rpgRepo.getCharacter(db);
+    const snap = await loadEconomySnapshot(db);
+    const character = snap.character;
     const today = localDateWithDayStart(new Date(), profile?.dayStartHour ?? 4, profile?.timezone);
     const todayTracking: Record<string, TrackingEvent | null> = {};
     for (const g of goals) {
@@ -67,10 +86,14 @@ export const useAppStore = create<AppState>((set, get) => ({
       profile,
       goals,
       character,
-      goldBalance: await rpgRepo.getGoldBalance(db),
-      shardBalance: character.shards,
+      goldBalance: snap.goldBalance,
+      shardBalance: snap.shardBalance,
       today,
       todayTracking,
     });
   },
 }));
+
+registerProgressionEconomySync(() => {
+  void useAppStore.getState().refreshEconomy();
+});

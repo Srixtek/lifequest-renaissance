@@ -1,6 +1,7 @@
 import type { RealActionFeedback } from './realActionRewardPolicy';
 import { playMilestoneConfirmFx } from './milestoneConfirmFx';
 import { showRewardNotification, type RewardNotificationPayload } from '../../state/rewardNotificationStore';
+import { requestProgressionEconomySync } from './progressionUiSync';
 
 function goldTotals(fb: RealActionFeedback | null | undefined, questBonusGold?: number) {
   const base = fb?.baseGold ?? 0;
@@ -59,6 +60,9 @@ export function notifyRealActionReward(opts: {
     baseBreakdown: opts.realAction?.baseBreakdown,
     bonusBreakdown: opts.realAction?.bonusBreakdown,
   });
+  if (!zeroGain || (opts.xp ?? 0) > 0 || (opts.shards ?? 0) > 0 || cap) {
+    requestProgressionEconomySync();
+  }
 }
 
 /** Paliers chrono (vape / porn / alcool) : or net crédité cette validation. */
