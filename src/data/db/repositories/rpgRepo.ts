@@ -1,6 +1,7 @@
 import type { SqlRunner } from '../sqlRunner';
 import type { Db } from '../client';
 import { createId } from '../../../utils/id';
+import { requestProgressionEconomySync } from '../../../domain/services/progressionUiSync';
 import { settleGoldDebtsFromCredit } from '../../../domain/services/goldCompensationDebtService';
 import type { CharacterProgress, EquipmentSlot, InventoryItem } from '../../../domain/models/types';
 
@@ -29,6 +30,7 @@ export async function addShards(db: Conn, amount: number, reason: string, idempo
       new Date().toISOString(),
     );
     await db.runAsync('UPDATE character_progress SET shards = shards + ? WHERE id = 1', amount);
+    requestProgressionEconomySync();
     return true;
   } catch (err: unknown) {
     if (String((err as Error)?.message ?? err).toLowerCase().includes('unique')) return false;
@@ -175,6 +177,7 @@ export async function spendGold(
       idempotencyKey,
       createdAt,
     );
+    requestProgressionEconomySync();
     return 'spent';
   } catch (err: unknown) {
     if (String((err as Error)?.message ?? err).toLowerCase().includes('unique')) return 'duplicate';
@@ -221,7 +224,9 @@ export async function creditGold(
         createdAt,
       );
     }
-    return { status: 'inserted', gross: amount, netCredited, debtSettled };
+    const out = { status: 'inserted' as const, gross: amount, netCredited, debtSettled };
+    if (netCredited !== 0 || debtSettled > 0) requestProgressionEconomySync();
+    return out;
   } catch (err: unknown) {
     if (String((err as Error)?.message ?? err).toLowerCase().includes('unique')) return { status: 'duplicate' };
     throw err;

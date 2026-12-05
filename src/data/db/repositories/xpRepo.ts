@@ -2,6 +2,7 @@ import type { SqlRunner } from '../sqlRunner';
 import type { Db } from '../client';
 import type { XpLedgerEntry } from '../../../domain/models/types';
 import { levelFromTotalXp } from '../../../domain/rules/xp';
+import { requestProgressionEconomySync } from '../../../domain/services/progressionUiSync';
 
 type Conn = Db | SqlRunner;
 
@@ -24,6 +25,7 @@ export async function insertXp(db: Conn, e: XpLedgerEntry): Promise<'inserted' |
       e.localDate,
       e.createdAt,
     );
+    requestProgressionEconomySync();
     return 'inserted';
   } catch (err: unknown) {
     const msg = String((err as Error)?.message ?? err);

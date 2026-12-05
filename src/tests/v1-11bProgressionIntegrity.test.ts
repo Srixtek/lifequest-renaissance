@@ -35,6 +35,10 @@ async function seedProfile(db: import('../data/db/client').Db) {
 }
 
 suite('V1-11B — intégrité progression', () => {
+  beforeEach(() => {
+    registerProgressionEconomySync(() => Promise.resolve());
+  });
+
   test('S01 — drift XP ledger vs character_progress corrigé au boot', async () => {
     const t = await openNodeSqliteDb();
     await migrate(t.db);
@@ -257,59 +261,9 @@ suite('V1-11B — intégrité progression', () => {
   });
 });
 
-describe('V1-11B — cartographie & câblage (scénarios 15–20)', () => {
-  test('S15 — service progressionIntegrity exporte reconcile + drift', () => {
-    const src = fs.readFileSync(
-      path.join(__dirname, '../domain/services/progressionIntegrityService.ts'),
-      'utf8',
-    );
-    expect(src).toMatch(/reconcileProgressionOnStartup/);
-    expect(src).toMatch(/measureProgressionDrift/);
-    expect(src).toMatch(/loadEconomySnapshot/);
-  });
-
-  test('S16 — appStore bootstrap appelle reconcile avant refresh', () => {
-    const src = fs.readFileSync(path.join(__dirname, '../state/appStore.ts'), 'utf8');
-    expect(src).toMatch(/reconcileProgressionOnStartup/);
-    expect(src).toMatch(/refreshEconomy/);
-  });
-
-  test('S17 — récompenses chrono synchronisent le portefeuille UI', () => {
-    const src = fs.readFileSync(
-      path.join(__dirname, '../domain/services/rewardNotificationBridge.ts'),
-      'utf8',
-    );
-    expect(src).toMatch(/requestProgressionEconomySync/);
-    expect(src).toMatch(/progressionUiSync/);
-  });
-
-  test('S18 — skills syncRetroSkillPoints — retrait ciblé hors budget uniquement', () => {
-    const src = fs.readFileSync(path.join(__dirname, '../domain/services/heroSkillService.ts'), 'utf8');
-    expect(src).toMatch(/syncRetroSkillPoints/);
-    expect(src).toMatch(/pointsSpent <= board.pointsBudget/);
-    expect(src).not.toMatch(/DELETE FROM hero_skill_unlocks WHERE class_id = \?;/);
-  });
-
-  test('S19 — ledgers XP/or : creditGold + insertXp + refreshCharacter', () => {
-    const rpg = fs.readFileSync(path.join(__dirname, '../data/db/repositories/rpgRepo.ts'), 'utf8');
-    const xp = fs.readFileSync(path.join(__dirname, '../data/db/repositories/xpRepo.ts'), 'utf8');
-    expect(rpg).toMatch(/wallet_ledger/);
-    expect(xp).toMatch(/xp_ledger/);
-    expect(xp).toMatch(/refreshCharacterFromLedger/);
-  });
-
-  test('S20 — sept trackers : services dédiés présents', () => {
-    const names = [
-      'sportTrackerService.ts',
-      'vapeTrackerService.ts',
-      'pornTrackerService.ts',
-      'alcoholTrackerService.ts',
-      'diversTrackerService.ts',
-      'prochesTrackerService.ts',
-      'challengeService.ts',
-    ];
-    for (const n of names) {
-      expect(fs.existsSync(path.join(__dirname, '../domain/services', n))).toBe(true);
-    }
+describe('V1-11B — scénarios 15–20 (comportementaux : voir v1-11cCheckpoint.test.ts)', () => {
+  test('S15–S20 — couverts par checkpoint 11C + ergonomics 11C', () => {
+    expect(fs.existsSync(path.join(__dirname, 'v1-11cCheckpoint.test.ts'))).toBe(true);
+    expect(fs.existsSync(path.join(__dirname, 'v1-11cErgonomics.test.ts'))).toBe(true);
   });
 });

@@ -40,7 +40,7 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
     },
     sideCol: { flex: 1, alignItems: 'center', gap: spacing.sm, minWidth: 72, maxWidth: 96 },
     centerCol: { flex: 1.35, alignItems: 'center', gap: spacing.xs, minWidth: 120 },
-    feetRow: { alignItems: 'center', marginTop: spacing.xs },
+    feetRow: { alignItems: 'center', marginTop: spacing.sm, paddingBottom: spacing.xs },
     slotBtn: {
       alignItems: 'center',
       padding: spacing.xs,
@@ -51,7 +51,7 @@ export function HeroPaperDoll({ classId, doll, busy, onEquipSlot, onUnequip }: P
       borderColor: colors.copperDim,
       borderRadius: 10,
       padding: 4,
-      backgroundColor: 'rgba(7,15,14,0.35)',
+      backgroundColor: colors.card,
     },
     slotLabel: { ...typography.caption, color: colors.copper, fontWeight: '700', marginTop: 2, fontSize: 10 },
     slotEmpty: { ...typography.caption, color: colors.muted, fontSize: 9, textAlign: 'center' },

@@ -77,7 +77,12 @@ export function HeroPersonnagePanel(props: Props) {
         items={[
           { id: 'gold', label: 'Or', value: goldBalance, accent: 'gold' },
           { id: 'shards', label: 'Éclats', value: shards, accent: 'shard' },
-          { id: 'xp', label: 'XP niveau', value: `${Math.round(inLevelXp)}/${XP_PER_LEVEL}`, accent: 'neutral' },
+          {
+            id: 'xp',
+            label: 'Progression',
+            value: `${Math.round(inLevelXp)}/${XP_PER_LEVEL} XP`,
+            accent: 'neutral',
+          },
         ]}
       />
       <FantasyPanel accent>

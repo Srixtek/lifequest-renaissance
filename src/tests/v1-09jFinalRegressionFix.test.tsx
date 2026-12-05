@@ -6,6 +6,7 @@ import { exportBackupPayload, importBackupPayload } from '../domain/services/bac
 import * as rpgRepo from '../data/db/repositories/rpgRepo';
 import { startCombat, getKingdomView } from '../domain/services/kingdomService';
 import { useAppStore } from '../state/appStore';
+import { registerProgressionEconomySync } from '../domain/services/progressionUiSync';
 import { nodeSqliteAvailable, openNodeSqliteDb, type TestDb } from './helpers/nodeSqliteDb';
 
 jest.mock('expo-file-system/legacy', () => ({
@@ -78,6 +79,7 @@ describe('V1-09J — garde-fous hooks & FX source', () => {
 suiteUi('V1-09J — montage écran combat', () => {
   let t: TestDb;
   beforeEach(async () => {
+    registerProgressionEconomySync(() => Promise.resolve());
     mockDbLoadAttempts = 0;
     t = await openNodeSqliteDb();
     await t.db.runAsync(
@@ -87,6 +89,7 @@ suiteUi('V1-09J — montage écran combat', () => {
     await rpgRepo.addGold(t.db, 20, 'seed', '09j-combat', new Date().toISOString());
     await startCombat(t.db);
     mockDb = t.db;
+    mockDbLoadAttempts = 0;
   });
   afterEach(() => t.close());
 

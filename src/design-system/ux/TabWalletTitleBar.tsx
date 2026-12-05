@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing, typography, useThemedStyles } from '../theme';
 import { useAppStore } from '@/src/state/appStore';
 
@@ -10,9 +11,11 @@ type Props = {
 };
 
 export function TabWalletTitleBar({ title, leading }: Props) {
+  const insets = useSafeAreaInsets();
   const gold = useAppStore((s) => s.goldBalance);
   const shards = useAppStore((s) => s.shardBalance);
   const styles = useThemedStyles((colors) => ({
+    wrap: { paddingTop: Math.max(insets.top, spacing.xs) },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -45,7 +48,8 @@ export function TabWalletTitleBar({ title, leading }: Props) {
   };
 
   return (
-    <View style={styles.row}>
+    <View style={styles.wrap} testID="tab-wallet-title-bar">
+      <View style={styles.row}>
       {leading}
       {typeof title === 'string' ? (
         <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
@@ -64,6 +68,7 @@ export function TabWalletTitleBar({ title, leading }: Props) {
           <Text style={styles.shard}>{shards} éclats</Text>
         </Pressable>
       </View>
+    </View>
     </View>
   );
 }

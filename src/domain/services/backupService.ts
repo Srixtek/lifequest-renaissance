@@ -1,6 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import JSZip from 'jszip';
 import type { Db } from '../../data/db/client';
+import type { SqlRunner } from '../../data/db/sqlRunner';
 import { migrate } from '../../data/db/client';
 import * as kingdomRepo from '../../data/db/repositories/kingdomRepo';
 import * as sportRepo from '../../data/db/repositories/sportRepo';
@@ -106,11 +107,13 @@ export class BackupExportError extends Error {
   }
 }
 
-async function dumpDb(db: Db): Promise<Record<string, any[]>> {
+type DumpConn = Db | SqlRunner;
+
+async function dumpDb(conn: DumpConn): Promise<Record<string, any[]>> {
   const data: Record<string, any[]> = {};
   for (const t of TABLES) {
     try {
-      data[t] = await db.getAllAsync(`SELECT * FROM ${t}`);
+      data[t] = await conn.getAllAsync(`SELECT * FROM ${t}`);
     } catch (err) {
       if (REQUIRED_BACKUP_TABLES.includes(t)) {
         throw new BackupExportError(`Lecture obligatoire impossible : ${t}`, t);
@@ -152,16 +155,18 @@ export async function exportBackupPayload(db: Db, appVersion = '0.1.0'): Promise
 }> {
   let data!: Record<string, any[]>;
   let manifest!: Record<string, unknown>;
-  const snapshot = async () => {
-    data = await dumpDb(db);
+  const snapshot = async (conn: DumpConn) => {
+    data = await dumpDb(conn);
     const dataJson = JSON.stringify(data);
     const dataSha256 = await sha256HexUtf8(dataJson);
     manifest = await buildManifestFromData(data, appVersion, dataSha256);
   };
   if (typeof db.withExclusiveTransactionAsync === 'function') {
-    await db.withExclusiveTransactionAsync(snapshot);
+    await db.withExclusiveTransactionAsync(async (tx) => {
+      await snapshot(tx as DumpConn);
+    });
   } else {
-    await snapshot();
+    await snapshot(db);
   }
   return { manifest: manifest!, data: data! };
 }

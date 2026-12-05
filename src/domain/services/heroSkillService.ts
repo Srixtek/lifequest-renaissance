@@ -94,6 +94,15 @@ export async function confirmUnlockHeroSkill(
       result = { ok: true, message: `${node.name} déjà acquise.` };
       return;
     }
+    if (board.pointsSpent > board.pointsBudget) {
+      result = {
+        ok: false,
+        code: 'budget_legacy',
+        message:
+          'Compétences acquises conservées — nouveaux déblocages indisponibles tant que le budget niveau est dépassé (régularisation naturelle par XP).',
+      };
+      return;
+    }
     if (!view || view.state !== 'available') {
       result = { ok: false, code: 'locked', message: 'Prérequis ou points insuffisants.' };
       return;
@@ -108,23 +117,15 @@ export async function confirmUnlockHeroSkill(
   return result;
 }
 
-/** Rétro-attribution silencieuse des nœuds gratuits si bug (sans dépasser le budget). */
-export async function syncRetroSkillPoints(db: Conn, classId: ClassId): Promise<void> {
+/** Budget historique dépassé (rétro-compat) : les acquis restent, pas de suppression auto. */
+export async function isHeroSkillBudgetOverCommitted(db: Conn, classId: ClassId): Promise<boolean> {
   const char = await rpgRepo.getCharacter(db);
   const rows = await heroSkillsRepo.listHeroSkillUnlocks(db, classId);
   const board = buildSkillBoard(classId, char.level, rows.map((r) => r.nodeId));
-  if (board.pointsSpent <= board.pointsBudget) return;
-  const now = new Date().toISOString();
-  const sorted = [...rows].sort((a, b) => a.unlockedAt.localeCompare(b.unlockedAt));
-  let spent = 0;
-  for (const row of sorted) {
-    const n = skillNode(classId, row.nodeId);
-    if (!n) continue;
-    if (spent + n.cost > board.pointsBudget) {
-      await db.runAsync(`DELETE FROM hero_skill_unlocks WHERE class_id = ? AND node_id = ?`, classId, row.nodeId);
-    } else {
-      spent += n.cost;
-    }
-  }
-  void now;
+  return board.pointsSpent > board.pointsBudget;
+}
+
+/** Non destructif — ne supprime jamais de déblocage (V1-11C checkpoint A). */
+export async function syncRetroSkillPoints(db: Conn, classId: ClassId): Promise<void> {
+  void (await isHeroSkillBudgetOverCommitted(db, classId));
 }

@@ -11,7 +11,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { spacing, typography, useColors, useThemedStyles } from './theme';
+import { spacing, touchTarget, typography, useColors, useThemedStyles } from './theme';
+
+export { touchTarget };
 
 
 function useUiStyles() {
@@ -71,7 +73,7 @@ function useUiStyles() {
       backgroundColor: colors.mist,
       borderColor: colors.line,
     },
-    btnText: { color: '#1A1208', fontWeight: '700', fontSize: 16 },
+    btnText: { color: colors.ink, fontWeight: '700', fontSize: 16 },
     btnTextSecondary: { color: colors.ink },
     btnTextGhost: { color: colors.muted },
     btnTextDanger: { color: colors.ink },
@@ -117,14 +119,21 @@ function useUiStyles() {
 
 export function Screen({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   const styles = useUiStyles();
-  return <View style={[styles.screen, style]}>{children}</View>;
+  return (
+    <View style={[styles.screen, style]} testID="lq-screen">
+      {children}
+    </View>
+  );
 }
 
 type TabScrollViewProps = {
   children: React.ReactNode;
   /** Bloc fixe au-dessus du scroll (ex. en-tête de catégorie). */
   header?: React.ReactNode;
-  /** À true quand l’écran n’a pas de header natif (ex. Accueil). */
+  /**
+   * À true quand l’écran n’a pas de header natif (ex. Accueil).
+   * Si un header natif Expo gère déjà la status bar, laisser false pour éviter double inset.
+   */
   safeTop?: boolean;
   /** Le contenu gère son propre padding horizontal (ex. illustration pleine largeur). */
   flushHorizontal?: boolean;

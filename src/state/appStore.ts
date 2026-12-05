@@ -20,6 +20,9 @@ import { useThemeStore } from './themeStore';
 
 interface AppState {
   ready: boolean;
+  /** Journal restore illisible — pas de reconcile / backup / refresh métier. */
+  recoveryBlocked: boolean;
+  recoveryMessage: string | null;
   profile: Profile | null;
   goals: GoalDefinition[];
   character: CharacterProgress | null;
@@ -33,8 +36,12 @@ interface AppState {
   refreshEconomy: () => Promise<void>;
 }
 
+let economyRefreshSeq = 0;
+
 export const useAppStore = create<AppState>((set, get) => ({
   ready: false,
+  recoveryBlocked: false,
+  recoveryMessage: null,
   profile: null,
   goals: [],
   character: null,
@@ -52,8 +59,13 @@ export const useAppStore = create<AppState>((set, get) => ({
       await ensureAndroidInternalQaSeed(undefined, db);
     }
     await useThemeStore.getState().hydrate();
-    if (restoreResume.corruptJournal && restoreResume.message) {
-      console.error('[backup]', restoreResume.message);
+    if (restoreResume.corruptJournal) {
+      const msg =
+        restoreResume.message ??
+        'Journal de restauration illisible — exportez une sauvegarde manuelle avant toute action.';
+      console.error('[backup]', msg);
+      set({ ready: true, recoveryBlocked: true, recoveryMessage: msg });
+      return;
     }
     await reconcileProgressionOnStartup(db);
     await reconcileAllHabitProjectionsFromTrackers(db);
@@ -63,8 +75,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ ready: true });
   },
   refreshEconomy: async () => {
+    const seq = ++economyRefreshSeq;
     const db = await getDb();
     const snap = await loadEconomySnapshot(db);
+    if (seq !== economyRefreshSeq) return;
     set({
       character: snap.character,
       goldBalance: snap.goldBalance,
@@ -72,6 +86,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     });
   },
   refresh: async () => {
+    const seq = ++economyRefreshSeq;
     const db = await getDb();
     const profile = await profileRepo.getProfile(db);
     const goals = await goalRepo.listGoals(db);
@@ -82,6 +97,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     for (const g of goals) {
       todayTracking[g.id] = await goalRepo.getTracking(db, g.id, today);
     }
+    if (seq !== economyRefreshSeq) return;
     set({
       profile,
       goals,
@@ -94,6 +110,4 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 }));
 
-registerProgressionEconomySync(() => {
-  void useAppStore.getState().refreshEconomy();
-});
+registerProgressionEconomySync(() => useAppStore.getState().refreshEconomy());
