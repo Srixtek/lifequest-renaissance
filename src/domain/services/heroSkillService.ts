@@ -94,7 +94,7 @@ export async function confirmUnlockHeroSkill(
       result = { ok: true, message: `${node.name} déjà acquise.` };
       return;
     }
-    if (board.pointsSpent > board.pointsBudget && view?.state !== 'acquired') {
+    if (board.pointsSpent > board.pointsBudget) {
       result = {
         ok: false,
         code: 'budget_legacy',
