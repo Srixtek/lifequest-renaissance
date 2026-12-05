@@ -8,7 +8,7 @@ import { sha256HexUtf8 } from './backupDigest';
 import {
   createPhysicalDbSnapshot,
   isPersonalDatabaseFile,
-  PREMIGRATION_SNAPSHOT_DB,
+  isPremigrationPhysicalSnapshot,
 } from './physicalDbBackupService';
 import { parseBackupFile, validateParsedBackup } from './secureRestoreService';
 
@@ -177,22 +177,28 @@ export async function runWeeklyAutoBackupIfDue(db: Db): Promise<AutoBackupSlot |
 export async function runPreMigrationAutoBackup(db: Db, versions: number[]): Promise<AutoBackupSlot | null> {
   if (versions.length === 0) return null;
   if (!isPreMigrationBackupRequired(db)) return null;
-  const physicalOk = await createPhysicalDbSnapshot(db);
-  if (!physicalOk) return null;
+  const physical = await createPhysicalDbSnapshot(db);
+  if (!physical.ok) return null;
   const index = await readIndex();
-  const createdAt = new Date().toISOString();
+  const createdAt = physical.createdAt;
   const versionTag = versions.join('-');
-  const slot = await persistSlot(db, 'pre_migration', index, {
-    allowWhenDailyDisabled: true,
-    filenameSuffix: `pre-mig-v${versionTag}-${createdAt.replace(/[:.]/g, '-')}`,
-  });
+  let slot: AutoBackupSlot | null = null;
+  try {
+    slot = await persistSlot(db, 'pre_migration', index, {
+      allowWhenDailyDisabled: true,
+      filenameSuffix: `pre-mig-v${versionTag}-${createdAt.replace(/[:.]/g, '-')}`,
+    });
+  } catch {
+    slot = null;
+  }
   if (slot) return slot;
+  if (!physical.integrityOk) return null;
   const physicalSlot: AutoBackupSlot = {
     kind: 'pre_migration',
-    filename: PREMIGRATION_SNAPSHOT_DB,
+    filename: physical.filename,
     createdAt,
-    dataSha256: 'physical-only',
-    validated: true,
+    dataSha256: `physical:v${physical.schemaMaxVersion}:${physical.fkOk ? 'fk' : 'fk-warn'}`,
+    validated: isPremigrationPhysicalSnapshot(physical.filename),
   };
   const nextIndex = { slots: [...(await readIndex()).slots, physicalSlot] };
   await writeIndex(nextIndex);

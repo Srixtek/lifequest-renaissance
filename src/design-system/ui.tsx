@@ -73,7 +73,7 @@ function useUiStyles() {
       backgroundColor: colors.mist,
       borderColor: colors.line,
     },
-    btnText: { color: '#1A1208', fontWeight: '700', fontSize: 16 },
+    btnText: { color: colors.ink, fontWeight: '700', fontSize: 16 },
     btnTextSecondary: { color: colors.ink },
     btnTextGhost: { color: colors.muted },
     btnTextDanger: { color: colors.ink },
@@ -119,7 +119,11 @@ function useUiStyles() {
 
 export function Screen({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   const styles = useUiStyles();
-  return <View style={[styles.screen, style]}>{children}</View>;
+  return (
+    <View style={[styles.screen, style]} testID="lq-screen">
+      {children}
+    </View>
+  );
 }
 
 type TabScrollViewProps = {

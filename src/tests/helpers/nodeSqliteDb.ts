@@ -29,6 +29,9 @@ export async function openNodeSqliteDb(path = ':memory:', maxVersion?: number): 
   const { DatabaseSync } = require('node:sqlite');
   const conn = new DatabaseSync(path);
   conn.exec('PRAGMA foreign_keys = ON;');
+  if (path !== ':memory:') {
+    conn.exec('PRAGMA busy_timeout = 5000;');
+  }
 
   let queue: Promise<unknown> = Promise.resolve();
 

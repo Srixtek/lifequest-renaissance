@@ -110,4 +110,41 @@ suite('V1-11C checkpoint — compétences & économie & backup', () => {
     a.close();
     b.close();
   });
+
+  test('C2 — même fichier SQLite, 2e connexion : export point-in-time', async () => {
+    registerProgressionEconomySync(() => Promise.resolve());
+    const file = `/tmp/lq-11c-backup-${Date.now()}.db`;
+    const a = await openNodeSqliteDb(file);
+    await rpgRepo.creditGold(a.db, 4, 'seed', '11c-file-a', '2026-06-01T00:00:00.000Z');
+    const b = await openNodeSqliteDb(file);
+    const { data: before } = await exportBackupPayload(a.db);
+    expect(before.wallet_ledger ?? []).toHaveLength(1);
+    await rpgRepo.creditGold(b.db, 50, 'mid', '11c-file-mid', '2026-06-01T01:00:00.000Z');
+    expect(
+      (before.wallet_ledger ?? []).some(
+        (r: { idempotency_key?: string }) => r.idempotency_key === '11c-file-mid',
+      ),
+    ).toBe(false);
+    const { data: after } = await exportBackupPayload(a.db);
+    expect(after.wallet_ledger ?? []).toHaveLength(2);
+    a.close();
+    b.close();
+  });
+
+  test('B3 — refresh() obsolète ignoré après refreshEconomy() plus récent', async () => {
+    const t = await openNodeSqliteDb();
+    await migrate(t.db);
+    jest.spyOn(dbClient, 'getDb').mockResolvedValue(t.db);
+    registerProgressionEconomySync(() => useAppStore.getState().refreshEconomy());
+    await rpgRepo.creditGold(t.db, 7, 'a', '11c-seq', '2026-03-01T00:00:00.000Z');
+    useAppStore.setState({ ready: true, goldBalance: 0, goals: [], profile: null });
+    const slowRefresh = useAppStore.getState().refresh();
+    await useAppStore.getState().refreshEconomy();
+    await rpgRepo.creditGold(t.db, 3, 'b', '11c-seq2', '2026-03-01T01:00:00.000Z');
+    await useAppStore.getState().refreshEconomy();
+    await slowRefresh;
+    expect(useAppStore.getState().goldBalance).toBe(10);
+    jest.restoreAllMocks();
+    t.close();
+  });
 });

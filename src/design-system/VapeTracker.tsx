@@ -567,7 +567,7 @@ export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boole
       </CollapsibleSection>
 
       {dash ? (
-        <FantasyPanel>
+        <CollapsibleSection title="Calendrier" hint={logicalToday} defaultOpen={false}>
           <TrackerMonthCalendarSection
             today={logicalToday}
             loadDayVisuals={vapeMonthVisuals}
@@ -576,7 +576,7 @@ export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boole
               <TrackerDayDetailBlock category="vape" localDate={d} timeZone={tz} refreshToken={calTick} />
             )}
           />
-        </FantasyPanel>
+        </CollapsibleSection>
       ) : null}
     </View>
   );
