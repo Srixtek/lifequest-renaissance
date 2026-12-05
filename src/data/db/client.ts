@@ -48,6 +48,8 @@ import migration034 from './migrations/034_eloria_art';
 
 export type Db = SQLite.SQLiteDatabase;
 
+export const LATEST_SCHEMA_VERSION = 34;
+
 const MIGRATIONS: Array<{ version: number; sql: string }> = [
   { version: 1, sql: migration001 },
   { version: 2, sql: migration002 },
@@ -173,6 +175,20 @@ export async function migrate(db: Db, maxVersion = Number.POSITIVE_INFINITY): Pr
   `);
   const rows = await db.getAllAsync<{ version: number }>('SELECT version FROM schema_migrations');
   const applied = new Set(rows.map((r) => r.version));
+  const pendingVersions = MIGRATIONS.filter(
+    (m) => m.version <= maxVersion && !applied.has(m.version),
+  ).map((m) => m.version);
+  const isSchemaUpgrade = applied.size > 0 && pendingVersions.length > 0;
+  if (isSchemaUpgrade) {
+    const restoreSvc = require('../../domain/services/restoreProtocolService') as typeof import('../../domain/services/restoreProtocolService');
+    const resume = await restoreSvc.resumePendingRestoreIfAny(db);
+    if (resume.corruptJournal) {
+      throw new Error(resume.message ?? 'Journal de restauration corrompu');
+    }
+    // require évite dépendance circulaire client ↔ backup au chargement du module
+    const { runPreMigrationAutoBackupOrThrow } = require('../../domain/services/autoBackupService') as typeof import('../../domain/services/autoBackupService');
+    await runPreMigrationAutoBackupOrThrow(db, pendingVersions);
+  }
   for (const m of MIGRATIONS) {
     if (m.version > maxVersion) break;
     if (applied.has(m.version)) continue;

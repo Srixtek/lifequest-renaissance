@@ -9,6 +9,8 @@ import * as xpRepo from '../data/db/repositories/xpRepo';
 import type { CharacterProgress, GoalDefinition, Profile, TrackingEvent } from '../domain/models/types';
 import { localDateWithDayStart } from '../domain/rules/dates';
 import { reconcileAllHabitProjectionsFromTrackers } from '../domain/services/habitTrackerProjectionService';
+import { runDailyAutoBackupIfDue, runWeeklyAutoBackupIfDue } from '../domain/services/autoBackupService';
+import { resumePendingRestoreIfAny } from '../domain/services/restoreProtocolService';
 import { useThemeStore } from './themeStore';
 
 interface AppState {
@@ -35,11 +37,17 @@ export const useAppStore = create<AppState>((set, get) => ({
   todayTracking: {},
   bootstrap: async () => {
     const db = await getDb();
+    const restoreResume = await resumePendingRestoreIfAny(db);
+    if (restoreResume.resumed && restoreResume.message) {
+      console.warn('[backup]', restoreResume.message);
+    }
     if (isAndroidInternalQaBuild()) {
       await ensureAndroidInternalQaSeed(undefined, db);
     }
     await useThemeStore.getState().hydrate();
     await reconcileAllHabitProjectionsFromTrackers(db);
+    await runDailyAutoBackupIfDue(db);
+    await runWeeklyAutoBackupIfDue(db);
     await get().refresh();
     set({ ready: true });
   },
