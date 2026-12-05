@@ -18,8 +18,11 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 | Gate | Résultat |
 |------|----------|
 | typecheck | OK |
-| Jest | 1195 pass / 1 skip / 0 fail |
+| Jest | 1198 pass / 1 skip / 0 fail (après V1-11A-R) |
+| expo export android | OK (V1-11A-R) |
 | Android upgrade preview.19 | **NON EXÉCUTÉ** |
+
+Revue corrective : `internal/mission-v1-11a-r-report.md`.
 
 ## Fichiers clés
 
