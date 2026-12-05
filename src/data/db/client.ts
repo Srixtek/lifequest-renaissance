@@ -180,6 +180,11 @@ export async function migrate(db: Db, maxVersion = Number.POSITIVE_INFINITY): Pr
   ).map((m) => m.version);
   const isSchemaUpgrade = applied.size > 0 && pendingVersions.length > 0;
   if (isSchemaUpgrade) {
+    const restoreSvc = require('../../domain/services/restoreProtocolService') as typeof import('../../domain/services/restoreProtocolService');
+    const resume = await restoreSvc.resumePendingRestoreIfAny(db);
+    if (resume.corruptJournal) {
+      throw new Error(resume.message ?? 'Journal de restauration corrompu');
+    }
     // require évite dépendance circulaire client ↔ backup au chargement du module
     const { runPreMigrationAutoBackupOrThrow } = require('../../domain/services/autoBackupService') as typeof import('../../domain/services/autoBackupService');
     await runPreMigrationAutoBackupOrThrow(db, pendingVersions);

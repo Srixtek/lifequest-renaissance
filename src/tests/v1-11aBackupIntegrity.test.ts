@@ -13,7 +13,9 @@ import {
 } from '../domain/services/progressionSnapshotService';
 import {
   __clearRestoreProtocolForTests,
+  __setRestoreProtocolRawForTests,
   readRestoreProtocol,
+  readRestoreProtocolDetailed,
   resumePendingRestoreIfAny,
   writeRestoreProtocol,
 } from '../domain/services/restoreProtocolService';
@@ -266,6 +268,17 @@ suite('V1-11A — intégrité sauvegardes', () => {
     const after = await buildProgressionFingerprint(t.db);
     expect(progressionFingerprintsEqual(before, after)).toBe(true);
     expect(await readRestoreProtocol(t.db)).toBeNull();
+    t.close();
+  });
+
+  test('journal corrompu ≠ absent — reprise refuse sans effacer', async () => {
+    const t = await openNodeSqliteDb();
+    await migrate(t.db);
+    __setRestoreProtocolRawForTests('{not-json');
+    expect((await readRestoreProtocolDetailed(t.db)).status).toBe('corrupt');
+    const resume = await resumePendingRestoreIfAny(t.db);
+    expect(resume.corruptJournal).toBe(true);
+    expect(resume.resumed).toBe(false);
     t.close();
   });
 

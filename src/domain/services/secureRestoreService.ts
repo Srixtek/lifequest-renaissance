@@ -19,7 +19,7 @@ import {
   progressionFingerprintsEqual,
   type ProgressionFingerprint,
 } from './progressionSnapshotService';
-import { readRestoreProtocol, writeRestoreProtocol } from './restoreProtocolService';
+import { readRestoreProtocolDetailed, writeRestoreProtocol } from './restoreProtocolService';
 
 const STAGING_DB = 'lifequest-restore-staging.db';
 
@@ -245,8 +245,15 @@ export async function secureRestoreFromParsed(
     return { ok: false, message: validation.errors.join(' · ') || 'Sauvegarde invalide' };
   }
 
-  const pending = await readRestoreProtocol(targetDb);
-  if (pending) {
+  const pendingRead = await readRestoreProtocolDetailed(targetDb);
+  if (pendingRead.status === 'corrupt') {
+    return {
+      ok: false,
+      message:
+        'Journal de restauration illisible — relancez l’application pour tenter une reprise avant une nouvelle importation.',
+    };
+  }
+  if (pendingRead.status === 'ready') {
     return {
       ok: false,
       message:

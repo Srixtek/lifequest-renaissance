@@ -84,7 +84,7 @@ async function persistSlot(
   db: Db,
   kind: AutoBackupKind,
   index: AutoBackupIndex,
-  opts?: { allowWhenDailyDisabled?: boolean },
+  opts?: { allowWhenDailyDisabled?: boolean; filenameSuffix?: string },
 ): Promise<AutoBackupSlot | null> {
   const runtimeOk = isAutoBackupRuntimeEnabled() || (opts?.allowWhenDailyDisabled && isPreMigrationBackupRequired(db));
   if (!runtimeOk) return null;
@@ -98,10 +98,11 @@ async function persistSlot(
 
   const createdAt = new Date().toISOString();
   const week = isoWeekKey(new Date());
+  const stamp = opts?.filenameSuffix ?? createdAt.replace(/[:.]/g, '-');
   const filename =
     kind === 'weekly'
-      ? `${kind}-${week}-${createdAt.replace(/[:.]/g, '-')}.lqbackup`
-      : `${kind}-${createdAt.replace(/[:.]/g, '-')}.lqbackup`;
+      ? `${kind}-${week}-${stamp}.lqbackup`
+      : `${kind}-${stamp}.lqbackup`;
   const uri = `${backupsRoot()}${filename}`;
   const tempUri = `${uri}.part`;
 
@@ -172,11 +173,16 @@ export async function runWeeklyAutoBackupIfDue(db: Db): Promise<AutoBackupSlot |
 export async function runPreMigrationAutoBackup(db: Db, versions: number[]): Promise<AutoBackupSlot | null> {
   if (versions.length === 0) return null;
   if (!isPreMigrationBackupRequired(db)) return null;
+  const physicalOk = await createPhysicalDbSnapshot(db);
+  if (!physicalOk) return null;
   const index = await readIndex();
-  await createPhysicalDbSnapshot(db);
-  const slot = await persistSlot(db, 'pre_migration', index, { allowWhenDailyDisabled: true });
-  if (slot) return slot;
-  return persistSlot(db, 'pre_migration', index, { allowWhenDailyDisabled: true });
+  const createdAt = new Date().toISOString();
+  const versionTag = versions.join('-');
+  const slot = await persistSlot(db, 'pre_migration', index, {
+    allowWhenDailyDisabled: true,
+    filenameSuffix: `pre-mig-v${versionTag}-${createdAt.replace(/[:.]/g, '-')}`,
+  });
+  return slot;
 }
 
 export async function runPreMigrationAutoBackupOrThrow(db: Db, versions: number[]): Promise<AutoBackupSlot | null> {

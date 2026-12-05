@@ -59,14 +59,32 @@ export function __clearRestoreProtocolForTests(): void {
   jestProtocolStore.clear();
 }
 
-export async function readRestoreProtocol(_db: Db): Promise<RestoreProtocolState | null> {
+export function __setRestoreProtocolRawForTests(raw: string): void {
+  jestProtocolStore.set('protocol', raw);
+}
+
+export type RestoreProtocolRead =
+  | { status: 'absent' }
+  | { status: 'corrupt'; rawPreview: string }
+  | { status: 'ready'; state: RestoreProtocolState };
+
+export async function readRestoreProtocolDetailed(_db: Db): Promise<RestoreProtocolRead> {
   const raw = await readProtocolRaw();
-  if (!raw) return null;
+  if (!raw) return { status: 'absent' };
   try {
-    return JSON.parse(raw) as RestoreProtocolState;
+    const state = JSON.parse(raw) as RestoreProtocolState;
+    if (!state?.phase || !state.safetyManifest || !state.safetyData) {
+      return { status: 'corrupt', rawPreview: raw.slice(0, 120) };
+    }
+    return { status: 'ready', state };
   } catch {
-    return null;
+    return { status: 'corrupt', rawPreview: raw.slice(0, 120) };
   }
+}
+
+export async function readRestoreProtocol(_db: Db): Promise<RestoreProtocolState | null> {
+  const read = await readRestoreProtocolDetailed(_db);
+  return read.status === 'ready' ? read.state : null;
 }
 
 export async function writeRestoreProtocol(_db: Db, state: RestoreProtocolState | null): Promise<void> {
@@ -108,9 +126,19 @@ export async function resumePendingRestoreIfAny(db: Db): Promise<{
   resumed: boolean;
   rolledBack?: boolean;
   message?: string;
+  corruptJournal?: boolean;
 }> {
-  const state = await readRestoreProtocol(db);
-  if (!state) return { resumed: false };
+  const read = await readRestoreProtocolDetailed(db);
+  if (read.status === 'corrupt') {
+    return {
+      resumed: false,
+      corruptJournal: true,
+      message:
+        'Journal de restauration illisible — ne pas migrer. Exportez une sauvegarde manuelle ou contactez le support avant de continuer.',
+    };
+  }
+  if (read.status === 'absent') return { resumed: false };
+  const state = read.state;
   if (state.phase === 'importing' || state.phase === 'needs_rollback') {
     const result = await rollbackFromSafetyPayload(db, state.safetyManifest, state.safetyData);
     if (result.ok) {
