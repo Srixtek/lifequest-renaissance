@@ -225,6 +225,20 @@ export async function countActiveCompletionsForActivity(
   return Number(r?.n ?? 0);
 }
 
+export async function findActiveCustomOtherWithLabel(
+  db: SqlRunner,
+  localDate: string,
+  label: string,
+): Promise<DiversCompletionRow | null> {
+  const r = await db.getFirstAsync<Record<string, unknown>>(
+    `SELECT * FROM divers_completions WHERE local_date = ? AND activity_id = 'custom_other'
+       AND status = 'active' AND TRIM(COALESCE(custom_label, '')) = ? LIMIT 1`,
+    localDate,
+    label.trim(),
+  );
+  return r ? mapCompletion(r) : null;
+}
+
 export async function findActiveCompletionForActivity(
   db: SqlRunner,
   localDate: string,

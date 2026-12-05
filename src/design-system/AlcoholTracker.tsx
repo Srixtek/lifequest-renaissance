@@ -549,6 +549,12 @@ export function AlcoholTracker() {
       <AlcoholAbstinencePanel />
 
       <CollapsibleSection title="Semaine et objectif" hint="Totaux et progression" defaultOpen={false}>
+        <Text style={styles.small}>
+          7 derniers jours :{' '}
+          {dash.last7Days.filter((d) => d.status === 'drinks').length} avec consommation ·{' '}
+          {dash.last7Days.filter((d) => d.status === 'zero_declared').length} zéro déclaré ·{' '}
+          {dash.last7Days.filter((d) => d.status === 'no_data').length} non renseigné (≠ zéro)
+        </Text>
         <View style={styles.statsRow}>
           <View style={styles.statCell}>
             <Text style={styles.statLabel}>7 jours</Text>

@@ -58,10 +58,10 @@ suite('V1-06L — expérience quotidienne', () => {
     expect(await rpgRepo.getGoldBalance(t.db)).toBe((c1.realAction?.baseGold ?? 0) + (c2.realAction?.baseGold ?? 0));
   });
 
-  test('§4 Divers UI — pas Suggestion 1/2, carte Autre quête', () => {
+  test('§4 Divers UI — pas Suggestion 1/2, carte choisir activité', () => {
     const src = fs.readFileSync(path.join(__dirname, '../design-system/DiversTracker.tsx'), 'utf8');
     expect(src).not.toMatch(/Suggestion 1/);
-    expect(src).toMatch(/Autre quête/);
+    expect(src).toMatch(/Choisir une activité/);
     expect(src).toMatch(/Refaire/);
   });
 

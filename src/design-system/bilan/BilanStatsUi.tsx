@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View, type ViewStyle } from 'react-native';
-import { Chip } from '../ui';
-import { BilanBarChart, BilanLineChart, type ChartPoint } from '../BilanCharts';
+import { Body, Chip } from '../ui';
+import { BilanBarChart, BilanLineChart, BilanPieChart, type ChartPoint } from '../BilanCharts';
 import { spacing, useColors, useThemedStyles } from '../theme';
 import type { BilanPeriod } from '@/src/domain/services/bilanAnalyticsService';
 
@@ -86,6 +86,57 @@ export function EmptyChartState({ message }: { message: string }) {
     muted: { color: colors.muted, marginTop: spacing.xs },
   }));
   return <Text style={styles.muted}>{message}</Text>;
+}
+
+export function KpiLines({ lines }: { lines: Array<{ label: string; value: string }> }) {
+  const styles = useThemedStyles((colors) => ({
+    row: { flexDirection: 'row' as const, justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
+    val: {
+      color: colors.ink,
+      fontWeight: '700' as const,
+      flexShrink: 1,
+      textAlign: 'right' as const,
+      maxWidth: '58%',
+    },
+  }));
+  return (
+    <>
+      {lines.map((k) => (
+        <View key={k.label} style={styles.row}>
+          <Body muted>{k.label}</Body>
+          <Text style={styles.val}>{k.value}</Text>
+        </View>
+      ))}
+    </>
+  );
+}
+
+export function DistributionCard({
+  title,
+  slices,
+  emptyHint = 'Aucune répartition pour cette période.',
+}: {
+  title: string;
+  slices: Array<{ label: string; value: number; color: string }>;
+  emptyHint?: string;
+}) {
+  const palette = useColors();
+  const withColors =
+    slices.length > 0
+      ? slices
+      : [];
+  const pieSlices =
+    withColors.length > 0
+      ? withColors
+      : [
+          { label: 'Consommation', value: 0, color: palette.danger },
+        ];
+  const hasPositive = pieSlices.some((s) => s.value > 0);
+  return (
+    <StatCard title={title}>
+      {hasPositive ? <BilanPieChart slices={pieSlices} /> : <EmptyChartState message={emptyHint} />}
+    </StatCard>
+  );
 }
 
 export function CalendarLegend() {

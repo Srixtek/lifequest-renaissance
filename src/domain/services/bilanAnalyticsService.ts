@@ -223,11 +223,14 @@ export async function getCategoryKpis(
     case 'alcool': {
       const dash = await getAlcoholDashboard(db, { now: ctx.now, timeZone: ctx.timeZone, dayStartHour: ctx.dayStartHour });
       const periodMg = await sumAlcoholBetween(db, from, to);
-      const zeroDays = await countAlcoholZeroDays(db, from, to);
+      const dayCounts = await getAlcoholPeriodDayCounts(db, from, to, opts);
       return [
-        { label: 'Alcool pur', value: formatGrams(periodMg) },
-        { label: 'Unités (10 g)', value: formatDrinks(periodMg) },
-        { label: 'Jours sans alcool', value: String(zeroDays) },
+        { label: 'Alcool pur (période)', value: formatGrams(periodMg) },
+        { label: 'Verres standard (10 g)', value: formatDrinks(periodMg) },
+        { label: 'Jours avec consommation', value: String(dayCounts.consumptionDays) },
+        { label: 'Jours zéro déclarés', value: String(dayCounts.zeroDeclaredDays) },
+        { label: 'Jours non renseignés', value: String(dayCounts.unknownDays) },
+        { label: 'Couverture déclarations', value: `${dayCounts.documentedDays}/${dayCounts.eligibleDays}` },
         { label: 'Aujourd\'hui', value: formatGrams(dash.todayMg) },
       ];
     }
@@ -319,6 +322,73 @@ async function sumAlcoholBetween(db: Db, from: string, to: string): Promise<numb
     to,
   );
   return Number(rows[0]?.mg ?? 0);
+}
+
+export type AlcoholPeriodDayCounts = {
+  consumptionDays: number;
+  zeroDeclaredDays: number;
+  unknownDays: number;
+  documentedDays: number;
+  eligibleDays: number;
+};
+
+/** Jours consommation / zéro explicite / non renseigné — futurs exclus. */
+export async function getAlcoholPeriodDayCounts(
+  db: Db,
+  from: string,
+  to: string,
+  opts: BilanOpts = {},
+): Promise<AlcoholPeriodDayCounts> {
+  const ctx = await resolveOpts(db, opts);
+  const today = ctx.today;
+  const dates: string[] = [];
+  for (let d = from; d <= to && d <= today; d = addDays(d, 1)) dates.push(d);
+  if (dates.length === 0) {
+    return { consumptionDays: 0, zeroDeclaredDays: 0, unknownDays: 0, documentedDays: 0, eligibleDays: 0 };
+  }
+  const consRows = await db.getAllAsync<{ local_date: string; n: number }>(
+    `SELECT local_date, COUNT(*) AS n FROM alcohol_consumptions
+     WHERE status = 'active' AND local_date BETWEEN ? AND ? GROUP BY local_date`,
+    from,
+    to,
+  );
+  const zeroRows = await db.getAllAsync<{ local_date: string }>(
+    `SELECT local_date FROM alcohol_zero_days WHERE revoked_at IS NULL AND local_date BETWEEN ? AND ?`,
+    from,
+    to,
+  );
+  const consSet = new Set(consRows.filter((r) => Number(r.n) > 0).map((r) => r.local_date));
+  const zeroSet = new Set(zeroRows.map((r) => r.local_date));
+  let consumptionDays = 0;
+  let zeroDeclaredDays = 0;
+  let unknownDays = 0;
+  for (const d of dates) {
+    if (consSet.has(d)) consumptionDays += 1;
+    else if (zeroSet.has(d)) zeroDeclaredDays += 1;
+    else unknownDays += 1;
+  }
+  return {
+    consumptionDays,
+    zeroDeclaredDays,
+    unknownDays,
+    documentedDays: consumptionDays + zeroDeclaredDays,
+    eligibleDays: dates.length,
+  };
+}
+
+export async function getAlcoholStateDistributionPercents(
+  db: Db,
+  from: string,
+  to: string,
+  opts: BilanOpts = {},
+): Promise<Array<{ label: string; value: number }>> {
+  const c = await getAlcoholPeriodDayCounts(db, from, to, opts);
+  const total = c.eligibleDays || 1;
+  return [
+    { label: 'Consommation', value: Math.round((c.consumptionDays / total) * 100) },
+    { label: 'Zéro déclaré', value: Math.round((c.zeroDeclaredDays / total) * 100) },
+    { label: 'Non renseigné', value: Math.round((c.unknownDays / total) * 100) },
+  ].filter((s) => s.value > 0);
 }
 
 async function countAlcoholZeroDays(db: Db, from: string, to: string): Promise<number> {

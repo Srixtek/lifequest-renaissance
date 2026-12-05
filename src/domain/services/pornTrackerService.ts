@@ -103,6 +103,8 @@ export interface PornTrackerDashboard {
   dailyGoldCap: number;
   goldBalance: number;
   activeClaimedSteps: Record<number, number>;
+  /** Seuils record déjà validés en base (kind = record). */
+  claimedRecordMinutes: number[];
 }
 
 function sessionDurationSec(s: PornMainSession, nowMs: number): { sec: number; anomaly: boolean } {
@@ -259,6 +261,7 @@ export async function getPornTrackerDashboard(db: Db, now: Date = new Date()): P
     dailyGoldCap: SHARED_DAILY_GOLD_CAP,
     goldBalance: await rpgRepo.getGoldBalance(db),
     activeClaimedSteps,
+    claimedRecordMinutes: [...(await pornMainRepo.listClaimedRecordThresholds(db))],
   };
 }
 

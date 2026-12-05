@@ -8,8 +8,9 @@ import { CollapsibleSection } from './CollapsibleSection';
 import { getDb } from '../data/db/client';
 import type { DiversCompletionRow } from '../data/db/repositories/diversRepo';
 import {
-  DIVERS_ACTIVITIES,
+  DIVERS_CATALOG_ACTIVITIES,
   DIVERS_ACTIVITY_BY_ID,
+  DIVERS_CUSTOM_LABEL_MAX_LEN,
   DIVERS_THEME_ICON,
   DIVERS_THEME_LABEL,
   type DiversTheme,
@@ -326,7 +327,8 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
 
   const catalogActivities = useMemo(() => {
     const q = catalogQuery.trim().toLowerCase();
-    return DIVERS_ACTIVITIES.filter((a) => {
+    return DIVERS_CATALOG_ACTIVITIES.filter((a) => {
+      if (a.id === 'custom_other') return false;
       if (catalogTheme && a.theme !== catalogTheme) return false;
       if (!q) return true;
       return (
@@ -373,12 +375,23 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
         <Text style={styles.kicker}>Petites activités</Text>
         <Body muted>Deux idées par jour — facultatif.</Body>
         {msg ? <Text style={styles.msg}>{msg}</Text> : null}
-        <View style={{ marginTop: spacing.sm }}>
+        <View style={{ marginTop: spacing.sm, gap: spacing.xs }}>
           <Button
-            label="Autre quête"
+            label="Choisir une activité"
             variant="secondary"
-            compact
             onPress={() => setCatalogOpen((v) => !v)}
+            disabled={busy}
+          />
+          <Button
+            label="Nouvelle activité"
+            variant="ghost"
+            compact
+            onPress={() => {
+              setCatalogOpen(true);
+              setCustomOtherLabel('');
+              setCatalogQuery('');
+              setCatalogTheme(null);
+            }}
             disabled={busy}
           />
         </View>
@@ -404,10 +417,16 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
               />
             ))}
           </View>
+          <View style={styles.chips}>
+            <Chip
+              label="🧘 Autre activité"
+              onPress={() => pickCatalog('custom_other')}
+            />
+          </View>
           <Field
             value={customOtherLabel}
-            onChangeText={setCustomOtherLabel}
-            placeholder="Libellé pour « Autre activité »"
+            onChangeText={(t) => setCustomOtherLabel(t.slice(0, DIVERS_CUSTOM_LABEL_MAX_LEN))}
+            placeholder="Libellé personnalisé (obligatoire pour Autre)"
             accessibilityLabel="Libellé activité personnalisée"
           />
           <View style={styles.chips}>

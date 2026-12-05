@@ -4,9 +4,9 @@ import * as diversRepo from '../../data/db/repositories/diversRepo';
 import type { DiversCompletionRow, DiversDaySlotsRow } from '../../data/db/repositories/diversRepo';
 import * as profileRepo from '../../data/db/repositories/profileRepo';
 import {
-  DIVERS_ACTIVITIES,
   DIVERS_ACTIVITY_BY_ID,
-  DIVERS_ACTIVITY_IDS,
+  DIVERS_CUSTOM_LABEL_MAX_LEN,
+  DIVERS_SLOT_POOL_IDS,
   isDiversActivityId,
   type DiversActivityDef,
 } from '../../data/content/diversActivities';
@@ -63,7 +63,7 @@ function hashSeed(localDate: string, index: number): number {
 }
 
 function pickFromPool(pool: readonly string[], seed: number): string {
-  if (pool.length === 0) return DIVERS_ACTIVITY_IDS[0]!;
+  if (pool.length === 0) return DIVERS_SLOT_POOL_IDS[0]!;
   return pool[seed % pool.length]!;
 }
 
@@ -82,8 +82,8 @@ function buildExclude(
 }
 
 function freshPair(localDate: string, exclude: Set<string>): [string, string] {
-  const pool = DIVERS_ACTIVITY_IDS.filter((id) => !exclude.has(id));
-  const fallback = [...DIVERS_ACTIVITY_IDS];
+  const pool = DIVERS_SLOT_POOL_IDS.filter((id) => !exclude.has(id));
+  const fallback = [...DIVERS_SLOT_POOL_IDS];
   const a = pickFromPool(pool.length >= 1 ? pool : fallback, hashSeed(localDate, 0));
   const poolB = (pool.length >= 2 ? pool : fallback).filter((id) => id !== a);
   const b = pickFromPool(poolB.length >= 1 ? poolB : fallback, hashSeed(localDate, 1));
@@ -216,9 +216,9 @@ export async function getDiversDashboard(db: Db, opts: DiversOpts = {}): Promise
 }
 
 function pickReplacement(exclude: Set<string>, localDate: string, slotIndex: number): string {
-  const pool = DIVERS_ACTIVITY_IDS.filter((id) => !exclude.has(id));
+  const pool = DIVERS_SLOT_POOL_IDS.filter((id) => !exclude.has(id));
   if (pool.length === 0) {
-    return pickFromPool(DIVERS_ACTIVITY_IDS, hashSeed(localDate, 10 + slotIndex));
+    return pickFromPool(DIVERS_SLOT_POOL_IDS, hashSeed(localDate, 10 + slotIndex));
   }
   return pickFromPool(pool, hashSeed(localDate, 20 + slotIndex));
 }
@@ -377,6 +377,9 @@ export async function confirmDiversActivity(
   if (activityId === 'custom_other' && !trimmedLabel) {
     return { ok: false, code: 'invalid_activity' };
   }
+  if (trimmedLabel && trimmedLabel.length > DIVERS_CUSTOM_LABEL_MAX_LEN) {
+    return { ok: false, code: 'invalid_activity' };
+  }
   let result: ConfirmActivityResult = { ok: false, code: 'not_suggested' };
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
@@ -393,15 +396,28 @@ export async function confirmDiversActivity(
       }
     }
     if (!opts.explicitNew) {
-      const sameDay = await diversRepo.findActiveCompletionForActivity(tx, ctx.today, activityId);
-      if (sameDay) {
-        result = {
-          ok: true,
-          completion: sameDay,
-          duplicate: true,
-          message: 'Déjà noté aujourd\'hui pour cette activité.',
-        };
-        return;
+      if (activityId === 'custom_other' && trimmedLabel) {
+        const sameLabel = await diversRepo.findActiveCustomOtherWithLabel(tx, ctx.today, trimmedLabel);
+        if (sameLabel) {
+          result = {
+            ok: true,
+            completion: sameLabel,
+            duplicate: true,
+            message: 'Cette activité personnalisée est déjà notée aujourd\'hui.',
+          };
+          return;
+        }
+      } else if (activityId !== 'custom_other') {
+        const sameDay = await diversRepo.findActiveCompletionForActivity(tx, ctx.today, activityId);
+        if (sameDay) {
+          result = {
+            ok: true,
+            completion: sameDay,
+            duplicate: true,
+            message: 'Déjà noté aujourd\'hui pour cette activité.',
+          };
+          return;
+        }
       }
     }
     const activityCount = await diversRepo.countActiveCompletionsForActivity(tx, ctx.today, activityId);
@@ -412,6 +428,13 @@ export async function confirmDiversActivity(
     const slots = await ensureDaySlots(tx, ctx);
     const inSlots = activityId === slots.slot0ActivityId || activityId === slots.slot1ActivityId;
     const allowCatalog = !!opts.allowCatalog;
+    if (!inSlots && !allowCatalog) {
+      const hadCompletionToday = await diversRepo.getFirstCompletionForActivity(tx, ctx.today, activityId);
+      if (!hadCompletionToday && !opts.explicitNew) {
+        result = { ok: false, code: 'not_suggested' };
+        return;
+      }
+    }
     if (inSlots) {
       const slotPassed = activityId === slots.slot0ActivityId ? slots.slot0Passed : slots.slot1Passed;
       if (slotPassed) {
@@ -544,5 +567,5 @@ export async function listDiversEvidence(
 
 /** Exposé pour tests : nombre d’activités catalogue. */
 export function diversCatalogSize(): number {
-  return DIVERS_ACTIVITIES.length;
+  return DIVERS_SLOT_POOL_IDS.length;
 }

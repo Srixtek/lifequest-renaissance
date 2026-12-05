@@ -9,6 +9,8 @@ import { BilanViewTabs } from '@/src/design-system/BilanCharts';
 import {
   CalendarLegend,
   ChartCard,
+  DistributionCard,
+  KpiLines,
   PeriodSelector,
   StatCard,
 } from '@/src/design-system/bilan/BilanStatsUi';
@@ -20,10 +22,12 @@ import { HABIT_CATEGORIES, HABIT_CATEGORY_BY_ID } from '@/src/data/content/habit
 import type { HabitCategoryId } from '@/src/domain/models/types';
 import {
   bilanPeriodAnchor,
+  getAlcoholStateDistributionPercents,
   getCategoryKpis,
   getDayActions,
   getMonthDayVisuals,
   getPornDayActions,
+  periodRange,
   type BilanDayAction,
   type BilanKpiLine,
   type BilanMonthDay,
@@ -115,6 +119,7 @@ export default function StatsScreen() {
   const [periodOverviewKpis, setPeriodOverviewKpis] = useState<BilanPeriodCategoryKpi[]>([]);
   const [personnelKpi, setPersonnelKpi] = useState<BilanPersonnelPeriodKpi | null>(null);
   const [evolutionMetric, setEvolutionMetric] = useState<BilanEvolutionMetricId | null>(null);
+  const [alcoholDistSlices, setAlcoholDistSlices] = useState<Array<{ label: string; value: number; color: string }>>([]);
 
   const habitCategoryId: HabitCategoryId | null = categoryFilter;
 
@@ -165,6 +170,19 @@ export default function StatsScreen() {
         const metric =
           evolutionMetric ?? (categoryFilter != null ? defaultEvolutionMetric(categoryFilter) : 'real_actions');
         const evolutionNext = await getEvolutionSeries(db, metric, period, periodAnchor);
+        let alcoholDistNext: Array<{ label: string; value: number; color: string }> = [];
+        if (categoryFilter === 'alcool') {
+          const range = periodRange(period, periodAnchor, today);
+          const from = range[0]!;
+          const to = range[range.length - 1]!;
+          const raw = await getAlcoholStateDistributionPercents(db, from, to);
+          const colorFor = (label: string) => {
+            if (label.includes('Consommation')) return palette.danger;
+            if (label.includes('Zéro')) return palette.success;
+            return palette.line;
+          };
+          alcoholDistNext = raw.map((s) => ({ ...s, color: colorFor(s.label) }));
+        }
         if (!alive || snap !== `${categoryFilter}:${period}:${periodAnchor}:${monthYear}-${month}:${selectedDate}`) return;
         setMonthDays(monthDaysNext);
         setKpis(kpisNext);
@@ -174,11 +192,12 @@ export default function StatsScreen() {
         setPeriodOverviewKpis(overviewKpisNext);
         setPersonnelKpi(personnelNext);
         setEvolution(evolutionNext);
+        setAlcoholDistSlices(alcoholDistNext);
       })();
       return () => {
         alive = false;
       };
-    }, [habitCategoryId, categoryFilter, monthYear, month, selectedDate, period, periodAnchor, evolutionMetric]),
+    }, [habitCategoryId, categoryFilter, monthYear, month, selectedDate, period, periodAnchor, evolutionMetric, today, palette.danger, palette.line, palette.success]),
   );
 
   const categoryHint = useMemo(() => {
@@ -349,21 +368,25 @@ export default function StatsScreen() {
       {viewTab === 'category' ? (
         <>
           {categoryFilter != null && kpis.length > 0 ? (
-            <View style={[styles.card, { borderColor: accent }]}>
-              <Text style={styles.cardTitle}>
-                {categoryFilter === 'porn'
+            <StatCard
+              title={
+                categoryFilter === 'porn'
                   ? BILAN_EXTRA_CATEGORIES.porn.label
-                  : HABIT_CATEGORY_BY_ID[categoryFilter as HabitCategoryId].label}
-              </Text>
-              {kpis.map((k) => (
-                <View key={k.label} style={styles.kpiRow}>
-                  <Body muted>{k.label}</Body>
-                  <Text style={styles.kpiVal}>{k.value}</Text>
-                </View>
-              ))}
-            </View>
+                  : HABIT_CATEGORY_BY_ID[categoryFilter as HabitCategoryId].label
+              }
+              accentColor={accent}
+            >
+              <KpiLines lines={kpis} />
+            </StatCard>
           ) : categoryFilter == null ? (
             <Body muted>Choisis une catégorie pour voir les indicateurs détaillés.</Body>
+          ) : null}
+          {categoryFilter === 'alcool' ? (
+            <DistributionCard
+              title="Répartition des jours (période)"
+              slices={alcoholDistSlices}
+              emptyHint="Aucun jour éligible sur cette période."
+            />
           ) : null}
           <ChartCard
             title={`Histogramme${evolutionUnitHint}`}

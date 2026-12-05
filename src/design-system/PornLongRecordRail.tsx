@@ -1,0 +1,106 @@
+import { useEffect, useRef, type ElementRef } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+import Svg, { Circle, Line } from 'react-native-svg';
+import type { LongRecordRailNode } from '@/src/domain/rules/pornLongRecord';
+import { spacing, typography, useColors, useThemedStyles } from './theme';
+
+const NODE = 28;
+const GAP = 14;
+
+function nodeCenterX(index: number): number {
+  return index * (NODE + GAP) + NODE / 2;
+}
+
+export function PornLongRecordRail({
+  nodes,
+  accessibilityLabel = 'Repères longue durée',
+}: {
+  nodes: LongRecordRailNode[];
+  accessibilityLabel?: string;
+}) {
+  const colors = useColors();
+  const scrollRef = useRef<ElementRef<typeof ScrollView>>(null);
+  const styles = useThemedStyles((c) => ({
+    wrap: { marginTop: spacing.sm },
+    title: { ...typography.label, color: c.muted, marginBottom: spacing.xs, textAlign: 'center' as const },
+    scroll: { maxHeight: NODE + 40 },
+    caption: { ...typography.caption, color: c.muted, marginTop: spacing.xs, textAlign: 'center' as const },
+  }));
+
+  const nextIdx = nodes.findIndex((n) => n.state === 'next' || n.state === 'reached_unconfirmed');
+  const focusIdx = nextIdx >= 0 ? nextIdx : Math.max(0, nodes.length - 1);
+
+  useEffect(() => {
+    const x = Math.max(0, nodeCenterX(focusIdx) - 72);
+    scrollRef.current?.scrollTo({ x, animated: true });
+  }, [focusIdx, nodes.length]);
+
+  if (nodes.length === 0) return null;
+
+  const width = nodes.length * (NODE + GAP);
+
+  const strokeFor = (state: LongRecordRailNode['state']) => {
+    if (state === 'claimed') return colors.success;
+    if (state === 'reached_unconfirmed') return colors.warn;
+    if (state === 'next') return colors.gold;
+    return colors.line;
+  };
+
+  const fillFor = (state: LongRecordRailNode['state']) => {
+    if (state === 'claimed') return colors.mist;
+    if (state === 'reached_unconfirmed') return colors.cardHighlight;
+    if (state === 'next') return colors.cardHighlight;
+    return colors.card;
+  };
+
+  return (
+    <View style={styles.wrap} accessibilityRole="summary" accessibilityLabel={accessibilityLabel}>
+      <Text style={styles.title}>Repères longue durée</Text>
+      <ScrollView
+        ref={scrollRef}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.scroll}
+        contentContainerStyle={{ paddingHorizontal: spacing.sm, alignItems: 'center' }}
+      >
+        <View>
+          <Svg width={width} height={NODE} accessibilityElementsHidden>
+            <Line x1={0} y1={NODE / 2} x2={width} y2={NODE / 2} stroke={colors.line} strokeWidth={2} />
+            {nodes.map((n, i) => {
+              const cx = nodeCenterX(i);
+              return (
+                <Circle
+                  key={n.minutes}
+                  cx={cx}
+                  cy={NODE / 2}
+                  r={NODE / 2 - 2}
+                  fill={fillFor(n.state)}
+                  stroke={strokeFor(n.state)}
+                  strokeWidth={n.state === 'next' ? 2.5 : 1.5}
+                />
+              );
+            })}
+          </Svg>
+          <View style={{ flexDirection: 'row', width }}>
+            {nodes.map((n) => (
+              <View key={n.minutes} style={{ width: NODE + GAP, alignItems: 'center' }}>
+                <Text
+                  style={{
+                    ...typography.caption,
+                    fontSize: 9,
+                    color: n.state === 'next' ? colors.gold : colors.muted,
+                    textAlign: 'center',
+                  }}
+                  numberOfLines={2}
+                >
+                  {n.label}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      </ScrollView>
+      <Text style={styles.caption}>Récompenses selon paliers confirmés — pas de nouvel or ici (11E).</Text>
+    </View>
+  );
+}
