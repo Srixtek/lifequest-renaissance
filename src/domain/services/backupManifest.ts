@@ -83,3 +83,23 @@ export const REQUIRED_BACKUP_TABLES: readonly string[] = [
 
 export const BACKUP_FORMAT = 'lqbackup' as const;
 export const BACKUP_MANIFEST_VERSION = 2;
+
+/** Tables incluses dans l’empreinte canonique SHA-256 (contenu métier, pas seulement agrégats). */
+export const PROGRESSION_DIGEST_TABLES: readonly string[] = [
+  'profiles',
+  'character_progress',
+  'wallet_ledger',
+  'xp_ledger',
+  'goal_definitions',
+  'goal_versions',
+  'inventory_items',
+  'equipment_slots',
+  'kingdom_buildings',
+  'kingdom_campaign',
+  'kingdom_combat',
+  'hero_skill_unlocks',
+  'forged_equipment',
+  'story_flags',
+  'settings',
+  'schema_migrations',
+];

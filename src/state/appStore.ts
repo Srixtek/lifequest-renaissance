@@ -10,6 +10,7 @@ import type { CharacterProgress, GoalDefinition, Profile, TrackingEvent } from '
 import { localDateWithDayStart } from '../domain/rules/dates';
 import { reconcileAllHabitProjectionsFromTrackers } from '../domain/services/habitTrackerProjectionService';
 import { runDailyAutoBackupIfDue, runWeeklyAutoBackupIfDue } from '../domain/services/autoBackupService';
+import { resumePendingRestoreIfAny } from '../domain/services/restoreProtocolService';
 import { useThemeStore } from './themeStore';
 
 interface AppState {
@@ -36,6 +37,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   todayTracking: {},
   bootstrap: async () => {
     const db = await getDb();
+    const restoreResume = await resumePendingRestoreIfAny(db);
+    if (restoreResume.resumed && restoreResume.message) {
+      console.warn('[backup]', restoreResume.message);
+    }
     if (isAndroidInternalQaBuild()) {
       await ensureAndroidInternalQaSeed(undefined, db);
     }

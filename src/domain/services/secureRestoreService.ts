@@ -11,15 +11,19 @@ import {
   type BackupPreview,
 } from './backupService';
 import { sha256HexUtf8 } from './backupDigest';
-import { BACKUP_FORMAT, REQUIRED_BACKUP_TABLES } from './backupManifest';
+import { BACKUP_FORMAT, BACKUP_MANIFEST_VERSION, REQUIRED_BACKUP_TABLES } from './backupManifest';
 import { runDatabaseIntegrity, type IntegrityReport } from './databaseIntegrityService';
 import {
   buildProgressionFingerprint,
   progressionFingerprintsEqual,
   type ProgressionFingerprint,
 } from './progressionSnapshotService';
+import { readRestoreProtocol, writeRestoreProtocol } from './restoreProtocolService';
 
 const STAGING_DB = 'lifequest-restore-staging.db';
+
+/** Limite prudente anti zip-bomb (~48 Mo encodé base64). */
+export const MAX_BACKUP_BASE64_CHARS = 48 * 1024 * 1024;
 
 export interface ParsedBackup {
   manifest: Record<string, unknown>;
@@ -38,9 +42,23 @@ export interface RestoreValidation {
 
 export async function parseBackupFile(uri: string): Promise<ParsedBackup> {
   const base64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
+  if (base64.length > MAX_BACKUP_BASE64_CHARS) {
+    throw new Error('Fichier de sauvegarde trop volumineux');
+  }
   const zip = await JSZip.loadAsync(base64, { base64: true });
-  const manifest = JSON.parse(await zip.file('manifest.json')!.async('string'));
-  const dataJson = await zip.file('data.json')!.async('string');
+  if (Object.keys(zip.files).length > 8) {
+    throw new Error('Archive de sauvegarde invalide');
+  }
+  const manifestEntry = zip.file('manifest.json');
+  const dataEntry = zip.file('data.json');
+  if (!manifestEntry || !dataEntry) {
+    throw new Error('Archive .lqbackup incomplète');
+  }
+  const manifest = JSON.parse(await manifestEntry.async('string'));
+  const dataJson = await dataEntry.async('string');
+  if (dataJson.length > MAX_BACKUP_BASE64_CHARS) {
+    throw new Error('Contenu data.json trop volumineux');
+  }
   const data = JSON.parse(dataJson) as Record<string, any[]>;
   const dataSha256 = await sha256HexUtf8(dataJson);
   return { manifest, data, dataJson, dataSha256 };
@@ -50,10 +68,22 @@ export function validateParsedBackup(parsed: ParsedBackup): string[] {
   const errors: string[] = [];
   if (parsed.manifest.format !== BACKUP_FORMAT) {
     errors.push('Format de sauvegarde inconnu');
+    return errors;
   }
+  const version = Number(parsed.manifest.version ?? 1);
   const expectedSha = parsed.manifest.dataSha256 as string | undefined;
-  if (expectedSha && expectedSha !== parsed.dataSha256) {
-    errors.push('Empreinte SHA-256 invalide (fichier altéré)');
+  if (version >= BACKUP_MANIFEST_VERSION) {
+    if (!expectedSha || typeof expectedSha !== 'string' || expectedSha.length !== 64) {
+      errors.push('Manifest v2 : empreinte SHA-256 obligatoire');
+    } else if (expectedSha !== parsed.dataSha256) {
+      errors.push('Empreinte SHA-256 invalide (fichier altéré)');
+    }
+  } else if (version === 1) {
+    if (expectedSha && expectedSha !== parsed.dataSha256) {
+      errors.push('Empreinte SHA-256 invalide (fichier altéré)');
+    }
+  } else {
+    errors.push('Version de manifest inconnue');
   }
   for (const t of REQUIRED_BACKUP_TABLES) {
     if (!(t in parsed.data)) {
@@ -73,6 +103,15 @@ async function openStagingDb(): Promise<Db> {
   await db.execAsync('PRAGMA foreign_keys = ON;');
   await migrate(db);
   return db;
+}
+
+async function closeStagingDb(staging: Db): Promise<void> {
+  try {
+    await staging.closeAsync();
+  } catch {
+    /* ignore */
+  }
+  await SQLite.deleteDatabaseAsync(STAGING_DB).catch(() => undefined);
 }
 
 export async function validateBackupOnStaging(parsed: ParsedBackup): Promise<RestoreValidation> {
@@ -98,7 +137,7 @@ export async function validateBackupOnStaging(parsed: ParsedBackup): Promise<Res
     const errors = integrity.ok ? [] : integrity.issues.map((i) => i.message);
     return { ok: errors.length === 0, errors, integrity, preview, fingerprint };
   } finally {
-    await SQLite.deleteDatabaseAsync(STAGING_DB).catch(() => undefined);
+    await closeStagingDb(staging);
   }
 }
 
@@ -108,6 +147,30 @@ export interface SecureRestoreResult {
   safetyBackupUri?: string;
   before?: ProgressionFingerprint;
   after?: ProgressionFingerprint;
+  rolledBack?: boolean;
+}
+
+async function rollbackTargetFromSafety(
+  targetDb: Db,
+  safetyManifest: Record<string, unknown>,
+  safetyData: Record<string, any[]>,
+): Promise<void> {
+  await importBackupPayload(targetDb, safetyManifest, safetyData);
+}
+
+function fingerprintMismatchDiagnostic(
+  expected: ProgressionFingerprint,
+  actual: ProgressionFingerprint,
+): string {
+  const fields: (keyof ProgressionFingerprint)[] = [
+    'contentSha256',
+    'goldBalance',
+    'totalXp',
+    'goalCount',
+    'pseudo',
+  ];
+  const diffs = fields.filter((k) => expected[k] !== actual[k]).join(', ');
+  return `Empreinte finale ≠ staging (${diffs || 'contenu'})`;
 }
 
 /** Restauration sur la base active après validation staging + export de sécurité. */
@@ -116,39 +179,85 @@ export async function secureRestoreFromParsed(
   parsed: ParsedBackup,
 ): Promise<SecureRestoreResult> {
   const validation = await validateBackupOnStaging(parsed);
-  if (!validation.ok) {
+  if (!validation.ok || !validation.fingerprint) {
     return { ok: false, message: validation.errors.join(' · ') || 'Sauvegarde invalide' };
   }
 
-  const before = await buildProgressionFingerprint(targetDb);
-  const safety = await exportBackup(targetDb);
-  await importBackupPayload(targetDb, parsed.manifest, parsed.data);
-  const integrity = await runDatabaseIntegrity(targetDb);
-  if (!integrity.ok) {
+  const pending = await readRestoreProtocol(targetDb);
+  if (pending) {
     return {
       ok: false,
-      message: `Restauration annulée après échec intégrité : ${integrity.issues.map((i) => i.message).join(' · ')}`,
-      safetyBackupUri: safety.uri,
-      before,
+      message:
+        'Une restauration précédente est en cours de reprise — relancez l’application puis réessayez.',
     };
   }
-  const after = await buildProgressionFingerprint(targetDb);
-  if (!progressionFingerprintsEqual(before, after) && validation.fingerprint && !progressionFingerprintsEqual(validation.fingerprint, after)) {
+
+  const before = await buildProgressionFingerprint(targetDb);
+  const safetyPayload = await exportBackupPayload(targetDb);
+  const safety = await exportBackup(targetDb);
+  await writeRestoreProtocol(targetDb, {
+    phase: 'importing',
+    startedAt: new Date().toISOString(),
+    safetyManifest: safetyPayload.manifest,
+    safetyData: safetyPayload.data,
+  });
+
+  try {
+    await importBackupPayload(targetDb, parsed.manifest, parsed.data);
+    const integrity = await runDatabaseIntegrity(targetDb);
+    const after = await buildProgressionFingerprint(targetDb);
+
+    if (!integrity.ok) {
+      await rollbackTargetFromSafety(targetDb, safetyPayload.manifest, safetyPayload.data);
+      await writeRestoreProtocol(targetDb, null);
+      return {
+        ok: false,
+        rolledBack: true,
+        message: `Restauration annulée — intégrité KO : ${integrity.issues.map((i) => i.message).join(' · ')}`,
+        safetyBackupUri: safety.uri,
+        before,
+        after: await buildProgressionFingerprint(targetDb),
+      };
+    }
+
+    if (!progressionFingerprintsEqual(validation.fingerprint, after)) {
+      const diagnostic = fingerprintMismatchDiagnostic(validation.fingerprint, after);
+      await rollbackTargetFromSafety(targetDb, safetyPayload.manifest, safetyPayload.data);
+      await writeRestoreProtocol(targetDb, null);
+      return {
+        ok: false,
+        rolledBack: true,
+        message: `Restauration annulée — ${diagnostic}`,
+        safetyBackupUri: safety.uri,
+        before,
+        after: await buildProgressionFingerprint(targetDb),
+      };
+    }
+
+    await writeRestoreProtocol(targetDb, null);
     return {
       ok: true,
-      message: 'Restauration terminée — progression alignée sur la sauvegarde importée',
+      message: 'Restauration terminée — progression validée (staging = finale)',
       safetyBackupUri: safety.uri,
       before,
       after,
     };
+  } catch (err) {
+    try {
+      await rollbackTargetFromSafety(targetDb, safetyPayload.manifest, safetyPayload.data);
+    } catch {
+      await writeRestoreProtocol(targetDb, {
+        phase: 'needs_rollback',
+        startedAt: new Date().toISOString(),
+        safetyManifest: safetyPayload.manifest,
+        safetyData: safetyPayload.data,
+        message: err instanceof Error ? err.message : 'Erreur restauration',
+      });
+      throw err;
+    }
+    await writeRestoreProtocol(targetDb, null);
+    throw err;
   }
-  return {
-    ok: true,
-    message: 'Restauration terminée',
-    safetyBackupUri: safety.uri,
-    before,
-    after,
-  };
 }
 
 export async function secureRestoreFromUri(targetDb: Db, uri: string): Promise<SecureRestoreResult> {

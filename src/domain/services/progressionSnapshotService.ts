@@ -1,7 +1,8 @@
 import type { Db } from '../../data/db/client';
 import * as rpgRepo from '../../data/db/repositories/rpgRepo';
 import * as campaignRepo from '../../data/db/repositories/campaignRepo';
-import { TABLES } from './backupManifest';
+import { PROGRESSION_DIGEST_TABLES, TABLES } from './backupManifest';
+import { sha256HexUtf8 } from './backupDigest';
 
 /** Empreinte logique de la progression — comparée avant/après backup, restore, migration. */
 export interface ProgressionFingerprint {
@@ -17,7 +18,33 @@ export interface ProgressionFingerprint {
   inventoryRows: number;
   kingdomBuildingRows: number;
   campaignHighestUnlocked: number;
+  /** SHA-256 canonique du contenu des tables métier (tri stable). */
+  contentSha256: string;
   tableRowCounts: Record<string, number>;
+}
+
+function stableSerializeRow(row: Record<string, unknown>): string {
+  const keys = Object.keys(row).sort();
+  return JSON.stringify(keys.map((k) => [k, row[k]]));
+}
+
+async function digestTableContent(db: Db, table: string): Promise<string> {
+  try {
+    const rows = await db.getAllAsync<Record<string, unknown>>(
+      `SELECT * FROM ${table} ORDER BY COALESCE(id, rowid)`,
+    );
+    return sha256HexUtf8(rows.map((r) => stableSerializeRow(r)).join('\n'));
+  } catch {
+    return sha256HexUtf8(`__missing__:${table}`);
+  }
+}
+
+export async function buildCanonicalProgressionSha256(db: Db): Promise<string> {
+  const parts: string[] = [];
+  for (const t of PROGRESSION_DIGEST_TABLES) {
+    parts.push(`${t}:${await digestTableContent(db, t)}`);
+  }
+  return sha256HexUtf8(parts.join('|'));
 }
 
 async function countTable(db: Db, table: string): Promise<number> {
@@ -55,6 +82,7 @@ export async function buildProgressionFingerprint(db: Db): Promise<ProgressionFi
     inventoryRows: tableRowCounts.inventory_items ?? 0,
     kingdomBuildingRows: tableRowCounts.kingdom_buildings ?? 0,
     campaignHighestUnlocked: progress.highestUnlocked,
+    contentSha256: await buildCanonicalProgressionSha256(db),
     tableRowCounts,
   };
 }
@@ -73,6 +101,7 @@ export function progressionFingerprintsEqual(a: ProgressionFingerprint, b: Progr
     'inventoryRows',
     'kingdomBuildingRows',
     'campaignHighestUnlocked',
+    'contentSha256',
   ];
   for (const k of keys) {
     if (a[k] !== b[k]) return false;

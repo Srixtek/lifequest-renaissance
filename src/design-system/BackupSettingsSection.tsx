@@ -9,7 +9,11 @@ import { isAndroidInternalQaBuild, isVisualQaBuild } from '../data/db/dbIdentity
 import { exportBackup } from '../domain/services/backupService';
 import { runDatabaseIntegrity, type IntegrityReport } from '../domain/services/databaseIntegrityService';
 import { listAutoBackups, type AutoBackupSlot, autoBackupFileUri } from '../domain/services/autoBackupService';
-import { parseBackupFile, secureRestoreFromUri } from '../domain/services/secureRestoreService';
+import {
+  parseBackupFile,
+  secureRestoreFromUri,
+  validateBackupOnStaging,
+} from '../domain/services/secureRestoreService';
 import { useAppStore } from '../state/appStore';
 
 export function BackupSettingsSection() {
@@ -25,7 +29,52 @@ export function BackupSettingsSection() {
   const [err, setErr] = useState<string | null>(null);
   const [integrity, setIntegrity] = useState<IntegrityReport | null>(null);
   const [autoSlots, setAutoSlots] = useState<AutoBackupSlot[]>([]);
+  const [busy, setBusy] = useState(false);
   const restoreEnabled = !isVisualQaBuild() && !isAndroidInternalQaBuild();
+
+  const runRestore = async (uri: string, previewLabel: string) => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const parsed = await parseBackupFile(uri);
+      const staging = await validateBackupOnStaging(parsed);
+      if (!staging.ok || !staging.preview) {
+        setErr(staging.errors.join(' · ') || 'Sauvegarde refusée après validation');
+        return;
+      }
+      Alert.alert(
+        'Confirmer la restauration',
+        `Profil « ${previewLabel} » · ${staging.preview.goalCount} objectifs · ${staging.preview.xpTotal} XP · un backup de sécurité sera créé avant remplacement.`,
+        [
+          { text: 'Annuler', style: 'cancel' },
+          {
+            text: 'Restaurer',
+            style: 'destructive',
+            onPress: async () => {
+              setBusy(true);
+              try {
+                const db = await getDb();
+                const result = await secureRestoreFromUri(db, uri);
+                if (!result.ok) {
+                  setErr(result.message);
+                  return;
+                }
+                setMsg(result.message);
+                await refresh();
+                await loadStatus();
+              } finally {
+                setBusy(false);
+              }
+            },
+          },
+        ],
+      );
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Fichier invalide');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const loadStatus = useCallback(async () => {
     const db = await getDb();
@@ -64,9 +113,12 @@ export function BackupSettingsSection() {
         <Body muted>Aucune auto-sauvegarde locale pour l&apos;instant.</Body>
       )}
 
+      {busy ? <Body muted>Opération en cours…</Body> : null}
+
       <Button
         label="Vérifier l'intégrité"
         variant="ghost"
+        disabled={busy}
         onPress={async () => {
           setErr(null);
           await loadStatus();
@@ -76,6 +128,7 @@ export function BackupSettingsSection() {
 
       <Button
         label="Exporter la sauvegarde"
+        disabled={busy}
         onPress={async () => {
           setErr(null);
           const db = await getDb();
@@ -91,51 +144,43 @@ export function BackupSettingsSection() {
       <Button
         label={restoreEnabled ? 'Restaurer depuis un fichier' : 'Restauration indisponible (build QA)'}
         variant="ghost"
-        disabled={!restoreEnabled}
+        disabled={!restoreEnabled || busy}
         onPress={async () => {
           if (!restoreEnabled) return;
-          setErr(null);
           const pick = await DocumentPicker.getDocumentAsync({
             type: ['application/zip', 'application/octet-stream', '*/*'],
             copyToCacheDirectory: true,
           });
           if (pick.canceled || !pick.assets?.[0]?.uri) return;
           const uri = pick.assets[0].uri;
-          try {
-            const parsed = await parseBackupFile(uri);
-            const preview = parsed.data.profiles?.[0]?.pseudo ?? '—';
-            Alert.alert(
-              'Confirmer la restauration',
-              `Profil « ${preview} » · or manifest ${String(parsed.manifest.progression ? (parsed.manifest.progression as { goldBalance: number }).goldBalance : '?')} · un backup de sécurité sera créé avant remplacement.`,
-              [
-                { text: 'Annuler', style: 'cancel' },
-                {
-                  text: 'Restaurer',
-                  style: 'destructive',
-                  onPress: async () => {
-                    const db = await getDb();
-                    const result = await secureRestoreFromUri(db, uri);
-                    if (!result.ok) {
-                      setErr(result.message);
-                      return;
-                    }
-                    setMsg(result.message);
-                    await refresh();
-                    await loadStatus();
-                  },
-                },
-              ],
-            );
-          } catch (e) {
+          const parsed = await parseBackupFile(uri).catch((e) => {
             setErr(e instanceof Error ? e.message : 'Fichier invalide');
-          }
+            return null;
+          });
+          if (!parsed) return;
+          const preview = parsed.data.profiles?.[0]?.pseudo ?? stagingLabel(parsed);
+          await runRestore(uri, preview);
         }}
       />
 
       {autoSlots[0] ? (
         <Button
+          label="Restaurer la dernière auto-sauvegarde locale"
+          variant="ghost"
+          disabled={!restoreEnabled || busy}
+          onPress={async () => {
+            if (!restoreEnabled) return;
+            const uri = autoBackupFileUri(autoSlots[0].filename);
+            await runRestore(uri, `auto · ${autoSlots[0].kind}`);
+          }}
+        />
+      ) : null}
+
+      {autoSlots[0] ? (
+        <Button
           label="Partager la dernière auto-sauvegarde"
           variant="ghost"
+          disabled={busy}
           onPress={async () => {
             const uri = autoBackupFileUri(autoSlots[0].filename);
             if (await Sharing.isAvailableAsync()) {
@@ -149,4 +194,9 @@ export function BackupSettingsSection() {
       {err ? <Text style={styles.err}>{err}</Text> : null}
     </>
   );
+}
+
+function stagingLabel(parsed: Awaited<ReturnType<typeof parseBackupFile>>): string {
+  const prog = parsed.manifest.progression as { goldBalance?: number } | undefined;
+  return prog?.goldBalance != null ? `${prog.goldBalance} or (manifest)` : '—';
 }

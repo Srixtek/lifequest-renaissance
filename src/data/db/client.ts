@@ -179,10 +179,10 @@ export async function migrate(db: Db, maxVersion = Number.POSITIVE_INFINITY): Pr
     (m) => m.version <= maxVersion && !applied.has(m.version),
   ).map((m) => m.version);
   const isSchemaUpgrade = applied.size > 0 && pendingVersions.length > 0;
-  if (isSchemaUpgrade && !process.env.JEST_WORKER_ID) {
+  if (isSchemaUpgrade) {
     // require évite dépendance circulaire client ↔ backup au chargement du module
-    const { runPreMigrationAutoBackup } = require('../../domain/services/autoBackupService') as typeof import('../../domain/services/autoBackupService');
-    await runPreMigrationAutoBackup(db, pendingVersions);
+    const { runPreMigrationAutoBackupOrThrow } = require('../../domain/services/autoBackupService') as typeof import('../../domain/services/autoBackupService');
+    await runPreMigrationAutoBackupOrThrow(db, pendingVersions);
   }
   for (const m of MIGRATIONS) {
     if (m.version > maxVersion) break;

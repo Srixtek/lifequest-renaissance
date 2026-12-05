@@ -28,6 +28,58 @@ suite('V1-11A — intégrité sauvegardes', () => {
     const digest = await sha256HexUtf8(JSON.stringify(data));
     expect(manifest.dataSha256).toBe(digest);
     expect(manifest.progression).toMatchObject({ goldBalance: 77 });
+    expect(typeof (manifest.progression as { contentSha256?: string }).contentSha256).toBe('string');
+    const fp = await buildProgressionFingerprint(t.db);
+    expect(fp.contentSha256).toBe((manifest.progression as { contentSha256: string }).contentSha256);
+    t.close();
+  });
+
+  test('empreinte canonique distingue contenu à row counts identiques', async () => {
+    const a = await openNodeSqliteDb();
+    const b = await openNodeSqliteDb();
+    await migrate(a.db);
+    await migrate(b.db);
+    await a.db.runAsync(
+      `INSERT OR REPLACE INTO profiles (id, pseudo, class_id, tone, day_start_hour, timezone, created_at, onboarding_done)
+       VALUES ('pa', 'A', 'rodeur', 'fantasy', 4, 'Europe/Paris', '2026-01-01T00:00:00.000Z', 1)`,
+    );
+    await b.db.runAsync(
+      `INSERT OR REPLACE INTO profiles (id, pseudo, class_id, tone, day_start_hour, timezone, created_at, onboarding_done)
+       VALUES ('pb', 'B', 'rodeur', 'fantasy', 4, 'Europe/Paris', '2026-01-01T00:00:00.000Z', 1)`,
+    );
+    await rpgRepo.creditGold(a.db, 10, 'seed', '11a-a', '2026-07-01T00:00:00.000Z');
+    await rpgRepo.creditGold(b.db, 99, 'seed', '11a-b', '2026-07-01T00:00:00.000Z');
+    const fa = await buildProgressionFingerprint(a.db);
+    const fb = await buildProgressionFingerprint(b.db);
+    expect(fa.walletLedgerRows).toBe(fb.walletLedgerRows);
+    expect(fa.contentSha256).not.toBe(fb.contentSha256);
+    expect(progressionFingerprintsEqual(fa, fb)).toBe(false);
+    a.close();
+    b.close();
+  });
+
+  test('manifest v2 sans SHA est refusé', async () => {
+    const t = await openNodeSqliteDb();
+    await migrate(t.db);
+    const { manifest, data } = await exportBackupPayload(t.db);
+    const parsed: ParsedBackup = {
+      manifest: { ...manifest, dataSha256: undefined },
+      data,
+      dataJson: JSON.stringify(data),
+      dataSha256: await sha256HexUtf8(JSON.stringify(data)),
+    };
+    expect(validateParsedBackup(parsed).some((e) => /SHA-256/i.test(e))).toBe(true);
+    t.close();
+  });
+
+  test('deux exports consécutifs cohérents (instantané stable)', async () => {
+    const t = await openNodeSqliteDb();
+    await migrate(t.db);
+    await rpgRepo.creditGold(t.db, 3, 'seed', '11a-stable', '2026-07-02T00:00:00.000Z');
+    const e1 = await exportBackupPayload(t.db);
+    const e2 = await exportBackupPayload(t.db);
+    expect(e1.manifest.dataSha256).toBe(e2.manifest.dataSha256);
+    expect(JSON.stringify(e1.data)).toBe(JSON.stringify(e2.data));
     t.close();
   });
 

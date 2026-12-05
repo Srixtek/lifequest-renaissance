@@ -5,6 +5,8 @@ import type { Db } from '../../data/db/client';
 import { exportBackupPayload } from './backupService';
 import { runDatabaseIntegrity } from './databaseIntegrityService';
 import { sha256HexUtf8 } from './backupDigest';
+import { createPhysicalDbSnapshot, isPersonalDatabaseFile } from './physicalDbBackupService';
+import { parseBackupFile, validateParsedBackup } from './secureRestoreService';
 
 const AUTO_DIR = 'lifequest-autobackups';
 const INDEX_FILE = 'index.json';
@@ -23,6 +25,13 @@ interface AutoBackupIndex {
   slots: AutoBackupSlot[];
 }
 
+export class PreMigrationBackupError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PreMigrationBackupError';
+  }
+}
+
 function backupsRoot(): string {
   const root = FileSystem.documentDirectory ?? FileSystem.cacheDirectory ?? '';
   return `${root}${AUTO_DIR}/`;
@@ -38,8 +47,12 @@ export function isAutoBackupRuntimeEnabled(): boolean {
   return true;
 }
 
+export function isPreMigrationBackupRequired(db: Db): boolean {
+  if (process.env.JEST_WORKER_ID) return false;
+  return isPersonalDatabaseFile(db);
+}
+
 async function readIndex(): Promise<AutoBackupIndex> {
-  if (!isAutoBackupRuntimeEnabled()) return { slots: [] };
   try {
     const raw = await FileSystem.readAsStringAsync(indexUri());
     return JSON.parse(raw) as AutoBackupIndex;
@@ -71,7 +84,11 @@ async function persistSlot(
   db: Db,
   kind: AutoBackupKind,
   index: AutoBackupIndex,
+  opts?: { allowWhenDailyDisabled?: boolean },
 ): Promise<AutoBackupSlot | null> {
+  const runtimeOk = isAutoBackupRuntimeEnabled() || (opts?.allowWhenDailyDisabled && isPreMigrationBackupRequired(db));
+  if (!runtimeOk) return null;
+
   const appVersion = Constants.expoConfig?.version ?? '0.2.0';
   const { manifest, data } = await exportBackupPayload(db, appVersion);
   const dataJson = JSON.stringify(data);
@@ -86,13 +103,27 @@ async function persistSlot(
       ? `${kind}-${week}-${createdAt.replace(/[:.]/g, '-')}.lqbackup`
       : `${kind}-${createdAt.replace(/[:.]/g, '-')}.lqbackup`;
   const uri = `${backupsRoot()}${filename}`;
+  const tempUri = `${uri}.part`;
 
   const JSZip = (await import('jszip')).default;
   const zip = new JSZip();
   zip.file('manifest.json', JSON.stringify({ ...manifest, autoBackupKind: kind }, null, 2));
   zip.file('data.json', dataJson);
   const base64 = await zip.generateAsync({ type: 'base64' });
-  await FileSystem.writeAsStringAsync(uri, base64, { encoding: FileSystem.EncodingType.Base64 });
+
+  await FileSystem.writeAsStringAsync(tempUri, base64, { encoding: FileSystem.EncodingType.Base64 });
+  try {
+    const reparsed = await parseBackupFile(tempUri);
+    const valErrors = validateParsedBackup(reparsed);
+    if (valErrors.length) {
+      await FileSystem.deleteAsync(tempUri, { idempotent: true });
+      return null;
+    }
+    await FileSystem.moveAsync({ from: tempUri, to: uri });
+  } catch {
+    await FileSystem.deleteAsync(tempUri, { idempotent: true });
+    return null;
+  }
 
   const slot: AutoBackupSlot = { kind, filename, createdAt, dataSha256: digest, validated: true };
   let slots = [...index.slots, slot];
@@ -139,9 +170,27 @@ export async function runWeeklyAutoBackupIfDue(db: Db): Promise<AutoBackupSlot |
 }
 
 export async function runPreMigrationAutoBackup(db: Db, versions: number[]): Promise<AutoBackupSlot | null> {
-  if (!isAutoBackupRuntimeEnabled() || versions.length === 0) return null;
+  if (versions.length === 0) return null;
+  if (!isPreMigrationBackupRequired(db)) return null;
   const index = await readIndex();
-  return persistSlot(db, 'pre_migration', index);
+  let slot = await persistSlot(db, 'pre_migration', index, { allowWhenDailyDisabled: true });
+  if (slot) return slot;
+  const physical = await createPhysicalDbSnapshot(db);
+  if (physical) {
+    slot = await persistSlot(db, 'pre_migration', index, { allowWhenDailyDisabled: true });
+  }
+  return slot;
+}
+
+export async function runPreMigrationAutoBackupOrThrow(db: Db, versions: number[]): Promise<AutoBackupSlot | null> {
+  if (!isPreMigrationBackupRequired(db) || versions.length === 0) return null;
+  const slot = await runPreMigrationAutoBackup(db, versions);
+  if (!slot) {
+    throw new PreMigrationBackupError(
+      'Migration bloquée : la sauvegarde automatique pré-migration a échoué. Libérez de l’espace ou exportez manuellement avant de relancer.',
+    );
+  }
+  return slot;
 }
 
 export async function listAutoBackups(): Promise<AutoBackupSlot[]> {
@@ -151,4 +200,37 @@ export async function listAutoBackups(): Promise<AutoBackupSlot[]> {
 
 export function autoBackupFileUri(filename: string): string {
   return `${backupsRoot()}${filename}`;
+}
+
+/** Reconstruit l’index à partir des fichiers présents (best-effort). */
+export async function rebuildAutoBackupIndexFromDisk(): Promise<AutoBackupSlot[]> {
+  const dir = backupsRoot();
+  let names: string[] = [];
+  try {
+    names = await FileSystem.readDirectoryAsync(dir);
+  } catch {
+    return [];
+  }
+  const slots: AutoBackupSlot[] = [];
+  for (const name of names) {
+    if (!name.endsWith('.lqbackup')) continue;
+    const uri = `${dir}${name}`;
+    try {
+      const parsed = await parseBackupFile(uri);
+      if (validateParsedBackup(parsed).length) continue;
+      const kind = (parsed.manifest.autoBackupKind as AutoBackupKind) ?? 'daily';
+      slots.push({
+        kind,
+        filename: name,
+        createdAt: String(parsed.manifest.exportedAt ?? new Date().toISOString()),
+        dataSha256: parsed.dataSha256,
+        validated: true,
+      });
+    } catch {
+      /* skip */
+    }
+  }
+  slots.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  await writeIndex({ slots });
+  return slots;
 }

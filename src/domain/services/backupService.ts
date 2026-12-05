@@ -144,6 +144,7 @@ async function buildManifest(db: Db, data: Record<string, any[]>, appVersion: st
       level: fingerprint.level,
       goalCount: fingerprint.goalCount,
       campaignHighestUnlocked: fingerprint.campaignHighestUnlocked,
+      contentSha256: fingerprint.contentSha256,
     },
     tableRowCounts,
   };
@@ -153,7 +154,15 @@ export async function exportBackupPayload(db: Db, appVersion = '0.1.0'): Promise
   manifest: Record<string, unknown>;
   data: Record<string, any[]>;
 }> {
-  const data = await dumpDb(db);
+  let data!: Record<string, any[]>;
+  const runDump = async () => {
+    data = await dumpDb(db);
+  };
+  if (typeof db.withExclusiveTransactionAsync === 'function') {
+    await db.withExclusiveTransactionAsync(runDump);
+  } else {
+    await runDump();
+  }
   const dataJson = JSON.stringify(data);
   const dataSha256 = await sha256HexUtf8(dataJson);
   const manifest = await buildManifest(db, data, appVersion, dataSha256);
