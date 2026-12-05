@@ -41,8 +41,11 @@ export const DIVERS_THEME_LABEL: Record<DiversTheme, string> = {
   bien_etre: 'Bien-être',
 };
 
-/** Catalogue typé — 10 activités « petites actions » facultatives. */
-export const DIVERS_ACTIVITIES: readonly DiversActivityDef[] = [
+/** Ids conservés pour l'historique / completions (plus proposés aux slots). */
+export const DIVERS_LEGACY_ACTIVITY_IDS = ['short_walk'] as const;
+
+/** Catalogue actif affiché (inclut Autre ; exclut legacy). */
+export const DIVERS_CATALOG_ACTIVITIES: readonly DiversActivityDef[] = [
   {
     id: 'tidy_corner',
     title: 'Ranger un coin',
@@ -74,14 +77,6 @@ export const DIVERS_ACTIVITIES: readonly DiversActivityDef[] = [
     durationMin: 15,
     theme: 'apprentissage',
     confirmHint: 'Confirme après avoir lu au moins un passage utile.',
-  },
-  {
-    id: 'short_walk',
-    title: 'Petite marche dehors',
-    description: 'Sortir quelques minutes, même autour du pâté de maisons.',
-    durationMin: 10,
-    theme: 'exterieur',
-    confirmHint: 'Confirme après une vraie sortie, même courte.',
   },
   {
     id: 'prep_snack',
@@ -187,13 +182,41 @@ export const DIVERS_ACTIVITIES: readonly DiversActivityDef[] = [
     theme: 'maison',
     confirmHint: 'Confirme si la pièce est nettement plus rangée.',
   },
+  {
+    id: 'custom_other',
+    title: 'Autre activité',
+    description: 'Une petite action réelle que tu nommes toi-même.',
+    durationMin: 10,
+    theme: 'bien_etre',
+    confirmHint: 'Donne un libellé précis — il sera conservé dans l\'historique.',
+  },
 ];
+
+/** @deprecated utiliser DIVERS_CATALOG_ACTIVITIES — inclut legacy pour rétrocompat. */
+export const DIVERS_ACTIVITIES: readonly DiversActivityDef[] = [
+  ...DIVERS_CATALOG_ACTIVITIES,
+  {
+    id: 'short_walk',
+    title: 'Petite marche dehors',
+    description: 'Sortie courte (historique — utilise le tracker Sport pour la marche).',
+    durationMin: 10,
+    theme: 'exterieur',
+    confirmHint: 'Activité historique.',
+  },
+];
+
+/** Pool de tirage des 2 suggestions quotidiennes (pas Autre, pas legacy). */
+export const DIVERS_SLOT_POOL_IDS: readonly string[] = DIVERS_CATALOG_ACTIVITIES.filter(
+  (a) => a.id !== 'custom_other',
+).map((a) => a.id);
 
 export const DIVERS_ACTIVITY_BY_ID: Record<string, DiversActivityDef> = Object.fromEntries(
   DIVERS_ACTIVITIES.map((a) => [a.id, a]),
 );
 
 export const DIVERS_ACTIVITY_IDS: readonly string[] = DIVERS_ACTIVITIES.map((a) => a.id);
+
+export const DIVERS_CUSTOM_LABEL_MAX_LEN = 80;
 
 export function isDiversActivityId(value: unknown): value is string {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(DIVERS_ACTIVITY_BY_ID, value);

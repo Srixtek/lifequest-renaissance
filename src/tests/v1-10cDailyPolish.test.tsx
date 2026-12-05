@@ -112,7 +112,7 @@ describe('V1-10C — divers 3/3', () => {
   test('ActivityCard bloqué', () => {
     const src = fs.readFileSync(path.join(__dirname, '../design-system/DiversTracker.tsx'), 'utf8');
     expect(src).toMatch(/label="Bloqué"/);
-    expect(src).toMatch(/Autre quête/);
+    expect(src).toMatch(/Choisir une activité/);
   });
 });
 

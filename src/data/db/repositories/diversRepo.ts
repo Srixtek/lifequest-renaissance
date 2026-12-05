@@ -15,6 +15,7 @@ export interface DiversCompletionRow {
   id: string;
   clientRequestId: string | null;
   activityId: string;
+  customLabel: string | null;
   confirmedAt: string;
   localDate: string;
   status: 'active' | 'cancelled';
@@ -41,6 +42,7 @@ function mapCompletion(r: Record<string, unknown>): DiversCompletionRow {
     id: String(r.id),
     clientRequestId: r.client_request_id != null ? String(r.client_request_id) : null,
     activityId: String(r.activity_id),
+    customLabel: r.custom_label != null ? String(r.custom_label) : null,
     confirmedAt: String(r.confirmed_at),
     localDate: String(r.local_date),
     status: String(r.status) as 'active' | 'cancelled',
@@ -111,6 +113,7 @@ export async function insertCompletion(
     id: string;
     clientRequestId: string | null;
     activityId: string;
+    customLabel?: string | null;
     confirmedAt: string;
     localDate: string;
     createdAt: string;
@@ -118,11 +121,12 @@ export async function insertCompletion(
   },
 ): Promise<void> {
   await db.runAsync(
-    `INSERT INTO divers_completions (id, client_request_id, activity_id, confirmed_at, local_date, status, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, 'active', ?, ?)`,
+    `INSERT INTO divers_completions (id, client_request_id, activity_id, custom_label, confirmed_at, local_date, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?)`,
     row.id,
     row.clientRequestId,
     row.activityId,
+    row.customLabel ?? null,
     row.confirmedAt,
     row.localDate,
     row.createdAt,
@@ -219,6 +223,20 @@ export async function countActiveCompletionsForActivity(
     activityId,
   );
   return Number(r?.n ?? 0);
+}
+
+export async function findActiveCustomOtherWithLabel(
+  db: SqlRunner,
+  localDate: string,
+  label: string,
+): Promise<DiversCompletionRow | null> {
+  const r = await db.getFirstAsync<Record<string, unknown>>(
+    `SELECT * FROM divers_completions WHERE local_date = ? AND activity_id = 'custom_other'
+       AND status = 'active' AND TRIM(COALESCE(custom_label, '')) = ? LIMIT 1`,
+    localDate,
+    label.trim(),
+  );
+  return r ? mapCompletion(r) : null;
 }
 
 export async function findActiveCompletionForActivity(

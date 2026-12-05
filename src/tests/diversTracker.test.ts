@@ -54,7 +54,8 @@ suite('V1-04A — petites activités Divers', () => {
     const n = diversCatalogSize();
     expect(n).toBeGreaterThanOrEqual(16);
     expect(n).toBeLessThanOrEqual(20);
-    expect(DIVERS_ACTIVITY_IDS.length).toBe(n);
+    expect(DIVERS_ACTIVITY_IDS).toEqual(expect.arrayContaining(['custom_other', 'short_walk']));
+    expect(DIVERS_ACTIVITY_IDS.length).toBeGreaterThan(n);
   });
 
   test('5. suggestions : max 2, persistance après reload', async () => {

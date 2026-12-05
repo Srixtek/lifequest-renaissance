@@ -63,14 +63,14 @@ suite('V1-06H Bilan analytics (review fixes)', () => {
       opts('2026-03-10T18:00:00.000Z'),
     );
     const kpisBefore = await getCategoryKpis(t.db, 'alcool', '7d', '2026-03-11', opts(NOW));
-    const zeroLabel = kpisBefore.find((k) => k.label === 'Jours sans alcool');
+    const zeroLabel = kpisBefore.find((k) => k.label === 'Jours zéro déclarés');
     expect(zeroLabel?.value).toBe('0');
 
     let actions = await getDayActions(t.db, '2026-03-10', 'alcool', opts(NOW));
     expect(actions.some((a) => a.title === 'Jour sans alcool')).toBe(false);
     expect(actions.some((a) => a.detail.includes('g'))).toBe(true);
 
-    const pur = kpisBefore.find((k) => k.label === 'Alcool pur');
+    const pur = kpisBefore.find((k) => k.label === 'Alcool pur (période)');
     expect(pur?.value).toMatch(/g$/);
     expect(pur?.value).not.toMatch(/mg/);
   });
@@ -127,11 +127,11 @@ suite('V1-06H Bilan analytics (review fixes)', () => {
   test('zéro explicite inchangé tant que non révoqué', async () => {
     await declareZeroDay(t.db, '2026-03-09', opts(NOW));
     const kpis = await getCategoryKpis(t.db, 'alcool', '7d', '2026-03-11', opts(NOW));
-    expect(kpis.find((k) => k.label === 'Jours sans alcool')?.value).toBe('1');
+    expect(kpis.find((k) => k.label === 'Jours zéro déclarés')?.value).toBe('1');
     const actions = await getDayActions(t.db, '2026-03-09', 'alcool', opts(NOW));
     expect(actions.some((a) => a.title === 'Jour sans alcool')).toBe(true);
     await revokeZeroDayDeclaration(t.db, '2026-03-09', opts(NOW));
     const kpisAfter = await getCategoryKpis(t.db, 'alcool', '7d', '2026-03-11', opts(NOW));
-    expect(kpisAfter.find((k) => k.label === 'Jours sans alcool')?.value).toBe('0');
+    expect(kpisAfter.find((k) => k.label === 'Jours zéro déclarés')?.value).toBe('0');
   });
 });

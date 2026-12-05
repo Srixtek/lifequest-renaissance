@@ -36,6 +36,8 @@ import { alcoholLogicalDate } from '../domain/rules/alcohol';
 import * as profileRepo from '../data/db/repositories/profileRepo';
 import { TrackerMonthCalendarSection, pornMonthVisuals } from './TrackerMonthCalendarSection';
 import { TrackerDayDetailBlock } from './TrackerDayDetailBlock';
+import { PornLongRecordRail } from './PornLongRecordRail';
+import { pornLongRecordRailNodes } from '../domain/rules/pornLongRecord';
 
 function formatWhen(iso: string): string {
   const d = new Date(iso);
@@ -365,6 +367,12 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
 
   const active = dash.active;
   const elapsed = activeElapsed?.sec ?? 0;
+  const claimedRecordMinutes = new Set<number>(dash.claimedRecordMinutes);
+  const pendingRecordMinutes = new Set<number>();
+  for (const c of dash.claims) {
+    for (const rec of c.recordsPending) pendingRecordMinutes.add(rec.minutes);
+  }
+  const longRecordNodes = pornLongRecordRailNodes(elapsed, claimedRecordMinutes, pendingRecordMinutes);
   const recordShown = active ? Math.max(dash.bestClosedSec, elapsed) : dash.bestClosedSec;
   const recordDefinitive = dash.bestClosedSec;
   const activeClaim = dash.claims.find((c) => c.sessionActive) ?? dash.claims[0] ?? null;
@@ -418,6 +426,8 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
           });
         }}
       />
+
+      {active && longRecordNodes.length > 0 ? <PornLongRecordRail nodes={longRecordNodes} /> : null}
 
       {active ? (
         <View style={styles.actions}>
@@ -562,7 +572,7 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
       </CollapsibleSection>
 
       {dash ? (
-        <FantasyPanel>
+        <CollapsibleSection title="Calendrier du mois" hint="lun–dim" defaultOpen={false}>
           <TrackerMonthCalendarSection
             today={logicalToday}
             loadDayVisuals={pornMonthVisuals}
@@ -571,7 +581,7 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
               <TrackerDayDetailBlock category="porn" localDate={d} timeZone={tz} refreshToken={calTick} />
             )}
           />
-        </FantasyPanel>
+        </CollapsibleSection>
       ) : null}
     </View>
   );
