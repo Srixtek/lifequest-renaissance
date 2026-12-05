@@ -5,7 +5,11 @@ import type { Db } from '../../data/db/client';
 import { exportBackupPayload } from './backupService';
 import { runDatabaseIntegrity } from './databaseIntegrityService';
 import { sha256HexUtf8 } from './backupDigest';
-import { createPhysicalDbSnapshot, isPersonalDatabaseFile } from './physicalDbBackupService';
+import {
+  createPhysicalDbSnapshot,
+  isPersonalDatabaseFile,
+  PREMIGRATION_SNAPSHOT_DB,
+} from './physicalDbBackupService';
 import { parseBackupFile, validateParsedBackup } from './secureRestoreService';
 
 const AUTO_DIR = 'lifequest-autobackups';
@@ -182,7 +186,17 @@ export async function runPreMigrationAutoBackup(db: Db, versions: number[]): Pro
     allowWhenDailyDisabled: true,
     filenameSuffix: `pre-mig-v${versionTag}-${createdAt.replace(/[:.]/g, '-')}`,
   });
-  return slot;
+  if (slot) return slot;
+  const physicalSlot: AutoBackupSlot = {
+    kind: 'pre_migration',
+    filename: PREMIGRATION_SNAPSHOT_DB,
+    createdAt,
+    dataSha256: 'physical-only',
+    validated: true,
+  };
+  const nextIndex = { slots: [...(await readIndex()).slots, physicalSlot] };
+  await writeIndex(nextIndex);
+  return physicalSlot;
 }
 
 export async function runPreMigrationAutoBackupOrThrow(db: Db, versions: number[]): Promise<AutoBackupSlot | null> {

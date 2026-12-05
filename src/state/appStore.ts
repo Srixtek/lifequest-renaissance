@@ -33,6 +33,8 @@ interface AppState {
   refreshEconomy: () => Promise<void>;
 }
 
+let economyRefreshSeq = 0;
+
 export const useAppStore = create<AppState>((set, get) => ({
   ready: false,
   profile: null,
@@ -63,8 +65,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ ready: true });
   },
   refreshEconomy: async () => {
+    const seq = ++economyRefreshSeq;
     const db = await getDb();
     const snap = await loadEconomySnapshot(db);
+    if (seq !== economyRefreshSeq) return;
     set({
       character: snap.character,
       goldBalance: snap.goldBalance,
@@ -94,6 +98,4 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 }));
 
-registerProgressionEconomySync(() => {
-  void useAppStore.getState().refreshEconomy();
-});
+registerProgressionEconomySync(() => useAppStore.getState().refreshEconomy());

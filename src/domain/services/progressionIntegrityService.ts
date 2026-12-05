@@ -3,7 +3,7 @@ import type { SqlRunner } from '../../data/db/sqlRunner';
 import * as profileRepo from '../../data/db/repositories/profileRepo';
 import * as rpgRepo from '../../data/db/repositories/rpgRepo';
 import * as xpRepo from '../../data/db/repositories/xpRepo';
-import { syncRetroSkillPoints } from './heroSkillService';
+import { isHeroSkillBudgetOverCommitted, syncRetroSkillPoints } from './heroSkillService';
 import type { ClassId } from '../models/types';
 
 type Conn = Db | SqlRunner;
@@ -22,7 +22,7 @@ export interface ProgressionDriftReport {
 export interface ProgressionReconcileResult {
   xpSynced: boolean;
   shardsSynced: boolean;
-  skillsRegularized: boolean;
+  skillsOverCommitted: boolean;
 }
 
 export async function measureProgressionDrift(db: Conn): Promise<ProgressionDriftReport> {
@@ -64,21 +64,12 @@ export async function reconcileProgressionOnStartup(db: Db): Promise<Progression
     await db.runAsync('UPDATE character_progress SET shards = ? WHERE id = 1', next);
     shardsSynced = true;
   }
-  let skillsRegularized = false;
   const profile = await profileRepo.getProfile(db);
   const classId = (profile?.classId ?? 'rodeur') as ClassId;
-  const rowsBefore = await db.getAllAsync<{ node_id: string }>(
-    `SELECT node_id FROM hero_skill_unlocks WHERE class_id = ?`,
-    classId,
-  );
   await syncRetroSkillPoints(db, classId);
-  const rowsAfter = await db.getAllAsync<{ node_id: string }>(
-    `SELECT node_id FROM hero_skill_unlocks WHERE class_id = ?`,
-    classId,
-  );
-  skillsRegularized = rowsBefore.length !== rowsAfter.length;
+  const skillsOverCommitted = await isHeroSkillBudgetOverCommitted(db, classId);
 
-  return { xpSynced, shardsSynced, skillsRegularized };
+  return { xpSynced, shardsSynced, skillsOverCommitted };
 }
 
 /** Patch léger du store après écriture économique (pas de reload des objectifs). */

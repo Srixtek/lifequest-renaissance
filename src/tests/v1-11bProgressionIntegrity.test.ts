@@ -35,6 +35,10 @@ async function seedProfile(db: import('../data/db/client').Db) {
 }
 
 suite('V1-11B — intégrité progression', () => {
+  beforeEach(() => {
+    registerProgressionEconomySync(() => Promise.resolve());
+  });
+
   test('S01 — drift XP ledger vs character_progress corrigé au boot', async () => {
     const t = await openNodeSqliteDb();
     await migrate(t.db);
@@ -283,11 +287,11 @@ describe('V1-11B — cartographie & câblage (scénarios 15–20)', () => {
     expect(src).toMatch(/progressionUiSync/);
   });
 
-  test('S18 — skills syncRetroSkillPoints — retrait ciblé hors budget uniquement', () => {
+  test('S18 — skills syncRetroSkillPoints non destructif (11C checkpoint A)', () => {
     const src = fs.readFileSync(path.join(__dirname, '../domain/services/heroSkillService.ts'), 'utf8');
     expect(src).toMatch(/syncRetroSkillPoints/);
-    expect(src).toMatch(/pointsSpent <= board.pointsBudget/);
-    expect(src).not.toMatch(/DELETE FROM hero_skill_unlocks WHERE class_id = \?;/);
+    expect(src).toMatch(/isHeroSkillBudgetOverCommitted/);
+    expect(src).not.toMatch(/DELETE FROM hero_skill_unlocks/);
   });
 
   test('S19 — ledgers XP/or : creditGold + insertXp + refreshCharacter', () => {
