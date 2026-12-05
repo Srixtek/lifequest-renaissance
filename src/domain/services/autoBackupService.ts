@@ -114,7 +114,7 @@ async function persistSlot(
   await FileSystem.writeAsStringAsync(tempUri, base64, { encoding: FileSystem.EncodingType.Base64 });
   try {
     const reparsed = await parseBackupFile(tempUri);
-    const valErrors = validateParsedBackup(reparsed);
+    const valErrors = await validateParsedBackup(reparsed);
     if (valErrors.length) {
       await FileSystem.deleteAsync(tempUri, { idempotent: true });
       return null;
@@ -173,13 +173,10 @@ export async function runPreMigrationAutoBackup(db: Db, versions: number[]): Pro
   if (versions.length === 0) return null;
   if (!isPreMigrationBackupRequired(db)) return null;
   const index = await readIndex();
-  let slot = await persistSlot(db, 'pre_migration', index, { allowWhenDailyDisabled: true });
+  await createPhysicalDbSnapshot(db);
+  const slot = await persistSlot(db, 'pre_migration', index, { allowWhenDailyDisabled: true });
   if (slot) return slot;
-  const physical = await createPhysicalDbSnapshot(db);
-  if (physical) {
-    slot = await persistSlot(db, 'pre_migration', index, { allowWhenDailyDisabled: true });
-  }
-  return slot;
+  return persistSlot(db, 'pre_migration', index, { allowWhenDailyDisabled: true });
 }
 
 export async function runPreMigrationAutoBackupOrThrow(db: Db, versions: number[]): Promise<AutoBackupSlot | null> {
@@ -217,7 +214,7 @@ export async function rebuildAutoBackupIndexFromDisk(): Promise<AutoBackupSlot[]
     const uri = `${dir}${name}`;
     try {
       const parsed = await parseBackupFile(uri);
-      if (validateParsedBackup(parsed).length) continue;
+      if ((await validateParsedBackup(parsed)).length) continue;
       const kind = (parsed.manifest.autoBackupKind as AutoBackupKind) ?? 'daily';
       slots.push({
         kind,

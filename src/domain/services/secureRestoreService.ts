@@ -14,6 +14,7 @@ import { sha256HexUtf8 } from './backupDigest';
 import { BACKUP_FORMAT, BACKUP_MANIFEST_VERSION, REQUIRED_BACKUP_TABLES } from './backupManifest';
 import { runDatabaseIntegrity, type IntegrityReport } from './databaseIntegrityService';
 import {
+  buildCanonicalProgressionSha256FromData,
   buildProgressionFingerprint,
   progressionFingerprintsEqual,
   type ProgressionFingerprint,
@@ -64,13 +65,22 @@ export async function parseBackupFile(uri: string): Promise<ParsedBackup> {
   return { manifest, data, dataJson, dataSha256 };
 }
 
-export function validateParsedBackup(parsed: ParsedBackup): string[] {
+export async function validateParsedBackup(parsed: ParsedBackup): Promise<string[]> {
   const errors: string[] = [];
   if (parsed.manifest.format !== BACKUP_FORMAT) {
     errors.push('Format de sauvegarde inconnu');
     return errors;
   }
   const version = Number(parsed.manifest.version ?? 1);
+  if (!Number.isFinite(version) || version < 1) {
+    errors.push('Version de manifest inconnue');
+    return errors;
+  }
+  if (version > BACKUP_MANIFEST_VERSION) {
+    errors.push(`Version de manifest non supportée (v${version})`);
+    return errors;
+  }
+
   const expectedSha = parsed.manifest.dataSha256 as string | undefined;
   if (version >= BACKUP_MANIFEST_VERSION) {
     if (!expectedSha || typeof expectedSha !== 'string' || expectedSha.length !== 64) {
@@ -82,9 +92,8 @@ export function validateParsedBackup(parsed: ParsedBackup): string[] {
     if (expectedSha && expectedSha !== parsed.dataSha256) {
       errors.push('Empreinte SHA-256 invalide (fichier altéré)');
     }
-  } else {
-    errors.push('Version de manifest inconnue');
   }
+
   for (const t of REQUIRED_BACKUP_TABLES) {
     if (!(t in parsed.data)) {
       errors.push(`Table obligatoire absente : ${t}`);
@@ -94,6 +103,46 @@ export function validateParsedBackup(parsed: ParsedBackup): string[] {
       errors.push('Sauvegarde sans profil');
     }
   }
+
+  if (version >= BACKUP_MANIFEST_VERSION) {
+    const manifestTables = parsed.manifest.tables as string[] | undefined;
+    if (!manifestTables?.length) {
+      errors.push('Manifest v2 : liste tables obligatoire');
+    }
+    const counts = parsed.manifest.tableRowCounts as Record<string, number> | undefined;
+    if (!counts || typeof counts !== 'object') {
+      errors.push('Manifest v2 : tableRowCounts obligatoire');
+    } else {
+      for (const t of REQUIRED_BACKUP_TABLES) {
+        const actual = parsed.data[t]?.length ?? 0;
+        if (counts[t] !== actual) {
+          errors.push(`Comptage incohérent pour ${t}`);
+        }
+      }
+    }
+    const progression = parsed.manifest.progression as Record<string, unknown> | undefined;
+    const contentSha = progression?.contentSha256;
+    if (typeof contentSha !== 'string' || contentSha.length !== 64) {
+      errors.push('Manifest v2 : empreinte progression obligatoire');
+    } else {
+      const computed = await buildCanonicalProgressionSha256FromData(parsed.data);
+      if (contentSha !== computed) {
+        errors.push('Empreinte progression invalide (contenu altéré)');
+      }
+    }
+    const schemaFromManifest = Number(
+      parsed.manifest.schemaMaxVersion ?? progression?.schemaMaxVersion ?? NaN,
+    );
+    const migrations = parsed.data.schema_migrations ?? [];
+    const schemaFromData = migrations.reduce(
+      (m: number, r: { version?: number }) => Math.max(m, Number(r.version ?? 0)),
+      0,
+    );
+    if (Number.isFinite(schemaFromManifest) && schemaFromManifest !== schemaFromData) {
+      errors.push('Schéma manifest incohérent avec schema_migrations');
+    }
+  }
+
   return errors;
 }
 
@@ -115,7 +164,7 @@ async function closeStagingDb(staging: Db): Promise<void> {
 }
 
 export async function validateBackupOnStaging(parsed: ParsedBackup): Promise<RestoreValidation> {
-  const formatErrors = validateParsedBackup(parsed);
+  const formatErrors = await validateParsedBackup(parsed);
   if (formatErrors.length) {
     return { ok: false, errors: formatErrors, integrity: null, preview: null, fingerprint: null };
   }
@@ -154,8 +203,21 @@ async function rollbackTargetFromSafety(
   targetDb: Db,
   safetyManifest: Record<string, unknown>,
   safetyData: Record<string, any[]>,
-): Promise<void> {
+  beforeFingerprint: ProgressionFingerprint,
+): Promise<{ rolledBack: boolean; message?: string }> {
   await importBackupPayload(targetDb, safetyManifest, safetyData);
+  const integrity = await runDatabaseIntegrity(targetDb);
+  if (!integrity.ok) {
+    return {
+      rolledBack: false,
+      message: integrity.issues.map((i) => i.message).join(' · '),
+    };
+  }
+  const after = await buildProgressionFingerprint(targetDb);
+  if (!progressionFingerprintsEqual(beforeFingerprint, after)) {
+    return { rolledBack: false, message: 'Empreinte après rollback ≠ état avant restauration' };
+  }
+  return { rolledBack: true };
 }
 
 function fingerprintMismatchDiagnostic(
@@ -208,11 +270,22 @@ export async function secureRestoreFromParsed(
     const after = await buildProgressionFingerprint(targetDb);
 
     if (!integrity.ok) {
-      await rollbackTargetFromSafety(targetDb, safetyPayload.manifest, safetyPayload.data);
-      await writeRestoreProtocol(targetDb, null);
+      const rb = await rollbackTargetFromSafety(
+        targetDb,
+        safetyPayload.manifest,
+        safetyPayload.data,
+        before,
+      );
+      await writeRestoreProtocol(targetDb, rb.rolledBack ? null : {
+        phase: 'needs_rollback',
+        startedAt: new Date().toISOString(),
+        safetyManifest: safetyPayload.manifest,
+        safetyData: safetyPayload.data,
+        message: rb.message ?? integrity.issues.map((i) => i.message).join(' · '),
+      });
       return {
         ok: false,
-        rolledBack: true,
+        rolledBack: rb.rolledBack,
         message: `Restauration annulée — intégrité KO : ${integrity.issues.map((i) => i.message).join(' · ')}`,
         safetyBackupUri: safety.uri,
         before,
@@ -222,11 +295,22 @@ export async function secureRestoreFromParsed(
 
     if (!progressionFingerprintsEqual(validation.fingerprint, after)) {
       const diagnostic = fingerprintMismatchDiagnostic(validation.fingerprint, after);
-      await rollbackTargetFromSafety(targetDb, safetyPayload.manifest, safetyPayload.data);
-      await writeRestoreProtocol(targetDb, null);
+      const rb = await rollbackTargetFromSafety(
+        targetDb,
+        safetyPayload.manifest,
+        safetyPayload.data,
+        before,
+      );
+      await writeRestoreProtocol(targetDb, rb.rolledBack ? null : {
+        phase: 'needs_rollback',
+        startedAt: new Date().toISOString(),
+        safetyManifest: safetyPayload.manifest,
+        safetyData: safetyPayload.data,
+        message: rb.message ?? diagnostic,
+      });
       return {
         ok: false,
-        rolledBack: true,
+        rolledBack: rb.rolledBack,
         message: `Restauration annulée — ${diagnostic}`,
         safetyBackupUri: safety.uri,
         before,
@@ -244,7 +328,23 @@ export async function secureRestoreFromParsed(
     };
   } catch (err) {
     try {
-      await rollbackTargetFromSafety(targetDb, safetyPayload.manifest, safetyPayload.data);
+      const rb = await rollbackTargetFromSafety(
+        targetDb,
+        safetyPayload.manifest,
+        safetyPayload.data,
+        before,
+      );
+      if (rb.rolledBack) {
+        await writeRestoreProtocol(targetDb, null);
+      } else {
+        await writeRestoreProtocol(targetDb, {
+          phase: 'needs_rollback',
+          startedAt: new Date().toISOString(),
+          safetyManifest: safetyPayload.manifest,
+          safetyData: safetyPayload.data,
+          message: rb.message ?? (err instanceof Error ? err.message : 'Erreur restauration'),
+        });
+      }
     } catch {
       await writeRestoreProtocol(targetDb, {
         phase: 'needs_rollback',
@@ -255,7 +355,6 @@ export async function secureRestoreFromParsed(
       });
       throw err;
     }
-    await writeRestoreProtocol(targetDb, null);
     throw err;
   }
 }
@@ -278,7 +377,7 @@ export async function validateBackupPayloadOnDb(
     dataJson,
     dataSha256: await sha256HexUtf8(dataJson),
   };
-  const formatErrors = validateParsedBackup(parsed);
+  const formatErrors = await validateParsedBackup(parsed);
   if (formatErrors.length) {
     return { ok: false, errors: formatErrors, integrity: null, preview: null, fingerprint: null };
   }

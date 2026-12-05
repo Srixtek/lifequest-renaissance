@@ -12,7 +12,7 @@ import {
   TABLES,
 } from './backupManifest';
 import { sha256HexUtf8 } from './backupDigest';
-import { buildProgressionFingerprint } from './progressionSnapshotService';
+import { buildProgressionFingerprintFromData } from './progressionSnapshotService';
 
 export { TABLES } from './backupManifest';
 
@@ -121,13 +121,9 @@ async function dumpDb(db: Db): Promise<Record<string, any[]>> {
   return data;
 }
 
-async function buildManifest(db: Db, data: Record<string, any[]>, appVersion: string, dataSha256: string) {
+async function buildManifestFromData(data: Record<string, any[]>, appVersion: string, dataSha256: string) {
   const exportedAt = new Date().toISOString();
-  const fingerprint = await buildProgressionFingerprint(db);
-  const tableRowCounts: Record<string, number> = {};
-  for (const t of TABLES) {
-    tableRowCounts[t] = data[t]?.length ?? 0;
-  }
+  const fingerprint = await buildProgressionFingerprintFromData(data);
   return {
     format: BACKUP_FORMAT,
     version: BACKUP_MANIFEST_VERSION,
@@ -146,7 +142,7 @@ async function buildManifest(db: Db, data: Record<string, any[]>, appVersion: st
       campaignHighestUnlocked: fingerprint.campaignHighestUnlocked,
       contentSha256: fingerprint.contentSha256,
     },
-    tableRowCounts,
+    tableRowCounts: fingerprint.tableRowCounts,
   };
 }
 
@@ -155,18 +151,19 @@ export async function exportBackupPayload(db: Db, appVersion = '0.1.0'): Promise
   data: Record<string, any[]>;
 }> {
   let data!: Record<string, any[]>;
-  const runDump = async () => {
+  let manifest!: Record<string, unknown>;
+  const snapshot = async () => {
     data = await dumpDb(db);
+    const dataJson = JSON.stringify(data);
+    const dataSha256 = await sha256HexUtf8(dataJson);
+    manifest = await buildManifestFromData(data, appVersion, dataSha256);
   };
   if (typeof db.withExclusiveTransactionAsync === 'function') {
-    await db.withExclusiveTransactionAsync(runDump);
+    await db.withExclusiveTransactionAsync(snapshot);
   } else {
-    await runDump();
+    await snapshot();
   }
-  const dataJson = JSON.stringify(data);
-  const dataSha256 = await sha256HexUtf8(dataJson);
-  const manifest = await buildManifest(db, data, appVersion, dataSha256);
-  return { manifest, data };
+  return { manifest: manifest!, data: data! };
 }
 
 export async function exportBackup(db: Db, appVersion = '0.1.0'): Promise<{ uri: string; preview: BackupPreview }> {
