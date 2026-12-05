@@ -5,78 +5,16 @@ import { migrate } from '../../data/db/client';
 import * as kingdomRepo from '../../data/db/repositories/kingdomRepo';
 import * as sportRepo from '../../data/db/repositories/sportRepo';
 import { reconcileAllHabitProjectionsFromTrackers } from './habitTrackerProjectionService';
+import {
+  BACKUP_FORMAT,
+  BACKUP_MANIFEST_VERSION,
+  REQUIRED_BACKUP_TABLES,
+  TABLES,
+} from './backupManifest';
+import { sha256HexUtf8 } from './backupDigest';
+import { buildProgressionFingerprint } from './progressionSnapshotService';
 
-const TABLES = [
-  'profiles',
-  'goal_definitions',
-  'goal_versions',
-  'tracking_events',
-  'journal_entries',
-  'coping_sessions',
-  'xp_ledger',
-  'wallet_ledger',
-  'inventory_items',
-  'equipment_slots',
-  'character_progress',
-  'story_flags',
-  'quest_instances',
-  'adventure_state',
-  'settings',
-  'schema_migrations',
-  'backup_metadata',
-  'daily_reward_days',
-  'daily_reward_goals',
-  'challenge_sessions',
-  'adaptive_challenge_state',
-  'adaptive_challenge_attempts',
-  'adaptive_challenge_records',
-  'kingdom_buildings',
-  'forged_equipment',
-  'hero_skill_unlocks',
-  'kingdom_combat',
-  'kingdom_campaign',
-  'renewable_quest_instances',
-  'renewable_quest_history',
-  'combat_victory_log',
-  'vape_main_sessions',
-  'vape_main_claims',
-  'vape_events',
-  'porn_main_sessions',
-  'porn_main_claims',
-  'porn_events',
-  'alcohol_consumptions',
-  'alcohol_corrections',
-  'alcohol_zero_days',
-  'alcohol_start_markers',
-  'alcohol_weekly_goals',
-  'alcohol_events',
-  'alcohol_abstinence_sessions',
-  'alcohol_abstinence_claims',
-  'alcohol_abstinence_events',
-  'sport_activities',
-  'sport_goals',
-  'sport_sessions',
-  'sport_corrections',
-  'sport_events',
-  'proches_contacts',
-  'proches_calls',
-  'proches_weekly_goals',
-  'proches_corrections',
-  'proches_events',
-  'divers_day_slots',
-  'divers_completions',
-  'divers_events',
-  'daily_quest_sets',
-  'daily_quest_offers',
-  'quest_evidence_claims',
-  'weekly_quest_sets',
-  'weekly_quest_offers',
-  'quest_evidence_allocations',
-  'real_action_base_rewards',
-  'real_action_policy_versions',
-  'gold_compensation_debt',
-  'economy_compensation_traces',
-] as const;
+export { TABLES } from './backupManifest';
 
 /** Ordre enfants → parents (FK) pour un vidage sans orphelins. */
 const WIPE_ORDER: readonly string[] = [
@@ -158,31 +96,77 @@ export interface BackupPreview {
   appVersion: string;
 }
 
+export class BackupExportError extends Error {
+  constructor(
+    message: string,
+    readonly table?: string,
+  ) {
+    super(message);
+    this.name = 'BackupExportError';
+  }
+}
+
 async function dumpDb(db: Db): Promise<Record<string, any[]>> {
   const data: Record<string, any[]> = {};
   for (const t of TABLES) {
     try {
       data[t] = await db.getAllAsync(`SELECT * FROM ${t}`);
-    } catch {
-      data[t] = [];
+    } catch (err) {
+      if (REQUIRED_BACKUP_TABLES.includes(t)) {
+        throw new BackupExportError(`Lecture obligatoire impossible : ${t}`, t);
+      }
+      throw new BackupExportError(`Table illisible : ${t}`, t);
     }
   }
   return data;
 }
 
-export async function exportBackup(db: Db, appVersion = '0.1.0'): Promise<{ uri: string; preview: BackupPreview }> {
-  const data = await dumpDb(db);
+async function buildManifest(db: Db, data: Record<string, any[]>, appVersion: string, dataSha256: string) {
   const exportedAt = new Date().toISOString();
-  const manifest = {
-    format: 'lqbackup',
-    version: 1,
+  const fingerprint = await buildProgressionFingerprint(db);
+  const tableRowCounts: Record<string, number> = {};
+  for (const t of TABLES) {
+    tableRowCounts[t] = data[t]?.length ?? 0;
+  }
+  return {
+    format: BACKUP_FORMAT,
+    version: BACKUP_MANIFEST_VERSION,
     appVersion,
     exportedAt,
     tables: TABLES,
+    schemaMaxVersion: fingerprint.schemaMaxVersion,
+    dataSha256,
+    progression: {
+      pseudo: fingerprint.pseudo,
+      goldBalance: fingerprint.goldBalance,
+      shardBalance: fingerprint.shardBalance,
+      totalXp: fingerprint.totalXp,
+      level: fingerprint.level,
+      goalCount: fingerprint.goalCount,
+      campaignHighestUnlocked: fingerprint.campaignHighestUnlocked,
+    },
+    tableRowCounts,
   };
+}
+
+export async function exportBackupPayload(db: Db, appVersion = '0.1.0'): Promise<{
+  manifest: Record<string, unknown>;
+  data: Record<string, any[]>;
+}> {
+  const data = await dumpDb(db);
+  const dataJson = JSON.stringify(data);
+  const dataSha256 = await sha256HexUtf8(dataJson);
+  const manifest = await buildManifest(db, data, appVersion, dataSha256);
+  return { manifest, data };
+}
+
+export async function exportBackup(db: Db, appVersion = '0.1.0'): Promise<{ uri: string; preview: BackupPreview }> {
+  const { manifest, data } = await exportBackupPayload(db, appVersion);
+  const exportedAt = String(manifest.exportedAt);
+  const dataJson = JSON.stringify(data);
   const zip = new JSZip();
   zip.file('manifest.json', JSON.stringify(manifest, null, 2));
-  zip.file('data.json', JSON.stringify(data));
+  zip.file('data.json', dataJson);
   const base64 = await zip.generateAsync({ type: 'base64' });
   const dir = FileSystem.cacheDirectory ?? FileSystem.documentDirectory ?? '';
   const uri = `${dir}lifequest-${exportedAt.slice(0, 10)}.lqbackup`;
@@ -260,7 +244,7 @@ export async function importBackupPayload(
   manifest: { format?: string; appVersion?: string },
   data: Record<string, any[]>,
 ): Promise<void> {
-  if (manifest.format !== 'lqbackup') throw new Error('Format de sauvegarde inconnu');
+  if (manifest.format !== BACKUP_FORMAT) throw new Error('Format de sauvegarde inconnu');
 
   const preMigrations = await db.getAllAsync<{ version: number; applied_at: string }>(
     'SELECT version, applied_at FROM schema_migrations',
@@ -338,22 +322,4 @@ export async function importBackup(db: Db, uri: string): Promise<BackupPreview> 
   const data = JSON.parse(await zip.file('data.json')!.async('string')) as Record<string, any[]>;
   await importBackupPayload(db, manifest, data);
   return previewBackup(uri);
-}
-
-export async function exportBackupPayload(db: Db, appVersion = '0.1.0'): Promise<{
-  manifest: Record<string, unknown>;
-  data: Record<string, any[]>;
-}> {
-  const data = await dumpDb(db);
-  const exportedAt = new Date().toISOString();
-  return {
-    manifest: {
-      format: 'lqbackup',
-      version: 1,
-      appVersion,
-      exportedAt,
-      tables: TABLES,
-    },
-    data,
-  };
 }

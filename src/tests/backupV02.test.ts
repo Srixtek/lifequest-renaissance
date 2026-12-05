@@ -20,6 +20,17 @@ describe('backup v0.2 tables', () => {
         if (sql.includes('profiles')) return [{ pseudo: 'test' }];
         return [];
       }),
+      getFirstAsync: jest.fn(async (sql: string) => {
+        if (sql.includes('schema_migrations')) return { version: 34 };
+        if (sql.includes('profiles')) return { pseudo: 'test' };
+        if (sql.includes('character_progress')) {
+          return { level: 1, total_xp: 0, shards: 0, camp_level: 0, story_flags_json: '{}' };
+        }
+        if (sql.includes('wallet_ledger')) return { s: 0 };
+        if (sql.includes('kingdom_campaign')) return { highest_unlocked: 0 };
+        if (sql.includes('COUNT')) return { c: 0 };
+        return null;
+      }),
       runAsync: jest.fn(),
     } as any;
     await exportBackup(db, '0.2.0');

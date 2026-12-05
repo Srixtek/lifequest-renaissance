@@ -48,6 +48,8 @@ import migration034 from './migrations/034_eloria_art';
 
 export type Db = SQLite.SQLiteDatabase;
 
+export const LATEST_SCHEMA_VERSION = 34;
+
 const MIGRATIONS: Array<{ version: number; sql: string }> = [
   { version: 1, sql: migration001 },
   { version: 2, sql: migration002 },
@@ -173,6 +175,15 @@ export async function migrate(db: Db, maxVersion = Number.POSITIVE_INFINITY): Pr
   `);
   const rows = await db.getAllAsync<{ version: number }>('SELECT version FROM schema_migrations');
   const applied = new Set(rows.map((r) => r.version));
+  const pendingVersions = MIGRATIONS.filter(
+    (m) => m.version <= maxVersion && !applied.has(m.version),
+  ).map((m) => m.version);
+  const isSchemaUpgrade = applied.size > 0 && pendingVersions.length > 0;
+  if (isSchemaUpgrade && !process.env.JEST_WORKER_ID) {
+    // require évite dépendance circulaire client ↔ backup au chargement du module
+    const { runPreMigrationAutoBackup } = require('../../domain/services/autoBackupService') as typeof import('../../domain/services/autoBackupService');
+    await runPreMigrationAutoBackup(db, pendingVersions);
+  }
   for (const m of MIGRATIONS) {
     if (m.version > maxVersion) break;
     if (applied.has(m.version)) continue;

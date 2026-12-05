@@ -9,6 +9,7 @@ import * as xpRepo from '../data/db/repositories/xpRepo';
 import type { CharacterProgress, GoalDefinition, Profile, TrackingEvent } from '../domain/models/types';
 import { localDateWithDayStart } from '../domain/rules/dates';
 import { reconcileAllHabitProjectionsFromTrackers } from '../domain/services/habitTrackerProjectionService';
+import { runDailyAutoBackupIfDue, runWeeklyAutoBackupIfDue } from '../domain/services/autoBackupService';
 import { useThemeStore } from './themeStore';
 
 interface AppState {
@@ -40,6 +41,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     await useThemeStore.getState().hydrate();
     await reconcileAllHabitProjectionsFromTrackers(db);
+    await runDailyAutoBackupIfDue(db);
+    await runWeeklyAutoBackupIfDue(db);
     await get().refresh();
     set({ ready: true });
   },
