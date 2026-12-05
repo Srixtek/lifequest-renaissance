@@ -8,7 +8,14 @@ import {
   formatDuration,
   formatReps,
 } from '@/src/domain/rules/sport';
-import { alcoholLogicalDate } from '@/src/domain/rules/alcohol';
+import {
+  ALCOHOL_TYPE_LABEL,
+  alcoholLogicalDate,
+  formatDrinksLabel,
+  scaledToText,
+} from '@/src/domain/rules/alcohol';
+import * as alcoholRepo from '@/src/data/db/repositories/alcoholRepo';
+import { listDayEntries } from '@/src/domain/services/alcoholTrackerService';
 import * as profileRepo from '@/src/data/db/repositories/profileRepo';
 import { addDays } from '@/src/domain/rules/dates';
 import { SCREEN_FREE_MILESTONE_MINUTES } from '@/src/domain/models/challengeSession';
@@ -147,7 +154,10 @@ export async function loadTrackerDayDetail(
       localDate,
       emptyLabel: 'Aucune validation ce jour-là.',
       lines: rows.map((r) => {
-        const title = DIVERS_ACTIVITY_BY_ID[r.activityId]?.title ?? r.activityId;
+        const title =
+          r.customLabel?.trim() ||
+          DIVERS_ACTIVITY_BY_ID[r.activityId]?.title ||
+          r.activityId;
         const cancelled = r.status === 'cancelled';
         return {
           id: r.id,
@@ -157,6 +167,41 @@ export async function loadTrackerDayDetail(
           struck: cancelled,
         };
       }),
+    };
+  }
+
+  if (category === 'alcohol') {
+    const entries = await listDayEntries(db, localDate, true);
+    const zeroDeclared = await alcoholRepo.hasActiveZeroDay(db, localDate);
+    const lines: TrackerDayDetailLine[] = entries.map((c) => {
+      const cancelled = c.status === 'cancelled';
+      return {
+        id: c.id,
+        primary: `${formatWhen(c.consumedAt, ctx.timeZone)} · ${c.name || ALCOHOL_TYPE_LABEL[c.drinkType]} · ${formatDrinksLabel(c.alcoholMg)}`,
+        secondary: [
+          `${scaledToText(c.quantityX100, 2)} × ${scaledToText(c.volumeMlX10, 1)} ml`,
+          c.note ? c.note : null,
+          cancelled ? 'annulée' : null,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        muted: cancelled,
+        struck: cancelled,
+      };
+    });
+    if (zeroDeclared) {
+      lines.unshift({
+        id: `zero-${localDate}`,
+        primary: 'Journée sans alcool déclarée explicitement',
+        secondary: '≠ absence de saisie',
+      });
+    }
+    return {
+      localDate,
+      emptyLabel: zeroDeclared
+        ? 'Aucune boisson enregistrée — zéro déclaré.'
+        : 'Aucune donnée renseignée ce jour-là.',
+      lines,
     };
   }
 

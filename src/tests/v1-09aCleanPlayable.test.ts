@@ -48,8 +48,8 @@ describe('V1-09A — clean & playable (Lot A)', () => {
     const charts = fs.readFileSync(path.join(__dirname, '../design-system/BilanCharts.tsx'), 'utf8');
     expect(charts).toMatch(/p\.value == null/);
     expect(charts).not.toMatch(/p\.value <= 0\) return/);
-    const stats = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/stats.tsx'), 'utf8');
-    expect(stats).toMatch(/p\.value != null/);
+    const ui = fs.readFileSync(path.join(__dirname, '../design-system/bilan/BilanStatsUi.tsx'), 'utf8');
+    expect(ui).toMatch(/value != null/);
   });
 });
 

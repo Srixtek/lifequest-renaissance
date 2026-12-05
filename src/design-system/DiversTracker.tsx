@@ -1,13 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { Body, Button } from './ui';
+import { Body, Button, Field } from './ui';
 import { spacing, typography, useThemedStyles } from './theme';
 import { FantasyPanel } from './FantasyPanel';
 import { CollapsibleSection } from './CollapsibleSection';
 import { getDb } from '../data/db/client';
 import type { DiversCompletionRow } from '../data/db/repositories/diversRepo';
-import { DIVERS_ACTIVITIES, DIVERS_ACTIVITY_BY_ID, DIVERS_THEME_ICON, DIVERS_THEME_LABEL } from '../data/content/diversActivities';
+import {
+  DIVERS_ACTIVITIES,
+  DIVERS_ACTIVITY_BY_ID,
+  DIVERS_THEME_ICON,
+  DIVERS_THEME_LABEL,
+  type DiversTheme,
+} from '../data/content/diversActivities';
 import type { ActivityIntent } from '../domain/services/dailyQuestNavigation';
 import { Chip } from './ui';
 import {
@@ -152,7 +158,7 @@ function HistoryRow({
   onCancel: () => void;
   onDismissAsk: () => void;
 }) {
-  const title = DIVERS_ACTIVITY_BY_ID[row.activityId]?.title ?? row.activityId;
+  const title = row.customLabel?.trim() || DIVERS_ACTIVITY_BY_ID[row.activityId]?.title || row.activityId;
   const off = row.status === 'cancelled';
   return (
     <View style={[styles.entry, off && styles.entryOff]}>
@@ -181,6 +187,9 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
   const [cancelAsk, setCancelAsk] = useState<string | null>(null);
   const confirmIds = useRef<Record<string, string>>({});
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [catalogQuery, setCatalogQuery] = useState('');
+  const [catalogTheme, setCatalogTheme] = useState<DiversTheme | null>(null);
+  const [customOtherLabel, setCustomOtherLabel] = useState('');
   const handledIntent = useRef<number | null>(null);
   const [calTick, setCalTick] = useState(0);
   const lock = useRef(false);
@@ -233,7 +242,7 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
 
   const finishConfirm = async (
     activityId: string,
-    opts: { allowCatalog?: boolean; rotateSlot?: 0 | 1; explicitNew?: boolean },
+    opts: { allowCatalog?: boolean; rotateSlot?: 0 | 1; explicitNew?: boolean; customLabel?: string | null },
   ) => {
     const db = await getDb();
     const req = freshRequestId(activityId);
@@ -253,7 +262,8 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
       setMsg(r.message);
       return;
     }
-    const label = DIVERS_ACTIVITY_BY_ID[activityId]?.title ?? 'Activité';
+    const label =
+      opts.customLabel?.trim() || DIVERS_ACTIVITY_BY_ID[activityId]?.title || 'Activité';
     notifyRealActionReward({
       icon: DIVERS_THEME_ICON[DIVERS_ACTIVITY_BY_ID[activityId]?.theme ?? 'home'],
       actionLabel: label,
@@ -282,6 +292,22 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
     });
 
   const pickCatalog = (activityId: string) => {
+    if (activityId === 'custom_other') {
+      const label = customOtherLabel.trim();
+      if (!label) {
+        setMsg('Donne un libellé pour « Autre activité ».');
+        return;
+      }
+      void run(async () => {
+        await finishConfirm(activityId, {
+          allowCatalog: true,
+          explicitNew: todayCount(activityId) > 0,
+          customLabel: label,
+        });
+        setCustomOtherLabel('');
+      });
+      return;
+    }
     const title = DIVERS_ACTIVITY_BY_ID[activityId]?.title ?? activityId;
     Alert.alert('Confirmer l\'activité', `Enregistrer « ${title} » ?`, [
       { text: 'Annuler', style: 'cancel' },
@@ -297,6 +323,19 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
       },
     ]);
   };
+
+  const catalogActivities = useMemo(() => {
+    const q = catalogQuery.trim().toLowerCase();
+    return DIVERS_ACTIVITIES.filter((a) => {
+      if (catalogTheme && a.theme !== catalogTheme) return false;
+      if (!q) return true;
+      return (
+        a.title.toLowerCase().includes(q) ||
+        a.description.toLowerCase().includes(q) ||
+        DIVERS_THEME_LABEL[a.theme].toLowerCase().includes(q)
+      );
+    });
+  }, [catalogQuery, catalogTheme]);
 
   const cancel = (id: string) =>
     run(async () => {
@@ -348,8 +387,31 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
       {catalogOpen ? (
         <FantasyPanel>
           <Text style={styles.panelTitle}>Catalogue</Text>
+          <Field
+            value={catalogQuery}
+            onChangeText={setCatalogQuery}
+            placeholder="Rechercher une activité…"
+            accessibilityLabel="Recherche catalogue"
+          />
           <View style={styles.chips}>
-            {DIVERS_ACTIVITIES.map((a) => (
+            <Chip label="Toutes" selected={catalogTheme == null} onPress={() => setCatalogTheme(null)} />
+            {(Object.keys(DIVERS_THEME_LABEL) as DiversTheme[]).map((th) => (
+              <Chip
+                key={th}
+                label={DIVERS_THEME_LABEL[th]}
+                selected={catalogTheme === th}
+                onPress={() => setCatalogTheme(th)}
+              />
+            ))}
+          </View>
+          <Field
+            value={customOtherLabel}
+            onChangeText={setCustomOtherLabel}
+            placeholder="Libellé pour « Autre activité »"
+            accessibilityLabel="Libellé activité personnalisée"
+          />
+          <View style={styles.chips}>
+            {catalogActivities.map((a) => (
               <Chip
                 key={a.id}
                 label={`${DIVERS_THEME_ICON[a.theme]} ${a.title}`}
@@ -397,7 +459,7 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
         </FantasyPanel>
       ) : null}
 
-      <FantasyPanel>
+      <CollapsibleSection title="Calendrier du mois" defaultOpen={false}>
         <TrackerMonthCalendarSection
           today={dash.today}
           loadDayVisuals={diversMonthVisuals}
@@ -406,7 +468,7 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
             <TrackerDayDetailBlock category="divers" localDate={d} timeZone={tz} refreshToken={calTick} />
           )}
         />
-      </FantasyPanel>
+      </CollapsibleSection>
 
       <CollapsibleSection title="Historique récent" defaultOpen={false}>
         <FantasyPanel>

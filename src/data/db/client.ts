@@ -45,10 +45,11 @@ import migration031 from './migrations/031_campaign_hundred';
 import migration032 from './migrations/032_hero_equipment_slots';
 import migration033 from './migrations/033_hero_awakening';
 import migration034 from './migrations/034_eloria_art';
+import migration035 from './migrations/035_divers_custom_label';
 
 export type Db = SQLite.SQLiteDatabase;
 
-export const LATEST_SCHEMA_VERSION = 34;
+export const LATEST_SCHEMA_VERSION = 35;
 
 const MIGRATIONS: Array<{ version: number; sql: string }> = [
   { version: 1, sql: migration001 },
@@ -85,6 +86,7 @@ const MIGRATIONS: Array<{ version: number; sql: string }> = [
   { version: 32, sql: migration032 },
   { version: 33, sql: migration033 },
   { version: 34, sql: migration034 },
+  { version: 35, sql: migration035 },
 ];
 
 let dbPromises: Partial<Record<string, Promise<Db>>> = {};

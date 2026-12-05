@@ -187,6 +187,14 @@ export const DIVERS_ACTIVITIES: readonly DiversActivityDef[] = [
     theme: 'maison',
     confirmHint: 'Confirme si la pièce est nettement plus rangée.',
   },
+  {
+    id: 'custom_other',
+    title: 'Autre activité',
+    description: 'Une petite action réelle que tu nommes toi-même.',
+    durationMin: 10,
+    theme: 'bien_etre',
+    confirmHint: 'Donne un libellé précis — il sera conservé dans l\'historique.',
+  },
 ];
 
 export const DIVERS_ACTIVITY_BY_ID: Record<string, DiversActivityDef> = Object.fromEntries(

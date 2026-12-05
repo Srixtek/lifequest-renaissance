@@ -7,6 +7,7 @@ import { FantasyPanel } from './FantasyPanel';
 import { ProgressBar } from './ProgressBar';
 import { CollapsibleSection } from './CollapsibleSection';
 import { TrackerMonthCalendarSection, alcoholMonthVisuals } from './TrackerMonthCalendarSection';
+import { TrackerDayDetailBlock } from './TrackerDayDetailBlock';
 import { getDb } from '../data/db/client';
 import type { AlcoholConsumption } from '../data/db/repositories/alcoholRepo';
 import {
@@ -608,22 +609,8 @@ export function AlcoholTracker() {
         </CollapsibleSection>
       ) : null}
 
-      <CollapsibleSection title="Historique et corrections" hint="Jours et saisies" defaultOpen>
-        <Text style={styles.panelTitle}>Jour sélectionné</Text>
-        <View style={styles.chips}>
-          {dash.last7Days
-            .slice()
-            .reverse()
-            .map((d) => (
-              <Chip
-                key={d.localDate}
-                label={`${shortDate(d.localDate)} · ${d.status === 'drinks' ? formatDrinks(d.totalMg) : d.status === 'zero_declared' ? '0' : '?'}`}
-                selected={d.localDate === shownDate}
-                onPress={() => setSelectedDate(d.localDate === dash.today ? null : d.localDate)}
-              />
-            ))}
-        </View>
-        <Text style={styles.small}>« ? » = aucune donnée renseignée (≠ 0). « 0 » = aucune boisson déclarée.</Text>
+      <CollapsibleSection title="Saisies et corrections" hint={shownDate} defaultOpen>
+        <Text style={styles.small}>Choisis le jour dans le calendrier ci-dessous. « ? » = non renseigné (≠ 0).</Text>
         <View style={styles.dayNav}>
           <Button label="←" variant="secondary" compact onPress={() => setSelectedDate(addDays(shownDate, -1))} disabled={busy} />
           <Text style={styles.dayTitle}>
@@ -679,15 +666,18 @@ export function AlcoholTracker() {
         ) : null}
       </CollapsibleSection>
 
-      <FantasyPanel>
+      <CollapsibleSection title="Calendrier du mois" hint="lun–dim · symboles" defaultOpen={false}>
         <TrackerMonthCalendarSection
           today={dash.today}
           loadDayVisuals={alcoholMonthVisuals}
           refreshToken={calTick}
           selectedDate={shownDate}
           onSelectDate={(d) => setSelectedDate(d === dash.today ? null : d)}
+          renderDayDetail={(d) => (
+            <TrackerDayDetailBlock category="alcohol" localDate={d} timeZone={tz} refreshToken={calTick} />
+          )}
         />
-      </FantasyPanel>
+      </CollapsibleSection>
 
     </View>
   );

@@ -5,7 +5,13 @@ import { Body, Chip, TabScrollView } from '@/src/design-system/ui';
 import { HabitCategoryIcon } from '@/src/design-system/HabitCategoryIcon';
 import { MonthlyCalendar } from '@/src/design-system/MonthlyCalendar';
 import { BilanRecordGrid } from '@/src/design-system/BilanRecordGrid';
-import { BilanBarChart, BilanLineChart, BilanViewTabs } from '@/src/design-system/BilanCharts';
+import { BilanViewTabs } from '@/src/design-system/BilanCharts';
+import {
+  CalendarLegend,
+  ChartCard,
+  PeriodSelector,
+  StatCard,
+} from '@/src/design-system/bilan/BilanStatsUi';
 import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
 import { spacing, useColors, useThemedStyles } from '@/src/design-system/theme';
 import { useAppStore } from '@/src/state/appStore';
@@ -192,12 +198,7 @@ export default function StatsScreen() {
       <BilanViewTabs value={viewTab} onChange={setViewTab} />
 
       <Text style={styles.section}>Période</Text>
-      <View style={styles.chipRow}>
-        <Chip label="7 j" selected={period === '7d'} onPress={() => setPeriod('7d')} />
-        <Chip label="30 j" selected={period === '30d'} onPress={() => setPeriod('30d')} />
-        <Chip label="1 an" selected={period === '365d'} onPress={() => setPeriod('365d')} />
-        <Chip label="Mois civil" selected={period === 'month'} onPress={() => setPeriod('month')} />
-      </View>
+      <PeriodSelector value={period} onChange={setPeriod} />
 
       <Text style={styles.section}>Catégorie</Text>
       <View style={styles.chipRow}>
@@ -245,15 +246,14 @@ export default function StatsScreen() {
 
       {viewTab === 'overview' ? (
         <>
-          <View style={[styles.card, { borderColor: accent }]}>
-            <Text style={styles.cardTitle}>Vue d&apos;ensemble</Text>
+          <StatCard title={"Vue d'ensemble"} accentColor={accent}>
             {overview.map((k) => (
               <View key={k.label} style={styles.kpiRow}>
                 <Body muted>{k.label}</Body>
                 <Text style={styles.kpiVal}>{k.value}</Text>
               </View>
             ))}
-          </View>
+          </StatCard>
           <View style={styles.card}>
             <Text style={styles.cardTitle}>7 catégories — indicateurs période</Text>
             <View style={styles.kpiGrid}>
@@ -299,12 +299,12 @@ export default function StatsScreen() {
               </View>
             </View>
           ) : null}
-          {evolutionPoints.some((p) => p.value != null) ? (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Évolution{evolutionUnitHint}</Text>
-              <BilanLineChart points={evolutionPoints} accent={accent} />
-            </View>
-          ) : null}
+          <ChartCard
+            title={`Évolution${evolutionUnitHint}`}
+            points={evolutionPoints}
+            accent={accent}
+            mode="line"
+          />
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Records</Text>
             <BilanRecordGrid records={records} />
@@ -315,6 +315,7 @@ export default function StatsScreen() {
       {viewTab === 'calendar' ? (
         <>
           <Text style={styles.section}>Calendrier</Text>
+          <CalendarLegend />
           <MonthlyCalendar
             year={monthYear}
             month={month}
@@ -364,12 +365,12 @@ export default function StatsScreen() {
           ) : categoryFilter == null ? (
             <Body muted>Choisis une catégorie pour voir les indicateurs détaillés.</Body>
           ) : null}
-          {evolutionPoints.some((p) => p.value != null) ? (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Histogramme{evolutionUnitHint}</Text>
-              <BilanBarChart points={evolutionPoints} accent={accent} />
-            </View>
-          ) : null}
+          <ChartCard
+            title={`Histogramme${evolutionUnitHint}`}
+            points={evolutionPoints}
+            accent={accent}
+            mode="bar"
+          />
           {records.length > 0 ? (
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Records vs période</Text>

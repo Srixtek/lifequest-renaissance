@@ -364,9 +364,19 @@ export async function confirmDiversActivity(
   db: Db,
   activityId: string,
   clientRequestId?: string | null,
-  opts: DiversOpts & { allowCatalog?: boolean; rotateSlot?: 0 | 1; explicitNew?: boolean } = {},
+  opts: DiversOpts & {
+    allowCatalog?: boolean;
+    rotateSlot?: 0 | 1;
+    explicitNew?: boolean;
+    customLabel?: string | null;
+  } = {},
 ): Promise<ConfirmActivityResult> {
   if (!isDiversActivityId(activityId)) return { ok: false, code: 'invalid_activity' };
+  const trimmedLabel =
+    activityId === 'custom_other' ? (opts.customLabel ?? '').trim() : (opts.customLabel ?? '').trim() || null;
+  if (activityId === 'custom_other' && !trimmedLabel) {
+    return { ok: false, code: 'invalid_activity' };
+  }
   let result: ConfirmActivityResult = { ok: false, code: 'not_suggested' };
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
@@ -415,6 +425,7 @@ export async function confirmDiversActivity(
       id,
       clientRequestId: clientRequestId ?? null,
       activityId,
+      customLabel: trimmedLabel,
       confirmedAt: at,
       localDate: ctx.today,
       createdAt: at,
@@ -429,7 +440,7 @@ export async function confirmDiversActivity(
       occurredAt: at,
     });
     const completion = (await diversRepo.getCompletion(tx, id))!;
-    const title = DIVERS_ACTIVITY_BY_ID[activityId]?.title ?? 'Activité';
+    const title = trimmedLabel || DIVERS_ACTIVITY_BY_ID[activityId]?.title || 'Activité';
     const evidenceGroup = `divers_activity:${id}`;
     const realAction = await creditRealActionBase(
       tx,

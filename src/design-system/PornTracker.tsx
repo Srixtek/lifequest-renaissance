@@ -36,6 +36,7 @@ import { alcoholLogicalDate } from '../domain/rules/alcohol';
 import * as profileRepo from '../data/db/repositories/profileRepo';
 import { TrackerMonthCalendarSection, pornMonthVisuals } from './TrackerMonthCalendarSection';
 import { TrackerDayDetailBlock } from './TrackerDayDetailBlock';
+import { PornLongMilestoneRail } from './PornLongMilestoneRail';
 
 function formatWhen(iso: string): string {
   const d = new Date(iso);
@@ -419,6 +420,8 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
         }}
       />
 
+      {active ? <PornLongMilestoneRail elapsedSec={elapsed} /> : null}
+
       {active ? (
         <View style={styles.actions}>
           <View style={styles.actionCell}>
@@ -562,7 +565,7 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
       </CollapsibleSection>
 
       {dash ? (
-        <FantasyPanel>
+        <CollapsibleSection title="Calendrier du mois" hint="lun–dim" defaultOpen={false}>
           <TrackerMonthCalendarSection
             today={logicalToday}
             loadDayVisuals={pornMonthVisuals}
@@ -571,7 +574,7 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
               <TrackerDayDetailBlock category="porn" localDate={d} timeZone={tz} refreshToken={calTick} />
             )}
           />
-        </FantasyPanel>
+        </CollapsibleSection>
       ) : null}
     </View>
   );

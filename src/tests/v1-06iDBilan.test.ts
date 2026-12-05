@@ -162,10 +162,12 @@ suite('V1-06I-D — Bilan avancé, plafond or, mig 023', () => {
   });
 
   test('16. périodes 7j/30j/1an/mois civil dans stats', () => {
+    const periods = fs.readFileSync(path.join(__dirname, '../design-system/bilan/BilanStatsUi.tsx'), 'utf8');
+    expect(periods).toMatch(/'7d'/);
+    expect(periods).toMatch(/'30d'/);
+    expect(periods).toMatch(/'365d'/);
+    expect(periods).toMatch(/'month'/);
     const stats = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/stats.tsx'), 'utf8');
-    expect(stats).toMatch(/'7d'/);
-    expect(stats).toMatch(/'30d'/);
-    expect(stats).toMatch(/'365d'/);
-    expect(stats).toMatch(/'month'/);
+    expect(stats).toMatch(/PeriodSelector/);
   });
 });
