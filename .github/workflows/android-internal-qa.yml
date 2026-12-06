@@ -225,7 +225,7 @@ jobs:
           arch: x86_64
           ram-size: 4096M
           disable-animations: true
-          emulator-boot-timeout-in-minutes: 20
+          emulator-boot-timeout: 1200
           emulator-options: -no-window -no-snapshot-save -no-boot-anim -no-metrics -gpu swiftshader_indirect
           script: bash scripts/android-internal-smoke.sh
 

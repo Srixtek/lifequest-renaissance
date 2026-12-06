@@ -68,7 +68,37 @@ diagnose_pre_ui() {
 }
 
 resolve_launch_component() {
-  adb_timeout shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$PACKAGE" 2>/dev/null | head -1 | tr -d '\r'
+  adb_timeout shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$PACKAGE" 2>/dev/null \
+    | grep -E "${PACKAGE}/" | head -1 | tr -d '\r'
+}
+
+open_challenges_deep_link() {
+  log "Deep link lifequest://tools/challenges"
+  adb_timeout shell am start -a android.intent.action.VIEW \
+    -d "lifequest://tools/challenges" \
+    -p "$PACKAGE" >/dev/null 2>&1 || true
+  sleep 4
+}
+
+navigate_to_chronos() {
+  local seen=""
+  run_uia tap-tab camp
+  sleep 1
+  for _ in 1 2 3 4; do
+    if run_uia tap-contains "Défis chronométrés" 2>/dev/null; then
+      sleep 3
+      return 0
+    fi
+    run_uia scroll-down 2>/dev/null || true
+  done
+  run_uia tap-contains "Outils" || run_uia tap-text "Outils & camp" 2>/dev/null || true
+  sleep 1.5
+  run_uia tap-contains "Défis chronométrés" || run_uia tap-text "Chronos" 2>/dev/null || true
+  sleep 2
+  seen="$(run_uia wait-any "Défis chronométrés" "Sans écran" "Sans vapoter" "Activité physique" 12 2>/dev/null || true)"
+  if [[ -z "${seen:-}" ]]; then
+    open_challenges_deep_link
+  fi
 }
 
 launch_app() {
@@ -125,21 +155,23 @@ if [[ -z "${FOUND_LABEL:-}" ]]; then
   fail "boot camp — aucun repère Accueil (selector/boot/SQLite?)"
 fi
 log "Boot camp repère: $FOUND_LABEL"
-run_uia assert-any "$SYNTH_PROFILE" "Acceptance Android" || log "WARN: pseudo profil synthétique non visible (peut être hors écran)"
+if ! run_uia wait-any "$SYNTH_PROFILE" "Acceptance Android" 15 2>/dev/null; then
+  log "WARN: pseudo profil synthétique non visible (peut être hors écran)"
+fi
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/02-camp.png"
 goal 2 PASS "app ouverte + repères camp + install/internalqa"
 
 # --- GOAL 3 : navigation / trackers / bilan / royaume / héros ---
-run_uia tap-tab camp
-run_uia tap-contains "Défis chronométrés" || run_uia tap-text "Chronos" || true
-sleep 2
+navigate_to_chronos
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/04-chronos.png"
-run_uia assert-any "Défis chronométrés" "chrono" || fail "écran chronos"
+run_uia assert-any "Défis chronométrés" "Sans écran" "Sans vapoter" "Activité physique" || fail "écran chronos"
 log "ASSERT chronos"
 adb_timeout shell input keyevent KEYCODE_BACK
 sleep 2
 
 run_uia tap-tab goals
+run_uia tap-text "Habitudes" 2>/dev/null || true
+sleep 1
 run_uia assert-texts "Vape" "Alcool" "Sport" "Proches" "Sans écran" "Pornographie" "Divers"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/05-seven-habits.png"
 log "ASSERT 7 habitudes (grille Quêtes)"
