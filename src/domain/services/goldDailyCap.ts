@@ -22,6 +22,13 @@ export const SHARED_DAILY_GOLD_SOFT_CAP = SHARED_DAILY_GOLD_CAP;
 /** Or minimal versé pour une action éligible au-delà du palier doux (jamais zéro si l'action est valide). */
 export const SHARED_DAILY_GOLD_MIN_BEYOND_SOFT = 1;
 
+/**
+ * Borne dure journalière (or brut compté pour le plafond) — V1-11F.
+ * Hypothèse retenue après compare simulateur : courbe progressive B puis plafond absolu.
+ * Les actions restent enregistrables à 0 or au-delà.
+ */
+export const SHARED_DAILY_GOLD_ABSOLUTE_MAX = 72;
+
 /** Chute de multiplicateur par tranche de 10 or au-delà du palier doux (plafonnée). */
 const BEYOND_DECAY_PER_TEN_GOLD = 0.1;
 
@@ -95,8 +102,7 @@ export async function getSharedGoldEarnedToday(db: Conn, dayStartIso: string): P
  * Jusqu'au palier doux : paiement intégral (dans la limite du reste avant le palier).
  * Au-delà : diminution progressive + plancher {@link SHARED_DAILY_GOLD_MIN_BEYOND_SOFT}.
  */
-export function computeSharedGoldGrant(configured: number, earnedToday: number): number {
-  if (configured <= 0) return 0;
+function computeProgressiveSharedGrant(configured: number, earnedToday: number): number {
   const roomBeforeSoft = SHARED_DAILY_GOLD_SOFT_CAP - earnedToday;
   if (roomBeforeSoft >= configured) return configured;
   if (roomBeforeSoft > 0) return roomBeforeSoft;
@@ -105,6 +111,14 @@ export function computeSharedGoldGrant(configured: number, earnedToday: number):
   const decay = Math.min(0.85, Math.floor(over / 10) * BEYOND_DECAY_PER_TEN_GOLD);
   const diminished = Math.floor(configured * (1 - decay));
   return Math.max(SHARED_DAILY_GOLD_MIN_BEYOND_SOFT, Math.min(configured, diminished));
+}
+
+export function computeSharedGoldGrant(configured: number, earnedToday: number): number {
+  if (configured <= 0) return 0;
+  if (earnedToday >= SHARED_DAILY_GOLD_ABSOLUTE_MAX) return 0;
+  const progressive = computeProgressiveSharedGrant(configured, earnedToday);
+  const roomAbsolute = SHARED_DAILY_GOLD_ABSOLUTE_MAX - earnedToday;
+  return Math.min(progressive, roomAbsolute);
 }
 
 export async function sharedGoldGrantForConfigured(db: Conn, now: Date, configured: number): Promise<number> {
@@ -126,14 +140,18 @@ export interface SharedClaimAllocation {
 }
 
 /** Même ordre que `allocateClaim` (records puis paliers) mais avec la courbe journalière V1-06J. */
+export type StepUnitGold = number | ((step: number) => number);
+
 export function allocateSharedGoldClaim(
   records: ReadonlyArray<{ minutes: number; gold: number }>,
   stepNumbers: ReadonlyArray<number>,
-  stepUnitGold: number,
+  stepUnitGold: StepUnitGold,
   earnedToday: number,
 ): SharedClaimAllocation {
   let simEarned = earnedToday;
   const out: SharedClaimAllocation = { records: [], paidSteps: [], zeroGoldSteps: [], granted: 0 };
+  const unitForStep = (step: number) =>
+    typeof stepUnitGold === 'function' ? stepUnitGold(step) : stepUnitGold;
   for (const r of records) {
     const gold = computeSharedGoldGrant(r.gold, simEarned);
     if (gold <= 0) continue;
@@ -142,7 +160,8 @@ export function allocateSharedGoldClaim(
     simEarned += gold;
   }
   for (const step of stepNumbers) {
-    const gold = computeSharedGoldGrant(stepUnitGold, simEarned);
+    const nominal = unitForStep(step);
+    const gold = computeSharedGoldGrant(nominal, simEarned);
     if (gold > 0) {
       out.paidSteps.push({ step, gold });
       out.granted += gold;

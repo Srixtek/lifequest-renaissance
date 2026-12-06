@@ -1,8 +1,12 @@
 /**
  * Comparaisons de stratégies de plafond (V1-11E) — même barème nominal, politiques d'allocation différentes.
- * La stratégie retenue en prod est {@link strategyB_progressiveShared} (= goldDailyCap actuel).
+ * La stratégie retenue en prod est la courbe B + borne {@link SHARED_DAILY_GOLD_ABSOLUTE_MAX} (`computeSharedGoldGrant`).
  */
-import { computeSharedGoldGrant, SHARED_DAILY_GOLD_CAP } from '../services/goldDailyCap';
+import {
+  computeSharedGoldGrant,
+  SHARED_DAILY_GOLD_ABSOLUTE_MAX,
+  SHARED_DAILY_GOLD_CAP,
+} from '../services/goldDailyCap';
 
 export type CapStrategyId =
   | 'A_hard_stop'
@@ -10,8 +14,8 @@ export type CapStrategyId =
   | 'C_per_source_soft'
   | 'D_finite_absolute_max';
 
-/** Hypothèse simulation : total or partagé plafonné au-delà de B (prod = B). */
-export const FINITE_ABSOLUTE_DAILY_GOLD_MAX = 80;
+/** Alias comparaison historique R2 (prod = {@link SHARED_DAILY_GOLD_ABSOLUTE_MAX}). */
+export const FINITE_ABSOLUTE_DAILY_GOLD_MAX = SHARED_DAILY_GOLD_ABSOLUTE_MAX;
 
 export type CapStrategyDayResult = {
   strategy: CapStrategyId;
@@ -48,11 +52,9 @@ export function strategyC_perSourceSoft(
   return capped;
 }
 
-/** D — courbe B puis borne dure journalière (comparaison R2, non activée en prod). */
+/** D — identique prod V1-11F (courbe B + borne absolue). */
 export function strategyD_finiteAbsoluteMax(configured: number, earnedToday: number): number {
-  const grant = strategyB_progressiveShared(configured, earnedToday);
-  if (earnedToday >= FINITE_ABSOLUTE_DAILY_GOLD_MAX) return 0;
-  return Math.min(grant, FINITE_ABSOLUTE_DAILY_GOLD_MAX - earnedToday);
+  return computeSharedGoldGrant(configured, earnedToday);
 }
 
 /** Simule une journée de N actions identiques (nominal `unitGold`). */
