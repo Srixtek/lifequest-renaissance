@@ -68,7 +68,8 @@
     "preview:rpg:vite:build": "vite build --config vite.visual.config.ts",
     "qa:visual:r3:capture": "node scripts/visual-r3-capture.mjs",
     "qa:visual:r4:capture": "node scripts/visual-r4-capture.mjs",
-    "qa:visual:ia:capture": "node scripts/visual-ia-capture.mjs"
+    "qa:visual:ia:capture": "node scripts/visual-ia-capture.mjs",
+    "sim:economy": "SIM_ECONOMY_FULL=1 jest src/tests/v1-11eEconomySimExport.test.ts --runInBand"
   },
   "private": true,
   "jest": {

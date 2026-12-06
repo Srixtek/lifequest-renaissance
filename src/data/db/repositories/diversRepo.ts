@@ -225,6 +225,30 @@ export async function countActiveCompletionsForActivity(
   return Number(r?.n ?? 0);
 }
 
+/** Plafond journalier : custom_other compte par libellé normalisé (trim + casse). */
+export async function countActiveCompletionsForDailyScope(
+  db: SqlRunner,
+  localDate: string,
+  activityId: string,
+  customLabel: string | null | undefined,
+): Promise<number> {
+  if (activityId === 'custom_other') {
+    const norm = String(customLabel ?? '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, ' ');
+    const r = await db.getFirstAsync<{ n: number }>(
+      `SELECT COUNT(*) AS n FROM divers_completions
+       WHERE local_date = ? AND activity_id = 'custom_other' AND status = 'active'
+         AND lower(trim(custom_label)) = ?`,
+      localDate,
+      norm,
+    );
+    return Number(r?.n ?? 0);
+  }
+  return countActiveCompletionsForActivity(db, localDate, activityId);
+}
+
 export async function findActiveCustomOtherWithLabel(
   db: SqlRunner,
   localDate: string,

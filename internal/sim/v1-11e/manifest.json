@@ -1,0 +1,65 @@
+{
+  "generatedAt": "2026-12-06T13:12:50.183Z",
+  "rules": {
+    "sharedSoftCap": 50,
+    "sharedHardReference": 50,
+    "minBeyondSoft": 1,
+    "questBonusMultiplier": 1,
+    "policyVersion": 2,
+    "barèmesVersion": 1
+  },
+  "referenceTableRows": 23,
+  "capCompare": [
+    {
+      "strategy": "A_hard_stop",
+      "days": 30,
+      "actionsPerDay": 30,
+      "unitGold": 2,
+      "totalNominal": 1800,
+      "totalCredited": 1500
+    },
+    {
+      "strategy": "B_progressive_shared",
+      "days": 30,
+      "actionsPerDay": 30,
+      "unitGold": 2,
+      "totalNominal": 1800,
+      "totalCredited": 1800
+    },
+    {
+      "strategy": "C_per_source_soft",
+      "days": 30,
+      "actionsPerDay": 30,
+      "unitGold": 2,
+      "totalNominal": 1800,
+      "totalCredited": 600
+    }
+  ],
+  "porno24h": {
+    "durationSec": 86400,
+    "stepSec": 1800,
+    "stepGold": 2,
+    "stepsReached": 48,
+    "nominalGold": 96,
+    "creditedGoldDayStart": 78,
+    "note": "Records non inclus ; stratégie retenue = plafond partagé progressif"
+  },
+  "pornoSpaced6h24hNominal": 8,
+  "sqliteProfiles": [
+    "A_occasional",
+    "B_regular",
+    "C_invested",
+    "D_mono_divers",
+    "D_mono_sport",
+    "D_mono_proches",
+    "D_mono_alcohol_zero",
+    "E_interrupt_7d",
+    "F_abuse_divers_labels"
+  ],
+  "durations": [
+    7,
+    30,
+    90,
+    365
+  ]
+}

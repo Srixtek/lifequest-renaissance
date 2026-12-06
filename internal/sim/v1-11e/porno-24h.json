@@ -1,0 +1,9 @@
+{
+  "durationSec": 86400,
+  "stepSec": 1800,
+  "stepGold": 2,
+  "stepsReached": 48,
+  "nominalGold": 96,
+  "creditedGoldDayStart": 78,
+  "note": "Records non inclus ; stratégie retenue = plafond partagé progressif"
+}
