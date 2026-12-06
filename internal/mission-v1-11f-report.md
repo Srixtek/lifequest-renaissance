@@ -9,7 +9,7 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 | Parent | **#85** — `v1/11e-economy-balance` @ `a8253edf12aca4acd2dc1cb61f15f0e25a0c30f1` |
 | Branche | `v1/11f-personal-quests` |
 | Commits | `feat(11F-0): economy checkpoint` puis `feat(11F): personal quests MVP` |
-| HEAD | `67086c9` (voir `git rev-parse HEAD` sur la branche) |
+| HEAD | `af1c7c17c93c713507d309b5785d453e2ad62f50` |
 
 ## LOT 0 — Checkpoint économique (gate avant quêtes)
 
