@@ -1,5 +1,7 @@
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
+import { execSync } from 'child_process';
 import { migrate } from '../../data/db/client';
 import { openNodeSqliteDb } from '../../tests/helpers/nodeSqliteDb';
 import { __setPolicyActivatedAtForTests } from '../../domain/services/realActionPolicyActivation';
@@ -11,10 +13,17 @@ import {
 import { compareCapStrategiesForProfile } from '../../domain/economy/capStrategyCompare';
 import { porno24hComparison, pornoHypothesisSpaced6h } from './pornoTheoretical';
 import { runSqliteProfileSim, type SimProfileId } from './sqliteProfileSim';
+import { LATEST_SCHEMA_VERSION } from '../../data/db/client';
+import { PORN_DEFAULT_TIER_POLICY } from '../../domain/rules/pornMain';
 
 export type EconomySimManifest = {
   generatedAt: string;
+  gitHead: string;
+  exportOfficial: boolean;
+  spendPolicy: 'none';
   rules: typeof CAP_POLICY_SUMMARY;
+  schemaVersion: number;
+  pornDefaultTierPolicy: string;
   referenceTableRows: number;
   capCompare: ReturnType<typeof compareCapStrategiesForProfile>;
   porno24h: ReturnType<typeof porno24hComparison>;
@@ -36,6 +45,9 @@ const DEFAULT_PROFILES: SimProfileId[] = [
   'D_mono_sport',
   'D_mono_proches',
   'D_mono_alcohol_zero',
+  'D_mono_vape',
+  'D_mono_porn',
+  'D_mono_screen',
   'E_interrupt_7d',
   'F_abuse_divers_labels',
 ];
@@ -75,14 +87,30 @@ export async function runEconomySim(opts?: {
   durations?: number[];
   seed?: number;
 }): Promise<EconomySimOutputs> {
-  const outDir = opts?.outDir ?? path.join(process.cwd(), 'internal/sim/v1-11e');
+  const official = process.env.SIM_ECONOMY_OFFICIAL === '1';
+  const outDir =
+    opts?.outDir ??
+    (official
+      ? path.join(process.cwd(), 'internal/sim/v1-11e')
+      : path.join(os.tmpdir(), `lq-economy-sim-${Date.now()}`));
+  let gitHead = 'unknown';
+  try {
+    gitHead = execSync('git rev-parse HEAD', { encoding: 'utf8' }).trim();
+  } catch {
+    gitHead = 'unknown';
+  }
   const profiles = opts?.profiles ?? DEFAULT_PROFILES;
   const durations = opts?.durations ?? [...DEFAULT_DURATIONS];
   const seed = opts?.seed ?? 11_11_11;
 
   const manifest: EconomySimManifest = {
     generatedAt: new Date().toISOString(),
+    gitHead,
+    exportOfficial: official,
+    spendPolicy: 'none',
     rules: CAP_POLICY_SUMMARY,
+    schemaVersion: LATEST_SCHEMA_VERSION,
+    pornDefaultTierPolicy: PORN_DEFAULT_TIER_POLICY,
     referenceTableRows: buildEconomyReferenceTable().length,
     capCompare: compareCapStrategiesForProfile(30, 2, 30),
     porno24h: porno24hComparison(),
@@ -131,15 +159,32 @@ export async function runEconomySim(opts?: {
     profile: r.profile,
     days: r.days,
     totalGold: r.totalGold,
-    real_action: r.bySource.real_action ?? 0,
-    renewable: r.bySource.renewable ?? 0,
-    vape: r.bySource.vape ?? 0,
-    porn: r.bySource.porn ?? 0,
-    alcohol: r.bySource.alcohol ?? 0,
+    sport: r.byCategory.sport,
+    proches: r.byCategory.proches,
+    divers: r.byCategory.divers,
+    screen: r.byCategory.screen,
+    alcohol: r.byCategory.alcohol,
+    vape: r.byCategory.vape,
+    porn: r.byCategory.porn,
+    quest_base: r.byCategory.quest_base,
+    quest_bonus: r.byCategory.quest_bonus,
   }));
   fs.writeFileSync(
     path.join(outDir, 'sqlite-summary.csv'),
-    toCsv(summaryRows, ['profile', 'days', 'totalGold', 'real_action', 'renewable', 'vape', 'porn', 'alcohol']),
+    toCsv(summaryRows, [
+      'profile',
+      'days',
+      'totalGold',
+      'sport',
+      'proches',
+      'divers',
+      'screen',
+      'alcohol',
+      'vape',
+      'porn',
+      'quest_base',
+      'quest_bonus',
+    ]),
   );
 
   return { manifest, sqliteResults };

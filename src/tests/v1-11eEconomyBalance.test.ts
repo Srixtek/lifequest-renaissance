@@ -20,7 +20,7 @@ suite('V1-11E — équilibrage économique', () => {
 
   test('tableau référence non vide', () => {
     expect(buildEconomyReferenceTable().length).toBeGreaterThan(15);
-    expect(CAP_POLICY_SUMMARY.barèmesVersion).toBe(1);
+    expect(CAP_POLICY_SUMMARY.barèmesVersion).toBe(2);
   });
 
   test('stratégie retenue B ≥ A sur 30j paliers 2 or', () => {

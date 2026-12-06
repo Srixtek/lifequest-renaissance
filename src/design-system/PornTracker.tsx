@@ -27,7 +27,7 @@ import {
   claimOfferTexts,
   formatDuration,
   safeElapsedSec,
-  stepsReached,
+  stepsReachedForPolicy,
   PORN_STEP_GOLD,
 } from '../domain/rules/pornMain';
 import { notifyChronoGoldClaim } from '../domain/services/rewardNotificationBridge';
@@ -171,7 +171,9 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
   }, [ticking]);
 
   const activeElapsed = dash?.active ? safeElapsedSec(dash.active.startedAt, nowMs) : null;
-  const reachedSteps = activeElapsed ? stepsReached(activeElapsed.sec) : 0;
+  const reachedSteps = activeElapsed
+    ? stepsReachedForPolicy(activeElapsed.sec, dash?.activeTierPolicy ?? 'legacy_30m')
+    : 0;
   const lastReached = useRef(0);
   useEffect(() => {
     if (reachedSteps !== lastReached.current) {

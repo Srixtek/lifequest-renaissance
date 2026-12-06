@@ -14,13 +14,15 @@ import {
   PORN_STEP_GOLD,
   formatDuration,
   nextStepInfo,
+  PORN_DEFAULT_TIER_POLICY,
   recordLedgerKey,
   recordThresholdsCrossed,
   safeElapsedSec,
   stepLabel,
   stepLedgerKey,
-  stepsReached,
+  stepsReachedForPolicy,
   type NextStep,
+  type PornTierPolicy,
 } from '../rules/pornMain';
 import { displayElapsedSec } from './challengeService';
 import {
@@ -79,6 +81,8 @@ export interface PornTrackerDashboard {
   nowIso: string;
   pornGoalActive: boolean;
   active: { id: string; startedAt: string; elapsedSec: number; clockAnomaly: boolean } | null;
+  /** Politique de paliers du chrono actif (affichage + progression). */
+  activeTierPolicy: PornTierPolicy;
   lastClosed: {
     id: string;
     startedAt: string;
@@ -122,7 +126,7 @@ interface ClaimPlan {
 
 async function computeClaimPlan(db: Db, session: PornMainSession, durationSec: number): Promise<ClaimPlan> {
   const claimedSteps = await pornMainRepo.listClaimedSteps(db, session.id);
-  const reached = stepsReached(durationSec);
+  const reached = stepsReachedForPolicy(durationSec, session.tierPolicy);
   let claimedWithin = 0;
   for (const c of claimedSteps) if (c <= reached) claimedWithin += 1;
   const steps: number[] = [];
@@ -236,6 +240,7 @@ export async function getPornTrackerDashboard(db: Db, now: Date = new Date()): P
   return {
     nowIso: now.toISOString(),
     pornGoalActive,
+    activeTierPolicy: activeRow?.tierPolicy ?? 'legacy_30m',
     active,
     lastClosed:
       !activeRow && lastClosedRow && lastClosedRow.endedAt
@@ -250,7 +255,10 @@ export async function getPornTrackerDashboard(db: Db, now: Date = new Date()): P
     recordSec,
     bestClosedSec: bestClosed,
     currentIsRecord,
-    next: active && !active.clockAnomaly ? nextStepInfo(activeSec) : null,
+    next:
+      active && !active.clockAnomaly && activeRow
+        ? nextStepInfo(activeSec, activeRow.tierPolicy)
+        : null,
     claims,
     history,
     recentRewards: await pornMainRepo.listRecentPornRewards(db, 5),
@@ -271,7 +279,11 @@ export type StartMainResult =
   | { ok: false; code: 'legacy_timer_running' };
 
 /** Démarrage explicite. Idempotent : un second appel renvoie la session déjà active. */
-export async function startPornMainSession(db: Db, now: Date = new Date()): Promise<StartMainResult> {
+export async function startPornMainSession(
+  db: Db,
+  now: Date = new Date(),
+  opts: { tierPolicy?: PornTierPolicy } = {},
+): Promise<StartMainResult> {
   let result: StartMainResult = { ok: false, code: 'legacy_timer_running' };
   await db.withExclusiveTransactionAsync(async (tx) => {
     const existing = await pornMainRepo.getActiveSession(tx);
@@ -285,7 +297,7 @@ export async function startPornMainSession(db: Db, now: Date = new Date()): Prom
     }
     const id = createId('pms');
     const at = now.toISOString();
-    await pornMainRepo.insertActiveSession(tx, id, at);
+    await pornMainRepo.insertActiveSession(tx, id, at, opts.tierPolicy ?? PORN_DEFAULT_TIER_POLICY);
     await pornMainRepo.insertEvent(tx, { id: createId('pev'), kind: 'main_start', sessionId: id, occurredAt: at });
     const session = (await pornMainRepo.getSessionById(tx, id))!;
     result = { ok: true, session, alreadyActive: false };
@@ -333,7 +345,11 @@ async function correctionConflictsWithClaims(
   const b = await pornMainRepo.getSessionClaimBounds(tx, sessionId);
   if (b.claimCount === 0) return false;
   if (newDurationSec == null) return true;
-  return b.maxStep > stepsReached(newDurationSec) || b.maxRecordMinutes * 60 > newDurationSec;
+  const session = await pornMainRepo.getSessionById(tx, sessionId);
+  const policy = session?.tierPolicy ?? 'legacy_30m';
+  return (
+    b.maxStep > stepsReachedForPolicy(newDurationSec, policy) || b.maxRecordMinutes * 60 > newDurationSec
+  );
 }
 
 /**
@@ -710,7 +726,7 @@ export async function claimPornRewards(
       const r = await rpgRepo.creditGold(
         tx,
         st.gold,
-        `Pornographie — palier ${stepLabel(st.step)} confirmé`,
+        `Pornographie — palier ${stepLabel(st.step, session.tierPolicy)} confirmé`,
         key,
         at,
       );

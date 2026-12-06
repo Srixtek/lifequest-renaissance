@@ -17,7 +17,7 @@ import {
   SHARED_DAILY_GOLD_SOFT_CAP,
 } from '../services/goldDailyCap';
 
-export const ECONOMY_BARÈMES_VERSION = 1;
+export const ECONOMY_BARÈMES_VERSION = 2;
 
 export type EconomyReferenceRow = {
   action: string;

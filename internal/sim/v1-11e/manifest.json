@@ -1,13 +1,18 @@
 {
-  "generatedAt": "2026-12-06T13:12:50.183Z",
+  "generatedAt": "2026-12-06T13:59:41.021Z",
+  "gitHead": "bfc6deef37804f3bfac587fe198fc8827d1f0b75",
+  "exportOfficial": true,
+  "spendPolicy": "none",
   "rules": {
     "sharedSoftCap": 50,
     "sharedHardReference": 50,
     "minBeyondSoft": 1,
     "questBonusMultiplier": 1,
     "policyVersion": 2,
-    "barèmesVersion": 1
+    "barèmesVersion": 2
   },
+  "schemaVersion": 36,
+  "pornDefaultTierPolicy": "mixed_v1",
   "referenceTableRows": 23,
   "capCompare": [
     {
@@ -53,6 +58,9 @@
     "D_mono_sport",
     "D_mono_proches",
     "D_mono_alcohol_zero",
+    "D_mono_vape",
+    "D_mono_porn",
+    "D_mono_screen",
     "E_interrupt_7d",
     "F_abuse_divers_labels"
   ],

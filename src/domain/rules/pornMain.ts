@@ -1,8 +1,33 @@
 /** Règles pures du chrono principal pornographie (aucune I/O). */
 
 export const PORN_STEP_SEC = 30 * 60;
-/** Or par palier de 30 min confirmé (petit : le plafond journalier partagé borne le total). */
+/** Or par palier confirmé (petit : le plafond journalier partagé borne le total). */
 export const PORN_STEP_GOLD = 2;
+
+export type PornTierPolicy = 'legacy_30m' | 'mixed_v1';
+
+/** Nouvelles sessions (11E-R) : paliers mixtes ; historique conserve {@link legacy_30m}. */
+export const PORN_DEFAULT_TIER_POLICY: PornTierPolicy = 'mixed_v1';
+
+/** Court (30–90 min) puis espacement jusqu'à 90 j — évite les milliers de micro-paliers. */
+export const PORN_MIXED_TIER_SEC: readonly number[] = [
+  30 * 60,
+  60 * 60,
+  90 * 60,
+  2 * 3600,
+  3 * 3600,
+  4 * 3600,
+  6 * 3600,
+  8 * 3600,
+  12 * 3600,
+  24 * 3600,
+  48 * 3600,
+  72 * 3600,
+  7 * 86400,
+  14 * 86400,
+  30 * 86400,
+  90 * 86400,
+];
 
 /** Seuils de record (minutes) qui déclenchent un bonus unique et définitif. */
 export const PORN_RECORD_BONUS: ReadonlyArray<{ minutes: number; gold: number }> = [
@@ -30,13 +55,36 @@ export function safeElapsedSec(startedAtIso: string, endMs: number): SafeElapsed
   return { sec: Math.floor((endMs - start) / 1000), anomaly: false };
 }
 
-export function stepsReached(durationSec: number): number {
-  if (!Number.isFinite(durationSec) || durationSec < PORN_STEP_SEC) return 0;
-  return Math.floor(durationSec / PORN_STEP_SEC);
+export function stepsReachedForPolicy(durationSec: number, policy: PornTierPolicy = 'legacy_30m'): number {
+  if (!Number.isFinite(durationSec) || durationSec <= 0) return 0;
+  if (policy === 'legacy_30m') {
+    if (durationSec < PORN_STEP_SEC) return 0;
+    return Math.floor(durationSec / PORN_STEP_SEC);
+  }
+  let n = 0;
+  for (const t of PORN_MIXED_TIER_SEC) {
+    if (durationSec >= t) n += 1;
+    else break;
+  }
+  return n;
 }
 
-export function stepLabel(step: number): string {
-  const totalMin = step * 30;
+/** @deprecated Préférer {@link stepsReachedForPolicy} avec la politique de session. */
+export function stepsReached(durationSec: number): number {
+  return stepsReachedForPolicy(durationSec, 'legacy_30m');
+}
+
+export function stepThresholdSec(step: number, policy: PornTierPolicy = 'legacy_30m'): number {
+  if (policy === 'mixed_v1') {
+    const t = PORN_MIXED_TIER_SEC[step - 1];
+    if (t != null) return t;
+  }
+  return step * PORN_STEP_SEC;
+}
+
+export function stepLabel(step: number, policy: PornTierPolicy = 'legacy_30m'): string {
+  if (policy === 'mixed_v1') return formatDuration(stepThresholdSec(step, policy));
+  const totalMin = (step * 30) as number;
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
   if (h === 0) return `${m} min`;
@@ -51,16 +99,19 @@ export interface NextStep {
   progress: number;
 }
 
-export function nextStepInfo(durationSec: number): NextStep {
+export function nextStepInfo(durationSec: number, policy: PornTierPolicy = 'legacy_30m'): NextStep {
   const safe = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0;
-  const reached = stepsReached(safe);
+  const reached = stepsReachedForPolicy(safe, policy);
   const step = reached + 1;
-  const into = safe - reached * PORN_STEP_SEC;
+  const prevSec = reached > 0 ? stepThresholdSec(reached, policy) : 0;
+  const nextSec = stepThresholdSec(step, policy);
+  const span = Math.max(1, nextSec - prevSec);
+  const into = safe - prevSec;
   return {
     step,
-    label: stepLabel(step),
-    remainingSec: Math.max(0, PORN_STEP_SEC - into),
-    progress: Math.min(1, into / PORN_STEP_SEC),
+    label: stepLabel(step, policy),
+    remainingSec: Math.max(0, nextSec - safe),
+    progress: Math.min(1, into / span),
   };
 }
 
@@ -153,9 +204,9 @@ export type TierTimelineChip = {
 };
 
 /** Paliers 30 min autour du palier courant — évite des centaines de pastilles sur de longues sessions. */
-export function compactTierTimeline(durationSec: number, maxChips = 7): TierTimelineChip[] {
+export function compactTierTimeline(durationSec: number, maxChips = 7, policy: PornTierPolicy = 'legacy_30m'): TierTimelineChip[] {
   const safe = Math.max(0, Math.floor(durationSec));
-  const reached = stepsReached(safe);
+  const reached = stepsReachedForPolicy(safe, policy);
   const focus = Math.max(1, reached + 1);
   const half = Math.floor(maxChips / 2);
   const from = Math.max(1, focus - half);
@@ -164,7 +215,7 @@ export function compactTierTimeline(durationSec: number, maxChips = 7): TierTime
   for (let step = from; step <= to; step++) {
     out.push({
       step,
-      label: stepLabel(step),
+      label: stepLabel(step, policy),
       status: step <= reached ? 'reached' : step === focus ? 'next' : 'ahead',
     });
   }

@@ -5,9 +5,13 @@ import { confirmDiversActivity } from '../../domain/services/diversTrackerServic
 import { addSession } from '../../domain/services/sportTrackerService';
 import { validateSessionForm } from '../../domain/rules/sport';
 import { declareZeroDay } from '../../domain/services/alcoholTrackerService';
+import { completeScreenChallenge, startChallengeSession } from '../../domain/services/challengeService';
+import { claimPornRewards, startPornMainSession } from '../../domain/services/pornTrackerService';
+import { claimVapeRewards, startVapeMainSession } from '../../domain/services/vapeTrackerService';
 import { getSharedGoldEarnedToday, utcDayStart } from '../../domain/services/goldDailyCap';
 import { REAL_ACTION_BASE_GOLD } from '../../domain/services/realActionRewardPolicy';
 import { addDays } from '../../domain/rules/dates';
+import { sumGoldLedgerByCategory, type EconomyLedgerBreakdown } from './ledgerBreakdown';
 
 const TZ = 'Europe/Paris';
 
@@ -19,6 +23,9 @@ export type SimProfileId =
   | 'D_mono_sport'
   | 'D_mono_proches'
   | 'D_mono_alcohol_zero'
+  | 'D_mono_vape'
+  | 'D_mono_porn'
+  | 'D_mono_screen'
   | 'E_interrupt_7d'
   | 'F_abuse_divers_labels';
 
@@ -37,7 +44,9 @@ export type SqliteSimResult = {
   endDate: string;
   totalGold: number;
   bySource: Record<string, number>;
+  byCategory: EconomyLedgerBreakdown;
   daily: SqliteSimDayMetrics[];
+  rpg: { goldBalance: number };
 };
 
 async function goldBySource(db: Db): Promise<Record<string, number>> {
@@ -132,8 +141,11 @@ export async function runSqliteProfileSim(
           if (c.ok) contactId = c.contact.id;
         }
         if (contactId) await addCall(db, { contactId, calledAt: now }, opts(now));
-        if (d % 5 === 0) await declareZeroDay(db, cursor, opts(now));
-        actions.push('sport', 'divers', 'proches', 'alcohol_zero');
+        if (d > 0 && d % 5 === 0) {
+          await declareZeroDay(db, addDays(cursor, -1), opts(now));
+          actions.push('alcohol_zero');
+        }
+        actions.push('sport', 'divers', 'proches');
         break;
       case 'D_mono_divers':
         await confirmDiversActivity(db, 'stretch_break', `sim-dd-${d}`, { ...opts(now), allowCatalog: true });
@@ -151,9 +163,40 @@ export async function runSqliteProfileSim(
         if (contactId) await addCall(db, { contactId, calledAt: now }, opts(now));
         actions.push('proches');
         break;
-      case 'D_mono_alcohol_zero':
-        await declareZeroDay(db, cursor, opts(now));
+      case 'D_mono_alcohol_zero': {
+        const declareAt = new Date(`${addDays(cursor, 1)}T09:00:00.000Z`);
+        await declareZeroDay(db, cursor, opts(declareAt));
         actions.push('alcohol_zero');
+        break;
+      }
+      case 'D_mono_vape':
+        if (d % 2 === 0) {
+          const vs = await startVapeMainSession(db, now);
+          if (vs.ok && 'session' in vs && vs.session) {
+            const later = new Date(now.getTime() + 2 * 3600 * 1000);
+            await claimVapeRewards(db, { confirmed: true, sessionId: vs.session.id, now: later });
+            actions.push('vape_claim');
+          }
+        }
+        break;
+      case 'D_mono_porn':
+        if (d % 3 === 0) {
+          const ps = await startPornMainSession(db, now);
+          if (ps.ok && ps.session) {
+            const later = new Date(now.getTime() + 2 * 3600 * 1000);
+            await claimPornRewards(db, { confirmed: true, sessionId: ps.session.id, now: later });
+            actions.push('porn_claim');
+          }
+        }
+        break;
+      case 'D_mono_screen':
+        if (d % 2 === 0) {
+          const ch = await startChallengeSession(db, 'no_screen', 20 * 60);
+          if (ch.ok) {
+            await completeScreenChallenge(db, ch.session.id, true);
+            actions.push('screen');
+          }
+        }
         break;
       case 'E_interrupt_7d':
         if (d % 14 < 7) {
@@ -195,6 +238,7 @@ export async function runSqliteProfileSim(
   }
   const totalGold = await rpgRepo.getGoldBalance(db);
   const bySource = await goldBySource(db);
+  const byCategory = await sumGoldLedgerByCategory(db);
   return {
     profile,
     days,
@@ -203,7 +247,9 @@ export async function runSqliteProfileSim(
     endDate: addDays(startDate, days - 1),
     totalGold,
     bySource,
+    byCategory,
     daily,
+    rpg: { goldBalance: totalGold },
   };
 }
 

@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { runEconomySim } from '../simulation/economySim/runEconomySim';
 import { nodeSqliteAvailable } from './helpers/nodeSqliteDb';
@@ -12,7 +13,10 @@ const suite = nodeSqliteAvailable() ? describe : describe.skip;
 suite('V1-11E — export simulateur économie', () => {
   test('écrit JSON/CSV (manifest, profils, cap, porno)', async () => {
     const full = process.env.SIM_ECONOMY_FULL === '1';
-    const outDir = path.join(__dirname, '../../internal/sim/v1-11e');
+    const outDir =
+      process.env.SIM_ECONOMY_OFFICIAL === '1'
+        ? path.join(__dirname, '../../internal/sim/v1-11e')
+        : path.join(os.tmpdir(), 'lq-economy-jest-export');
     const durations = full ? [7, 30, 90, 365] : [7, 30];
     const profiles = full
       ? undefined
