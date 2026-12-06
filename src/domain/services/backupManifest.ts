@@ -30,6 +30,8 @@ export const TABLES = [
   'kingdom_campaign',
   'renewable_quest_instances',
   'renewable_quest_history',
+  'personal_quest_definitions',
+  'personal_quest_history',
   'combat_victory_log',
   'vape_main_sessions',
   'vape_main_claims',
@@ -102,4 +104,6 @@ export const PROGRESSION_DIGEST_TABLES: readonly string[] = [
   'story_flags',
   'settings',
   'schema_migrations',
+  'personal_quest_definitions',
+  'personal_quest_history',
 ];

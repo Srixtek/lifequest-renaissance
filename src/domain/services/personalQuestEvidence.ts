@@ -79,6 +79,9 @@ export async function evaluatePersonalQuestProof(
         });
         return { current: Math.min(target, elapsed), target, label: `${Math.min(target, elapsed)} / ${target} s` };
       }
+      if (timer?.state === 'stopped' && (timer.partialBestSec ?? 0) >= target) {
+        return { current: 1, target: 1, label: `1 / 1 (${target}s)` };
+      }
       if (challengeSessionId) {
         const cs = await challengeSessionRepo.getById(db, challengeSessionId);
         if (cs?.state === 'completed' && (cs.durationSec ?? 0) >= target && cs.startedUtc >= acceptedAt) {

@@ -15,6 +15,7 @@ import {
 import { templateEligibleForNewRenewableOffer } from './otherRenewableQuestFilter';
 import * as renewableQuestRepo from '../../data/db/repositories/renewableQuestRepo';
 import type { RenewableQuestRow } from '../../data/db/repositories/renewableQuestRepo';
+import * as personalQuestRepo from '../../data/db/repositories/personalQuestRepo';
 import { PERSONAL_QUEST_TEMPLATE_ID, templateForPersonalRow } from './personalQuestTemplates';
 import { onPersonalQuestClaimed } from './personalQuestService';
 import { parsePersonalQuestMeta } from './personalQuestEvidence';
@@ -23,11 +24,11 @@ import * as kingdomRepo from '../../data/db/repositories/kingdomRepo';
 import * as rpgRepo from '../../data/db/repositories/rpgRepo';
 import { createId } from '../../utils/id';
 import { findDailyEvidence, explainMissingEvidence, type DailyEvidence } from './dailyQuestEvidence';
-import { insertEvidenceClaim } from './questEvidenceClaims';
+import { insertEvidenceClaim, isEvidencePaid } from './questEvidenceClaims';
 import { creditQuestBonusDetailed } from './realActionRewardService';
 import { formatRenewableClaimMessage } from './realActionRewardPolicy';
 import { isLegacyQuestAcceptance } from './realActionPolicyActivation';
-import { getSharedGoldEarnedToday, utcDayStart } from './goldDailyCap';
+import { computeSharedGoldGrant, getSharedGoldEarnedToday, utcDayStart } from './goldDailyCap';
 import {
   evaluateRenewableProof,
   parseProgressJson,
@@ -667,6 +668,10 @@ export async function claimRenewableQuest(
         activityId: personalMeta.activityId,
       };
       dailyEvidence = await findDailyEvidence(tx, pseudo, row.acceptedAt, personalMeta.dailyParams);
+      if (dailyEvidence && (await isEvidencePaid(tx, dailyEvidence.evidenceKey))) {
+        result = { ok: false, message: 'Cette preuve tracker a déjà été utilisée pour une récompense.' };
+        return;
+      }
       if (!dailyEvidence) {
         if (status === 'ready') await renewableQuestRepo.revertToActive(tx, instanceId, at);
         result = {
@@ -733,6 +738,11 @@ export async function claimRenewableQuest(
         capped = Math.max(0, RENEWABLE_GOLD_DAILY_CAP - earnedToday);
       }
       await applyRenewableCredit(capped);
+    } else if (row.templateId === PERSONAL_QUEST_TEMPLATE_ID) {
+      const dayStart = utcDayStart(now);
+      const earnedToday = await getSharedGoldEarnedToday(tx, dayStart);
+      const grant = computeSharedGoldGrant(template.rewardGold, earnedToday);
+      await applyRenewableCredit(grant);
     } else if (dailyEvidence) {
       const bonusDetail = await creditQuestBonusDetailed(tx, {
         instanceId,
@@ -816,8 +826,17 @@ export async function abandonRenewableQuest(db: Db, instanceId: string, now = ne
     const at = now.toISOString();
     await renewableQuestRepo.markFailed(tx, instanceId, at);
     const tmpl = resolveRenewableTemplate(row);
-    if (tmpl && !parseProgressJson(row.progressJson).dailyOfferId) {
+    const progressMeta = parseProgressJson(row.progressJson);
+    if (tmpl && !progressMeta.dailyOfferId && !progressMeta.personalDefId) {
       await spawnRenewal(tx, tmpl.category, row.templateId, at);
+    }
+    if (progressMeta.personalDefId) {
+      const def = await personalQuestRepo.getDefinition(tx, progressMeta.personalDefId);
+      if (def && def.activeInstanceId === instanceId) {
+        def.activeInstanceId = null;
+        def.updatedAt = at;
+        await personalQuestRepo.updateDefinition(tx, def);
+      }
     }
     result = { ok: true, message: 'Quête retirée du carnet.' };
   });

@@ -76,6 +76,8 @@ const WIPE_ORDER: readonly string[] = [
   'combat_victory_log',
   'hero_skill_unlocks',
   'forged_equipment',
+  'personal_quest_history',
+  'personal_quest_definitions',
   'renewable_quest_history',
   'renewable_quest_instances',
   'kingdom_combat',

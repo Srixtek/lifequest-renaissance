@@ -218,6 +218,16 @@ export function evolutionGramsFromMg(mg: number): number | null {
   return Math.round(mg / 100) / 10;
 }
 
+export async function countPersonalQuestCompletionsInPeriod(db: Db, from: string, to: string): Promise<number> {
+  const r = await db.getFirstAsync<{ c: number }>(
+    `SELECT COUNT(*) AS c FROM personal_quest_history
+     WHERE substr(completed_at, 1, 10) >= ? AND substr(completed_at, 1, 10) <= ?`,
+    from,
+    to,
+  );
+  return Number(r?.c ?? 0);
+}
+
 export async function countQuestsClaimedInPeriod(db: Db, from: string, to: string): Promise<number> {
   const renewable = await db.getFirstAsync<{ c: number }>(
     `SELECT COUNT(*) AS c FROM renewable_quest_instances
@@ -257,12 +267,14 @@ export async function getBilanOverview(
   const from = range[0];
   const to = range[range.length - 1];
   const quests = await countQuestsClaimedInPeriod(db, from, to);
+  const personalQuests = await countPersonalQuestCompletionsInPeriod(db, from, to);
   const actions = await countRealActionProofsInPeriod(db, from, to);
   const vapeRecord = await vapeMainRepo.bestClosedDurationSec(db, null);
   const pornRecord = await pornMainRepo.bestClosedDurationSec(db, null);
   const screenBest = await challengeSessionRepo.bestValidatedMinutes(db, 'no_screen');
   return [
     { label: 'Quêtes accomplies', value: String(quests) },
+    { label: 'Quêtes perso réussies', value: String(personalQuests) },
     { label: 'Actions réelles', value: String(actions) },
     { label: 'Record vape', value: vapeRecord > 0 ? formatDuration(vapeRecord) : '—' },
     { label: 'Record pornographie', value: pornRecord > 0 ? formatDuration(pornRecord) : '—' },

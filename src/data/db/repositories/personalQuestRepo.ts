@@ -150,3 +150,49 @@ export async function hasHistoryOccurrence(db: Conn, definitionId: string, occur
   );
   return !!r;
 }
+
+export async function countHistoryRows(db: Conn, definitionId: string): Promise<number> {
+  const r = await db.getFirstAsync<{ c: number }>(
+    `SELECT COUNT(*) AS c FROM personal_quest_history WHERE definition_id = ?`,
+    definitionId,
+  );
+  return Number(r?.c ?? 0);
+}
+
+export async function listHistory(
+  db: Conn,
+  definitionId?: string,
+): Promise<
+  Array<{
+    id: string;
+    definitionId: string;
+    occurrenceKey: string;
+    renewableInstanceId: string | null;
+    completedAt: string;
+    rewardGold: number;
+  }>
+> {
+  const rows = definitionId
+    ? await db.getAllAsync<Record<string, unknown>>(
+        `SELECT * FROM personal_quest_history WHERE definition_id = ? ORDER BY completed_at DESC`,
+        definitionId,
+      )
+    : await db.getAllAsync<Record<string, unknown>>(
+        `SELECT * FROM personal_quest_history ORDER BY completed_at DESC`,
+      );
+  return rows.map((r) => ({
+    id: String(r.id),
+    definitionId: String(r.definition_id),
+    occurrenceKey: String(r.occurrence_key),
+    renewableInstanceId: r.renewable_instance_id != null ? String(r.renewable_instance_id) : null,
+    completedAt: String(r.completed_at),
+    rewardGold: Number(r.reward_gold ?? 0),
+  }));
+}
+
+export async function listAllDefinitionsIncludingArchived(db: Conn): Promise<PersonalQuestDefinitionRow[]> {
+  const rows = await db.getAllAsync<Record<string, unknown>>(
+    `SELECT * FROM personal_quest_definitions ORDER BY created_at DESC`,
+  );
+  return rows.map(mapDef);
+}

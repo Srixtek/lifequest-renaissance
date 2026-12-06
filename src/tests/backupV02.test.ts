@@ -40,5 +40,7 @@ describe('backup v0.2 tables', () => {
     expect(calls.some((s: string) => s.includes('challenge_sessions'))).toBe(true);
     expect(calls.some((s: string) => s.includes('kingdom_buildings'))).toBe(true);
     expect(calls.some((s: string) => s.includes('kingdom_combat'))).toBe(true);
+    expect(calls.some((s: string) => s.includes('personal_quest_definitions'))).toBe(true);
+    expect(calls.some((s: string) => s.includes('personal_quest_history'))).toBe(true);
   });
 });

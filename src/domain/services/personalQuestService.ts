@@ -1,4 +1,5 @@
 import type { Db } from '../../data/db/client';
+import type { SqlRunner } from '../../data/db/sqlRunner';
 import * as personalQuestRepo from '../../data/db/repositories/personalQuestRepo';
 import * as renewableQuestRepo from '../../data/db/repositories/renewableQuestRepo';
 import type { RenewableQuestRow } from '../../data/db/repositories/renewableQuestRepo';
@@ -6,6 +7,9 @@ import { MAX_ACTIVE_RENEWABLE } from '../../data/content/renewableQuestTemplates
 import { personalQuestConfiguredGold } from '../economy/personalQuestReward';
 import { createId } from '../../utils/id';
 import { resolveCtx, type DailyOpts } from './dailyQuestService';
+import { occurrenceKeyFor } from './personalQuestOccurrence';
+import * as challengeSessionRepo from '../../data/db/repositories/challengeSessionRepo';
+import { closeChallengeSessionOnConn } from './challengeService';
 import { evaluatePersonalQuestProof, parsePersonalQuestMeta, type PersonalQuestProgressMeta } from './personalQuestEvidence';
 import { PERSONAL_QUEST_TEMPLATE_ID } from './personalQuestTemplates';
 import { templateForPersonalRow } from './personalQuestTemplates';
@@ -74,13 +78,17 @@ function buildMeta(def: personalQuestRepo.PersonalQuestDefinitionRow, occurrence
   };
 }
 
-async function occurrenceKeyFor(def: personalQuestRepo.PersonalQuestDefinitionRow, today: string): Promise<string> {
-  if (def.kind === 'once') return 'once';
-  if (def.kind === 'permanent') return `perm:${today}:${Date.now()}`;
-  const kind = def.recurrenceKind ?? 'daily';
-  if (kind === 'weekly') return `w:${today.slice(0, 7)}`;
-  if (kind === 'monthly') return `m:${today.slice(0, 7)}`;
-  return `d:${today}`;
+async function closePersonalActiveInstance(tx: SqlRunner, instanceId: string, at: string): Promise<void> {
+  const row = await renewableQuestRepo.getInstance(tx, instanceId);
+  if (!row || row.templateId !== PERSONAL_QUEST_TEMPLATE_ID) return;
+  if (row.status !== 'active' && row.status !== 'ready') return;
+  if (row.challengeSessionId) {
+    const session = await challengeSessionRepo.getById(tx, row.challengeSessionId);
+    if (session?.state === 'running') {
+      await closeChallengeSessionOnConn(tx, row.challengeSessionId, 'interrupted', { requireSportConfirm: false });
+    }
+  }
+  await renewableQuestRepo.markFailed(tx, instanceId, at);
 }
 
 export async function createPersonalQuest(
@@ -136,15 +144,22 @@ export async function activatePersonalQuest(
       };
       return;
     }
-    if (def.kind === 'once' && def.activeInstanceId) {
+    if (def.activeInstanceId) {
       const inst = await renewableQuestRepo.getInstance(tx, def.activeInstanceId);
       if (inst && (inst.status === 'active' || inst.status === 'ready')) {
-        out = { ok: false, message: 'Quête ponctuelle déjà en cours.' };
+        out = {
+          ok: false,
+          message: def.kind === 'once' ? 'Quête ponctuelle déjà en cours.' : 'Une carte est déjà active pour cette quête.',
+        };
         return;
       }
     }
     const ctx = await resolveCtx(tx, opts);
-    const occ = await occurrenceKeyFor(def, ctx.today);
+    const occ = await occurrenceKeyFor(tx, def, ctx);
+    if (occ.endsWith(':skip')) {
+      out = { ok: false, message: 'Ce n\'est pas le jour prévu pour cette occurrence.' };
+      return;
+    }
     if (def.kind === 'recurring' && (await personalQuestRepo.hasHistoryOccurrence(tx, def.id, occ))) {
       out = { ok: false, message: 'Occurrence déjà réclamée pour cette période.' };
       return;
@@ -172,6 +187,9 @@ export async function confirmPersonalQuestManual(
   if (!row || row.templateId !== PERSONAL_QUEST_TEMPLATE_ID) {
     return { ok: false, message: 'Carte personnelle introuvable.' };
   }
+  if (row.status === 'claimed' || row.status === 'failed') {
+    return { ok: false, message: 'Carte déjà terminée.' };
+  }
   const meta = parsePersonalQuestMeta(row.progressJson);
   if (!meta || meta.validationKind !== 'manual_confirm') {
     return { ok: false, message: 'Cette quête ne se valide pas manuellement.' };
@@ -191,26 +209,172 @@ export async function confirmPersonalQuestManual(
   return { ok: true, message: 'Confirmé — tu peux réclamer si la carte est prête.' };
 }
 
-export async function archivePersonalQuest(db: Db, definitionId: string, opts: DailyOpts = {}): Promise<{ ok: boolean }> {
-  const def = await personalQuestRepo.getDefinition(db, definitionId);
-  if (!def) return { ok: false };
+export async function archivePersonalQuest(
+  db: Db,
+  definitionId: string,
+  opts: DailyOpts = {},
+): Promise<{ ok: boolean; message: string }> {
+  let ok = false;
+  let message = 'Quête introuvable.';
   const at = (opts.now ?? new Date()).toISOString();
-  def.status = 'archived';
-  def.archivedAt = at;
-  def.updatedAt = at;
-  def.activeInstanceId = null;
-  await personalQuestRepo.updateDefinition(db, def);
-  return { ok: true };
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    const def = await personalQuestRepo.getDefinition(tx, definitionId);
+    if (!def || def.status === 'archived') return;
+    if (def.activeInstanceId) {
+      const inst = await renewableQuestRepo.getInstance(tx, def.activeInstanceId);
+      if (inst && (inst.status === 'active' || inst.status === 'ready')) {
+        await closePersonalActiveInstance(tx, def.activeInstanceId, at);
+      }
+    }
+    def.status = 'archived';
+    def.archivedAt = at;
+    def.updatedAt = at;
+    def.activeInstanceId = null;
+    await personalQuestRepo.updateDefinition(tx, def);
+    ok = true;
+    message = 'Quête archivée.';
+  });
+  return { ok, message };
 }
 
-export async function listPersonalQuestDashboard(db: Db) {
-  const defs = await personalQuestRepo.listDefinitions(db);
+export async function pausePersonalQuest(db: Db, definitionId: string, opts: DailyOpts = {}): Promise<{ ok: boolean; message: string }> {
+  const at = (opts.now ?? new Date()).toISOString();
+  let out = { ok: false, message: 'Quête introuvable.' };
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    const def = await personalQuestRepo.getDefinition(tx, definitionId);
+    if (!def || def.status === 'archived') return;
+    if (def.activeInstanceId) {
+      const inst = await renewableQuestRepo.getInstance(tx, def.activeInstanceId);
+      if (inst && (inst.status === 'active' || inst.status === 'ready')) {
+        await closePersonalActiveInstance(tx, def.activeInstanceId, at);
+        def.activeInstanceId = null;
+      }
+    }
+    def.status = 'paused';
+    def.updatedAt = at;
+    await personalQuestRepo.updateDefinition(tx, def);
+    out = { ok: true, message: 'Quête en pause.' };
+  });
+  return out;
+}
+
+export async function resumePersonalQuest(db: Db, definitionId: string, opts: DailyOpts = {}): Promise<{ ok: boolean; message: string }> {
+  const def = await personalQuestRepo.getDefinition(db, definitionId);
+  if (!def) return { ok: false, message: 'Quête introuvable.' };
+  if (def.status !== 'paused') return { ok: false, message: 'La quête n\'est pas en pause.' };
+  def.status = 'active';
+  def.updatedAt = (opts.now ?? new Date()).toISOString();
+  await personalQuestRepo.updateDefinition(db, def);
+  return { ok: true, message: 'Quête reprise — active-la quand tu veux.' };
+}
+
+export async function updatePersonalQuestDefinition(
+  db: Db,
+  definitionId: string,
+  patch: { title?: string; description?: string },
+  opts: DailyOpts = {},
+): Promise<{ ok: boolean; message: string }> {
+  const def = await personalQuestRepo.getDefinition(db, definitionId);
+  if (!def) return { ok: false, message: 'Quête introuvable.' };
+  if (def.status === 'archived') return { ok: false, message: 'Quête archivée — modification impossible.' };
+  if (def.activeInstanceId) {
+    const inst = await renewableQuestRepo.getInstance(db, def.activeInstanceId);
+    if (inst && (inst.status === 'active' || inst.status === 'ready')) {
+      return { ok: false, message: 'Termine ou annule la carte active avant de modifier.' };
+    }
+  }
+  if (patch.title != null) {
+    const t = patch.title.trim();
+    if (!t) return { ok: false, message: 'Titre requis.' };
+    def.title = t;
+  }
+  if (patch.description != null) def.description = patch.description.trim();
+  def.updatedAt = (opts.now ?? new Date()).toISOString();
+  await personalQuestRepo.updateDefinition(db, def);
+  return { ok: true, message: 'Enregistré.' };
+}
+
+type TimerMeta = { state: 'running' | 'stopped'; startedUtc: string; targetSec: number; partialBestSec?: number };
+
+export async function startPersonalQuestTimer(
+  db: Db,
+  instanceId: string,
+  opts: DailyOpts = {},
+): Promise<{ ok: boolean; message: string }> {
+  const row = await renewableQuestRepo.getInstance(db, instanceId);
+  if (!row || row.templateId !== PERSONAL_QUEST_TEMPLATE_ID || row.status !== 'active') {
+    return { ok: false, message: 'Chrono indisponible.' };
+  }
+  const meta = parsePersonalQuestMeta(row.progressJson);
+  if (!meta || meta.validationKind !== 'persistent_timer') return { ok: false, message: 'Pas un chrono.' };
+  const timer = (meta as PersonalQuestProgressMeta & { timer?: TimerMeta }).timer;
+  if (timer?.state === 'running') return { ok: false, message: 'Chrono déjà en cours.' };
+  const targetSec = meta.timerTargetSec ?? 600;
+  const startedUtc = (opts.now ?? new Date()).toISOString();
+  (meta as PersonalQuestProgressMeta & { timer: TimerMeta }).timer = {
+    state: 'running',
+    startedUtc,
+    targetSec,
+    partialBestSec: timer?.partialBestSec,
+  };
+  const at = startedUtc;
+  await renewableQuestRepo.updateProgress(db, instanceId, JSON.stringify(meta), row.challengeSessionId, at);
+  return { ok: true, message: 'Chrono lancé.' };
+}
+
+export async function finishPersonalQuestTimer(
+  db: Db,
+  instanceId: string,
+  opts: DailyOpts = {},
+): Promise<{ ok: boolean; message: string }> {
+  const row = await renewableQuestRepo.getInstance(db, instanceId);
+  if (!row || row.templateId !== PERSONAL_QUEST_TEMPLATE_ID) return { ok: false, message: 'Carte introuvable.' };
+  const meta = parsePersonalQuestMeta(row.progressJson);
+  if (!meta || meta.validationKind !== 'persistent_timer') return { ok: false, message: 'Pas un chrono.' };
+  const timer = (meta as PersonalQuestProgressMeta & { timer?: TimerMeta }).timer;
+  if (!timer || timer.state !== 'running') return { ok: false, message: 'Aucun chrono actif.' };
+  const now = opts.now ?? new Date();
+  const elapsed = Math.max(0, Math.floor((now.getTime() - Date.parse(timer.startedUtc)) / 1000));
+  timer.state = 'stopped';
+  timer.partialBestSec = Math.max(timer.partialBestSec ?? 0, elapsed);
+  (meta as PersonalQuestProgressMeta & { timer: TimerMeta }).timer = timer;
+  const at = now.toISOString();
+  await renewableQuestRepo.updateProgress(db, instanceId, JSON.stringify(meta), row.challengeSessionId, at);
+  if (row.acceptedAt && elapsed >= timer.targetSec) {
+    await renewableQuestRepo.markReady(db, instanceId, JSON.stringify(meta), at);
+    return { ok: true, message: 'Objectif atteint — tu peux réclamer.' };
+  }
+  return { ok: true, message: `${elapsed} s enregistrés — objectif ${timer.targetSec} s.` };
+}
+
+export type PersonalQuestListFilter = 'today' | 'active' | 'done' | 'all' | 'archived';
+
+export async function listPersonalQuestDashboard(db: Db, filter: PersonalQuestListFilter = 'all') {
+  const defs =
+    filter === 'archived'
+      ? (await personalQuestRepo.listAllDefinitionsIncludingArchived(db)).filter((d) => d.status === 'archived')
+      : filter === 'all'
+        ? await personalQuestRepo.listAllDefinitionsIncludingArchived(db)
+        : await personalQuestRepo.listDefinitions(db);
   const instances = await renewableQuestRepo.listInstances(db);
   const byId = new Map(instances.map((i) => [i.id, i]));
-  return defs.map((d) => ({
-    definition: d,
-    activeInstance: d.activeInstanceId ? (byId.get(d.activeInstanceId) ?? null) : null,
-  }));
+  const history = await personalQuestRepo.listHistory(db);
+  const historyByDef = new Map<string, number>();
+  for (const h of history) historyByDef.set(h.definitionId, (historyByDef.get(h.definitionId) ?? 0) + 1);
+
+  return defs
+    .map((d) => ({
+      definition: d,
+      activeInstance: d.activeInstanceId ? (byId.get(d.activeInstanceId) ?? null) : null,
+      completedCount: historyByDef.get(d.id) ?? 0,
+    }))
+    .filter(({ definition: d, activeInstance: inst }) => {
+      if (filter === 'archived') return d.status === 'archived';
+      if (filter === 'active') return d.status !== 'archived' && !!inst;
+      if (filter === 'done') return (historyByDef.get(d.id) ?? 0) > 0 && !inst;
+      if (filter === 'today') return d.status !== 'archived' && (!!inst || d.status === 'active');
+      return true;
+    });
 }
 
 export async function onPersonalQuestClaimed(
