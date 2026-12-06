@@ -8,7 +8,7 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 |--|--|
 | PR | **#86** — `v1/11f-personal-quests` |
 | HEAD départ | `93a7fd4e60f4b8e2accac5432477d713ccfe6dfe` |
-| HEAD livraison QA | `b105e5649fb98c2c075defa309c5f9348edd0faf` |
+| HEAD livraison QA | `b9ca004e60f4b8e2accac5432477d713ccfe6dfe` (CI APK run actif `47664803562`) |
 
 ## LOT A — Corrections & tests
 
