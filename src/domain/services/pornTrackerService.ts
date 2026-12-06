@@ -12,6 +12,7 @@ import {
   MAX_STEPS_PER_CLAIM,
   PORN_RECORD_BONUS,
   PORN_STEP_GOLD,
+  pornStepConfiguredGold,
   formatDuration,
   nextStepInfo,
   PORN_DEFAULT_TIER_POLICY,
@@ -27,6 +28,8 @@ import {
 import { displayElapsedSec } from './challengeService';
 import {
   allocateSharedGoldClaim,
+  utcDayEnd,
+  utcDayStart,
   sharedGoldEarnedNow,
   sharedGoldRemainingToday,
   SHARED_DAILY_GOLD_CAP,
@@ -125,19 +128,33 @@ interface ClaimPlan {
   records: Array<{ minutes: number; gold: number }>;
 }
 
-async function computeClaimPlan(db: Db, session: PornMainSession, durationSec: number): Promise<ClaimPlan> {
+async function computeClaimPlan(
+  db: Db,
+  session: PornMainSession,
+  durationSec: number,
+  now: Date = new Date(),
+): Promise<ClaimPlan> {
+  const policy = session.tierPolicy;
   const claimedSteps = await pornMainRepo.listClaimedSteps(db, session.id);
-  const reached = stepsReachedForPolicy(durationSec, session.tierPolicy);
-  let claimedWithin = 0;
-  for (const c of claimedSteps) if (c <= reached) claimedWithin += 1;
+  const dayStart = utcDayStart(now);
+  const dayEnd = utcDayEnd(dayStart);
+  const rollupSec = await pornMainRepo.totalConfirmedSecOtherSessionsUtcDay(db, dayStart, dayEnd, session.id);
+  const prevGlobal = stepsReachedForPolicy(rollupSec, policy);
+  const newGlobal = stepsReachedForPolicy(rollupSec + durationSec, policy);
+  const claimedGlobalToday = await pornMainRepo.listClaimedStepNumbersUtcDay(db, dayStart, dayEnd);
   const steps: number[] = [];
-  for (let n = 1; n <= reached && steps.length < MAX_STEPS_PER_CLAIM; n += 1) {
-    if (!claimedSteps.has(n)) steps.push(n);
+  for (let n = prevGlobal + 1; n <= newGlobal && steps.length < MAX_STEPS_PER_CLAIM; n += 1) {
+    if (claimedGlobalToday.has(n) || claimedSteps.has(n)) continue;
+    steps.push(n);
   }
   const priorBest = await pornMainRepo.bestClosedDurationBefore(db, session.startedAt, session.id);
   const claimedRecords = await pornMainRepo.listClaimedRecordThresholds(db);
   const records = recordThresholdsCrossed(durationSec, priorBest).filter((t) => !claimedRecords.has(t.minutes));
-  return { steps, stepsPendingTotal: Math.max(0, reached - claimedWithin), records };
+  let stepsPendingTotal = 0;
+  for (let n = prevGlobal + 1; n <= newGlobal; n += 1) {
+    if (!claimedGlobalToday.has(n)) stepsPendingTotal += 1;
+  }
+  return { steps, stepsPendingTotal, records };
 }
 
 async function minUnclaimedRecordSec(db: Db): Promise<number> {
@@ -156,8 +173,9 @@ async function buildClaimPreview(
 ): Promise<ClaimPreview | null> {
   const d = sessionDurationSec(session, nowMs);
   if (d.anomaly) return null;
-  const plan = await computeClaimPlan(db, session, d.sec);
-  const alloc = allocateSharedGoldClaim(plan.records, plan.steps, PORN_STEP_GOLD, earnedToday);
+  const plan = await computeClaimPlan(db, session, d.sec, new Date(nowMs));
+  const stepGold = (step: number) => pornStepConfiguredGold(step, session.tierPolicy);
+  const alloc = allocateSharedGoldClaim(plan.records, plan.steps, stepGold, earnedToday);
   if (plan.stepsPendingTotal + alloc.records.length === 0) return null;
   return {
     sessionId: session.id,
@@ -660,7 +678,7 @@ export async function claimPornRewards(
       result = { ok: false, code: 'clock_anomaly' };
       return;
     }
-    let plan = await computeClaimPlan(tx, session, d.sec);
+    let plan = await computeClaimPlan(tx, session, d.sec, now);
     if (opts.onlyStep != null) {
       const step = Math.floor(opts.onlyStep);
       if (!plan.steps.includes(step)) {
@@ -671,7 +689,8 @@ export async function claimPornRewards(
     }
     const earnedBefore = await sharedGoldEarnedNow(tx, now);
     const remainingBefore = Math.max(0, SHARED_DAILY_GOLD_SOFT_CAP - earnedBefore);
-    const alloc = allocateSharedGoldClaim(plan.records, plan.steps, PORN_STEP_GOLD, earnedBefore);
+    const stepGold = (step: number) => pornStepConfiguredGold(step, session.tierPolicy);
+    const alloc = allocateSharedGoldClaim(plan.records, plan.steps, stepGold, earnedBefore);
     if (plan.steps.length + alloc.records.length === 0) return;
 
     const requestedRecord = new Map(plan.records.map((r) => [r.minutes, r.gold]));
@@ -741,7 +760,7 @@ export async function claimPornRewards(
         kind: 'step',
         sessionId: session.id,
         step: st.step,
-        requestedGold: PORN_STEP_GOLD,
+        requestedGold: pornStepConfiguredGold(st.step, session.tierPolicy),
         grantedGold: net,
         ledgerKey: key,
         claimedAt: at,

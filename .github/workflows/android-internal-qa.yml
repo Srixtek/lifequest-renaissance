@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - v1/10i-b-final-acceptance
+      - v1/11f-personal-quests
   workflow_dispatch:
 
 concurrency:
@@ -15,7 +16,8 @@ env:
   EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
   INTERNAL_QA_PACKAGE: lifequest.renaissance.internalqa
   INTERNAL_QA_APP_NAME: LifeQuest Internal QA
-  INTERNAL_QA_VERSION_CODE: '901'
+  INTERNAL_QA_VERSION_CODE: '1106'
+  INTERNAL_QA_VERSION_NAME: 0.2.0-11f-qa
   ANDROID_INTERNAL_PACKAGE: lifequest.renaissance.internalqa
   ANDROID_INTERNAL_APK: android/app/build/outputs/apk/release/app-release.apk
 
@@ -76,6 +78,7 @@ jobs:
             versionCode: cfg.expo.android.versionCode,
           };
           cfg.expo.name = process.env.INTERNAL_QA_APP_NAME;
+          cfg.expo.version = process.env.INTERNAL_QA_VERSION_NAME || '0.2.0-11f-qa';
           cfg.expo.android.package = process.env.INTERNAL_QA_PACKAGE;
           cfg.expo.android.versionCode = Number(process.env.INTERNAL_QA_VERSION_CODE);
           fs.writeFileSync(path, JSON.stringify(cfg, null, 2) + '\n');
@@ -111,6 +114,22 @@ jobs:
         with:
           name: internal-qa-apk-${{ github.run_id }}
           path: ${{ env.ANDROID_INTERNAL_APK }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: APK metadata (SHA-256)
+        run: |
+          APK="${ANDROID_INTERNAL_APK}"
+          sha256sum "$APK" | tee internal-qa-apk-sha256.txt
+          ls -lh "$APK" | tee internal-qa-apk-size.txt
+
+      - name: Upload APK checksum sidecar
+        uses: actions/upload-artifact@v4
+        with:
+          name: internal-qa-apk-meta-${{ github.run_id }}
+          path: |
+            internal-qa-apk-sha256.txt
+            internal-qa-apk-size.txt
           if-no-files-found: error
           retention-days: 14
 

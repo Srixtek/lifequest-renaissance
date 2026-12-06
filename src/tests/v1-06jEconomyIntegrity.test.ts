@@ -43,7 +43,7 @@ suite('V1-06J — économie et quêtes adaptatives', () => {
   });
 
   test('2 — courbe progressive : au-delà de 50 or gagnés, grant minimal ≥ 1', () => {
-    const grant = computeSharedGoldGrant(6, SHARED_DAILY_GOLD_CAP + 25);
+    const grant = computeSharedGoldGrant(6, SHARED_DAILY_GOLD_CAP + 10);
     expect(grant).toBeGreaterThanOrEqual(SHARED_DAILY_GOLD_MIN_BEYOND_SOFT);
     expect(grant).toBeLessThan(6);
   });

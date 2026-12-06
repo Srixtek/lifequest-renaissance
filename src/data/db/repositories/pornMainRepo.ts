@@ -273,6 +273,43 @@ export async function insertZeroGoldStepClaims(
   );
 }
 
+export async function totalConfirmedSecOtherSessionsUtcDay(
+  db: Conn,
+  dayStartIso: string,
+  dayEndIso: string,
+  excludeSessionId: string,
+): Promise<number> {
+  const rows = await db.getAllAsync<{ session_id: string; sec: number | null }>(
+    `SELECT session_id, MAX(CAST(json_extract(payload_json, '$.confirmedSec') AS INTEGER)) AS sec
+     FROM porn_events
+     WHERE kind = 'claim' AND occurred_at >= ? AND occurred_at < ?
+     GROUP BY session_id`,
+    dayStartIso,
+    dayEndIso,
+  );
+  let sum = 0;
+  for (const r of rows) {
+    if (String(r.session_id) === excludeSessionId) continue;
+    sum += Math.max(0, Number(r.sec ?? 0));
+  }
+  return sum;
+}
+
+export async function listClaimedStepNumbersUtcDay(
+  db: Conn,
+  dayStartIso: string,
+  dayEndIso: string,
+): Promise<Set<number>> {
+  const rows = await db.getAllAsync<{ step: number }>(
+    `SELECT c.step FROM porn_main_claims c
+     INNER JOIN porn_events e ON e.session_id = c.session_id AND e.kind = 'claim'
+     WHERE c.kind = 'step' AND e.occurred_at >= ? AND e.occurred_at < ?`,
+    dayStartIso,
+    dayEndIso,
+  );
+  return new Set(rows.map((r) => Number(r.step)));
+}
+
 export async function listClaimedSteps(db: Conn, sessionId: string): Promise<Set<number>> {
   const rows = await db.getAllAsync<{ step: number }>(
     `SELECT step FROM porn_main_claims WHERE session_id = ? AND kind = 'step'`,

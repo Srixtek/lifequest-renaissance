@@ -18,7 +18,8 @@ export type RenewableProofKind =
   | 'weekly_divers'
   | 'alcohol_zero_day'
   | 'adaptive_porn_complete'
-  | 'screen_session';
+  | 'screen_session'
+  | 'personal_quest';
 
 /** Preuves lues dans les journaux Sport / Proches / Divers (missions du jour). */
 export const DAILY_EVIDENCE_PROOFS: readonly RenewableProofKind[] = [
@@ -425,9 +426,24 @@ export const WEEKLY_BY_ID: Record<string, WeeklyQuestTemplate> = Object.fromEntr
   WEEKLY_TEMPLATES.map((t) => [t.id, t]),
 );
 
-export const RENEWABLE_BY_ID: Record<string, RenewableQuestTemplate> = Object.fromEntries(
-  [...RENEWABLE_TEMPLATES, ...DAILY_ONLY_TEMPLATES, ...WEEKLY_TEMPLATES].map((t) => [t.id, t]),
-);
+/** Stub catalogue — cartes réelles résolues via {@link templateForPersonalRow}. */
+export const PERSONAL_QUEST_STUB_TEMPLATE: RenewableQuestTemplate = {
+  id: 'pq_personal',
+  category: 'habitudes',
+  title: 'Quête personnelle',
+  description: '',
+  objective: 'Objectif défini par le joueur.',
+  rewardGold: 0,
+  proof: 'personal_quest',
+  difficulty: 'facile',
+  durationLabel: '—',
+  nextStep: 'Voir la carte personnelle.',
+};
+
+export const RENEWABLE_BY_ID: Record<string, RenewableQuestTemplate> = {
+  ...Object.fromEntries([...RENEWABLE_TEMPLATES, ...DAILY_ONLY_TEMPLATES, ...WEEKLY_TEMPLATES].map((t) => [t.id, t])),
+  [PERSONAL_QUEST_STUB_TEMPLATE.id]: PERSONAL_QUEST_STUB_TEMPLATE,
+};
 
 export const CATEGORY_LABELS: Record<RenewableQuestCategory, string> = {
   habitudes: 'Habitudes',

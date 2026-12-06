@@ -15,6 +15,10 @@ import { addDays } from '../rules/dates';
 import { createId } from '../../utils/id';
 import { compensateAndReleaseEvidence } from './economyCompensationService';
 import { creditRealActionBase } from './realActionRewardService';
+import {
+  countDiversPaidBaseRewardsLogicalDay,
+  DIVERS_MAX_REWARDED_BASE_PER_DAY,
+} from '../economy/diversEconomyLimits';
 import type { RealActionFeedback } from './realActionRewardPolicy';
 import { diversRealActionEvidenceGroup } from '../economy/diversEconomyScope';
 
@@ -480,17 +484,21 @@ export async function confirmDiversActivity(
       trimmedLabel,
       occurrenceIndex,
     );
-    const realAction = await creditRealActionBase(
-      tx,
-      {
-        evidenceKey: `divers_activity:${id}`,
-        evidenceGroup,
-        source: 'divers',
-        actionKind: 'divers_activity',
-        occurredAt: at,
-      },
-      ctx.now,
-    );
+    const rewardedToday = await countDiversPaidBaseRewardsLogicalDay(tx, ctx.today);
+    const mayGrantBase = rewardedToday < DIVERS_MAX_REWARDED_BASE_PER_DAY;
+    const realAction = mayGrantBase
+      ? await creditRealActionBase(
+          tx,
+          {
+            evidenceKey: `divers_activity:${id}`,
+            evidenceGroup,
+            source: 'divers',
+            actionKind: 'divers_activity',
+            occurredAt: at,
+          },
+          ctx.now,
+        )
+      : ({ baseGold: 0, capReached: true, nonPaymentReason: 'cap_reached' } satisfies RealActionFeedback);
     result = {
       ok: true,
       completion,

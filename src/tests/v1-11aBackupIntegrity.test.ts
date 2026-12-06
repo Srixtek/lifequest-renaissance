@@ -144,7 +144,12 @@ suite('V1-11A — intégrité sauvegardes', () => {
     const db = {
       getAllAsync: jest.fn(async (sql: string) => {
         if (sql.includes('profiles')) throw new Error('locked');
+        if (sql.includes('schema_migrations')) return [{ version: 37 }];
         return [];
+      }),
+      getFirstAsync: jest.fn(async (sql: string) => {
+        if (sql.includes('sqlite_master')) return { c: 1 };
+        return { c: 0 };
       }),
     } as any;
     await expect(exportBackupPayload(db)).rejects.toBeInstanceOf(BackupExportError);
