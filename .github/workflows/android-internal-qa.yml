@@ -209,9 +209,15 @@ jobs:
             libxcursor1 \
             libxi6 \
             libxtst6 \
-            libasound2t64
+            libasound2t64 \
+            libxcb-cursor0 \
+            libxcb-xinerama0 \
+            libxkbcommon-x11-0 \
+            libxkbcommon0
 
       - name: Emulator smoke (synthetic DB on install)
+        env:
+          QT_QPA_PLATFORM: offscreen
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 30
@@ -219,8 +225,8 @@ jobs:
           arch: x86_64
           ram-size: 4096M
           disable-animations: true
-          emulator-boot-timeout-in-minutes: 15
-          emulator-options: -no-snapshot-save -no-boot-anim
+          emulator-boot-timeout-in-minutes: 20
+          emulator-options: -no-window -no-snapshot-save -no-boot-anim -no-metrics -gpu swiftshader_indirect
           script: bash scripts/android-internal-smoke.sh
 
       - name: Upload smoke summary to job
