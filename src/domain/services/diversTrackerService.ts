@@ -473,7 +473,7 @@ export async function confirmDiversActivity(
     const occurrenceIndex =
       activityId === 'custom_other'
         ? 0
-        : await diversRepo.countActiveCompletionsForActivity(tx, ctx.today, activityId);
+        : await diversRepo.countCompletionsForActivityOnDate(tx, ctx.today, activityId) - 1;
     const evidenceGroup = diversRealActionEvidenceGroup(
       ctx.today,
       activityId,

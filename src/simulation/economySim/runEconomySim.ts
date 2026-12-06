@@ -11,8 +11,13 @@ import {
   CAP_POLICY_SUMMARY,
 } from '../../domain/economy/economyBaremReference';
 import { compareCapStrategiesForProfile } from '../../domain/economy/capStrategyCompare';
-import { porno24hComparison, pornoHypothesisSpaced6h } from './pornoTheoretical';
+import {
+  pornMixedV1TierGoldTable,
+  porno24hComparison,
+  pornoHypothesisSpaced6h,
+} from './pornoTheoretical';
 import { runSqliteProfileSim, type SimProfileId } from './sqliteProfileSim';
+import { type SpendStrategyId } from './rpgSpendProfile';
 import { LATEST_SCHEMA_VERSION } from '../../data/db/client';
 import { PORN_DEFAULT_TIER_POLICY } from '../../domain/rules/pornMain';
 
@@ -20,7 +25,8 @@ export type EconomySimManifest = {
   generatedAt: string;
   gitHead: string;
   exportOfficial: boolean;
-  spendPolicy: 'none';
+  spendPolicies: SpendStrategyId[];
+  pornMixedV1TierTable: ReturnType<typeof pornMixedV1TierGoldTable>;
   rules: typeof CAP_POLICY_SUMMARY;
   schemaVersion: number;
   pornDefaultTierPolicy: string;
@@ -53,6 +59,9 @@ const DEFAULT_PROFILES: SimProfileId[] = [
 ];
 
 const DEFAULT_DURATIONS = [7, 30, 90, 365] as const;
+
+const RPG_SPEND_STRATEGIES: SpendStrategyId[] = ['S0_hoard', 'S1_buildings', 'S2_forge_potions_combat'];
+const RPG_SPEND_PROFILES: SimProfileId[] = ['A_occasional', 'B_regular', 'C_invested'];
 
 function toCsv(rows: Record<string, unknown>[], headers: string[]): string {
   const lines = [headers.join(',')];
@@ -103,11 +112,13 @@ export async function runEconomySim(opts?: {
   const durations = opts?.durations ?? [...DEFAULT_DURATIONS];
   const seed = opts?.seed ?? 11_11_11;
 
+  const full = process.env.SIM_ECONOMY_FULL === '1';
   const manifest: EconomySimManifest = {
     generatedAt: new Date().toISOString(),
     gitHead,
     exportOfficial: official,
-    spendPolicy: 'none',
+    spendPolicies: RPG_SPEND_STRATEGIES,
+    pornMixedV1TierTable: pornMixedV1TierGoldTable(),
     rules: CAP_POLICY_SUMMARY,
     schemaVersion: LATEST_SCHEMA_VERSION,
     pornDefaultTierPolicy: PORN_DEFAULT_TIER_POLICY,
@@ -124,11 +135,30 @@ export async function runEconomySim(opts?: {
     for (const days of durations) {
       const t = await setupSimDb();
       try {
-        const res = await runSqliteProfileSim(t.db, profile, '2026-01-01', days, seed);
+        const res = await runSqliteProfileSim(t.db, profile, '2026-01-01', days, seed, {
+          spendStrategy: 'S0_hoard',
+        });
         sqliteResults.push(res);
       } finally {
         t.close();
         __setPolicyActivatedAtForTests('2099-01-01T00:00:00.000Z');
+      }
+    }
+  }
+
+  const rpgSpendResults: Awaited<ReturnType<typeof runSqliteProfileSim>>[] = [];
+  if (full) {
+    for (const spendStrategy of RPG_SPEND_STRATEGIES) {
+      for (const profile of RPG_SPEND_PROFILES) {
+        const t = await setupSimDb();
+        try {
+          rpgSpendResults.push(
+            await runSqliteProfileSim(t.db, profile, '2026-01-01', 365, seed, { spendStrategy }),
+          );
+        } finally {
+          t.close();
+          __setPolicyActivatedAtForTests('2099-01-01T00:00:00.000Z');
+        }
       }
     }
   }
@@ -139,6 +169,10 @@ export async function runEconomySim(opts?: {
   fs.writeFileSync(path.join(outDir, 'cap-strategy-compare.json'), JSON.stringify(manifest.capCompare, null, 2));
   fs.writeFileSync(path.join(outDir, 'porno-24h.json'), JSON.stringify(manifest.porno24h, null, 2));
   fs.writeFileSync(path.join(outDir, 'sqlite-profiles.json'), JSON.stringify(sqliteResults, null, 2));
+  fs.writeFileSync(path.join(outDir, 'porn-mixed-v1-tiers.json'), JSON.stringify(manifest.pornMixedV1TierTable, null, 2));
+  if (rpgSpendResults.length) {
+    fs.writeFileSync(path.join(outDir, 'rpg-spend-365d.json'), JSON.stringify(rpgSpendResults, null, 2));
+  }
 
   const dailyRows = sqliteResults.flatMap((r) =>
     r.daily.map((d) => ({
@@ -158,6 +192,7 @@ export async function runEconomySim(opts?: {
   const summaryRows = sqliteResults.map((r) => ({
     profile: r.profile,
     days: r.days,
+    spendStrategy: r.spendStrategy,
     totalGold: r.totalGold,
     sport: r.byCategory.sport,
     proches: r.byCategory.proches,
@@ -168,12 +203,18 @@ export async function runEconomySim(opts?: {
     porn: r.byCategory.porn,
     quest_base: r.byCategory.quest_base,
     quest_bonus: r.byCategory.quest_bonus,
+    rpg_level: r.rpg.level,
+    rpg_xp: r.rpg.totalXp,
+    rpg_shards: r.rpg.shards,
+    campaign: r.rpg.campaignHighestUnlocked,
+    forged: r.rpg.forgedItemCount,
   }));
   fs.writeFileSync(
     path.join(outDir, 'sqlite-summary.csv'),
     toCsv(summaryRows, [
       'profile',
       'days',
+      'spendStrategy',
       'totalGold',
       'sport',
       'proches',
@@ -184,6 +225,11 @@ export async function runEconomySim(opts?: {
       'porn',
       'quest_base',
       'quest_bonus',
+      'rpg_level',
+      'rpg_xp',
+      'rpg_shards',
+      'campaign',
+      'forged',
     ]),
   );
 

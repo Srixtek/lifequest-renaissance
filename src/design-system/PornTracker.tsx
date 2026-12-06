@@ -501,6 +501,7 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
               creditableGold: c.creditableGold,
               dailyGoldRemaining: dash.dailyGoldRemaining,
               dailyGoldCap: dash.dailyGoldCap,
+              tierPolicy: c.tierPolicy,
             });
             return (
               <View key={c.sessionId} style={styles.claimBox}>

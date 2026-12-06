@@ -1,4 +1,11 @@
-import { PORN_STEP_GOLD, PORN_STEP_SEC, stepsReached } from '../../domain/rules/pornMain';
+import {
+  PORN_MIXED_TIER_SEC,
+  PORN_STEP_GOLD,
+  PORN_STEP_SEC,
+  stepLabel,
+  stepsReached,
+  stepsReachedForPolicy,
+} from '../../domain/rules/pornMain';
 import { allocateSharedGoldClaim, computeSharedGoldGrant } from '../../domain/services/goldDailyCap';
 
 /** Or théorique paliers 30 min sur une session continue (sans plafond). */
@@ -31,6 +38,25 @@ export function porno24hComparison() {
 }
 
 /** Hypothèse B espacée : 1 palier équivalent / 6 h (présentation, sans implémentation tracker). */
+/** Table candidats mixed_v1 (palier → seuil → or nominal palier). */
+export function pornMixedV1TierGoldTable(): Array<{
+  step: number;
+  thresholdSec: number;
+  label: string;
+  stepGold: number;
+}> {
+  return PORN_MIXED_TIER_SEC.map((thresholdSec, i) => ({
+    step: i + 1,
+    thresholdSec,
+    label: stepLabel(i + 1, 'mixed_v1'),
+    stepGold: PORN_STEP_GOLD,
+  }));
+}
+
+export function pornoMixedV1NominalForDurationSec(durationSec: number): number {
+  return stepsReachedForPolicy(durationSec, 'mixed_v1') * PORN_STEP_GOLD;
+}
+
 export function pornoHypothesisSpaced6h(durationSec: number): number {
   const blocks = Math.floor(durationSec / (6 * 3600));
   let earned = 0;

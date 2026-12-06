@@ -22,5 +22,13 @@
     "unitGold": 2,
     "totalNominal": 1800,
     "totalCredited": 600
+  },
+  {
+    "strategy": "D_finite_absolute_max",
+    "days": 30,
+    "actionsPerDay": 30,
+    "unitGold": 2,
+    "totalNominal": 1800,
+    "totalCredited": 1800
   }
 ]

@@ -46,6 +46,7 @@ export interface ClaimPreview {
   sessionId: string;
   sessionActive: boolean;
   startedAt: string;
+  tierPolicy: PornTierPolicy;
   /** Fin de l'intervalle clôturé ; null pour le chrono en cours. */
   endedAt: string | null;
   confirmedSec: number;
@@ -162,6 +163,7 @@ async function buildClaimPreview(
     sessionId: session.id,
     sessionActive: session.status === 'active',
     startedAt: session.startedAt,
+    tierPolicy: session.tierPolicy,
     endedAt: session.status === 'active' ? null : session.endedAt,
     confirmedSec: d.sec,
     stepsPending: plan.stepsPendingTotal,

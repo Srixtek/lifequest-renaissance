@@ -74,10 +74,20 @@ export function stepsReached(durationSec: number): number {
   return stepsReachedForPolicy(durationSec, 'legacy_30m');
 }
 
+export function mixedV1MaxTierCount(): number {
+  return PORN_MIXED_TIER_SEC.length;
+}
+
+export function allMixedV1TiersReached(durationSec: number): boolean {
+  return stepsReachedForPolicy(durationSec, 'mixed_v1') >= PORN_MIXED_TIER_SEC.length;
+}
+
 export function stepThresholdSec(step: number, policy: PornTierPolicy = 'legacy_30m'): number {
   if (policy === 'mixed_v1') {
+    if (step < 1) return 0;
     const t = PORN_MIXED_TIER_SEC[step - 1];
     if (t != null) return t;
+    return PORN_MIXED_TIER_SEC[PORN_MIXED_TIER_SEC.length - 1]!;
   }
   return step * PORN_STEP_SEC;
 }
@@ -97,11 +107,22 @@ export interface NextStep {
   label: string;
   remainingSec: number;
   progress: number;
+  /** mixed_v1 : plus de palier espacé après 90 j. */
+  allTiersReached?: boolean;
 }
 
 export function nextStepInfo(durationSec: number, policy: PornTierPolicy = 'legacy_30m'): NextStep {
   const safe = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0;
   const reached = stepsReachedForPolicy(safe, policy);
+  if (policy === 'mixed_v1' && reached >= PORN_MIXED_TIER_SEC.length) {
+    return {
+      step: reached,
+      label: 'Tous les paliers atteints',
+      remainingSec: 0,
+      progress: 1,
+      allTiersReached: true,
+    };
+  }
   const step = reached + 1;
   const prevSec = reached > 0 ? stepThresholdSec(reached, policy) : 0;
   const nextSec = stepThresholdSec(step, policy);
@@ -207,10 +228,21 @@ export type TierTimelineChip = {
 export function compactTierTimeline(durationSec: number, maxChips = 7, policy: PornTierPolicy = 'legacy_30m'): TierTimelineChip[] {
   const safe = Math.max(0, Math.floor(durationSec));
   const reached = stepsReachedForPolicy(safe, policy);
-  const focus = Math.max(1, reached + 1);
+  const maxStep = policy === 'mixed_v1' ? PORN_MIXED_TIER_SEC.length : null;
+  if (policy === 'mixed_v1' && reached >= PORN_MIXED_TIER_SEC.length) {
+    const from = Math.max(1, PORN_MIXED_TIER_SEC.length - maxChips + 1);
+    const out: TierTimelineChip[] = [];
+    for (let step = from; step <= PORN_MIXED_TIER_SEC.length; step++) {
+      out.push({ step, label: stepLabel(step, policy), status: 'reached' });
+    }
+    return out;
+  }
+  let focus = Math.max(1, reached + 1);
+  if (maxStep != null) focus = Math.min(focus, maxStep);
   const half = Math.floor(maxChips / 2);
   const from = Math.max(1, focus - half);
-  const to = from + maxChips - 1;
+  let to = from + maxChips - 1;
+  if (maxStep != null) to = Math.min(to, maxStep);
   const out: TierTimelineChip[] = [];
   for (let step = from; step <= to; step++) {
     out.push({
@@ -228,8 +260,13 @@ export function claimOfferTexts(o: {
   creditableGold: number;
   dailyGoldRemaining: number;
   dailyGoldCap: number;
+  tierPolicy?: PornTierPolicy;
 }): ClaimOfferTexts {
-  const steps = `${o.stepsPending} palier${o.stepsPending > 1 ? 's' : ''} de 30 min`;
+  const tierWord =
+    o.tierPolicy === 'mixed_v1'
+      ? `${o.stepsPending} palier${o.stepsPending > 1 ? 's' : ''} espacé${o.stepsPending > 1 ? 's' : ''}`
+      : `${o.stepsPending} palier${o.stepsPending > 1 ? 's' : ''} de 30 min`;
+  const steps = tierWord;
   if (o.creditableGold <= 0) {
     return {
       zeroGold: true,

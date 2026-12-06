@@ -4,7 +4,14 @@
  */
 import { computeSharedGoldGrant, SHARED_DAILY_GOLD_CAP } from '../services/goldDailyCap';
 
-export type CapStrategyId = 'A_hard_stop' | 'B_progressive_shared' | 'C_per_source_soft';
+export type CapStrategyId =
+  | 'A_hard_stop'
+  | 'B_progressive_shared'
+  | 'C_per_source_soft'
+  | 'D_finite_absolute_max';
+
+/** Hypothèse simulation : total or partagé plafonné au-delà de B (prod = B). */
+export const FINITE_ABSOLUTE_DAILY_GOLD_MAX = 80;
 
 export type CapStrategyDayResult = {
   strategy: CapStrategyId;
@@ -41,6 +48,13 @@ export function strategyC_perSourceSoft(
   return capped;
 }
 
+/** D — courbe B puis borne dure journalière (comparaison R2, non activée en prod). */
+export function strategyD_finiteAbsoluteMax(configured: number, earnedToday: number): number {
+  const grant = strategyB_progressiveShared(configured, earnedToday);
+  if (earnedToday >= FINITE_ABSOLUTE_DAILY_GOLD_MAX) return 0;
+  return Math.min(grant, FINITE_ABSOLUTE_DAILY_GOLD_MAX - earnedToday);
+}
+
 /** Simule une journée de N actions identiques (nominal `unitGold`). */
 export function simulateCapDay(
   strategy: CapStrategyId,
@@ -54,6 +68,7 @@ export function simulateCapDay(
     let grant = 0;
     if (strategy === 'A_hard_stop') grant = strategyA_hardStop(unitGold, earned);
     else if (strategy === 'B_progressive_shared') grant = strategyB_progressiveShared(unitGold, earned);
+    else if (strategy === 'D_finite_absolute_max') grant = strategyD_finiteAbsoluteMax(unitGold, earned);
     else grant = strategyC_perSourceSoft(unitGold, earned, sourceEarned);
     steps.push({
       strategy,
@@ -69,7 +84,12 @@ export function simulateCapDay(
 }
 
 export function compareCapStrategiesForProfile(actionsPerDay: number, unitGold: number, days: number) {
-  const strategies: CapStrategyId[] = ['A_hard_stop', 'B_progressive_shared', 'C_per_source_soft'];
+  const strategies: CapStrategyId[] = [
+    'A_hard_stop',
+    'B_progressive_shared',
+    'C_per_source_soft',
+    'D_finite_absolute_max',
+  ];
   return strategies.map((strategy) => {
     let totalNominal = 0;
     let totalCredited = 0;

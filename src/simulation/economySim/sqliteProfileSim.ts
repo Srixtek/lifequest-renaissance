@@ -6,12 +6,27 @@ import { addSession } from '../../domain/services/sportTrackerService';
 import { validateSessionForm } from '../../domain/rules/sport';
 import { declareZeroDay } from '../../domain/services/alcoholTrackerService';
 import { completeScreenChallenge, startChallengeSession } from '../../domain/services/challengeService';
-import { claimPornRewards, startPornMainSession } from '../../domain/services/pornTrackerService';
-import { claimVapeRewards, startVapeMainSession } from '../../domain/services/vapeTrackerService';
+import {
+  claimPornRewards,
+  closePornMainVoluntary,
+  startPornMainSession,
+} from '../../domain/services/pornTrackerService';
+import {
+  claimVapeRewards,
+  closeVapeMainVoluntary,
+  startVapeMainSession,
+} from '../../domain/services/vapeTrackerService';
 import { getSharedGoldEarnedToday, utcDayStart } from '../../domain/services/goldDailyCap';
-import { REAL_ACTION_BASE_GOLD } from '../../domain/services/realActionRewardPolicy';
+import { REAL_ACTION_BASE_GOLD, SCREEN_SESSION_MIN_SEC } from '../../domain/services/realActionRewardPolicy';
 import { addDays } from '../../domain/rules/dates';
 import { sumGoldLedgerByCategory, type EconomyLedgerBreakdown } from './ledgerBreakdown';
+import { runDailyQuestDay } from './dailyQuestSim';
+import {
+  applySpendStrategyEndOfDay,
+  collectRpgSimSnapshot,
+  type RpgSimSnapshot,
+  type SpendStrategyId,
+} from './rpgSpendProfile';
 
 const TZ = 'Europe/Paris';
 
@@ -34,6 +49,8 @@ export type SqliteSimDayMetrics = {
   goldDelta: number;
   earnedSharedCap: number;
   actions: string[];
+  /** Jour logique du crédit alcool zéro (déclaration lendemain). */
+  alcoholCreditLocalDate?: string;
 };
 
 export type SqliteSimResult = {
@@ -42,11 +59,16 @@ export type SqliteSimResult = {
   seed: number;
   startDate: string;
   endDate: string;
+  spendStrategy: SpendStrategyId;
   totalGold: number;
   bySource: Record<string, number>;
   byCategory: EconomyLedgerBreakdown;
   daily: SqliteSimDayMetrics[];
-  rpg: { goldBalance: number };
+  rpg: RpgSimSnapshot;
+};
+
+export type SqliteProfileSimOpts = {
+  spendStrategy?: SpendStrategyId;
 };
 
 async function goldBySource(db: Db): Promise<Record<string, number>> {
@@ -89,13 +111,40 @@ async function runSport20(db: Db, now: Date, req: string) {
   );
 }
 
+async function runScreenEligible(db: Db, anchor: Date, req: string) {
+  const startMs = anchor.getTime() - (SCREEN_SESSION_MIN_SEC + 60) * 1000;
+  const startedUtc = new Date(startMs).toISOString();
+  const endedUtc = anchor.toISOString();
+  const ch = await startChallengeSession(db, 'no_screen', 20 * 60, { startedUtc });
+  if (!ch.ok) return;
+  await completeScreenChallenge(db, ch.session.id, true, { endedUtc });
+}
+
+async function runVapeClaim(db: Db, now: Date, durationMs: number) {
+  const vs = await startVapeMainSession(db, now);
+  if (!vs.ok || !vs.session) return;
+  const later = new Date(now.getTime() + durationMs);
+  await closeVapeMainVoluntary(db, { now: later });
+  await claimVapeRewards(db, { confirmed: true, sessionId: vs.session.id, now: later });
+}
+
+async function runPornClaim(db: Db, now: Date, durationMs: number) {
+  const ps = await startPornMainSession(db, now);
+  if (!ps.ok || !ps.session) return;
+  const later = new Date(now.getTime() + durationMs);
+  await closePornMainVoluntary(db, { now: later });
+  await claimPornRewards(db, { confirmed: true, sessionId: ps.session.id, now: later });
+}
+
 export async function runSqliteProfileSim(
   db: Db,
   profile: SimProfileId,
   startDate: string,
   days: number,
   seed: number,
+  simOpts: SqliteProfileSimOpts = {},
 ): Promise<SqliteSimResult> {
+  const spendStrategy = simOpts.spendStrategy ?? 'S0_hoard';
   let contactId: string | null = null;
   const daily: SqliteSimDayMetrics[] = [];
   let cursor = startDate;
@@ -103,6 +152,43 @@ export async function runSqliteProfileSim(
     const now = new Date(`${cursor}T10:00:00.000Z`);
     const before = await rpgRepo.getGoldBalance(db);
     const actions: string[] = [];
+    let alcoholCreditLocalDate: string | undefined;
+    const dayOpts = opts(now);
+
+    const runBRegularHabits = async () => {
+      await runSport20(db, now, `sim-b-s-${d}`);
+      actions.push('sport');
+      await confirmDiversActivity(db, 'tidy_corner', `sim-b-d-${d}`, { ...dayOpts, allowCatalog: true });
+      actions.push('divers');
+      if (d % 2 === 0) {
+        if (!contactId) {
+          const c = await addContact(db, { name: 'Sim' }, dayOpts);
+          if (c.ok) contactId = c.contact.id;
+        }
+        if (contactId) {
+          await addCall(db, { contactId, calledAt: now }, dayOpts);
+          actions.push('proches');
+        }
+      }
+    };
+
+    const runCInvestedHabits = async () => {
+      await runSport20(db, now, `sim-c-s-${d}`);
+      await confirmDiversActivity(db, 'water_plants', `sim-c-d-${d}`, { ...dayOpts, allowCatalog: true });
+      if (!contactId) {
+        const c = await addContact(db, { name: 'Sim' }, dayOpts);
+        if (c.ok) contactId = c.contact.id;
+      }
+      if (contactId) await addCall(db, { contactId, calledAt: now }, dayOpts);
+      if (d > 0 && d % 5 === 0) {
+        const declareAt = new Date(`${addDays(cursor, 1)}T09:00:00.000Z`);
+        await declareZeroDay(db, cursor, opts(declareAt));
+        alcoholCreditLocalDate = cursor;
+        actions.push('alcohol_zero');
+      }
+      actions.push('sport', 'divers', 'proches');
+    };
+
     switch (profile) {
       case 'A_occasional':
         if (d % 3 === 0) {
@@ -111,44 +197,24 @@ export async function runSqliteProfileSim(
         }
         if (d % 4 === 0) {
           const dash = await confirmDiversActivity(db, 'read_pages', `sim-a-d-${d}`, {
-            ...opts(now),
+            ...dayOpts,
             allowCatalog: true,
           });
           if (dash.ok) actions.push('divers');
         }
         break;
-      case 'B_regular':
-        await runSport20(db, now, `sim-b-s-${d}`);
-        actions.push('sport');
-        await confirmDiversActivity(db, 'tidy_corner', `sim-b-d-${d}`, { ...opts(now), allowCatalog: true });
-        actions.push('divers');
-        if (d % 2 === 0) {
-          if (!contactId) {
-            const c = await addContact(db, { name: 'Sim' }, opts(now));
-            if (c.ok) contactId = c.contact.id;
-          }
-          if (contactId) {
-            await addCall(db, { contactId, calledAt: now }, opts(now));
-            actions.push('proches');
-          }
-        }
+      case 'B_regular': {
+        const q = await runDailyQuestDay(db, dayOpts, runBRegularHabits);
+        actions.push(...q.map((x) => `quest_${x}`));
         break;
-      case 'C_invested':
-        await runSport20(db, now, `sim-c-s-${d}`);
-        await confirmDiversActivity(db, 'water_plants', `sim-c-d-${d}`, { ...opts(now), allowCatalog: true });
-        if (!contactId) {
-          const c = await addContact(db, { name: 'Sim' }, opts(now));
-          if (c.ok) contactId = c.contact.id;
-        }
-        if (contactId) await addCall(db, { contactId, calledAt: now }, opts(now));
-        if (d > 0 && d % 5 === 0) {
-          await declareZeroDay(db, addDays(cursor, -1), opts(now));
-          actions.push('alcohol_zero');
-        }
-        actions.push('sport', 'divers', 'proches');
+      }
+      case 'C_invested': {
+        const q = await runDailyQuestDay(db, dayOpts, runCInvestedHabits);
+        actions.push(...q.map((x) => `quest_${x}`));
         break;
+      }
       case 'D_mono_divers':
-        await confirmDiversActivity(db, 'stretch_break', `sim-dd-${d}`, { ...opts(now), allowCatalog: true });
+        await confirmDiversActivity(db, 'stretch_break', `sim-dd-${d}`, { ...dayOpts, allowCatalog: true });
         actions.push('divers');
         break;
       case 'D_mono_sport':
@@ -157,45 +223,35 @@ export async function runSqliteProfileSim(
         break;
       case 'D_mono_proches':
         if (!contactId) {
-          const c = await addContact(db, { name: 'Sim' }, opts(now));
+          const c = await addContact(db, { name: 'Sim' }, dayOpts);
           if (c.ok) contactId = c.contact.id;
         }
-        if (contactId) await addCall(db, { contactId, calledAt: now }, opts(now));
+        if (contactId) await addCall(db, { contactId, calledAt: now }, dayOpts);
         actions.push('proches');
         break;
       case 'D_mono_alcohol_zero': {
         const declareAt = new Date(`${addDays(cursor, 1)}T09:00:00.000Z`);
         await declareZeroDay(db, cursor, opts(declareAt));
+        alcoholCreditLocalDate = cursor;
         actions.push('alcohol_zero');
         break;
       }
       case 'D_mono_vape':
         if (d % 2 === 0) {
-          const vs = await startVapeMainSession(db, now);
-          if (vs.ok && 'session' in vs && vs.session) {
-            const later = new Date(now.getTime() + 2 * 3600 * 1000);
-            await claimVapeRewards(db, { confirmed: true, sessionId: vs.session.id, now: later });
-            actions.push('vape_claim');
-          }
+          await runVapeClaim(db, now, 2 * 3600 * 1000);
+          actions.push('vape_claim');
         }
         break;
       case 'D_mono_porn':
         if (d % 3 === 0) {
-          const ps = await startPornMainSession(db, now);
-          if (ps.ok && ps.session) {
-            const later = new Date(now.getTime() + 2 * 3600 * 1000);
-            await claimPornRewards(db, { confirmed: true, sessionId: ps.session.id, now: later });
-            actions.push('porn_claim');
-          }
+          await runPornClaim(db, now, 95 * 60 * 1000);
+          actions.push('porn_claim');
         }
         break;
       case 'D_mono_screen':
         if (d % 2 === 0) {
-          const ch = await startChallengeSession(db, 'no_screen', 20 * 60);
-          if (ch.ok) {
-            await completeScreenChallenge(db, ch.session.id, true);
-            actions.push('screen');
-          }
+          await runScreenEligible(db, now, `sim-sc-${d}`);
+          actions.push('screen');
         }
         break;
       case 'E_interrupt_7d':
@@ -205,27 +261,23 @@ export async function runSqliteProfileSim(
         }
         break;
       case 'F_abuse_divers_labels': {
-        await confirmDiversActivity(db, 'custom_other', `sim-f1-${d}`, {
-          ...opts(now),
-          allowCatalog: true,
-          customLabel: `Tâche ${seed}`,
-        });
-        await confirmDiversActivity(db, 'custom_other', `sim-f2-${d}`, {
-          ...opts(now),
-          allowCatalog: true,
-          customLabel: `Tâche ${seed}`,
-        });
-        await confirmDiversActivity(db, 'custom_other', `sim-f3-${d}`, {
-          ...opts(now),
-          allowCatalog: true,
-          customLabel: `Autre ${d}`,
-        });
-        actions.push('divers_abuse');
+        const labelCount = Math.min(100, 3 + (d % 8));
+        for (let i = 0; i < labelCount; i++) {
+          await confirmDiversActivity(db, 'custom_other', `sim-f-${d}-${i}`, {
+            ...dayOpts,
+            allowCatalog: true,
+            customLabel: i < 3 ? `Tâche ${seed}` : `Libellé-${d}-${i}`,
+          });
+        }
+        actions.push(`divers_abuse_${labelCount}`);
         break;
       }
       default:
         break;
     }
+
+    await applySpendStrategyEndOfDay(db, spendStrategy, d);
+
     const after = await rpgRepo.getGoldBalance(db);
     const earnedSharedCap = await getSharedGoldEarnedToday(db, utcDayStart(now));
     daily.push({
@@ -233,23 +285,26 @@ export async function runSqliteProfileSim(
       goldDelta: after - before,
       earnedSharedCap,
       actions,
+      alcoholCreditLocalDate,
     });
     cursor = addDays(cursor, 1);
   }
   const totalGold = await rpgRepo.getGoldBalance(db);
   const bySource = await goldBySource(db);
   const byCategory = await sumGoldLedgerByCategory(db);
+  const rpg = await collectRpgSimSnapshot(db);
   return {
     profile,
     days,
     seed,
     startDate,
     endDate: addDays(startDate, days - 1),
+    spendStrategy,
     totalGold,
     bySource,
     byCategory,
     daily,
-    rpg: { goldBalance: totalGold },
+    rpg,
   };
 }
 
@@ -258,4 +313,5 @@ export const SQLITE_SIM_NOMINALS = {
   divers: REAL_ACTION_BASE_GOLD.divers_activity,
   proches: REAL_ACTION_BASE_GOLD.proches_call,
   alcohol_zero: REAL_ACTION_BASE_GOLD.alcohol_day_respected,
+  screen: REAL_ACTION_BASE_GOLD.screen_session,
 } as const;

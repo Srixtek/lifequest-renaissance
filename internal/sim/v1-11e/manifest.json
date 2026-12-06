@@ -1,8 +1,110 @@
 {
-  "generatedAt": "2026-12-06T13:59:41.021Z",
-  "gitHead": "bfc6deef37804f3bfac587fe198fc8827d1f0b75",
+  "generatedAt": "2026-12-06T14:08:06.587Z",
+  "gitHead": "6f0cca50bf4f5595626713903268934a1414f6b2",
   "exportOfficial": true,
-  "spendPolicy": "none",
+  "spendPolicies": [
+    "S0_hoard",
+    "S1_buildings",
+    "S2_forge_potions_combat"
+  ],
+  "pornMixedV1TierTable": [
+    {
+      "step": 1,
+      "thresholdSec": 1800,
+      "label": "30 min",
+      "stepGold": 2
+    },
+    {
+      "step": 2,
+      "thresholdSec": 3600,
+      "label": "1 h 00 min",
+      "stepGold": 2
+    },
+    {
+      "step": 3,
+      "thresholdSec": 5400,
+      "label": "1 h 30 min",
+      "stepGold": 2
+    },
+    {
+      "step": 4,
+      "thresholdSec": 7200,
+      "label": "2 h 00 min",
+      "stepGold": 2
+    },
+    {
+      "step": 5,
+      "thresholdSec": 10800,
+      "label": "3 h 00 min",
+      "stepGold": 2
+    },
+    {
+      "step": 6,
+      "thresholdSec": 14400,
+      "label": "4 h 00 min",
+      "stepGold": 2
+    },
+    {
+      "step": 7,
+      "thresholdSec": 21600,
+      "label": "6 h 00 min",
+      "stepGold": 2
+    },
+    {
+      "step": 8,
+      "thresholdSec": 28800,
+      "label": "8 h 00 min",
+      "stepGold": 2
+    },
+    {
+      "step": 9,
+      "thresholdSec": 43200,
+      "label": "12 h 00 min",
+      "stepGold": 2
+    },
+    {
+      "step": 10,
+      "thresholdSec": 86400,
+      "label": "1 j 0 h",
+      "stepGold": 2
+    },
+    {
+      "step": 11,
+      "thresholdSec": 172800,
+      "label": "2 j 0 h",
+      "stepGold": 2
+    },
+    {
+      "step": 12,
+      "thresholdSec": 259200,
+      "label": "3 j 0 h",
+      "stepGold": 2
+    },
+    {
+      "step": 13,
+      "thresholdSec": 604800,
+      "label": "7 j 0 h",
+      "stepGold": 2
+    },
+    {
+      "step": 14,
+      "thresholdSec": 1209600,
+      "label": "14 j 0 h",
+      "stepGold": 2
+    },
+    {
+      "step": 15,
+      "thresholdSec": 2592000,
+      "label": "30 j 0 h",
+      "stepGold": 2
+    },
+    {
+      "step": 16,
+      "thresholdSec": 7776000,
+      "label": "90 j 0 h",
+      "stepGold": 2
+    }
+  ],
   "rules": {
     "sharedSoftCap": 50,
     "sharedHardReference": 50,
@@ -38,6 +140,14 @@
       "unitGold": 2,
       "totalNominal": 1800,
       "totalCredited": 600
+    },
+    {
+      "strategy": "D_finite_absolute_max",
+      "days": 30,
+      "actionsPerDay": 30,
+      "unitGold": 2,
+      "totalNominal": 1800,
+      "totalCredited": 1800
     }
   ],
   "porno24h": {
