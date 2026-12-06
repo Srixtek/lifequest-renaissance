@@ -52,10 +52,9 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 
 | Champ | Valeur |
 |-------|--------|
-| SHA-256 | `8b348110b9f011ea9f3ce4219153b0a1aa06390541f83544887575b28df46e12` |
-| Taille | ~106 MiB (`111043657` octets sur Release) |
-| Smoke emulator | [run 47704752732](https://github.com/Srixtek/lifequest-renaissance/actions/runs/47704752732) — **GOAL 1–4 PASS** (install, lancement camp, navigation, offline/force-close) ; APK build même run |
-| CI workflow | [run 14](https://github.com/Srixtek/lifequest-renaissance/actions/runs/47709594629) publie automatiquement après smoke vert (`publish-internal-qa-release` + checkout) |
+| SHA-256 | `430f5807e1076cf2609dc692e085bdcdb9a41c6a8dc50dc542b8ad483a1cc607` |
+| Taille | ~106 MiB (`111043661` octets sur Release) |
+| CI workflow (vert) | [run 15](https://github.com/Srixtek/lifequest-renaissance/actions/runs/47713219785) — build + **emulator-smoke GOAL 1–4 PASS** + `publish-internal-qa-release` |
 
 ## LOT D — Upgrade preview.19
 
