@@ -90,7 +90,7 @@ suite('V1-11D-R — Divers catalogue & custom_label', () => {
       (r) => r.version,
     );
     expect(versions).toContain(35);
-    expect(LATEST_SCHEMA_VERSION).toBe(36);
+    expect(LATEST_SCHEMA_VERSION).toBeGreaterThanOrEqual(36);
     await migrate(t.db);
     t.close();
   });

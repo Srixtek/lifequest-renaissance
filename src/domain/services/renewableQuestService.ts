@@ -14,6 +14,10 @@ import {
 } from '../../data/content/renewableQuestTemplates';
 import { templateEligibleForNewRenewableOffer } from './otherRenewableQuestFilter';
 import * as renewableQuestRepo from '../../data/db/repositories/renewableQuestRepo';
+import type { RenewableQuestRow } from '../../data/db/repositories/renewableQuestRepo';
+import { PERSONAL_QUEST_TEMPLATE_ID, templateForPersonalRow } from './personalQuestTemplates';
+import { onPersonalQuestClaimed } from './personalQuestService';
+import { parsePersonalQuestMeta } from './personalQuestEvidence';
 import * as goalRepo from '../../data/db/repositories/goalRepo';
 import * as kingdomRepo from '../../data/db/repositories/kingdomRepo';
 import * as rpgRepo from '../../data/db/repositories/rpgRepo';
@@ -33,6 +37,16 @@ import {
   type InlineTimerProgress,
 } from './renewableQuestEvidence';
 import type { QuestProgress } from './questEvidence';
+
+function resolveRenewableTemplate(
+  row: Pick<RenewableQuestRow, 'templateId' | 'progressJson' | 'rewardGold'>,
+): RenewableQuestTemplate | undefined {
+  if (row.templateId === PERSONAL_QUEST_TEMPLATE_ID) {
+    return templateForPersonalRow(row as RenewableQuestRow) ?? undefined;
+  }
+  return RENEWABLE_BY_ID[row.templateId];
+}
+
 import {
   closeChallengeSessionOnConn,
   completeScreenChallengeOnConn,
@@ -132,7 +146,7 @@ async function purgeInternalEconomyOffers(db: Conn): Promise<void> {
   const rows = await renewableQuestRepo.listInstances(db);
   for (const r of rows) {
     if (r.status !== 'offered') continue;
-    const template = RENEWABLE_BY_ID[r.templateId];
+    const template = resolveRenewableTemplate(r);
     if (template && isInternalEconomyProof(template.proof)) {
       await db.runAsync(`DELETE FROM renewable_quest_instances WHERE id = ? AND status = 'offered'`, r.id);
     }
@@ -143,7 +157,7 @@ async function purgeIneligibleRenewableOffers(db: Conn): Promise<void> {
   const rows = await renewableQuestRepo.listInstances(db);
   for (const r of rows) {
     if (r.status !== 'offered') continue;
-    const template = RENEWABLE_BY_ID[r.templateId];
+    const template = resolveRenewableTemplate(r);
     if (
       template &&
       !templateEligibleForNewRenewableOffer(template.id, template.proof)
@@ -188,7 +202,7 @@ export async function getRenewableQuestBoard(db: Conn): Promise<RenewableQuestBo
   let acceptedCount = 0;
   for (const row of rows) {
     if (row.status === 'claimed') continue;
-    const template = RENEWABLE_BY_ID[row.templateId];
+    const template = resolveRenewableTemplate(row);
     if (!template) continue;
     if (row.status === 'active' || row.status === 'ready') acceptedCount += 1;
     const acceptedAt = row.acceptedAt ?? '';
@@ -254,7 +268,7 @@ export async function acceptRenewableQuest(db: Db, instanceId: string, now = new
       result = { ok: false, message: `Carnet plein (${MAX_ACTIVE_RENEWABLE}). Termine ou abandonne une quête renouvelable.` };
       return;
     }
-    const template = RENEWABLE_BY_ID[row.templateId];
+    const template = resolveRenewableTemplate(row);
     if (!template || !(await templateEligible(tx, template))) {
       result = { ok: false, message: 'Quête non adaptée à ton état actuel.' };
       return;
@@ -280,7 +294,7 @@ export async function refreshRenewableState(db: Db, instanceId: string, now = ne
     const row = await renewableQuestRepo.getInstance(tx, instanceId);
     if (!row || !row.acceptedAt || row.status !== 'active') return;
     if (parseProgressJson(row.progressJson).weeklyOfferId) return;
-    const template = RENEWABLE_BY_ID[row.templateId];
+    const template = resolveRenewableTemplate(row);
     if (!template) return;
     const progress = await evaluateRenewableProof(tx, template, row.acceptedAt, row.progressJson, row.challengeSessionId);
     if (!renewableProofSatisfied(template, progress, row.status)) return;
@@ -323,7 +337,7 @@ export async function startRenewableTimer(
       result = { ok: false, message: 'Accepte la quête avant de lancer le chrono.' };
       return;
     }
-    const template = RENEWABLE_BY_ID[row.templateId];
+    const template = resolveRenewableTemplate(row);
     if (!template) return;
     const existingMeta = parseProgressJson(row.progressJson);
     if (existingMeta.timer?.state === 'running') {
@@ -385,7 +399,7 @@ export async function failRenewableTimer(db: Db, instanceId: string, now = new D
     await renewableQuestRepo.updateProgress(tx, instanceId, JSON.stringify(meta), null, at);
     await tx.runAsync(`UPDATE renewable_quest_instances SET challenge_session_id = NULL WHERE id = ?`, instanceId);
     await renewableQuestRepo.markFailed(tx, instanceId, at);
-    const tmpl = RENEWABLE_BY_ID[row.templateId];
+    const tmpl = resolveRenewableTemplate(row);
     const replacement =
       tmpl && !parseProgressJson(row.progressJson).dailyOfferId
         ? await pickTemplateForCategory(tx, tmpl.category, row.templateId)
@@ -407,7 +421,7 @@ export async function succeedRenewableTimer(db: Db, instanceId: string, now = ne
   await db.withExclusiveTransactionAsync(async (tx) => {
     const row = await renewableQuestRepo.getInstance(tx, instanceId);
     if (!row?.acceptedAt || row.status !== 'active') return;
-    const template = RENEWABLE_BY_ID[row.templateId];
+    const template = resolveRenewableTemplate(row);
     if (!template) return;
     const target = template.targetDurationSec ?? 180;
 
@@ -499,7 +513,7 @@ export async function partialStopRenewableTimer(
   await db.withExclusiveTransactionAsync(async (tx) => {
     const row = await renewableQuestRepo.getInstance(tx, instanceId);
     if (!row?.acceptedAt || row.status !== 'active') return;
-    const template = RENEWABLE_BY_ID[row.templateId];
+    const template = resolveRenewableTemplate(row);
     if (!template) return;
     const meta = parseProgressJson(row.progressJson);
 
@@ -597,7 +611,7 @@ export async function claimRenewableQuest(
       result = { ok: false, message: 'Mission de la semaine : réclame-la depuis « Missions de la semaine ».' };
       return;
     }
-    const template = RENEWABLE_BY_ID[row.templateId];
+    const template = resolveRenewableTemplate(row);
     if (!template) return;
     if (isInternalEconomyProof(template.proof)) {
       result = { ok: false, message: 'Les récompenses liées au combat ou à la forge ne sont plus disponibles.' };
@@ -645,6 +659,29 @@ export async function claimRenewableQuest(
     }
 
     let dailyEvidence: DailyEvidence | null = null;
+    const personalMeta = parsePersonalQuestMeta(progressJson);
+    if (template.proof === 'personal_quest' && personalMeta?.validationKind === 'habit_evidence' && personalMeta.habitProof) {
+      const pseudo: RenewableQuestTemplate = {
+        ...template,
+        proof: personalMeta.habitProof,
+        activityId: personalMeta.activityId,
+      };
+      dailyEvidence = await findDailyEvidence(tx, pseudo, row.acceptedAt, personalMeta.dailyParams);
+      if (!dailyEvidence) {
+        if (status === 'ready') await renewableQuestRepo.revertToActive(tx, instanceId, at);
+        result = {
+          ok: false,
+          message: `Aucune preuve tracker valide. ${await explainMissingEvidence(tx, pseudo, row.acceptedAt, personalMeta.dailyParams)}`,
+        };
+        return;
+      }
+      meta.proofEvidenceKey = dailyEvidence.evidenceKey;
+      progressJson = JSON.stringify(meta);
+      if (status === 'active') {
+        await renewableQuestRepo.markReady(tx, instanceId, progressJson, at);
+        status = 'ready';
+      }
+    }
     if (isDailyEvidenceProof(template.proof)) {
       dailyEvidence = await findDailyEvidence(tx, template, row.acceptedAt, meta.dailyParams);
       if (!dailyEvidence) {
@@ -735,7 +772,10 @@ export async function claimRenewableQuest(
     const claimMeta = { ...parseProgressJson(progressJson), rewardGold: payout };
     await renewableQuestRepo.markClaimed(tx, instanceId, at, JSON.stringify(claimMeta));
     await renewableQuestRepo.insertHistory(tx, createId('rqh'), instanceId, template.id, template.category, at);
-    if (!meta.dailyOfferId) await spawnRenewal(tx, template.category, template.id, at);
+    if (row.templateId === PERSONAL_QUEST_TEMPLATE_ID) {
+      await onPersonalQuestClaimed(tx, row, payout, at);
+    }
+    if (!meta.dailyOfferId && !meta.personalDefId) await spawnRenewal(tx, template.category, template.id, at);
     const balance = await rpgRepo.getGoldBalance(tx);
     const displayNet = grossGold > 0 ? netCredited : payout;
     const message = formatRenewableClaimMessage(displayNet, {
@@ -775,7 +815,7 @@ export async function abandonRenewableQuest(db: Db, instanceId: string, now = ne
     }
     const at = now.toISOString();
     await renewableQuestRepo.markFailed(tx, instanceId, at);
-    const tmpl = RENEWABLE_BY_ID[row.templateId];
+    const tmpl = resolveRenewableTemplate(row);
     if (tmpl && !parseProgressJson(row.progressJson).dailyOfferId) {
       await spawnRenewal(tx, tmpl.category, row.templateId, at);
     }

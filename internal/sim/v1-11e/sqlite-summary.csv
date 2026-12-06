@@ -43,7 +43,7 @@ profile,days,spendStrategy,totalGold,sport,proches,divers,screen,alcohol,vape,po
 "E_interrupt_7d",30,"S0_hoard",96,96,0,0,0,0,0,0,0,0,1,0,0,1,0
 "E_interrupt_7d",90,"S0_hoard",288,288,0,0,0,0,0,0,0,0,1,0,0,1,0
 "E_interrupt_7d",365,"S0_hoard",1098,1098,0,0,0,0,0,0,0,0,1,0,0,1,0
-"F_abuse_divers_labels",7,"S0_hoard",84,0,0,84,0,0,0,0,0,0,1,0,0,1,0
-"F_abuse_divers_labels",30,"S0_hoard",387,0,0,387,0,0,0,0,0,0,1,0,0,1,0
-"F_abuse_divers_labels",90,"S0_hoard",1197,0,0,1197,0,0,0,0,0,0,1,0,0,1,0
-"F_abuse_divers_labels",365,"S0_hoard",4905,0,0,4905,0,0,0,0,0,0,1,0,0,1,0
+"F_abuse_divers_labels",7,"S0_hoard",54,0,0,54,0,0,0,0,0,0,1,0,0,1,0
+"F_abuse_divers_labels",30,"S0_hoard",234,0,0,234,0,0,0,0,0,0,1,0,0,1,0
+"F_abuse_divers_labels",90,"S0_hoard",702,0,0,702,0,0,0,0,0,0,1,0,0,1,0
+"F_abuse_divers_labels",365,"S0_hoard",2871,0,0,2871,0,0,0,0,0,0,1,0,0,1,0

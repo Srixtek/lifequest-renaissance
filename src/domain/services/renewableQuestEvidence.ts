@@ -8,6 +8,7 @@ import { evaluateQuestProof, type QuestProgress } from './questEvidence';
 import { displayElapsedSec } from './challengeService';
 import { QUESTS, type QuestDef } from '../../data/content/quests';
 import { explainMissingEvidence, findDailyEvidence, type DailyParams } from './dailyQuestEvidence';
+import { evaluatePersonalQuestProof } from './personalQuestEvidence';
 import { PORN_HABIT_CATEGORY, VAPE_HABIT_CATEGORY } from '../models/adaptiveChallenge';
 
 type Conn = Db | SqlRunner;
@@ -32,6 +33,7 @@ export function parseProgressJson(raw: string | null): {
   weeklyOfferId?: string;
   dailyParams?: DailyParams;
   rewardGold?: number;
+  personalDefId?: string;
 } {
   if (!raw) return {};
   try {
@@ -152,6 +154,8 @@ export async function evaluateRenewableProof(
 ): Promise<QuestProgress> {
   const progressMeta = parseProgressJson(progressJson);
   switch (template.proof) {
+    case 'personal_quest':
+      return evaluatePersonalQuestProof(db, template, acceptedAt, progressJson, challengeSessionId);
     case 'habit_declaration': {
       const pseudo: QuestDef = {
         id: template.id,

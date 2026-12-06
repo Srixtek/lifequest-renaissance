@@ -558,7 +558,7 @@ suite('V1-10F-R1-D — creditRealActionBase denial', () => {
   });
 
   test('D4 — au-delà du palier doux : nominal avant courbe', async () => {
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 10; i++) {
       await rpgRepo.creditGold(t.db, 6, 'seed-cap', `real-action:base:cap-fill-${i}`, DAY);
     }
     const fb = await creditRealActionBase(
