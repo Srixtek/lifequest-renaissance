@@ -9,7 +9,7 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 | PR | **#86** — `v1/11f-personal-quests` |
 | Base | `#85` / `v1/11e-economy-balance` |
 | HEAD départ | `9c39bf2f72bdf894b5be108662cff68e02b58bd0` |
-| HEAD livraison | `691cd854900fb5792eceb0caa3be77f5ae2ad83f` |
+| HEAD livraison | `93a7fd4e60f4b8e2accac5432477d713ccfe6dfe` |
 
 Checkpoint économique **11F-0** inchangé.
 

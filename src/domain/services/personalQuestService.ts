@@ -268,10 +268,21 @@ export async function resumePersonalQuest(db: Db, definitionId: string, opts: Da
   return { ok: true, message: 'Quête reprise — active-la quand tu veux.' };
 }
 
+export type PersonalQuestDefinitionPatch = {
+  title?: string;
+  description?: string;
+  difficulty?: PersonalQuestDifficulty;
+  recurrenceKind?: 'daily' | 'weekly' | 'monthly';
+  recurrenceJson?: Record<string, unknown> | null;
+  validationKind?: personalQuestRepo.PersonalValidationKind;
+  timerTargetSec?: number | null;
+  habitProof?: RenewableProofKind | null;
+};
+
 export async function updatePersonalQuestDefinition(
   db: Db,
   definitionId: string,
-  patch: { title?: string; description?: string },
+  patch: PersonalQuestDefinitionPatch,
   opts: DailyOpts = {},
 ): Promise<{ ok: boolean; message: string }> {
   const def = await personalQuestRepo.getDefinition(db, definitionId);
@@ -283,12 +294,24 @@ export async function updatePersonalQuestDefinition(
       return { ok: false, message: 'Termine ou annule la carte active avant de modifier.' };
     }
   }
+  const historyRows = await personalQuestRepo.countHistoryRows(db, def.id);
+  if (historyRows > 0 && (patch.validationKind != null || patch.difficulty != null)) {
+    return { ok: false, message: 'Difficulté et validation ne changent pas après une réussite enregistrée.' };
+  }
   if (patch.title != null) {
     const t = patch.title.trim();
     if (!t) return { ok: false, message: 'Titre requis.' };
     def.title = t;
   }
   if (patch.description != null) def.description = patch.description.trim();
+  if (patch.difficulty != null) def.difficulty = patch.difficulty;
+  if (patch.recurrenceKind != null && def.kind === 'recurring') def.recurrenceKind = patch.recurrenceKind;
+  if (patch.recurrenceJson !== undefined) {
+    def.recurrenceJson = patch.recurrenceJson ? JSON.stringify(patch.recurrenceJson) : null;
+  }
+  if (patch.validationKind != null) def.validationKind = patch.validationKind;
+  if (patch.timerTargetSec !== undefined) def.timerTargetSec = patch.timerTargetSec;
+  if (patch.habitProof !== undefined) def.habitProof = patch.habitProof;
   def.updatedAt = (opts.now ?? new Date()).toISOString();
   await personalQuestRepo.updateDefinition(db, def);
   return { ok: true, message: 'Enregistré.' };

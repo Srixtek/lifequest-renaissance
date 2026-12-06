@@ -111,12 +111,40 @@ export class BackupExportError extends Error {
 
 type DumpConn = Db | SqlRunner;
 
+const PERSONAL_BACKUP_TABLES: readonly string[] = ['personal_quest_definitions', 'personal_quest_history'];
+
+async function schemaMaxVersion(conn: DumpConn): Promise<number> {
+  try {
+    const rows = await conn.getAllAsync<{ version: number }>('SELECT version FROM schema_migrations');
+    return rows.reduce((m, r) => Math.max(m, Number(r.version)), 0);
+  } catch {
+    return 0;
+  }
+}
+
+async function tableExists(conn: DumpConn, table: string): Promise<boolean> {
+  const r = await conn.getFirstAsync<{ c: number }>(
+    `SELECT COUNT(*) AS c FROM sqlite_master WHERE type='table' AND name=?`,
+    table,
+  );
+  return Number(r?.c ?? 0) > 0;
+}
+
 async function dumpDb(conn: DumpConn): Promise<Record<string, any[]>> {
+  const schemaMax = await schemaMaxVersion(conn);
   const data: Record<string, any[]> = {};
   for (const t of TABLES) {
+    const exists = await tableExists(conn, t);
+    if (!exists) {
+      if (schemaMax >= 37 && PERSONAL_BACKUP_TABLES.includes(t)) {
+        throw new BackupExportError(`Table perso absente (schéma ${schemaMax}) : ${t}`, t);
+      }
+      data[t] = [];
+      continue;
+    }
     try {
       data[t] = await conn.getAllAsync(`SELECT * FROM ${t}`);
-    } catch (err) {
+    } catch {
       if (REQUIRED_BACKUP_TABLES.includes(t)) {
         throw new BackupExportError(`Lecture obligatoire impossible : ${t}`, t);
       }

@@ -2,6 +2,7 @@ import type { SqlRunner } from '../../data/db/sqlRunner';
 import type { PersonalQuestDefinitionRow } from '../../data/db/repositories/personalQuestRepo';
 import * as personalQuestRepo from '../../data/db/repositories/personalQuestRepo';
 import type { Ctx } from './dailyQuestService';
+import { isoWeekdayFromLocalDate } from '../rules/bilanCalendar';
 
 /** Clé ISO semaine (lundi) alignée auto-backup hebdo. */
 export function isoWeekKeyFromDate(d: Date): string {
@@ -13,10 +14,16 @@ export function isoWeekKeyFromDate(d: Date): string {
   return `${day.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
 }
 
-function parseRecurrenceJson(json: string | null): { monthDay?: number } {
+export function isoWeekKeyFromLogicalDate(localDate: string): string {
+  const [y, m, d] = localDate.split('-').map((x) => Number(x));
+  if (!y || !m || !d) return isoWeekKeyFromDate(new Date());
+  return isoWeekKeyFromDate(new Date(Date.UTC(y, m - 1, d, 12, 0, 0)));
+}
+
+function parseRecurrenceJson(json: string | null): { monthDay?: number; weekDays?: number[] } {
   if (!json) return {};
   try {
-    const v = JSON.parse(json) as { monthDay?: number };
+    const v = JSON.parse(json) as { monthDay?: number; weekDays?: number[] };
     return v && typeof v === 'object' ? v : {};
   } catch {
     return {};
@@ -38,7 +45,15 @@ export async function occurrenceKeyFor(
   }
   const kind = def.recurrenceKind ?? 'daily';
   if (kind === 'daily') return `d:${ctx.today}`;
-  if (kind === 'weekly') return `w:${isoWeekKeyFromDate(ctx.now)}`;
+  if (kind === 'weekly') {
+    const weekKey = isoWeekKeyFromLogicalDate(ctx.today);
+    const { weekDays } = parseRecurrenceJson(def.recurrenceJson);
+    if (weekDays?.length) {
+      const wd = isoWeekdayFromLocalDate(ctx.today);
+      if (!weekDays.includes(wd)) return `w:${weekKey}:skip`;
+    }
+    return `w:${weekKey}`;
+  }
   if (kind === 'monthly') {
     const month = ctx.today.slice(0, 7);
     const { monthDay } = parseRecurrenceJson(def.recurrenceJson);
