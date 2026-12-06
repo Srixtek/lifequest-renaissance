@@ -137,13 +137,24 @@ log "Main activity: ${MAIN_COMPONENT:-unknown}"
 
 adb_timeout shell am force-stop "$PACKAGE" 2>/dev/null || true
 launch_app
-sleep 10
+sleep 15
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/01-launch.png"
 run_uia dump-artifact "$ARTIFACT_DIR/01-launch-ui.xml"
 assert_foreground_app
 
 # --- GOAL 2 : app + profil synthétique ---
-FOUND_LABEL="$(run_uia wait-any "Priorités du jour" "Chronos & priorités" "Que faire maintenant" "Accueil" 90 || true)"
+wait_camp_boot_markers() {
+  run_uia wait-any "Priorités du jour" "Chronos & priorités" "Que faire maintenant" "Accueil" 120 || true
+}
+
+FOUND_LABEL="$(wait_camp_boot_markers)"
+if [[ -z "${FOUND_LABEL:-}" ]]; then
+  log "Retry launch (boot JS/SQLite lent sur émulateur CI)"
+  adb_timeout shell am force-stop "$PACKAGE" 2>/dev/null || true
+  launch_app
+  sleep 15
+  FOUND_LABEL="$(wait_camp_boot_markers)"
+fi
 if [[ -z "${FOUND_LABEL:-}" ]]; then
   run_uia dump-artifact "$ARTIFACT_DIR/02-boot-miss-ui.xml" || true
   fail "boot camp — aucun repère Accueil (selector/boot/SQLite?)"

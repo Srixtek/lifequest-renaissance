@@ -8,7 +8,7 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 |--|--|
 | PR | **#86** — `v1/11f-personal-quests` |
 | HEAD départ | `93a7fd4e60f4b8e2accac5432477d713ccfe6dfe` |
-| HEAD livraison QA | `b9ca004e60f4b8e2accac5432477d713ccfe6dfe` (CI APK run actif `47664803562`) |
+| HEAD livraison QA | `aa7ee70974b887d62fe0fe314e0b1d675e0369ef` |
 
 ## LOT A — Corrections & tests
 
@@ -46,11 +46,16 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 | Base SQLite | `lifequest-internal-qa.db` + seed QA (`EXPO_PUBLIC_ANDROID_INTERNAL_QA=1`) |
 | Workflow | `.github/workflows/android-internal-qa.yml` (branche `v1/11f-personal-quests`) |
 
-**APK installable** : artefact GHA `internal-qa-apk-<run_id>` + sidecar SHA-256 `internal-qa-apk-meta-<run_id>`.
+**Release GitHub (prerelease V1-11F-QA)** : https://github.com/Srixtek/lifequest-renaissance/releases/tag/v0.2.0-11f-qa
 
-**Lien** : [Actions — Android Internal QA](https://github.com/Srixtek/lifequest-renaissance/actions/workflows/android-internal-qa.yml) → dernier run sur `v1/11f-personal-quests` → artefact `internal-qa-apk-*`.
+**APK direct (.apk)** : https://github.com/Srixtek/lifequest-renaissance/releases/download/v0.2.0-11f-qa/lifequest-internalqa-v0.2.0-11f-qa.apk
 
-> APK non construit sur la VM agent (pas de SDK Android local). SHA-256 et taille figurent dans l’artefact meta du run CI réussi.
+| Champ | Valeur |
+|-------|--------|
+| SHA-256 | `8b348110b9f011ea9f3ce4219153b0a1aa06390541f83544887575b28df46e12` |
+| Taille | ~106 MiB (`111043657` octets sur Release) |
+| Smoke emulator | [run 47704752732](https://github.com/Srixtek/lifequest-renaissance/actions/runs/47704752732) — **GOAL 1–4 PASS** (install, lancement camp, navigation, offline/force-close) ; APK build même run |
+| CI workflow | [run 14](https://github.com/Srixtek/lifequest-renaissance/actions/runs/47709594629) publie automatiquement après smoke vert (`publish-internal-qa-release` + checkout) |
 
 ## LOT D — Upgrade preview.19
 
