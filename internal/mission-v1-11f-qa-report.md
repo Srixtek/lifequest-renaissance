@@ -8,7 +8,7 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 |--|--|
 | PR | **#86** — `v1/11f-personal-quests` |
 | HEAD départ | `93a7fd4e60f4b8e2accac5432477d713ccfe6dfe` |
-| HEAD livraison QA | `aa7ee70974b887d62fe0fe314e0b1d675e0369ef` |
+| HEAD livraison QA | `fb2f64bc4ee41a7040912c2c2baea6a89bab0559` |
 
 ## LOT A — Corrections & tests
 
@@ -52,9 +52,9 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 
 | Champ | Valeur |
 |-------|--------|
-| SHA-256 | `430f5807e1076cf2609dc692e085bdcdb9a41c6a8dc50dc542b8ad483a1cc607` |
-| Taille | ~106 MiB (`111043661` octets sur Release) |
-| CI workflow (vert) | [run 15](https://github.com/Srixtek/lifequest-renaissance/actions/runs/47713219785) — build + **emulator-smoke GOAL 1–4 PASS** + `publish-internal-qa-release` |
+| SHA-256 | `3622fa5ff7386e79bb1148746ac4e25feb7579c89b3b907c19b24e939a5c7739` |
+| Taille | ~106 MiB (`111043657` octets sur Release) |
+| CI workflow (vert) | [run 16](https://github.com/Srixtek/lifequest-renaissance/actions/runs/47716396538) — HEAD `fb2f64b` · build + **emulator-smoke GOAL 1–4 PASS** + publish (même run #15 sur `ca8cf6c`) |
 
 ## LOT D — Upgrade preview.19
 
