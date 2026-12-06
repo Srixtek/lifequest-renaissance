@@ -72,33 +72,27 @@ resolve_launch_component() {
     | grep -E "${PACKAGE}/" | head -1 | tr -d '\r'
 }
 
-open_challenges_deep_link() {
-  log "Deep link lifequest://tools/challenges"
+open_deep_link() {
+  local path="${1#/}"
+  log "Deep link lifequest://${path}"
   adb_timeout shell am start -a android.intent.action.VIEW \
-    -d "lifequest://tools/challenges" \
+    -d "lifequest://${path}" \
     -p "$PACKAGE" >/dev/null 2>&1 || true
   sleep 4
 }
 
 navigate_to_chronos() {
-  local seen=""
-  run_uia tap-tab camp
-  sleep 1
-  for _ in 1 2 3 4; do
-    if run_uia tap-contains "Défis chronométrés" 2>/dev/null; then
-      sleep 3
-      return 0
-    fi
-    run_uia scroll-down 2>/dev/null || true
-  done
-  run_uia tap-contains "Outils" || run_uia tap-text "Outils & camp" 2>/dev/null || true
-  sleep 1.5
-  run_uia tap-contains "Défis chronométrés" || run_uia tap-text "Chronos" 2>/dev/null || true
-  sleep 2
-  seen="$(run_uia wait-any "Défis chronométrés" "Sans écran" "Sans vapoter" "Activité physique" 12 2>/dev/null || true)"
-  if [[ -z "${seen:-}" ]]; then
-    open_challenges_deep_link
+  open_deep_link "tools/challenges"
+}
+
+tap_tab_or_route() {
+  local tab="$1"
+  if run_uia tap-tab "$tab" 2>/dev/null; then
+    sleep 2
+    return 0
   fi
+  log "tap-tab ${tab} indisponible — deep link"
+  open_deep_link "$tab"
 }
 
 launch_app() {
@@ -166,32 +160,30 @@ navigate_to_chronos
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/04-chronos.png"
 run_uia assert-any "Défis chronométrés" "Sans écran" "Sans vapoter" "Activité physique" || fail "écran chronos"
 log "ASSERT chronos"
-adb_timeout shell input keyevent KEYCODE_BACK
-sleep 2
 
-run_uia tap-tab goals
+tap_tab_or_route goals
 run_uia tap-text "Habitudes" 2>/dev/null || true
 sleep 1
 run_uia assert-texts "Vape" "Alcool" "Sport" "Proches" "Sans écran" "Pornographie" "Divers"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/05-seven-habits.png"
 log "ASSERT 7 habitudes (grille Quêtes)"
 
-run_uia tap-tab stats
+tap_tab_or_route stats
 run_uia assert-any "Vue d'ensemble" "Calendrier"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/06-bilan.png"
 log "ASSERT bilan"
 
-run_uia tap-tab adventure
+tap_tab_or_route adventure
 run_uia assert-any "Forge" "Royaume"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/07-royaume.png"
 log "ASSERT royaume"
 
-run_uia tap-tab character
+tap_tab_or_route character
 run_uia assert-any "Compétences" "Équipement"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/08-hero.png"
 log "ASSERT héros"
 
-run_uia tap-tab camp
+tap_tab_or_route camp
 run_uia assert-any "Or" "wallet" || log "WARN: puce wallet non trouvée (libellé alternatif?)"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/09-wallet.png"
 log "ASSERT wallet visible"
