@@ -180,9 +180,11 @@ export async function completeScreenChallengeOnConn(
   conn: Conn,
   sessionId: string,
   respected: boolean,
+  opts?: { endedUtc?: string },
 ): Promise<CloseChallengeResult> {
   return closeChallengeSessionOnConn(conn, sessionId, respected ? 'completed' : 'interrupted', {
     requireSportConfirm: false,
+    endedUtc: opts?.endedUtc,
   });
 }
 
@@ -214,10 +216,11 @@ export async function completeScreenChallenge(
   db: Db,
   sessionId: string,
   respected: boolean,
+  opts?: { endedUtc?: string },
 ): Promise<CloseChallengeResult> {
   let result!: CloseChallengeResult;
   await db.withExclusiveTransactionAsync(async (tx) => {
-    result = await completeScreenChallengeOnConn(tx, sessionId, respected);
+    result = await completeScreenChallengeOnConn(tx, sessionId, respected, opts);
     if (result.ok && respected && screenSessionEligible(result.session.durationSec)) {
       const ended = result.session.endedUtc ?? new Date().toISOString();
       const realAction = await creditRealActionBase(

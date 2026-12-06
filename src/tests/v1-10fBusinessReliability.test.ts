@@ -284,7 +284,7 @@ suite('V1-10F — F06 scénarios économie (échantillon A–D)', () => {
     const second = await confirmDiversActivity(t.db, act, 'f06-d2', { ...diversOpts, allowCatalog: true, explicitNew: true });
     expect(second.ok).toBe(true);
     const paid = await t.db.getFirstAsync<{ c: number }>(
-      `SELECT COUNT(*) AS c FROM real_action_base_rewards WHERE evidence_group LIKE 'divers_activity:%' AND base_gold > 0`,
+      `SELECT COUNT(*) AS c FROM real_action_base_rewards WHERE evidence_group LIKE 'divers:%' AND base_gold > 0`,
     );
     expect(Number(paid?.c)).toBe(1);
   });

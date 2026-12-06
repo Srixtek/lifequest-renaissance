@@ -43,6 +43,9 @@ const HOUR = 60 * MIN;
 const T0 = new Date('2026-03-10T00:30:00.000Z');
 const at = (offsetMs: number) => new Date(T0.getTime() + offsetMs);
 
+const startPornLegacy = (db: TestDb['db'], when: Date = T0) =>
+  startPornMainSession(db, when, { tierPolicy: 'legacy_30m' });
+
 describe('règles chrono vape (pures)', () => {
   test('paliers de 30 min : 29 min 59 = 0, 30 min = 1, 95 min = 3', () => {
     expect(stepsReached(29 * 60 + 59)).toBe(0);
@@ -134,7 +137,7 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
     test('la session survit à la fermeture/réouverture de la base (durée depuis les timestamps)', async () => {
       const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lq-porn-')), 'lifequest.db');
       const first = await openNodeSqliteDb(file);
-      const started = await startPornMainSession(first.db, T0);
+      const started = await startPornLegacy(first.db, T0);
       expect(started.ok).toBe(true);
       first.close();
 
@@ -148,8 +151,8 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
     });
 
     test('une seule session principale active ; le second démarrage renvoie la même', async () => {
-      const a = await startPornMainSession(t.db, T0);
-      const b = await startPornMainSession(t.db, at(5 * MIN));
+      const a = await startPornLegacy(t.db, T0);
+      const b = await startPornLegacy(t.db, at(5 * MIN));
       expect(a.ok && b.ok).toBe(true);
       if (a.ok && b.ok) {
         expect(b.alreadyActive).toBe(true);
@@ -166,7 +169,7 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
     });
 
     test('« J\'ai cédé » clôture une fois (double appui), conserve la durée et permet de repartir', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       const [d1, d2] = await Promise.all([
         declarePornRelapse(t.db, { now: at(2 * HOUR) }),
         declarePornRelapse(t.db, { now: at(2 * HOUR) }),
@@ -180,14 +183,14 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
       );
       expect(closed).toEqual([{ status: 'closed', duration_sec: 2 * 3600 }]);
 
-      const restart = await startPornMainSession(t.db, at(2 * HOUR + MIN));
+      const restart = await startPornLegacy(t.db, at(2 * HOUR + MIN));
       expect(restart.ok && !restart.alreadyActive).toBe(true);
       const all = await t.db.getAllAsync(`SELECT id FROM porn_main_sessions`);
       expect(all).toHaveLength(2);
     });
 
     test('correction : annuler la déclaration, corriger l\'heure, annuler un intervalle — sans rien effacer', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       const d = await declarePornRelapse(t.db, { now: at(2 * HOUR) });
       expect(d.ok).toBe(true);
 
@@ -221,14 +224,14 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
     });
 
     test('annuler ne peut pas masquer un chrono déjà relancé', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       await declarePornRelapse(t.db, { now: at(HOUR) });
-      await startPornMainSession(t.db, at(HOUR + MIN));
+      await startPornLegacy(t.db, at(HOUR + MIN));
       expect(await undoLastDeclaration(t.db, at(HOUR + 2 * MIN))).toMatchObject({ ok: false, code: 'active_exists' });
     });
 
     test('horloge anormale / heure incohérente : aucune durée inventée, aucun or', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       const early = at(-2 * HOUR);
       const dash = await getPornTrackerDashboard(t.db, early);
       expect(dash.active?.clockAnomaly).toBe(true);
@@ -249,7 +252,7 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
     });
 
     test('heure passée déclarée (« il y a 20 min ») : durée calculée jusqu\'à cette heure', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       const r = await declarePornRelapse(t.db, { endedAt: at(HOUR), now: at(HOUR + 20 * MIN) });
       expect(r.ok && r.durationSec).toBe(3600);
     });
@@ -257,14 +260,14 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
 
   describe('paliers et récompenses', () => {
     test('confirmation explicite obligatoire ; rien sans confirmation', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       const r = await claimLatest(t.db, { confirmed: false, now: at(2 * HOUR) });
       expect(r).toEqual({ ok: false, code: 'not_confirmed' });
       expect(await ledgerGold(t.db)).toBe(0);
     });
 
     test('rien avant 30 min', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       expect(await claimLatest(t.db, { confirmed: true, now: at(29 * MIN + 59_000) })).toMatchObject({
         ok: false,
         code: 'nothing_to_claim',
@@ -272,7 +275,7 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
     });
 
     test('crédit du montant réel, solde = ledger, clé unique session+palier', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       await rpgRepo.addGold(t.db, 100, 'départ', 'seed:gold');
       const r = await claimLatest(t.db, { confirmed: true, now: at(95 * MIN) });
       expect(r.ok).toBe(true);
@@ -298,7 +301,7 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
     });
 
     test('deux réclamations simultanées = un seul crédit', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       const now = at(2 * HOUR);
       const [a, b] = await Promise.all([
         claimLatest(t.db, { confirmed: true, now }),
@@ -312,7 +315,7 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
     });
 
     test('pas de re-récompense après redémarrage, clôture ou annulation/relance', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       await claimLatest(t.db, { confirmed: true, now: at(HOUR) });
       const paid = await ledgerGold(t.db, 'porn:%');
       expect(paid).toBe(2 * PORN_STEP_GOLD + 4);
@@ -323,16 +326,16 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
       });
       await undoLastDeclaration(t.db, at(HOUR + 12 * MIN));
       await declarePornRelapse(t.db, { now: at(HOUR + 20 * MIN) });
-      await startPornMainSession(t.db, at(HOUR + 21 * MIN));
+      await startPornLegacy(t.db, at(HOUR + 21 * MIN));
       await claimLatest(t.db, { confirmed: true, now: at(HOUR + 40 * MIN) });
       expect(await ledgerGold(t.db, 'porn:%')).toBe(paid);
     });
 
     test('un nouvel intervalle ne re-récompense pas les paliers de l\'ancien, mais a les siens', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       await claimLatest(t.db, { confirmed: true, now: at(HOUR) });
       await declarePornRelapse(t.db, { now: at(HOUR + MIN) });
-      await startPornMainSession(t.db, at(HOUR + 2 * MIN));
+      await startPornLegacy(t.db, at(HOUR + 2 * MIN));
       const r = await claimLatest(t.db, { confirmed: true, now: at(HOUR + 2 * MIN + 31 * MIN) });
       expect(r.ok && r.stepsValidated).toBe(1);
       expect(await ledgerGold(t.db, 'porn:main:%')).toBe(3 * PORN_STEP_GOLD);
@@ -341,7 +344,7 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
     test('plafond partagé avec les quêtes renouvelables (50 or/jour)', async () => {
       const day = at(0).toISOString();
       await rpgRepo.addGold(t.db, SHARED_DAILY_GOLD_CAP - 3, 'quête', 'renewable:inst1:reward', day);
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       const r = await claimLatest(t.db, { confirmed: true, now: at(3 * HOUR) });
       expect(r.ok).toBe(true);
       if (!r.ok) return;
@@ -356,7 +359,7 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
     });
 
     test('à l\'inverse, l\'or pornographie réduit le plafond des quêtes renouvelables', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       const r = await claimLatest(t.db, { confirmed: true, now: at(3 * HOUR) });
       expect(r.ok).toBe(true);
       if (!r.ok) return;
@@ -366,7 +369,7 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
 
     test('plafond atteint : paliers consommés à 0 or, pas de reversement le lendemain', async () => {
       await rpgRepo.addGold(t.db, SHARED_DAILY_GOLD_CAP, 'quêtes', 'renewable:a:reward', at(0).toISOString());
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       const r = await claimLatest(t.db, { confirmed: true, now: at(2 * HOUR) });
       expect(r.ok).toBe(true);
       if (r.ok) expect(r.grantedGold).toBeGreaterThanOrEqual(1);
@@ -384,7 +387,7 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
 
   describe('records', () => {
     test('le record est signalé à la clôture, jamais récompensé deux fois pour le même seuil', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       const d1 = await declarePornRelapse(t.db, { now: at(2 * HOUR + 5 * MIN) });
       expect(d1.ok && d1.newRecord).toBe(true);
       const c1 = await claimLatest(t.db, { confirmed: true, now: at(2 * HOUR + 6 * MIN) });
@@ -395,7 +398,7 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
       expect(gold1).toBe(4 + 5);
 
       const base = 3 * HOUR;
-      await startPornMainSession(t.db, at(base));
+      await startPornLegacy(t.db, at(base));
       const mid = await getPornTrackerDashboard(t.db, at(base + 2 * HOUR + 10 * MIN));
       expect(mid.currentIsRecord).toBe(true);
       const c2 = await claimLatest(t.db, { confirmed: true, now: at(base + 2 * HOUR + 10 * MIN) });
@@ -410,9 +413,9 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
     });
 
     test('un intervalle plus court que le record ne signale pas de record', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       await declarePornRelapse(t.db, { now: at(3 * HOUR) });
-      await startPornMainSession(t.db, at(3 * HOUR + MIN));
+      await startPornLegacy(t.db, at(3 * HOUR + MIN));
       const d = await declarePornRelapse(t.db, { now: at(3 * HOUR + 31 * MIN) });
       expect(d.ok && d.newRecord).toBe(false);
       const dash = await getPornTrackerDashboard(t.db, at(4 * HOUR));
@@ -420,7 +423,7 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
     });
 
     test('longue session (retour après plusieurs jours) : durée exacte, or borné par le plafond', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       const now = at(5 * 24 * HOUR);
       const dash = await getPornTrackerDashboard(t.db, now);
       expect(dash.active?.elapsedSec).toBe(5 * 86400);
@@ -436,7 +439,7 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
 
   describe('envies et anciens défis', () => {
     test('« J\'ai une envie » : événement + défi existant, aucun or à la déclaration', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       const r = await declareCraving(t.db, 'delay_craving', at(HOUR));
       expect(r.ok).toBe(true);
       if (!r.ok) return;
@@ -474,7 +477,7 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
     });
 
     test('envie cédée : échec conservé, le chrono principal est clôturé, aucun or', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       const r = await declareCraving(t.db, 'breathing');
       if (!r.ok) throw new Error('craving');
       const res = await resolveCraving(t.db, r.attempt.id, 'gave_in', at(HOUR));
@@ -498,7 +501,7 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
     });
 
     test('« J\'ai cédé » ferme aussi une envie en cours (échec)', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       const r = await declareCraving(t.db, 'delay_craving');
       if (!r.ok) throw new Error('craving');
       await declarePornRelapse(t.db, { now: at(HOUR) });
@@ -511,7 +514,7 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
 
     test('deux chronos vape incompatibles jamais en parallèle', async () => {
       await seedPornGoal(t.db);
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       expect(await startPornAdaptiveChallenge(t.db, 'record')).toMatchObject({ ok: false, code: 'main_chrono_active' });
       expect(await startPornAdaptiveChallenge(t.db, 'interval')).toMatchObject({ ok: false, code: 'main_chrono_active' });
       const delay = await startPornAdaptiveChallenge(t.db, 'delay_craving');
@@ -521,9 +524,9 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
 
       const legacy = await startPornAdaptiveChallenge(t.db, 'record');
       expect(legacy.ok).toBe(true);
-      expect(await startPornMainSession(t.db, at(2 * HOUR))).toEqual({ ok: false, code: 'legacy_timer_running' });
+      expect(await startPornLegacy(t.db, at(2 * HOUR))).toEqual({ ok: false, code: 'legacy_timer_running' });
       if (legacy.ok) await closePornAdaptiveChallenge(t.db, legacy.attempt.id, 'unknown');
-      expect((await startPornMainSession(t.db, at(2 * HOUR))).ok).toBe(true);
+      expect((await startPornLegacy(t.db, at(2 * HOUR))).ok).toBe(true);
     });
 
     test('anciens défis et suivis vape inchangés (tentatives, records, goal_definitions)', async () => {
@@ -573,10 +576,10 @@ suite('tracker pornographie — SQLite réel (node:sqlite)', () => {
     });
 
     test('les nouvelles tables sont exportées et restaurées avec la sauvegarde', async () => {
-      await startPornMainSession(t.db, T0);
+      await startPornLegacy(t.db, T0);
       await claimLatest(t.db, { confirmed: true, now: at(HOUR + 5 * MIN) });
       await declarePornRelapse(t.db, { now: at(HOUR + 10 * MIN) });
-      await startPornMainSession(t.db, at(HOUR + 11 * MIN));
+      await startPornLegacy(t.db, at(HOUR + 11 * MIN));
 
       const payload = await exportBackupPayload(t.db, '0.1.0');
       expect(payload.data.porn_main_sessions).toHaveLength(2);

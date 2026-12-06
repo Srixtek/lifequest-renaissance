@@ -1,0 +1,34 @@
+[
+  {
+    "strategy": "A_hard_stop",
+    "days": 30,
+    "actionsPerDay": 30,
+    "unitGold": 2,
+    "totalNominal": 1800,
+    "totalCredited": 1500
+  },
+  {
+    "strategy": "B_progressive_shared",
+    "days": 30,
+    "actionsPerDay": 30,
+    "unitGold": 2,
+    "totalNominal": 1800,
+    "totalCredited": 1800
+  },
+  {
+    "strategy": "C_per_source_soft",
+    "days": 30,
+    "actionsPerDay": 30,
+    "unitGold": 2,
+    "totalNominal": 1800,
+    "totalCredited": 600
+  },
+  {
+    "strategy": "D_finite_absolute_max",
+    "days": 30,
+    "actionsPerDay": 30,
+    "unitGold": 2,
+    "totalNominal": 1800,
+    "totalCredited": 1800
+  }
+]

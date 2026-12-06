@@ -5,6 +5,8 @@ type Conn = Db | SqlRunner;
 
 export type PornMainStatus = 'active' | 'closed' | 'voided';
 
+export type PornTierPolicy = 'legacy_30m' | 'mixed_v1';
+
 export interface PornMainSession {
   id: string;
   status: PornMainStatus;
@@ -14,6 +16,7 @@ export interface PornMainSession {
   endReason: 'relapsed' | 'voluntary' | null;
   originalEndedAt: string | null;
   voidReason: string | null;
+  tierPolicy: PornTierPolicy;
   createdAt: string;
   updatedAt: string;
 }
@@ -45,6 +48,7 @@ function mapSession(r: Record<string, unknown>): PornMainSession {
     endReason: r.end_reason != null ? (String(r.end_reason) as PornMainSession['endReason']) : null,
     originalEndedAt: r.original_ended_at != null ? String(r.original_ended_at) : null,
     voidReason: r.void_reason != null ? String(r.void_reason) : null,
+    tierPolicy: (String(r.tier_policy ?? 'legacy_30m') as PornTierPolicy) || 'legacy_30m',
     createdAt: String(r.created_at),
     updatedAt: String(r.updated_at),
   };
@@ -81,12 +85,18 @@ export async function listRecentSessions(db: Conn, limit: number): Promise<PornM
   return rows.map(mapSession);
 }
 
-export async function insertActiveSession(db: Conn, id: string, startedAt: string): Promise<void> {
+export async function insertActiveSession(
+  db: Conn,
+  id: string,
+  startedAt: string,
+  tierPolicy: PornTierPolicy = 'mixed_v1',
+): Promise<void> {
   await db.runAsync(
-    `INSERT INTO porn_main_sessions (id, status, started_at, created_at, updated_at)
-     VALUES (?, 'active', ?, ?, ?)`,
+    `INSERT INTO porn_main_sessions (id, status, started_at, tier_policy, created_at, updated_at)
+     VALUES (?, 'active', ?, ?, ?, ?)`,
     id,
     startedAt,
+    tierPolicy,
     startedAt,
     startedAt,
   );

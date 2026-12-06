@@ -16,6 +16,7 @@ import { createId } from '../../utils/id';
 import { compensateAndReleaseEvidence } from './economyCompensationService';
 import { creditRealActionBase } from './realActionRewardService';
 import type { RealActionFeedback } from './realActionRewardPolicy';
+import { diversRealActionEvidenceGroup } from '../economy/diversEconomyScope';
 
 /**
  * Journal Divers V1-04A — petites activités facultatives.
@@ -420,7 +421,12 @@ export async function confirmDiversActivity(
         }
       }
     }
-    const activityCount = await diversRepo.countActiveCompletionsForActivity(tx, ctx.today, activityId);
+    const activityCount = await diversRepo.countActiveCompletionsForDailyScope(
+      tx,
+      ctx.today,
+      activityId,
+      trimmedLabel,
+    );
     if (activityCount >= DIVERS_MAX_CONFIRMATIONS_PER_DAY) {
       result = { ok: false, code: 'daily_limit' };
       return;
@@ -464,7 +470,16 @@ export async function confirmDiversActivity(
     });
     const completion = (await diversRepo.getCompletion(tx, id))!;
     const title = trimmedLabel || DIVERS_ACTIVITY_BY_ID[activityId]?.title || 'Activité';
-    const evidenceGroup = `divers_activity:${id}`;
+    const occurrenceIndex =
+      activityId === 'custom_other'
+        ? 0
+        : await diversRepo.countCompletionsForActivityOnDate(tx, ctx.today, activityId) - 1;
+    const evidenceGroup = diversRealActionEvidenceGroup(
+      ctx.today,
+      activityId,
+      trimmedLabel,
+      occurrenceIndex,
+    );
     const realAction = await creditRealActionBase(
       tx,
       {
