@@ -8,7 +8,7 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 |--|--|
 | PR | **#86** — `v1/11f-personal-quests` |
 | HEAD départ | `93a7fd4e60f4b8e2accac5432477d713ccfe6dfe` |
-| HEAD livraison QA | `fb2f64bc4ee41a7040912c2c2baea6a89bab0559` |
+| HEAD livraison QA | `c680975c765d615ec9b46da1eb8b8c72fd52a8e8` |
 
 ## LOT A — Corrections & tests
 
@@ -46,15 +46,17 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 | Base SQLite | `lifequest-internal-qa.db` + seed QA (`EXPO_PUBLIC_ANDROID_INTERNAL_QA=1`) |
 | Workflow | `.github/workflows/android-internal-qa.yml` (branche `v1/11f-personal-quests`) |
 
-**Release GitHub (prerelease V1-11F-QA)** : https://github.com/Srixtek/lifequest-renaissance/releases/tag/v0.2.0-11f-qa
+**Release GitHub** (`draft=false`, `prerelease=false`, visible comme `v0.2.0-preview.19-qa`) : https://github.com/Srixtek/lifequest-renaissance/releases/tag/v0.2.0-11f-qa
 
 **APK direct (.apk)** : https://github.com/Srixtek/lifequest-renaissance/releases/download/v0.2.0-11f-qa/lifequest-internalqa-v0.2.0-11f-qa.apk
 
 | Champ | Valeur |
 |-------|--------|
-| SHA-256 | `3622fa5ff7386e79bb1148746ac4e25feb7579c89b3b907c19b24e939a5c7739` |
-| Taille | ~106 MiB (`111043657` octets sur Release) |
-| CI workflow (vert) | [run 16](https://github.com/Srixtek/lifequest-renaissance/actions/runs/47716396538) — HEAD `fb2f64b` · build + **emulator-smoke GOAL 1–4 PASS** + publish (même run #15 sur `ca8cf6c`) |
+| SHA-256 | `a1eb3de53d103a21a49734315dcaa02ca4f78378e7f0305f9db43a43e0736dbc` |
+| Taille | ~106 MiB (`111043661` octets) |
+| CI workflow (vert) | [run 19](https://github.com/Srixtek/lifequest-renaissance/actions/runs/47719683951) — HEAD `c680975` · build + emulator-smoke + publish |
+
+Note : republish manuel 2026-12-07 — l’ancienne release en **prerelease** n’apparaissait pas sur la page Releases ; APK inchangé (run 19).
 
 ## LOT D — Upgrade preview.19
 

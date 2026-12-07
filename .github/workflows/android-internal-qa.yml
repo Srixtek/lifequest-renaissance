@@ -282,7 +282,7 @@ jobs:
             echo "Build job SHA:" && cat release-meta/internal-qa-apk-sha256.txt
           fi
 
-      - name: Publish GitHub prerelease V1-11F-QA
+      - name: Publish GitHub release V1-11F-QA
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -308,7 +308,7 @@ jobs:
           } > "$NOTES"
           gh release view v0.2.0-11f-qa >/dev/null 2>&1 && gh release delete v0.2.0-11f-qa -y --cleanup-tag || true
           gh release create v0.2.0-11f-qa \
-            --prerelease \
-            --title "V1-11F-QA Internal QA (lifequest.renaissance.internalqa)" \
+            --title "v0.2.0-11f-qa" \
+            --target "${GITHUB_REF_NAME}" \
             --notes-file "$NOTES" \
             lifequest-internalqa-v0.2.0-11f-qa.apk
