@@ -5,6 +5,8 @@ on:
     branches:
       - v1/10i-b-final-acceptance
       - v1/11f-personal-quests
+    paths-ignore:
+      - 'internal/**'
   workflow_dispatch:
 
 concurrency:
