@@ -34,9 +34,24 @@ ensure_version() {
   return 1
 }
 
+pin_foojay_version() {
+  local ver="$1"
+  if grep -q 'foojay-resolver-convention' "$RN_SETTINGS"; then
+    sed -i 's/foojay-resolver-convention").version("[^"]*")/foojay-resolver-convention").version("'"$ver"'")/' "$RN_SETTINGS"
+    echo "Pinned foojay plugin to $ver in $RN_SETTINGS"
+  fi
+}
+
+if [[ -n "${GRADLE_FOOJAY_PIN:-}" ]]; then
+  ensure_version "$GRADLE_FOOJAY_PIN"
+  pin_foojay_version "$GRADLE_FOOJAY_PIN"
+  exit 0
+fi
+
 if ensure_version "1.0.0"; then
   exit 0
 fi
 
 echo "Gradle Plugin Portal did not serve foojay 1.0.0; trying 0.9.0" >&2
 ensure_version "0.9.0"
+pin_foojay_version "0.9.0"
