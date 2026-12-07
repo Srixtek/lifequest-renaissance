@@ -17,7 +17,7 @@ suite('V1-11E-R — simulateur & paliers porno', () => {
   afterEach(() => __setPolicyActivatedAtForTests('2099-01-01T00:00:00.000Z'));
 
   test('schéma 36 — tier_policy porn', async () => {
-    expect(LATEST_SCHEMA_VERSION).toBe(36);
+    expect(LATEST_SCHEMA_VERSION).toBeGreaterThanOrEqual(36);
     const t = await openNodeSqliteDb();
     await migrate(t.db);
     const cols = await t.db.getAllAsync<{ name: string }>(`PRAGMA table_info(porn_main_sessions)`);

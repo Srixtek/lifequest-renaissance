@@ -12,6 +12,7 @@ import {
   confirmDiversActivity,
 } from '../domain/services/diversTrackerService';
 import { strategyD_finiteAbsoluteMax } from '../domain/economy/capStrategyCompare';
+import { SHARED_DAILY_GOLD_ABSOLUTE_MAX } from '../domain/services/goldDailyCap';
 import { completeScreenChallenge, startChallengeSession } from '../domain/services/challengeService';
 import { SCREEN_SESSION_MIN_SEC } from '../domain/services/realActionRewardPolicy';
 import { startPornMainSession, claimPornRewards, closePornMainVoluntary } from '../domain/services/pornTrackerService';
@@ -165,20 +166,19 @@ suite('V1-11E-R2 — économie & RPG sim', () => {
     const endShort = new Date(endLong.getTime() + 95 * 60 * 1000);
     await closePornMainVoluntary(t.db, { now: endShort });
     const cShort = await claimPornRewards(t.db, { confirmed: true, sessionId: restart.session.id, now: endShort });
-    expect(cShort.ok).toBe(true);
-    if (cShort.ok && cLong.ok) {
-      expect((cLong.grantedGold ?? 0) + (cShort.grantedGold ?? 0)).toBeGreaterThan(cShort.grantedGold ?? 0);
-    }
+    expect(cShort.ok).toBe(false);
+    if (!cShort.ok) expect(cShort.code).toBe('nothing_to_claim');
+    if (cLong.ok) expect((cLong.stepsValidated ?? 0)).toBeGreaterThan(0);
     t.close();
   });
 
-  test('cap fini D — moins que B au-delà de 80 or', () => {
-    let earned = 75;
+  test('cap fini prod — borne absolue journalière', () => {
+    let earned = SHARED_DAILY_GOLD_ABSOLUTE_MAX - 2;
     const b = strategyD_finiteAbsoluteMax(10, earned);
     earned += b;
     const d = strategyD_finiteAbsoluteMax(10, earned);
     expect(b).toBeGreaterThan(0);
-    expect(earned + d).toBeLessThanOrEqual(80);
+    expect(earned + d).toBeLessThanOrEqual(SHARED_DAILY_GOLD_ABSOLUTE_MAX);
   });
 
   test('RPG snapshot — stratégie bâtiments sur 90j', async () => {

@@ -208,6 +208,12 @@ def tap_tab(suffix: str) -> None:
     time.sleep(2.0)
 
 
+def scroll_down() -> None:
+    """Scroll vertical (camp / quêtes dans TabScrollView)."""
+    adb('shell', 'input', 'swipe', '540', '1650', '540', '450', '350', check=True)
+    time.sleep(1.2)
+
+
 def main() -> int:
     cmd = sys.argv[1]
     if cmd == 'wait':
@@ -235,6 +241,9 @@ def main() -> int:
         return 0
     if cmd == 'tap-tab':
         tap_tab(sys.argv[2])
+        return 0
+    if cmd == 'scroll-down':
+        scroll_down()
         return 0
     if cmd == 'assert-texts':
         texts = sys.argv[2:]

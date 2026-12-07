@@ -68,7 +68,31 @@ diagnose_pre_ui() {
 }
 
 resolve_launch_component() {
-  adb_timeout shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$PACKAGE" 2>/dev/null | head -1 | tr -d '\r'
+  adb_timeout shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$PACKAGE" 2>/dev/null \
+    | grep -E "${PACKAGE}/" | head -1 | tr -d '\r'
+}
+
+open_deep_link() {
+  local path="${1#/}"
+  log "Deep link lifequest://${path}"
+  adb_timeout shell am start -a android.intent.action.VIEW \
+    -d "lifequest://${path}" \
+    -p "$PACKAGE" >/dev/null 2>&1 || true
+  sleep 4
+}
+
+navigate_to_chronos() {
+  open_deep_link "tools/challenges"
+}
+
+tap_tab_or_route() {
+  local tab="$1"
+  if run_uia tap-tab "$tab" 2>/dev/null; then
+    sleep 2
+    return 0
+  fi
+  log "tap-tab ${tab} indisponible — deep link"
+  open_deep_link "$tab"
 }
 
 launch_app() {
@@ -113,53 +137,64 @@ log "Main activity: ${MAIN_COMPONENT:-unknown}"
 
 adb_timeout shell am force-stop "$PACKAGE" 2>/dev/null || true
 launch_app
-sleep 10
+sleep 15
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/01-launch.png"
 run_uia dump-artifact "$ARTIFACT_DIR/01-launch-ui.xml"
 assert_foreground_app
 
 # --- GOAL 2 : app + profil synthétique ---
-FOUND_LABEL="$(run_uia wait-any "Priorités du jour" "Chronos & priorités" "Que faire maintenant" "Accueil" 90 || true)"
+wait_camp_boot_markers() {
+  run_uia wait-any "Priorités du jour" "Chronos & priorités" "Que faire maintenant" "Accueil" 120 || true
+}
+
+FOUND_LABEL="$(wait_camp_boot_markers)"
+if [[ -z "${FOUND_LABEL:-}" ]]; then
+  log "Retry launch (boot JS/SQLite lent sur émulateur CI)"
+  adb_timeout shell am force-stop "$PACKAGE" 2>/dev/null || true
+  launch_app
+  sleep 15
+  FOUND_LABEL="$(wait_camp_boot_markers)"
+fi
 if [[ -z "${FOUND_LABEL:-}" ]]; then
   run_uia dump-artifact "$ARTIFACT_DIR/02-boot-miss-ui.xml" || true
   fail "boot camp — aucun repère Accueil (selector/boot/SQLite?)"
 fi
 log "Boot camp repère: $FOUND_LABEL"
-run_uia assert-any "$SYNTH_PROFILE" "Acceptance Android" || log "WARN: pseudo profil synthétique non visible (peut être hors écran)"
+if ! run_uia wait-any "$SYNTH_PROFILE" "Acceptance Android" 15 2>/dev/null; then
+  log "WARN: pseudo profil synthétique non visible (peut être hors écran)"
+fi
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/02-camp.png"
 goal 2 PASS "app ouverte + repères camp + install/internalqa"
 
 # --- GOAL 3 : navigation / trackers / bilan / royaume / héros ---
-run_uia tap-tab camp
-run_uia tap-contains "Défis chronométrés" || run_uia tap-text "Chronos" || true
-sleep 2
+navigate_to_chronos
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/04-chronos.png"
-run_uia assert-any "Défis chronométrés" "chrono" || fail "écran chronos"
+run_uia assert-any "Défis chronométrés" "Sans écran" "Sans vapoter" "Activité physique" || fail "écran chronos"
 log "ASSERT chronos"
-adb_timeout shell input keyevent KEYCODE_BACK
-sleep 2
 
-run_uia tap-tab goals
+tap_tab_or_route goals
+run_uia tap-text "Habitudes" 2>/dev/null || true
+sleep 1
 run_uia assert-texts "Vape" "Alcool" "Sport" "Proches" "Sans écran" "Pornographie" "Divers"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/05-seven-habits.png"
 log "ASSERT 7 habitudes (grille Quêtes)"
 
-run_uia tap-tab stats
+tap_tab_or_route stats
 run_uia assert-any "Vue d'ensemble" "Calendrier"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/06-bilan.png"
 log "ASSERT bilan"
 
-run_uia tap-tab adventure
+tap_tab_or_route adventure
 run_uia assert-any "Forge" "Royaume"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/07-royaume.png"
 log "ASSERT royaume"
 
-run_uia tap-tab character
+tap_tab_or_route character
 run_uia assert-any "Compétences" "Équipement"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/08-hero.png"
 log "ASSERT héros"
 
-run_uia tap-tab camp
+tap_tab_or_route camp
 run_uia assert-any "Or" "wallet" || log "WARN: puce wallet non trouvée (libellé alternatif?)"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/09-wallet.png"
 log "ASSERT wallet visible"

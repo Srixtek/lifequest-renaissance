@@ -114,7 +114,11 @@ while true; do
   echo "Gradle assembleRelease failed (attempt $attempt/$GRADLE_ATTEMPTS); warming toolchain plugin and retrying..." >&2
   attempt=$((attempt + 1))
   sleep 15
-  bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
+  if (( attempt >= 2 )); then
+    GRADLE_FOOJAY_PIN=0.9.0 bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
+  else
+    bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
+  fi
 done
 
 APK="$ROOT/android/app/build/outputs/apk/release/app-release.apk"

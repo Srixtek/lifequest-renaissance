@@ -14,6 +14,7 @@ describe('backup v0.2 tables', () => {
   test('export includes daily_reward tables when present', async () => {
     const db = {
       getAllAsync: jest.fn(async (sql: string) => {
+        if (sql.includes('SELECT version FROM schema_migrations')) return [{ version: 34 }];
         if (sql.includes('daily_reward_days')) return [];
         if (sql.includes('daily_reward_goals')) return [];
         if (sql.includes('xp_ledger')) return [];
@@ -21,6 +22,7 @@ describe('backup v0.2 tables', () => {
         return [];
       }),
       getFirstAsync: jest.fn(async (sql: string) => {
+        if (sql.includes('sqlite_master')) return { c: 1 };
         if (sql.includes('schema_migrations')) return { version: 34 };
         if (sql.includes('profiles')) return { pseudo: 'test' };
         if (sql.includes('character_progress')) {
@@ -40,5 +42,7 @@ describe('backup v0.2 tables', () => {
     expect(calls.some((s: string) => s.includes('challenge_sessions'))).toBe(true);
     expect(calls.some((s: string) => s.includes('kingdom_buildings'))).toBe(true);
     expect(calls.some((s: string) => s.includes('kingdom_combat'))).toBe(true);
+    expect(calls.some((s: string) => s.includes('personal_quest_definitions'))).toBe(true);
+    expect(calls.some((s: string) => s.includes('personal_quest_history'))).toBe(true);
   });
 });

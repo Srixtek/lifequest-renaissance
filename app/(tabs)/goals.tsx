@@ -52,6 +52,7 @@ import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
 import { DailyQuestsBlock } from '@/src/design-system/DailyQuestsBlock';
 import { WeeklyQuestsBlock } from '@/src/design-system/WeeklyQuestsBlock';
 import { OtherRenewableQuestsBlock } from '@/src/design-system/OtherRenewableQuestsBlock';
+import { PersonalQuestsBlock } from '@/src/design-system/PersonalQuestsBlock';
 import type { ActivityIntent, DailyOpenRoute } from '@/src/domain/services/dailyQuestNavigation';
 
 const STATUS_FR: Record<TrackingStatus, string> = {
@@ -595,6 +596,10 @@ export default function GoalsScreen() {
 
         {mode === 'missions' && !inCategory ? (
           <DailyQuestsBlock onOpenActivity={openDailyActivity} />
+        ) : null}
+
+        {mode === 'missions' && !inCategory ? (
+          <PersonalQuestsBlock />
         ) : null}
 
         {mode === 'missions' && !inCategory ? (

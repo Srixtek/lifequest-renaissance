@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-06T14:08:06.587Z",
-  "gitHead": "6f0cca50bf4f5595626713903268934a1414f6b2",
+  "generatedAt": "2026-12-06T15:03:46.015Z",
+  "gitHead": "93a7fd4e60f4b8e2accac5432477d713ccfe6dfe",
   "exportOfficial": true,
   "spendPolicies": [
     "S0_hoard",
@@ -113,7 +113,7 @@
     "policyVersion": 2,
     "barèmesVersion": 2
   },
-  "schemaVersion": 36,
+  "schemaVersion": 37,
   "pornDefaultTierPolicy": "mixed_v1",
   "referenceTableRows": 23,
   "capCompare": [
@@ -156,7 +156,7 @@
     "stepGold": 2,
     "stepsReached": 48,
     "nominalGold": 96,
-    "creditedGoldDayStart": 78,
+    "creditedGoldDayStart": 72,
     "note": "Records non inclus ; stratégie retenue = plafond partagé progressif"
   },
   "pornoSpaced6h24hNominal": 8,

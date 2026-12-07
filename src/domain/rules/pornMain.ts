@@ -1,8 +1,11 @@
 /** Règles pures du chrono principal pornographie (aucune I/O). */
 
 export const PORN_STEP_SEC = 30 * 60;
-/** Or par palier confirmé (petit : le plafond journalier partagé borne le total). */
+/** Or par palier confirmé legacy (petit : le plafond journalier partagé borne le total). */
 export const PORN_STEP_GOLD = 2;
+
+/** Version barème paliers (sessions existantes conservent leur politique en base). */
+export const PORN_REWARD_RULES_VERSION = 2;
 
 export type PornTierPolicy = 'legacy_30m' | 'mixed_v1';
 
@@ -53,6 +56,16 @@ export function safeElapsedSec(startedAtIso: string, endMs: number): SafeElapsed
   if (!Number.isFinite(start) || !Number.isFinite(endMs)) return { sec: 0, anomaly: true };
   if (endMs < start) return { sec: 0, anomaly: true };
   return { sec: Math.floor((endMs - start) / 1000), anomaly: false };
+}
+
+/** Or nominal palier — mixed_v1 croît avec l'espacement ; legacy reste plat. */
+export function pornStepConfiguredGold(step: number, policy: PornTierPolicy = 'legacy_30m'): number {
+  if (policy === 'legacy_30m') return PORN_STEP_GOLD;
+  if (step <= 3) return 2;
+  if (step <= 6) return 3;
+  if (step <= 10) return 4;
+  if (step <= 12) return 5;
+  return 6;
 }
 
 export function stepsReachedForPolicy(durationSec: number, policy: PornTierPolicy = 'legacy_30m'): number {
