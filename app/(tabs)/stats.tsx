@@ -221,19 +221,8 @@ export default function StatsScreen() {
       </Body>
 
       <BilanViewTabs value={viewTab} onChange={setViewTab} />
-
-      {LIFESTYLE_PRODUCT ? (
-        <>
-          <Text style={styles.section}>Succès</Text>
-          <LifestyleAchievementsGrid compact showProgress />
-        </>
-      ) : null}
-
-      <Text style={styles.section}>Période</Text>
       <PeriodSelector value={period} onChange={setPeriod} />
-
-      <Text style={styles.section}>Catégorie</Text>
-      <View style={styles.chipRow}>
+      <View style={[styles.chipRow, { marginTop: spacing.xs }]}>
         <Chip
           label="Toutes"
           selected={categoryFilter == null}
@@ -255,6 +244,14 @@ export default function StatsScreen() {
           />
         ))}
       </View>
+
+      {LIFESTYLE_PRODUCT ? (
+        <>
+          <Text style={styles.section}>Succès</Text>
+          <LifestyleAchievementsGrid compact showProgress />
+        </>
+      ) : null}
+
       {evolutionMetricChoices.length > 1 ? (
         <>
           <Text style={styles.section}>Métrique d&apos;évolution</Text>

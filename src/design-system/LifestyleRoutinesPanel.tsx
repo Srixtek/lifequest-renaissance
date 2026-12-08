@@ -43,11 +43,22 @@ export function LifestyleRoutinesPanel({ compact = false }: { compact?: boolean 
     void load();
   }, [load]);
 
-  const toggleStep = async (routineId: string, stepId: string) => {
+  const [stepMsg, setStepMsg] = useState<string | null>(null);
+
+  const toggleStep = async (
+    routineId: string,
+    stepId: string,
+    step: (typeof rows)[number]['steps'][number],
+  ) => {
     if (!today) return;
     const db = await getDb();
     const run = await getOrStartRun(db, routineId, today);
-    await completeRoutineStep(db, run.id, stepId);
+    const r = await completeRoutineStep(db, run.id, stepId, { localDate: today, step });
+    if (!r.ok) {
+      setStepMsg(r.message);
+      return;
+    }
+    setStepMsg(null);
     await tryCompleteRoutine(db, run.id, routineId);
     await refresh();
     await load();
@@ -72,9 +83,14 @@ export function LifestyleRoutinesPanel({ compact = false }: { compact?: boolean 
           {steps.map((s) => {
             const done = doneStepIds.has(s.id);
             return (
-              <Pressable key={s.id} onPress={() => void toggleStep(routine.id, s.id)} accessibilityRole="checkbox">
+              <Pressable
+                key={s.id}
+                onPress={() => void toggleStep(routine.id, s.id, s)}
+                accessibilityRole="checkbox"
+              >
                 <Text style={[styles.step, done && styles.stepDone]}>
                   {done ? '✓ ' : '○ '}
+                  {s.stepType === 'confirm' ? '' : `[${s.stepType}] `}
                   {s.title}
                 </Text>
               </Pressable>
@@ -82,6 +98,7 @@ export function LifestyleRoutinesPanel({ compact = false }: { compact?: boolean 
           })}
         </View>
       ))}
+      {stepMsg ? <Body muted>{stepMsg}</Body> : null}
       {!compact ? <SecondaryLink label="Toutes les routines" onPress={() => router.push('/routines')} /> : null}
     </View>
   );

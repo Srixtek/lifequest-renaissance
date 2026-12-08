@@ -32,7 +32,7 @@ suite('V1-06I-D — Bilan avancé, plafond or, mig 023', () => {
     const stats = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/stats.tsx'), 'utf8');
     expect(stats).toMatch(/BilanViewTabs/);
     const charts = fs.readFileSync(path.join(__dirname, '../design-system/BilanCharts.tsx'), 'utf8');
-    expect(charts).toMatch(/Vue d'ensemble/);
+    expect(charts).toMatch(/Aperçu/);
     expect(stats).toMatch(/viewTab === 'calendar'/);
     expect(stats).toMatch(/viewTab === 'category'/);
     expect(stats).not.toMatch(/XP totale/);

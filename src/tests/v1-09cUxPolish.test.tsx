@@ -43,7 +43,8 @@ describe('V1-09C — Lot B accueil & navigation', () => {
     const src = fs.readFileSync(path.join(__dirname, '../design-system/CampChronoSummaries.tsx'), 'utf8');
     expect(src).toMatch(/setInterval/);
     expect(src).toMatch(/safeElapsedSec/);
-    expect(src).toMatch(/habitCategory/);
+    expect(src).toMatch(/Récupérer points/);
+    expect(src).toMatch(/claimVapeRewards/);
   });
 
   test('goals — deep link catégorie', () => {

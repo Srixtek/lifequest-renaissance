@@ -1,141 +1,197 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { spacing, typography, useThemedStyles } from './theme';
+import { Body, Button } from './ui';
 import { getDb } from '../data/db/client';
 import { useAppStore } from '../state/appStore';
 import { formatDuration as formatVapeDuration, safeElapsedSec } from '../domain/rules/vapeMain';
 import { formatDuration as formatAlcoholDuration } from '../domain/rules/alcoholMain';
-import { getVapeTrackerDashboard } from '../domain/services/vapeTrackerService';
-import { getPornTrackerDashboard } from '../domain/services/pornTrackerService';
-import { getAlcoholAbstinenceDashboard } from '../domain/services/alcoholAbstinenceService';
+import {
+  claimVapeRewards,
+  closeVapeMainVoluntary,
+  getVapeTrackerDashboard,
+  startVapeMainSession,
+  voidVapeSession,
+} from '../domain/services/vapeTrackerService';
+import {
+  claimPornRewards,
+  closePornMainVoluntary,
+  getPornTrackerDashboard,
+  startPornMainSession,
+  voidPornSession,
+} from '../domain/services/pornTrackerService';
+import {
+  claimAlcoholAbstinenceRewards,
+  closeAlcoholAbstinenceVoluntary,
+  getAlcoholAbstinenceDashboard,
+  startAlcoholAbstinenceSession,
+  voidAlcoholAbstinenceSession,
+} from '../domain/services/alcoholAbstinenceService';
 import type { HabitCategoryId } from '../domain/models/types';
-import { SecondaryLink } from './ui';
 import * as challengeSessionRepo from '../data/db/repositories/challengeSessionRepo';
-import { CHALLENGE_TYPE_LABELS } from '../domain/models/challengeSession';
+import { CHALLENGE_TYPE_LABELS, type ChallengeType } from '../domain/models/challengeSession';
+import {
+  completeScreenChallenge,
+  completeVapeChallenge,
+  interruptVapeChallenge,
+  startChallengeSession,
+} from '../domain/services/challengeService';
+import { notifyChronoGoldClaim } from '../domain/services/rewardNotificationBridge';
+import { friendlyDbError } from '../utils/dbErrors';
 
-type ChronoRow = {
+type CardKind = 'vape' | 'porn' | 'alcohol' | 'screen' | 'challenge';
+
+type ChronoCard = {
   id: string;
   label: string;
   category: HabitCategoryId;
+  kind: CardKind;
   startedAt: string | null;
   format: 'vape' | 'alcohol';
   tickLabel: string;
+  challengeSessionId?: string;
+  challengeType?: ChallengeType;
+  pendingClaims: number;
+  claimSessionId?: string;
+  activeSessionId?: string;
 };
 
-function formatRow(row: ChronoRow, nowMs: number): string {
-  if (row.id === 'screen') return row.tickLabel;
-  if (!row.startedAt) return 'Chrono prêt';
-  const e = safeElapsedSec(row.startedAt, nowMs);
+function formatRow(card: Pick<ChronoCard, 'kind' | 'startedAt' | 'format' | 'tickLabel'>, nowMs: number): string {
+  if (card.kind === 'screen' && !card.startedAt) return 'Chrono disponible';
+  if (!card.startedAt) return 'Chrono prêt';
+  const e = safeElapsedSec(card.startedAt, nowMs);
   if (e.anomaly) return 'Horloge incohérente';
   if (e.sec <= 0) return '0:00';
-  return row.format === 'alcohol' ? formatAlcoholDuration(e.sec) : formatVapeDuration(e.sec);
+  return card.format === 'alcohol' ? formatAlcoholDuration(e.sec) : formatVapeDuration(e.sec);
 }
 
 export function CampChronoSummaries() {
   const styles = useThemedStyles((colors) => ({
     block: { marginTop: spacing.md, marginBottom: spacing.xs },
     title: { ...typography.subtitle, color: colors.ink, marginBottom: spacing.xs, fontSize: 16 },
-    row: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: spacing.sm,
-    },
+    row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     card: {
       flex: 1,
-      minWidth: '46%',
+      minWidth: '100%',
       borderRadius: 12,
       borderWidth: 1,
       borderColor: colors.lineBright,
       backgroundColor: colors.card,
       padding: spacing.sm,
-      minHeight: 44,
     },
     kicker: { ...typography.caption, color: colors.muted, fontSize: 10 },
     value: { ...typography.subtitle, color: colors.gold, fontWeight: '700', marginTop: 2, fontSize: 14 },
-    link: { marginTop: spacing.sm },
+    actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.sm },
+    msg: { ...typography.caption, color: colors.ember, marginTop: spacing.xs },
   }));
 
-  const router = useRouter();
   const goals = useAppStore((s) => s.goals);
-  const [baseRows, setBaseRows] = useState<Omit<ChronoRow, 'tickLabel'>[]>([]);
-  const [display, setDisplay] = useState<ChronoRow[]>([]);
+  const refresh = useAppStore((s) => s.refresh);
+  const [cards, setCards] = useState<ChronoCard[]>([]);
+  const [display, setDisplay] = useState<ChronoCard[]>([]);
   const [tickLive, setTickLive] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [msgs, setMsgs] = useState<Record<string, string>>({});
+  const lock = useRef(false);
 
   const load = useCallback(async () => {
     const active = goals.filter((g) => g.status === 'active');
-    const next: Omit<ChronoRow, 'tickLabel'>[] = [];
+    const next: ChronoCard[] = [];
     const db = await getDb();
 
     const vapeAbst = active.some((g) => g.templateId === 'vape_sessions' && g.kind === 'abstinence');
     if (vapeAbst) {
       const dash = await getVapeTrackerDashboard(db);
+      const claim = dash.claims.find((c) => c.stepsPending > 0);
       next.push({
         id: 'vape',
         label: 'Vape abstinence',
         category: 'vape',
+        kind: 'vape',
         startedAt: dash.active?.startedAt ?? null,
         format: 'vape',
+        tickLabel: '',
+        pendingClaims: dash.claims.reduce((s, c) => s + c.stepsPending, 0),
+        claimSessionId: claim?.sessionId,
+        activeSessionId: dash.active?.id,
       });
     }
 
     const pornAbst = active.some((g) => g.templateId === 'porn_abstinence' && g.kind === 'abstinence');
     if (pornAbst) {
       const dash = await getPornTrackerDashboard(db);
+      const claim = dash.claims.find((c) => c.stepsPending > 0);
       next.push({
         id: 'porn',
         label: 'Sans pornographie',
         category: 'personnel',
+        kind: 'porn',
         startedAt: dash.active?.startedAt ?? null,
         format: 'vape',
+        tickLabel: '',
+        pendingClaims: dash.claims.reduce((s, c) => s + c.stepsPending, 0),
+        claimSessionId: claim?.sessionId,
+        activeSessionId: dash.active?.id,
       });
     }
 
     const alcoholGoal = active.some((g) => g.templateId === 'alcohol_limit');
     if (alcoholGoal) {
       const dash = await getAlcoholAbstinenceDashboard(db);
+      const claim = dash.claims.find((c) => c.stepsPending > 0);
       next.push({
         id: 'alcohol',
         label: 'Abstinence alcool',
         category: 'alcool',
+        kind: 'alcohol',
         startedAt: dash.active?.startedAt ?? null,
         format: 'alcohol',
+        tickLabel: '',
+        pendingClaims: dash.claims.reduce((s, c) => s + c.stepsPending, 0),
+        claimSessionId: claim?.sessionId,
+        activeSessionId: dash.active?.id,
       });
     }
 
     const screenFree = active.some((g) => g.templateId === 'screen_free');
     if (screenFree) {
+      const running = await challengeSessionRepo.getRunningByType(db, 'no_screen');
       next.push({
         id: 'screen',
         label: 'Sans écran',
         category: 'sans_ecran',
-        startedAt: null,
+        kind: 'screen',
+        startedAt: running?.startedUtc ?? null,
         format: 'vape',
+        tickLabel: running ? '' : 'Chrono disponible',
+        pendingClaims: 0,
+        challengeSessionId: running?.id,
+        challengeType: 'no_screen',
       });
     }
 
     const running = await challengeSessionRepo.listAllRunning(db);
     for (const cs of running) {
+      if (cs.type === 'no_screen') continue;
       const label = CHALLENGE_TYPE_LABELS[cs.type] ?? cs.type;
       const cat: HabitCategoryId =
-        cs.type === 'sport'
-          ? 'sport'
-          : cs.type === 'no_screen'
-            ? 'sans_ecran'
-            : cs.type === 'no_porn'
-              ? 'personnel'
-              : 'vape';
-      if (next.some((r) => r.id === `cs:${cs.id}`)) continue;
+        cs.type === 'sport' ? 'sport' : cs.type === 'no_porn' ? 'personnel' : 'vape';
       next.push({
         id: `cs:${cs.id}`,
         label,
         category: cat,
+        kind: 'challenge',
         startedAt: cs.startedUtc,
         format: cs.type === 'no_vape' || cs.type === 'no_porn' ? 'vape' : 'alcohol',
+        tickLabel: '',
+        pendingClaims: 0,
+        challengeSessionId: cs.id,
+        challengeType: cs.type,
       });
     }
 
-    setBaseRows(next);
+    setCards(next);
   }, [goals]);
 
   useFocusEffect(
@@ -147,15 +203,18 @@ export function CampChronoSummaries() {
   );
 
   useEffect(() => {
-    const staticRows = baseRows.map((r) => ({
+    const staticRows = cards.map((r) => ({
       ...r,
-      tickLabel: r.id === 'screen' ? 'Chrono disponible' : formatRow({ ...r, tickLabel: '' }, Date.now()),
+      tickLabel:
+        r.kind === 'screen' && !r.startedAt
+          ? 'Chrono disponible'
+          : formatRow(r, Date.now()),
     }));
     if (!tickLive) {
       setDisplay(staticRows);
       return undefined;
     }
-    const liveRows = baseRows.filter((r) => r.id !== 'screen' && r.startedAt);
+    const liveRows = cards.filter((r) => r.startedAt);
     if (liveRows.length === 0) {
       setDisplay(staticRows);
       return undefined;
@@ -163,48 +222,185 @@ export function CampChronoSummaries() {
     const tick = () => {
       const now = Date.now();
       setDisplay(
-        baseRows.map((r) => ({
+        cards.map((r) => ({
           ...r,
           tickLabel:
-            r.id === 'screen'
+            r.kind === 'screen' && !r.startedAt
               ? 'Chrono disponible'
-              : formatRow({ ...r, tickLabel: '' }, now),
+              : formatRow(r, now),
         })),
       );
     };
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [baseRows, tickLive]);
+  }, [cards, tickLive]);
 
-  if (display.length === 0) return null;
-
-  const openCategory = (category: HabitCategoryId) => {
-    router.push({
-      pathname: '/(tabs)/goals',
-      params: { habitCategory: category },
+  const setMsg = (cardId: string, msg: string | null) => {
+    setMsgs((m) => {
+      const n = { ...m };
+      if (!msg) delete n[cardId];
+      else n[cardId] = msg;
+      return n;
     });
   };
 
+  const runAction = async (cardId: string, fn: () => Promise<string | null>) => {
+    if (lock.current) return;
+    lock.current = true;
+    setBusyId(cardId);
+    try {
+      const msg = await fn();
+      setMsg(cardId, msg);
+      await load();
+      await refresh();
+    } catch (err) {
+      setMsg(cardId, friendlyDbError(err));
+    } finally {
+      lock.current = false;
+      setBusyId(null);
+    }
+  };
+
+  const handleStart = (card: ChronoCard) =>
+    runAction(card.id, async () => {
+      const db = await getDb();
+      if (card.kind === 'vape') {
+        const r = await startVapeMainSession(db);
+        return r.ok ? 'Chrono vape démarré.' : 'Impossible de démarrer (chrono existant ?).';
+      }
+      if (card.kind === 'porn') {
+        const r = await startPornMainSession(db);
+        return r.ok ? 'Chrono démarré.' : 'Impossible de démarrer.';
+      }
+      if (card.kind === 'alcohol') {
+        const r = await startAlcoholAbstinenceSession(db);
+        return r.ok ? 'Abstinence démarrée.' : 'Impossible de démarrer.';
+      }
+      if (card.kind === 'screen') {
+        const r = await startChallengeSession(db, 'no_screen', 30 * 60);
+        return r.ok ? 'Sans écran : chrono lancé.' : 'Un chrono sans écran tourne déjà.';
+      }
+      return 'Action non disponible.';
+    });
+
+  const handleTerminate = (card: ChronoCard) =>
+    runAction(card.id, async () => {
+      const db = await getDb();
+      if (card.kind === 'vape') {
+        const r = await closeVapeMainVoluntary(db);
+        if (!r.ok) return 'Aucun chrono actif ou clôture refusée.';
+        return `Session terminée (${formatVapeDuration(r.durationSec)}).`;
+      }
+      if (card.kind === 'porn') {
+        const r = await closePornMainVoluntary(db);
+        if (!r.ok) return 'Aucun chrono actif.';
+        return `Session terminée (${formatVapeDuration(r.durationSec)}).`;
+      }
+      if (card.kind === 'alcohol') {
+        const r = await closeAlcoholAbstinenceVoluntary(db);
+        if (!r.ok) return 'Aucun chrono actif.';
+        return `Session terminée.`;
+      }
+      if (card.kind === 'screen' && card.challengeSessionId) {
+        const r = await completeScreenChallenge(db, card.challengeSessionId, true);
+        return r.ok ? 'Session sans écran validée.' : 'Clôture impossible.';
+      }
+      if (card.kind === 'challenge' && card.challengeSessionId) {
+        const r = await completeVapeChallenge(db, card.challengeSessionId);
+        return r.ok ? 'Défi terminé.' : 'Clôture impossible.';
+      }
+      return null;
+    });
+
+  const handleCancel = (card: ChronoCard) =>
+    runAction(card.id, async () => {
+      const db = await getDb();
+      if (card.kind === 'vape' && card.activeSessionId) {
+        const r = await voidVapeSession(db, card.activeSessionId);
+        return r.ok ? 'Chrono annulé.' : 'Annulation refusée (paliers validés ?).';
+      }
+      if (card.kind === 'porn' && card.activeSessionId) {
+        const r = await voidPornSession(db, card.activeSessionId);
+        return r.ok ? 'Chrono annulé.' : 'Annulation refusée.';
+      }
+      if (card.kind === 'alcohol' && card.activeSessionId) {
+        const r = await voidAlcoholAbstinenceSession(db, card.activeSessionId);
+        return r.ok ? 'Chrono annulé.' : 'Annulation refusée.';
+      }
+      if (card.challengeSessionId) {
+        const r = await interruptVapeChallenge(db, card.challengeSessionId);
+        return r.ok ? 'Défi interrompu.' : 'Interruption impossible.';
+      }
+      return 'Rien à annuler.';
+    });
+
+  const handleClaim = (card: ChronoCard) =>
+    runAction(card.id, async () => {
+      if (!card.claimSessionId) return 'Aucun palier à récupérer.';
+      const db = await getDb();
+      if (card.kind === 'vape') {
+        const r = await claimVapeRewards(db, { confirmed: true, sessionId: card.claimSessionId });
+        if (r.ok) {
+          notifyChronoGoldClaim('💨', 'Palier vape', r.grantedGold, { detail: r.message });
+          return r.message;
+        }
+        return 'Rien à récupérer pour cette période.';
+      }
+      if (card.kind === 'porn') {
+        const r = await claimPornRewards(db, { confirmed: true, sessionId: card.claimSessionId });
+        if (r.ok) {
+          notifyChronoGoldClaim('🔒', 'Palier', r.grantedGold, { detail: r.message });
+          return r.message;
+        }
+        return 'Rien à récupérer.';
+      }
+      if (card.kind === 'alcohol') {
+        const r = await claimAlcoholAbstinenceRewards(db, { confirmed: true, sessionId: card.claimSessionId });
+        if (r.ok) {
+          notifyChronoGoldClaim('🍷', 'Palier abstinence', r.grantedGold, { detail: r.message });
+          return r.message;
+        }
+        return 'Rien à récupérer.';
+      }
+      return null;
+    });
+
+  if (display.length === 0) return null;
+
   return (
     <View style={styles.block}>
-      <Text style={styles.title}>Chronos abstinence</Text>
-      <View style={styles.row}>
-        {display.map((r) => (
-          <Pressable
-            key={r.id}
-            style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }]}
-            accessibilityRole="button"
-            onPress={() => openCategory(r.category)}
-          >
+      <Text style={styles.title}>Chronos actifs</Text>
+      {display.map((r) => {
+        const busy = busyId === r.id;
+        const active = !!r.startedAt;
+        return (
+          <View key={r.id} style={styles.card}>
             <Text style={styles.kicker}>{r.label}</Text>
             <Text style={styles.value}>{r.tickLabel}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <View style={styles.link}>
-        <SecondaryLink label="Quêtes — chronos complets" onPress={() => router.push('/(tabs)/goals')} />
-      </View>
+            {r.pendingClaims > 0 ? (
+              <Body muted>
+                {r.pendingClaims} palier(s) à récupérer
+              </Body>
+            ) : null}
+            <View style={styles.actions}>
+              {!active ? (
+                <Button label="Démarrer" compact onPress={() => void handleStart(r)} disabled={busy} />
+              ) : null}
+              {active ? (
+                <Button label="Terminer" compact onPress={() => void handleTerminate(r)} disabled={busy} />
+              ) : null}
+              {r.pendingClaims > 0 && r.claimSessionId ? (
+                <Button label="Récupérer points" compact onPress={() => void handleClaim(r)} disabled={busy} />
+              ) : null}
+              {active ? (
+                <Button label="Annuler" compact variant="ghost" onPress={() => void handleCancel(r)} disabled={busy} />
+              ) : null}
+            </View>
+            {msgs[r.id] ? <Text style={styles.msg}>{msgs[r.id]}</Text> : null}
+          </View>
+        );
+      })}
     </View>
   );
 }

@@ -20,10 +20,23 @@ export type JournalDayFilters = {
   includePoints: boolean;
   includeAchievements: boolean;
   includeNotes: boolean;
+  includeMissions: boolean;
+  includeRoutines: boolean;
+  includeCorrections: boolean;
+};
+
+export const DEFAULT_JOURNAL_DAY_FILTERS: JournalDayFilters = {
+  includeTrackers: true,
+  includePoints: true,
+  includeAchievements: true,
+  includeNotes: true,
+  includeMissions: true,
+  includeRoutines: true,
+  includeCorrections: true,
 };
 
 export type JournalDayEntry = {
-  kind: 'note' | 'points' | 'achievement' | 'tracker';
+  kind: 'note' | 'points' | 'achievement' | 'tracker' | 'mission' | 'routine' | 'correction';
   id: string;
   title: string;
   detail?: string;
@@ -56,16 +69,84 @@ export async function aggregateJournalDay(
     }
   }
 
-  if (filters.includePoints) {
+  if (filters.includePoints || filters.includeCorrections) {
     const rows = await lifestylePointsRepo.listForLocalDate(db, localDate, tz, dayStart);
     for (const r of rows) {
+      const isCorrection =
+        r.origin.toLowerCase().includes('correction') ||
+        r.origin.toLowerCase().includes('compensation') ||
+        r.amount < 0;
+      if (isCorrection && !filters.includeCorrections) continue;
+      if (!isCorrection && !filters.includePoints) continue;
       const sign = r.amount >= 0 ? '+' : '';
       entries.push({
-        kind: 'points',
+        kind: isCorrection ? 'correction' : 'points',
         id: r.idempotencyKey,
         title: `${sign}${r.amount} points`,
         detail: r.origin,
         at: r.occurredAt,
+      });
+    }
+  }
+
+  if (filters.includeMissions) {
+    const claims = await db.getAllAsync<{ id: string; instance_id: string; claimed_at: string; source: string }>(
+      `SELECT id, instance_id, claimed_at, source FROM quest_evidence_claims`,
+    );
+    for (const c of claims) {
+      const day = localDateWithDayStart(new Date(c.claimed_at), dayStart, tz);
+      if (day !== localDate) continue;
+      entries.push({
+        kind: 'mission',
+        id: c.id,
+        title: 'Mission validée',
+        detail: c.source,
+        at: c.claimed_at,
+      });
+    }
+    try {
+      const personal = await db.getAllAsync<{ id: string; completed_at: string; title: string }>(
+        `SELECT h.id, h.completed_at, d.title
+         FROM personal_quest_history h
+         JOIN personal_quest_definitions d ON d.id = h.definition_id
+         WHERE h.completed_at IS NOT NULL`,
+      );
+      for (const p of personal) {
+        const day = localDateWithDayStart(new Date(p.completed_at), dayStart, tz);
+        if (day !== localDate) continue;
+        entries.push({
+          kind: 'mission',
+          id: `pq:${p.id}`,
+          title: `Objectif perso — ${p.title}`,
+          at: p.completed_at,
+        });
+      }
+    } catch {
+      /* table absente */
+    }
+  }
+
+  if (filters.includeRoutines) {
+    const runs = await db.getAllAsync<{
+      id: string;
+      routine_id: string;
+      completed_at: string | null;
+      started_at: string;
+    }>(
+      `SELECT id, routine_id, completed_at, started_at FROM lifestyle_routine_runs WHERE local_date = ?`,
+      localDate,
+    );
+    for (const run of runs) {
+      const routine = await db.getFirstAsync<{ name: string; icon: string }>(
+        `SELECT name, icon FROM lifestyle_routines WHERE id = ?`,
+        run.routine_id,
+      );
+      entries.push({
+        kind: 'routine',
+        id: run.id,
+        title: `Routine ${routine?.icon ?? ''} ${routine?.name ?? ''}`.trim(),
+        detail: run.completed_at ? 'Terminée' : 'En cours',
+        at: run.completed_at ?? run.started_at,
       });
     }
   }

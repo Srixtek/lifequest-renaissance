@@ -18,19 +18,19 @@ export async function isLifestyleResetInProgress(db: Db): Promise<boolean> {
   return row?.value === '1';
 }
 
-async function runResetTransaction(db: Db): Promise<void> {
-  await db.runAsync(
+async function runResetTransaction(conn: Db): Promise<void> {
+  await conn.runAsync(
     `INSERT INTO story_flags (key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
     RESET_BUSY_FLAG,
   );
   try {
-    await wipeUserDataTables(db);
-    await db.runAsync(
+    await wipeUserDataTables(conn);
+    await conn.runAsync(
       `INSERT INTO story_flags (key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
       VOLUNTARY_RESET_FLAG,
     );
   } finally {
-    await db.runAsync(`DELETE FROM story_flags WHERE key = ?`, RESET_BUSY_FLAG);
+    await conn.runAsync(`DELETE FROM story_flags WHERE key = ?`, RESET_BUSY_FLAG);
   }
 }
 
@@ -43,8 +43,8 @@ export async function voluntaryLifestyleDataReset(db: Db, confirmation: string):
     throw new LifestyleResetRejectedError('Confirmation incorrecte.');
   }
   if (typeof db.withExclusiveTransactionAsync === 'function') {
-    await db.withExclusiveTransactionAsync(async () => {
-      await runResetTransaction(db);
+    await db.withExclusiveTransactionAsync(async (tx) => {
+      await runResetTransaction(tx as Db);
     });
     return;
   }

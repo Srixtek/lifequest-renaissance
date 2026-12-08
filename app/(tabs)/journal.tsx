@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Body, Button, Chip, Field, TabScrollView } from '@/src/design-system/ui';
 import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
@@ -10,9 +10,11 @@ import { useAppStore } from '@/src/state/appStore';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import {
   aggregateJournalDay,
+  DEFAULT_JOURNAL_DAY_FILTERS,
   type JournalDayEntry,
   type JournalDayFilters,
 } from '@/src/domain/services/journalDayAggregateService';
+import { addDays } from '@/src/domain/rules/dates';
 
 export default function JournalTabScreen() {
   const today = useAppStore((s) => s.today);
@@ -22,23 +24,27 @@ export default function JournalTabScreen() {
     title: { color: colors.ink, fontWeight: '600' },
     detail: { color: colors.muted, marginTop: 4 },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginVertical: spacing.sm },
+    navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: spacing.sm },
+    navBtn: { color: colors.ember, fontWeight: '700' },
+    dayLabel: { color: colors.ink, fontWeight: '700' },
   }));
 
   const [body, setBody] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
+  const [viewDate, setViewDate] = useState(today);
+  const [search, setSearch] = useState('');
   const [dayEntries, setDayEntries] = useState<JournalDayEntry[]>([]);
-  const [filters, setFilters] = useState<JournalDayFilters>({
-    includeTrackers: true,
-    includePoints: true,
-    includeAchievements: true,
-    includeNotes: true,
-  });
+  const [filters, setFilters] = useState<JournalDayFilters>(DEFAULT_JOURNAL_DAY_FILTERS);
+
+  useEffect(() => {
+    setViewDate(today);
+  }, [today]);
 
   const reload = useCallback(async () => {
-    if (!LIFESTYLE_PRODUCT || !today) return;
+    if (!LIFESTYLE_PRODUCT || !viewDate) return;
     const db = await getDb();
-    setDayEntries(await aggregateJournalDay(db, today, filters));
-  }, [today, filters]);
+    setDayEntries(await aggregateJournalDay(db, viewDate, filters));
+  }, [viewDate, filters]);
 
   useFocusEffect(
     useCallback(() => {
@@ -54,33 +60,60 @@ export default function JournalTabScreen() {
     setFilters((f) => ({ ...f, [key]: !f[key] }));
   };
 
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return dayEntries;
+    return dayEntries.filter(
+      (e) => e.title.toLowerCase().includes(q) || (e.detail ?? '').toLowerCase().includes(q),
+    );
+  }, [dayEntries, search]);
+
   return (
     <TabScrollView header={<TabWalletTitleBar title="Journal" />}>
-      <Body muted>
-        Journée du {today} — activités, points et notes (lecture depuis les services existants, sans doublon SQLite).
-      </Body>
-
       {LIFESTYLE_PRODUCT ? (
         <>
+          <View style={styles.navRow}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setViewDate((d) => addDays(d, -1))}
+            >
+              <Text style={styles.navBtn}>← Jour préc.</Text>
+            </Pressable>
+            <Text style={styles.dayLabel}>{viewDate}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setViewDate((d) => addDays(d, 1))}
+              disabled={viewDate >= today}
+            >
+              <Text style={[styles.navBtn, viewDate >= today && { opacity: 0.4 }]}>Jour suiv. →</Text>
+            </Pressable>
+          </View>
+          <Field value={search} onChangeText={setSearch} placeholder="Rechercher dans la journée…" />
           <View style={styles.chipRow}>
             <Chip label="Activités" selected={filters.includeTrackers} onPress={() => toggleFilter('includeTrackers')} />
+            <Chip label="Missions" selected={filters.includeMissions} onPress={() => toggleFilter('includeMissions')} />
+            <Chip label="Routines" selected={filters.includeRoutines} onPress={() => toggleFilter('includeRoutines')} />
             <Chip label="Points" selected={filters.includePoints} onPress={() => toggleFilter('includePoints')} />
+            <Chip label="Corrections" selected={filters.includeCorrections} onPress={() => toggleFilter('includeCorrections')} />
             <Chip label="Succès" selected={filters.includeAchievements} onPress={() => toggleFilter('includeAchievements')} />
             <Chip label="Notes" selected={filters.includeNotes} onPress={() => toggleFilter('includeNotes')} />
           </View>
-          {dayEntries.length === 0 ? (
-            <Body muted>Rien à afficher pour ces filtres.</Body>
+          {filtered.length === 0 ? (
+            <Body muted>Rien à afficher pour cette journée et ces filtres.</Body>
           ) : (
-            dayEntries.map((e) => (
+            filtered.map((e) => (
               <View key={e.id} style={styles.row}>
                 <Text style={styles.title}>{e.title}</Text>
                 {e.detail ? <Text style={styles.detail}>{e.detail}</Text> : null}
+                {e.at ? <Text style={styles.detail}>{new Date(e.at).toLocaleTimeString('fr-FR')}</Text> : null}
               </View>
             ))
           )}
           <View style={{ height: spacing.lg }} />
         </>
-      ) : null}
+      ) : (
+        <Body muted>Chronologie Lifestyle : onglet actif uniquement en produit Lifestyle.</Body>
+      )}
 
       <Body muted>Facultatif. Tes notes restent sur cet appareil.</Body>
       <View style={{ height: spacing.md }} />
@@ -100,7 +133,7 @@ export default function JournalTabScreen() {
           }
           if (!body.trim()) return;
           const db = await getDb();
-          await addJournalEntry(db, today, body.trim(), null);
+          await addJournalEntry(db, viewDate, body.trim(), null);
           setBody('');
           setMsg('Entrée enregistrée.');
           await reload();

@@ -169,9 +169,9 @@ export function BilanViewTabs({
   onChange: (v: 'overview' | 'calendar' | 'category') => void;
 }) {
   const tabs: { id: 'overview' | 'calendar' | 'category'; label: string }[] = [
-    { id: 'overview', label: "Vue d'ensemble" },
+    { id: 'overview', label: 'Aperçu' },
     { id: 'calendar', label: 'Calendrier' },
-    { id: 'category', label: 'Stats catégorie' },
+    { id: 'category', label: 'Statistiques' },
   ];
   return (
     <View style={styles.tabRow}>

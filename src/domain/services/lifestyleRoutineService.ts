@@ -3,6 +3,8 @@ import { nowIso } from '../rules/dates';
 import * as routinesRepo from '../../data/db/repositories/lifestyleRoutinesRepo';
 import type { LifestyleRoutineStepRow, RoutineStepType } from '../../data/db/repositories/lifestyleRoutinesRepo';
 import { evaluateLifestyleAchievements } from './lifestyleAchievementService';
+import { assertLifestyleWritesAllowed } from './lifestyleWriteGuard';
+import { verifyRoutineStepProof } from './routineStepProofService';
 
 export type RoutineStepInput = {
   stepType: RoutineStepType;
@@ -146,9 +148,20 @@ export async function getOrStartRun(db: Db, routineId: string, localDate: string
   return run!;
 }
 
-export async function completeRoutineStep(db: Db, runId: string, stepId: string): Promise<void> {
+export async function completeRoutineStep(
+  db: Db,
+  runId: string,
+  stepId: string,
+  opts?: { localDate?: string; step?: LifestyleRoutineStepRow; skipProof?: boolean },
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  await assertLifestyleWritesAllowed(db);
+  if (!opts?.skipProof && opts?.step && opts.localDate) {
+    const proof = await verifyRoutineStepProof(db, opts.step, opts.localDate);
+    if (!proof.ok) return proof;
+  }
   const at = nowIso();
   await routinesRepo.markStepDone(db, runId, stepId, at);
+  return { ok: true };
 }
 
 export async function tryCompleteRoutine(db: Db, runId: string, routineId: string): Promise<boolean> {

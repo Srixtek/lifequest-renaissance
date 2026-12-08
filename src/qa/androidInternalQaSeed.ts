@@ -77,8 +77,15 @@ const SEVEN_HABIT_TEMPLATES: readonly [string, string][] = [
 
 let seedPromise: Promise<void> | null = null;
 
+function isFreshInternalQaGoalSet(goals: Awaited<ReturnType<typeof goalRepo.listGoals>>): boolean {
+  if (goals.length === 0) return true;
+  const qaIds = new Set(SEVEN_HABIT_TEMPLATES.map(([, id]) => id));
+  return goals.every((g) => qaIds.has(g.id));
+}
+
 async function seedSevenHabits(db: Db) {
   const existing = await goalRepo.listGoals(db);
+  if (!isFreshInternalQaGoalSet(existing)) return;
   if (existing.length >= 7) return;
   for (const [templateId, goalId] of SEVEN_HABIT_TEMPLATES) {
     const already = existing.some((g) => g.id === goalId);
@@ -99,7 +106,8 @@ export async function ensureAndroidInternalQaSeed(classId: ClassId = 'rodeur', c
     if (await wasVoluntaryReset(db)) return;
     const profile = await profileRepo.getProfile(db);
     const mark = profile?.pseudo === INTERNAL_QA_PROFILE_PSEUDO;
-    if (!profile || !profile.onboardingDone || !mark) {
+    const maySeedProfile = !profile || mark;
+    if (maySeedProfile && (!profile || !profile.onboardingDone || !mark)) {
       await profileRepo.upsertProfile(db, {
         id: profile?.id ?? 'profile_internal_qa',
         pseudo: INTERNAL_QA_PROFILE_PSEUDO,
