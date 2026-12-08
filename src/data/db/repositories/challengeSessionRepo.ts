@@ -26,6 +26,13 @@ function mapRow(r: Record<string, unknown>): ChallengeSession {
   };
 }
 
+export async function listAllRunning(db: Conn): Promise<ChallengeSession[]> {
+  const rows = await db.getAllAsync<Record<string, unknown>>(
+    `SELECT * FROM challenge_sessions WHERE state = 'running' ORDER BY started_utc ASC`,
+  );
+  return rows.map(mapRow);
+}
+
 export async function getRunningByType(db: Conn, type: ChallengeType): Promise<ChallengeSession | null> {
   const row = await db.getFirstAsync<Record<string, unknown>>(
     `SELECT * FROM challenge_sessions WHERE type = ? AND state = 'running' LIMIT 1`,

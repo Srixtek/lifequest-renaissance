@@ -71,6 +71,7 @@ export const TABLES = [
   'real_action_policy_versions',
   'gold_compensation_debt',
   'economy_compensation_traces',
+  'lifestyle_points_ledger',
 ] as const;
 
 /** Tables dont l'absence ou l'échec de lecture doit faire échouer l'export. */

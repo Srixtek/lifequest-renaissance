@@ -18,6 +18,12 @@ import type { RenewableQuestRow } from '../../data/db/repositories/renewableQues
 import * as personalQuestRepo from '../../data/db/repositories/personalQuestRepo';
 import { PERSONAL_QUEST_TEMPLATE_ID, templateForPersonalRow } from './personalQuestTemplates';
 import { onPersonalQuestClaimed } from './personalQuestService';
+import { LIFESTYLE_PRODUCT } from '../../config/lifestyleProduct';
+import {
+  creditLifestylePersonalQuest,
+  creditLifestyleRenewableGrant,
+} from './lifestylePointsService';
+import { requestLifestylePointsSync } from './lifestylePointsUiSync';
 import { creditGoldFromLifestyleActivity, creditInserted } from '../economy/walletCreditPolicy';
 import { parsePersonalQuestMeta } from './personalQuestEvidence';
 import * as goalRepo from '../../data/db/repositories/goalRepo';
@@ -745,11 +751,41 @@ export async function claimRenewableQuest(
         capped = Math.max(0, RENEWABLE_GOLD_DAILY_CAP - earnedToday);
       }
       await applyRenewableCredit(capped);
+      if (LIFESTYLE_PRODUCT && capped > 0) {
+        const pts = await creditLifestyleRenewableGrant(tx, {
+          instanceId,
+          amount: capped,
+          title: template.title,
+          occurredAt: at,
+          createdAt: at,
+        });
+        if (pts > 0) {
+          payout = pts;
+          requestLifestylePointsSync();
+        }
+      }
     } else if (row.templateId === PERSONAL_QUEST_TEMPLATE_ID) {
       const dayStart = utcDayStart(now);
       const earnedToday = await getSharedGoldEarnedToday(tx, dayStart);
       const grant = computeSharedGoldGrant(template.rewardGold, earnedToday);
       await applyRenewableCredit(grant);
+      if (LIFESTYLE_PRODUCT) {
+        const pMeta = parsePersonalQuestMeta(progressJson);
+        const def = pMeta ? await personalQuestRepo.getDefinition(tx, pMeta.personalDefId) : null;
+        if (def) {
+          const pts = await creditLifestylePersonalQuest(tx, {
+            instanceId,
+            difficulty: def.difficulty,
+            title: def.title,
+            occurredAt: at,
+            createdAt: at,
+          });
+          if (pts > 0) {
+            payout = pts;
+            requestLifestylePointsSync();
+          }
+        }
+      }
     } else if (dailyEvidence) {
       const bonusDetail = await creditQuestBonusDetailed(tx, {
         instanceId,
@@ -774,6 +810,19 @@ export async function claimRenewableQuest(
         capped = Math.max(0, RENEWABLE_GOLD_DAILY_CAP - earnedToday);
       }
       await applyRenewableCredit(capped);
+      if (LIFESTYLE_PRODUCT && capped > 0) {
+        const pts = await creditLifestyleRenewableGrant(tx, {
+          instanceId,
+          amount: capped,
+          title: template.title,
+          occurredAt: at,
+          createdAt: at,
+        });
+        if (pts > 0) {
+          payout = pts;
+          requestLifestylePointsSync();
+        }
+      }
     }
     if (dailyEvidence) {
       await insertEvidenceClaim(tx, {

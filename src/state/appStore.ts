@@ -15,6 +15,9 @@ import {
   reconcileProgressionOnStartup,
 } from '../domain/services/progressionIntegrityService';
 import { registerProgressionEconomySync } from '../domain/services/progressionUiSync';
+import { registerLifestylePointsSync } from '../domain/services/lifestylePointsUiSync';
+import { getLifestylePointsTotal } from '../domain/services/lifestylePointsService';
+import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 import { resumePendingRestoreIfAny } from '../domain/services/restoreProtocolService';
 import { useThemeStore } from './themeStore';
 
@@ -28,6 +31,7 @@ interface AppState {
   character: CharacterProgress | null;
   goldBalance: number;
   shardBalance: number;
+  lifestylePointsTotal: number;
   today: string;
   todayTracking: Record<string, TrackingEvent | null>;
   bootstrap: () => Promise<void>;
@@ -47,6 +51,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   character: null,
   goldBalance: 0,
   shardBalance: 0,
+  lifestylePointsTotal: 0,
   today: localDateWithDayStart(new Date(), 4),
   todayTracking: {},
   bootstrap: async () => {
@@ -54,9 +59,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     const restoreResume = await resumePendingRestoreIfAny(db);
     if (restoreResume.resumed && restoreResume.message) {
       console.warn('[backup]', restoreResume.message);
-    }
-    if (isAndroidInternalQaBuild()) {
-      await ensureAndroidInternalQaSeed(undefined, db);
     }
     await useThemeStore.getState().hydrate();
     if (restoreResume.corruptJournal) {
@@ -66,6 +68,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       console.error('[backup]', msg);
       set({ ready: true, recoveryBlocked: true, recoveryMessage: msg });
       return;
+    }
+    if (isAndroidInternalQaBuild()) {
+      await ensureAndroidInternalQaSeed(undefined, db);
     }
     await reconcileProgressionOnStartup(db);
     await reconcileAllHabitProjectionsFromTrackers(db);
@@ -79,10 +84,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     const db = await getDb();
     const snap = await loadEconomySnapshot(db);
     if (seq !== economyRefreshSeq) return;
+    const lifestylePointsTotal = LIFESTYLE_PRODUCT ? await getLifestylePointsTotal(db) : 0;
     set({
       character: snap.character,
       goldBalance: snap.goldBalance,
       shardBalance: snap.shardBalance,
+      lifestylePointsTotal,
     });
   },
   refresh: async () => {
@@ -97,6 +104,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     for (const g of goals) {
       todayTracking[g.id] = await goalRepo.getTracking(db, g.id, today);
     }
+    const lifestylePointsTotal = LIFESTYLE_PRODUCT ? await getLifestylePointsTotal(db) : 0;
     if (seq !== economyRefreshSeq) return;
     set({
       profile,
@@ -104,6 +112,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       character,
       goldBalance: snap.goldBalance,
       shardBalance: snap.shardBalance,
+      lifestylePointsTotal,
       today,
       todayTracking,
     });
@@ -111,3 +120,4 @@ export const useAppStore = create<AppState>((set, get) => ({
 }));
 
 registerProgressionEconomySync(() => useAppStore.getState().refreshEconomy());
+registerLifestylePointsSync(() => useAppStore.getState().refreshEconomy());

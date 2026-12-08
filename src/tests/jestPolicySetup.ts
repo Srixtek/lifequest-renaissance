@@ -1,11 +1,23 @@
 import { __setPolicyActivatedAtForTests } from '../domain/services/realActionPolicyActivation';
 
-/** Suites économie / XP historiques : comportement pré-Lifestyle (crédits wallet actifs). */
-process.env.EXPO_PUBLIC_LIFESTYLE_PRODUCT = '0';
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn(), setParams: jest.fn() }),
+  useFocusEffect: (fn: () => void | (() => void)) => fn(),
+  useLocalSearchParams: () => ({}),
+  useSegments: () => [],
+  Link: ({ children }: { children: unknown }) => children,
+  Redirect: () => null,
+  Stack: { Screen: () => null },
+}));
 
-/** Désactive les récompenses d'action réelle dans les suites historiques (dates de test en 2026). */
+const jestLifestyle = process.env.JEST_LIFESTYLE_PRODUCT === '1';
+
+/** CI Lifestyle 02 : produit motivation ; sinon suites économie historiques. */
+process.env.EXPO_PUBLIC_LIFESTYLE_PRODUCT = jestLifestyle ? '1' : '0';
+
+/** Politique réelle active en mode Lifestyle CI ; désactivée pour suites RPG archivées. */
 beforeAll(() => {
-  __setPolicyActivatedAtForTests('2099-01-01T00:00:00.000Z');
+  __setPolicyActivatedAtForTests(jestLifestyle ? '2020-01-01T00:00:00.000Z' : '2099-01-01T00:00:00.000Z');
 });
 afterAll(() => {
   __setPolicyActivatedAtForTests(null);

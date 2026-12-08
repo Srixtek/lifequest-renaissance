@@ -11,6 +11,8 @@ import { getPornTrackerDashboard } from '../domain/services/pornTrackerService';
 import { getAlcoholAbstinenceDashboard } from '../domain/services/alcoholAbstinenceService';
 import type { HabitCategoryId } from '../domain/models/types';
 import { SecondaryLink } from './ui';
+import * as challengeSessionRepo from '../data/db/repositories/challengeSessionRepo';
+import { CHALLENGE_TYPE_LABELS } from '../domain/models/challengeSession';
 
 type ChronoRow = {
   id: string;
@@ -109,6 +111,27 @@ export function CampChronoSummaries() {
         category: 'sans_ecran',
         startedAt: null,
         format: 'vape',
+      });
+    }
+
+    const running = await challengeSessionRepo.listAllRunning(db);
+    for (const cs of running) {
+      const label = CHALLENGE_TYPE_LABELS[cs.type] ?? cs.type;
+      const cat: HabitCategoryId =
+        cs.type === 'sport'
+          ? 'sport'
+          : cs.type === 'no_screen'
+            ? 'sans_ecran'
+            : cs.type === 'no_porn'
+              ? 'personnel'
+              : 'vape';
+      if (next.some((r) => r.id === `cs:${cs.id}`)) continue;
+      next.push({
+        id: `cs:${cs.id}`,
+        label,
+        category: cat,
+        startedAt: cs.startedUtc,
+        format: cs.type === 'no_vape' || cs.type === 'no_porn' ? 'vape' : 'alcohol',
       });
     }
 

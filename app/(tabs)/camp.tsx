@@ -21,6 +21,8 @@ import { HABIT_CATEGORIES } from '@/src/data/content/habitCategories';
 import { HabitCategoryIcon } from '@/src/design-system/HabitCategoryIcon';
 import { DailyQuestsBlock } from '@/src/design-system/DailyQuestsBlock';
 import type { DailyOpenRoute } from '@/src/domain/services/dailyQuestNavigation';
+import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
+import { localDateWithDayStart } from '@/src/domain/rules/dates';
 
 function todayStatusLabel(
   goal: GoalDefinition,
@@ -61,6 +63,7 @@ export default function CampScreen() {
   realm: { ...typography.label, color: colors.gold },
   pseudo: { ...typography.hero, color: colors.ink, marginTop: 4 },
   welcomeLine: { ...typography.caption, color: colors.muted, marginTop: 2, marginBottom: spacing.xs },
+  dateLine: { ...typography.caption, color: colors.muted, marginBottom: spacing.xs },
   sectionTitle: { ...typography.title, color: colors.ink, marginTop: spacing.sm, fontSize: 17, lineHeight: 22 },
   quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xs },
   compactBlock: { gap: spacing.xs, marginBottom: spacing.sm },
@@ -82,6 +85,7 @@ export default function CampScreen() {
   const goals = useAppStore((s) => s.goals);
   const todayTracking = useAppStore((s) => s.todayTracking);
   const refresh = useAppStore((s) => s.refresh);
+  const todayLabel = useAppStore((s) => s.today);
   const [vapeDelayMin, setVapeDelayMin] = useState<number | null>(null);
   const [vapeRunning, setVapeRunning] = useState(false);
   const [whatToDo, setWhatToDo] = useState<WhatToDoNow | null>(null);
@@ -108,6 +112,7 @@ export default function CampScreen() {
 
   const showChronoSummaries = useMemo(
     () =>
+      LIFESTYLE_PRODUCT ||
       vapeAbstinenceMode ||
       activeGoals.some(
         (g) =>
@@ -202,6 +207,15 @@ export default function CampScreen() {
             <Text style={styles.settingsBtnText}>⚙ Paramètres</Text>
           </Pressable>
           <View style={styles.heroOverlay}>
+            <Text style={styles.dateLine}>
+              {todayLabel
+                ? new Date(`${todayLabel}T12:00:00`).toLocaleDateString('fr-FR', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                  })
+                : localDateWithDayStart(new Date(), profile?.dayStartHour ?? 4, profile?.timezone)}
+            </Text>
             <Text style={styles.pseudo}>{profile?.pseudo ?? 'Bienvenue'}</Text>
             <Text style={styles.welcomeLine}>Habitudes, objectifs et journal — hors ligne</Text>
           </View>
@@ -283,7 +297,7 @@ export default function CampScreen() {
         ) : null}
         </View>
 
-        <CollapsibleSection title="Objectifs du jour" hint="Réclamables, en cours, disponibles" defaultOpen={false}>
+        <CollapsibleSection title="Missions du jour" hint="Jusqu&apos;à 3 réclamables" defaultOpen>
           <DailyQuestsBlock onOpenActivity={openDailyFromCamp} />
         </CollapsibleSection>
 
