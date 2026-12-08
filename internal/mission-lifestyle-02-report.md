@@ -7,7 +7,7 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 | | |
 |--|--|
 | Branche | `v1/lifestyle-02` |
-| HEAD | `b5e79f507222b7413dcee316378d2232297263dd` |
+| HEAD | `24e742dddeb1c9c5d697316d70221c264b145333` (feature `b5e79f5`) |
 | PR | **#88** (empilée sur **#87**, base `v1/lifestyle-01` @ `c56ab08`) |
 
 ## Livré
@@ -18,7 +18,7 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 - **Accueil** : date du jour, chronos étendus, missions du jour ouvertes par défaut.
 - **LOT 0** : seed internal QA sans RPG ; `recoveryBlocked` avant seed ; tests `v1-lifestyle-02`.
 
-## Tests automatisés (CI run #26 @ `b5e79f5`)
+## Tests automatisés (CI run #27 @ `24e742d`, feature `b5e79f5`)
 
 | Gate | Résultat |
 |------|----------|
@@ -38,16 +38,16 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 | versionCode | **1108** |
 | Package | `lifequest.renaissance.internalqa` |
 | draft / prerelease | **false** / **false** |
-| Taille APK | **111 082 813** octets (~106 MiB) |
+| Taille APK | **111 082 809** octets (~106 MiB) |
 
 | Lien | URL |
 |------|-----|
 | Release | https://github.com/Srixtek/lifequest-renaissance/releases/tag/v0.2.0-lifestyle.2-qa |
 | APK direct | https://github.com/Srixtek/lifequest-renaissance/releases/download/v0.2.0-lifestyle.2-qa/lifequest-internalqa-v0.2.0-lifestyle.2-qa.apk |
 
-**SHA-256 (curl release, 2026-12-08 heure Paris)** : `9b6850821431808756cf40f12f778c30599b23ecb5c0b7a243c3c6652e6f21c8`
+**SHA-256 (curl release, 8 déc. 2026 heure Paris, run #27)** : `de44a4238648fb4190acac028ee365ea2ec512ebbca26a7adfa5cb8b257e0b5d`
 
-**CI** : [Android Internal QA run #26](https://github.com/Srixtek/lifequest-renaissance/actions/runs/48060872342) — **succès** sur `b5e79f5`.
+**CI** : [Android Internal QA run #27](https://github.com/Srixtek/lifequest-renaissance/actions/runs/48065593566) — **succès** (build + smoke + publish). Run #26 @ `b5e79f5` : premier publish identique.
 
 ## Captures Android (émulateur CI)
 
