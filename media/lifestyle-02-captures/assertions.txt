@@ -1,0 +1,33 @@
+[android-internal-smoke] === diagnostic pré-UI ===
+[android-internal-smoke] Émulateur prêt (boot_completed=1)
+GOAL-1 PASS
+[android-internal-smoke] Main activity: lifequest.renaissance.internalqa/.MainActivity
+[android-internal-smoke] Lancement lifequest.renaissance.internalqa/.MainActivity
+[android-internal-smoke] WARN: foreground ne contient pas lifequest.renaissance.internalqa (boot lent ou overlay?)
+[android-internal-smoke] Boot camp repère: Que faire maintenant
+GOAL-2 PASS
+[android-internal-smoke] Deep link lifequest://tools/challenges
+[android-internal-smoke] ASSERT chronos
+[android-internal-smoke] tap-tab habits indisponible — deep link
+[android-internal-smoke] Deep link lifequest://habits
+[android-internal-smoke] ASSERT 7 habitudes
+[android-internal-smoke] tap-tab objectives indisponible — deep link
+[android-internal-smoke] Deep link lifequest://objectives
+[android-internal-smoke] ASSERT objectifs
+[android-internal-smoke] tap-tab journal indisponible — deep link
+[android-internal-smoke] Deep link lifequest://journal
+[android-internal-smoke] ASSERT journal
+[android-internal-smoke] tap-tab stats indisponible — deep link
+[android-internal-smoke] Deep link lifequest://stats
+[android-internal-smoke] ASSERT bilan
+[android-internal-smoke] ASSERT accueil sans wallet RPG
+GOAL-3 PASS
+[android-internal-smoke] OFFLINE — wifi/data off
+[android-internal-smoke] Lancement lifequest.renaissance.internalqa/.MainActivity
+[android-internal-smoke] ASSERT offline — app utilisable
+[android-internal-smoke] FORCE-CLOSE + relance
+[android-internal-smoke] Lancement lifequest.renaissance.internalqa/.MainActivity
+[android-internal-smoke] ASSERT force-close OK
+GOAL-4 PASS
+[android-internal-smoke] Smoke OK — pid 7423
+[android-internal-smoke] Artefacts: /home/runner/work/lifequest-renaissance/lifequest-renaissance/android-internal-artifacts
