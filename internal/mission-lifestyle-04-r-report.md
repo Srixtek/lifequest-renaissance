@@ -2,77 +2,78 @@
 
 Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/mission-lifestyle-04-r-report.md`
 
-## HEAD / PR
+## HEAD / PR / CI
 
 | | |
 |--|--|
 | Branche | `v1/lifestyle-04-r` (base = tête de `v1/lifestyle-04` @ `66e2155`) |
-| PR | Empilée sur [**#90**](https://github.com/Srixtek/lifequest-renaissance/pull/90) |
-| Release cible | `v0.2.0-lifestyle.4-r-qa` · vc **1111** · package `lifequest.renaissance.internalqa` |
+| HEAD | `85d715b367efa69a05258233b36abcdc44728bf3` |
+| PR | [**#91**](https://github.com/Srixtek/lifequest-renaissance/pull/91) empilée sur **#90** |
+| CI | [Run #48166282698](https://github.com/Srixtek/lifequest-renaissance/actions/runs/48166282698) — **vert** (build + emulator smoke + release) |
 
-## Corrections livrées
+## Release GitHub
 
-### Intégrité / reset / QA
-- Reset volontaire : `runResetTransaction` exécuté sur la connexion `tx` de `withExclusiveTransactionAsync`.
-- Garde d’écriture `assertLifestyleWritesAllowed` (routines).
-- Seed internal QA : ne remplace plus un profil joueur réel ni n’injecte les 7 habitudes si la base contient déjà des objectifs hors jeu QA.
+| Champ | Valeur |
+|-------|--------|
+| Release | [`v0.2.0-lifestyle.4-r-qa`](https://github.com/Srixtek/lifequest-renaissance/releases/tag/v0.2.0-lifestyle.4-r-qa) |
+| prerelease | **false** |
+| Package | `lifequest.renaissance.internalqa` |
+| versionCode | **1111** |
+| versionName | `0.2.0-lifestyle.4-r-qa` |
+| APK direct | [lifequest-internalqa-v0.2.0-lifestyle.4-r-qa.apk](https://github.com/Srixtek/lifequest-renaissance/releases/download/v0.2.0-lifestyle.4-r-qa/lifequest-internalqa-v0.2.0-lifestyle.4-r-qa.apk) |
+| Taille | ~107 Mo (111 211 077 octets côté release) |
+| SHA-256 | `a59a8c7b94be23056499ed7c9bc84d6a1a082a4863b98b92b0af89315b0794fc` |
 
-### Accueil
-- `CampChronoSummaries` : démarrer, terminer, récupérer les paliers (points) et annuler depuis l’accueil — sans redirection obligatoire vers Quêtes.
+Vérification agent : `curl` + `sha256sum` sur l’APK publié → **identique**.
 
-### Objectifs
-- Nouvel écran `LifestyleMissionsOverview` (onglet Objectifs) : filtres quotidien/hebdo/personnel/autres, raccourcis catégories, blocs missions existants.
+## Correction CI (commit `3704e99`)
 
-### Bilan
-- Filtres compacts : onglets Aperçu / Calendrier / Statistiques, périodes 7j·30j·1an·Total (mois civil), symboles catégories sur une ligne.
+Échec **Unit tests** : régressions de specs fichiers après refonte UX.
 
-### Journal
-- Navigation jour préc./suiv., recherche, filtres missions/routines/corrections, agrégation étendue (`journalDayAggregateService`).
+- `v1-06iDBilan.test.ts` : libellé onglet **Aperçu** (ex. « Vue d'ensemble »).
+- `v1-09cUxPolish.test.tsx` : `CampChronoSummaries` — actions accueil (`Récupérer points`, `claimVapeRewards`) au lieu du deep link `habitCategory`.
 
-### Routines
-- Preuves métier pour `habit_link`, `quantity`, `chrono`, `personal_goal` (`routineStepProofService`) avant validation d’étape.
+Commits correctifs : `c985c38`, `85d715b`.
+
+## Corrections produit (résumé)
+
+- Accueil : chronos avec démarrer / terminer / récupérer paliers / annuler.
+- Objectifs : `LifestyleMissionsOverview` (filtres + raccourcis).
+- Bilan : 3 lignes de filtres compactes.
+- Journal : navigation date, recherche, missions/routines/corrections.
+- Routines : preuves métier (`routineStepProofService`).
+- Reset : transaction sur connexion `tx` ; seed QA sans écraser profil joueur.
 
 ## Tests
 
 ```bash
 npm run typecheck
+npm test -- --ci
 JEST_LIFESTYLE_PRODUCT=1 npm test -- --ci --testPathPatterns=v1-lifestyle-04-r
 JEST_LIFESTYLE_PRODUCT=1 npm test -- --ci --testPathPatterns=v1-lifestyle-04
 ```
 
-Résultat local (VM agent) : **04-R 6/6**, **04 13/13**, typecheck OK.
+Local (agent) : **110** suites, **995** tests ; Lifestyle 04-R **6/6** ; 04 **13/13**.
 
-Workflow CI : `.github/workflows/android-internal-qa.yml` mis à jour pour `v1/lifestyle-04-r`, vc 1111, smoke emulator + release GitHub.
+## Smoke Android (run CI)
 
-## Checklist test manuel (post-install APK)
+Artefacts : `android-internal-smoke-48166282698` — goals smoke **PASS** (`goals.txt`).
 
-1. Upgrade depuis lifestyle.4-qa (vc 1110) → 4-r (1111) sans perte de données.
-2. Accueil : démarrer/terminer/récupérer paliers vape/alcool/porn depuis les cartes chronos.
-3. Objectifs : filtres et missions du jour.
-4. Bilan : 3 lignes de filtres + graphiques par catégorie.
-5. Journal : changer de jour, chercher une entrée, activer filtres routines/missions.
-6. Routine avec étape `habit_link` : refus si habitude non validée.
-7. Reset `REINITIALISER` : données vidées, seed QA ne réécrit pas un faux profil QA sur profil perso existant (internal QA only).
+Captures copiées vers  
+`/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/media/lifestyle-04-r-captures/`  
+(`01-launch.png` … `10-after-force-close.png`, dont `04-chronos`, `06-objectives`, `07-journal`, `08-bilan`, `09-accueil`).
 
-## Captures Android
+## Checklist test manuel
 
-Dossier cible store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/media/lifestyle-04-r-captures/`
+1. Installer par-dessus `lifestyle.4-qa` (vc 1110) → données conservées.
+2. Accueil : actions chrono inline + paliers.
+3. Objectifs / Journal / Bilan : nouveaux filtres et navigation.
+4. Routine `habit_link` : refus sans preuve.
+5. Reset + profil réel (internal QA) : seed ne remplace pas le pseudo.
 
-La VM build n’a pas d’Android SDK : captures à récupérer depuis l’artefact **android-internal-smoke** du workflow après push (ou installation APK release).
+## Réserves
 
-## Réserves honnêtes
-
-- 62 succès : pas de re-audit individuel complet dans ce lot (règles 0A de L04 inchangées).
-- Perf SQLite / six thèmes : non audités systématiquement.
-- Écran Objectifs : cartes missions héritent encore des blocs L03/L04 (ergonomie améliorée, pas refonte totale des composants internes).
-- Upgrade réel L04→L04-R sur device : à valider avec l’APK publié et SHA ci-dessous après CI verte.
-
-## Release (post-CI)
-
-À compléter après job `publish-internal-qa-release` :
-
-| Champ | Valeur |
-|-------|--------|
-| Tag | `v0.2.0-lifestyle.4-r-qa` |
-| APK | `lifequest-internalqa-v0.2.0-lifestyle.4-r-qa.apk` |
-| SHA-256 | _(workflow)_ |
+- Audit individuel des **62** succès non refait dans ce lot.
+- Perf / six thèmes : non audités systématiquement.
+- Cartes missions : blocs L03 réutilisés (ergonomie améliorée, pas refonte interne complète).
+- Upgrade physique L04→L04-R : à confirmer sur ton appareil avec l’APK ci-dessus.
