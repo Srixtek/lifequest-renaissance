@@ -14,6 +14,7 @@ import { createHabitGoal } from './goalLifecycleService';
 import { validateCreationTarget } from '../rules/trackingStatus';
 import { nowIso } from '../rules/dates';
 import { createId } from '../../utils/id';
+import { LIFESTYLE_PRODUCT } from '../../config/lifestyleProduct';
 
 export interface SensitiveOnboardingChoice {
   intention: HabitIntentionChoice;
@@ -47,7 +48,9 @@ export async function completeOnboarding(db: Db, input: OnboardingInput): Promis
 
   await db.withTransactionAsync(async () => {
     await profileRepo.upsertProfile(db, profile);
-    await rpgRepo.grantItem(db, STARTER_ITEM_ID);
+    if (!LIFESTYLE_PRODUCT) {
+      await rpgRepo.grantItem(db, STARTER_ITEM_ID);
+    }
 
     for (const tid of input.templateIds) {
       const t = GOAL_TEMPLATES.find((x) => x.id === tid);
@@ -104,3 +107,33 @@ export async function completeOnboarding(db: Db, input: OnboardingInput): Promis
 
   return profile;
 }
+
+export interface LifestyleOnboardingInput {
+  pseudo: string;
+  dayStartHour: number;
+  timezone: string;
+  templateIds: string[];
+}
+
+/** Onboarding 3 étapes Lifestyle — sans classe ni objet de départ RPG. */
+export async function completeLifestyleOnboarding(db: Db, input: LifestyleOnboardingInput): Promise<Profile> {
+  return completeOnboarding(db, {
+    pseudo: input.pseudo,
+    classId: 'rodeur',
+    tone: 'sobre',
+    templateIds: input.templateIds,
+    dayStartHour: input.dayStartHour,
+    sensitiveRegulation: null,
+  });
+}
+
+/** Une habitude par catégorie de la grille 7 (étape facultative). */
+export const LIFESTYLE_ONBOARDING_HABIT_TEMPLATE_IDS = [
+  'vape_sessions',
+  'alcohol_limit',
+  'sport_minutes',
+  'call_family',
+  'screen_free',
+  'porn_abstinence',
+  'breathing5',
+] as const;

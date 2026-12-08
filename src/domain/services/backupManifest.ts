@@ -72,6 +72,7 @@ export const TABLES = [
   'gold_compensation_debt',
   'economy_compensation_traces',
   'lifestyle_points_ledger',
+  'lifestyle_achievement_unlocks',
 ] as const;
 
 /** Tables dont l'absence ou l'échec de lecture doit faire échouer l'export. */
@@ -107,4 +108,6 @@ export const PROGRESSION_DIGEST_TABLES: readonly string[] = [
   'schema_migrations',
   'personal_quest_definitions',
   'personal_quest_history',
+  'lifestyle_points_ledger',
+  'lifestyle_achievement_unlocks',
 ];

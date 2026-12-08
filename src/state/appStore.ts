@@ -19,6 +19,7 @@ import { registerLifestylePointsSync } from '../domain/services/lifestylePointsU
 import { getLifestylePointsTotal } from '../domain/services/lifestylePointsService';
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 import { resumePendingRestoreIfAny } from '../domain/services/restoreProtocolService';
+import { evaluateLifestyleAchievements } from '../domain/services/lifestyleAchievementService';
 import { useThemeStore } from './themeStore';
 
 interface AppState {
@@ -116,6 +117,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       today,
       todayTracking,
     });
+    if (LIFESTYLE_PRODUCT) {
+      await evaluateLifestyleAchievements(db);
+    }
   },
 }));
 

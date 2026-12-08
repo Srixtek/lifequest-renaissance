@@ -49,10 +49,11 @@ import migration035 from './migrations/035_divers_custom_label';
 import migration036 from './migrations/036_porn_tier_policy';
 import migration037 from './migrations/037_personal_quests';
 import migration038 from './migrations/038_lifestyle_points_ledger';
+import migration039 from './migrations/039_lifestyle_achievements';
 
 export type Db = SQLite.SQLiteDatabase;
 
-export const LATEST_SCHEMA_VERSION = 38;
+export const LATEST_SCHEMA_VERSION = 39;
 
 const MIGRATIONS: Array<{ version: number; sql: string }> = [
   { version: 1, sql: migration001 },
@@ -93,6 +94,7 @@ const MIGRATIONS: Array<{ version: number; sql: string }> = [
   { version: 36, sql: migration036 },
   { version: 37, sql: migration037 },
   { version: 38, sql: migration038 },
+  { version: 39, sql: migration039 },
 ];
 
 let dbPromises: Partial<Record<string, Promise<Db>>> = {};
