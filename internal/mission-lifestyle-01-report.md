@@ -13,7 +13,11 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 
 ## HEAD livraison
 
-À compléter après push CI (SHA du commit publié sur `v1/lifestyle-01`).
+| | |
+|--|--|
+| PR | **#87** — `v1/lifestyle-01` (empilée sur #86) |
+| HEAD | `8ee044e` |
+| Base | `v1/11f-personal-quests` @ `15ef3a1` |
 
 ## RPG retiré (UX)
 
