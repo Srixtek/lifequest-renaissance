@@ -7,8 +7,12 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 | | |
 |--|--|
 | Branche | `v1/lifestyle-04` (base `v1/lifestyle-03` @ `0b3dfa5`) |
-| PR | Empilée sur **#89** |
-| Release cible | `v0.2.0-lifestyle.4-qa` · versionCode **1110** |
+| HEAD | `fef0572` |
+| PR | [**#90**](https://github.com/Srixtek/lifequest-renaissance/pull/90) empilée sur **#89** |
+| CI | [Run #48157227082](https://github.com/Srixtek/lifequest-renaissance/actions/runs/48157227082) — **vert** |
+| Release | [`v0.2.0-lifestyle.4-qa`](https://github.com/Srixtek/lifequest-renaissance/releases/tag/v0.2.0-lifestyle.4-qa) · prerelease **false** · vc **1110** · package `lifequest.renaissance.internalqa` |
+| APK | [direct](https://github.com/Srixtek/lifequest-renaissance/releases/download/v0.2.0-lifestyle.4-qa/lifequest-internalqa-v0.2.0-lifestyle.4-qa.apk) |
+| SHA-256 | `9f6f6ddd290fc6ecbd770c671c243bc6fd930399d1913cce5800027ba5d31c75` |
 
 ## LOT 0 — Corrections
 
@@ -42,7 +46,7 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 | I Paramètres | Sections + personnalisation Accueil |
 | J Perf | **Non audité** systématiquement |
 | K Tests | `v1-lifestyle-04` (7 tests) + typecheck |
-| L Release | CI `v1/lifestyle-04` → tag `v0.2.0-lifestyle.4-qa` |
+| L Release | **Publié** · smoke GOAL-1…4 PASS |
 | M Rapport | Ce fichier |
 
 ## Catalogue succès
@@ -66,9 +70,9 @@ JEST_LIFESTYLE_PRODUCT=1 npm test -- --ci --testPathPatterns=v1-lifestyle-04
 6. Export `.lqbackup` puis reset `REINITIALISER` → onboarding.
 7. Paramètres : personnalisation Accueil persistée.
 
-## Captures Android
+## Captures Android (émulateur CI)
 
-Voir `media/lifestyle-04/` dans le store Project (post-build VM).
+Store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/media/lifestyle-04-captures/` — `09-accueil.png`, `04-chronos.png`, `08-bilan.png`, `05-seven-habits.png`.
 
 ## Réserves
 
