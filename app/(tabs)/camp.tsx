@@ -24,6 +24,17 @@ import type { DailyOpenRoute } from '@/src/domain/services/dailyQuestNavigation'
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import { localDateWithDayStart } from '@/src/domain/rules/dates';
 import { LifestyleAchievementsGrid } from '@/src/design-system/LifestyleAchievementsGrid';
+import { LifestyleQuickActions } from '@/src/design-system/LifestyleQuickActions';
+import { LifestyleRoutinesPanel } from '@/src/design-system/LifestyleRoutinesPanel';
+import { LifestylePointsTodayCard } from '@/src/design-system/LifestylePointsTodayCard';
+import { LifestyleStatsSummaryCard } from '@/src/design-system/LifestyleStatsSummaryCard';
+import {
+  DEFAULT_HOME_LAYOUT,
+  HOME_SECTION_LABELS,
+  loadHomeLayout,
+  type HomeSectionId,
+  type LifestyleHomeLayout,
+} from '@/src/domain/services/lifestyleHomeLayoutService';
 
 function todayStatusLabel(
   goal: GoalDefinition,
@@ -90,6 +101,7 @@ export default function CampScreen() {
   const [vapeDelayMin, setVapeDelayMin] = useState<number | null>(null);
   const [vapeRunning, setVapeRunning] = useState(false);
   const [whatToDo, setWhatToDo] = useState<WhatToDoNow | null>(null);
+  const [homeLayout, setHomeLayout] = useState<LifestyleHomeLayout>(DEFAULT_HOME_LAYOUT);
 
   const activeGoals = useMemo(
     () => goals.filter((g) => g.status === 'active'),
@@ -151,6 +163,9 @@ export default function CampScreen() {
       vapeRunning: running,
     });
     setWhatToDo(w);
+    if (LIFESTYLE_PRODUCT) {
+      setHomeLayout(await loadHomeLayout(db));
+    }
   }, [refresh]);
 
   useFocusEffect(
@@ -192,6 +207,181 @@ export default function CampScreen() {
     }
   }, [whatToDo, router]);
 
+  const shortcutLabel: Record<string, string> = {
+    objectives: 'Objectifs',
+    habits: 'Habitudes',
+    breathing: 'Respiration',
+    stats: 'Bilan',
+    journal: 'Journal',
+    challenges: 'Chronos',
+    routines: 'Routines',
+  };
+
+  const renderHomeSection = (id: HomeSectionId) => {
+    switch (id) {
+      case 'habits':
+        return (
+          <>
+            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.habits}</Text>
+            <View style={styles.habitRow}>
+              {HABIT_CATEGORIES.map((c) => (
+                <Pressable
+                  key={c.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={c.label}
+                  onPress={() => router.push(habitsCategoryHref(c.id))}
+                  style={({ pressed }) => [styles.habitChip, pressed && { opacity: 0.85 }]}
+                >
+                  <HabitCategoryIcon categoryId={c.id} size={22} color={c.color} />
+                  <Text style={styles.habitChipLabel} numberOfLines={1}>
+                    {c.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        );
+      case 'what_now':
+        return (
+          <View style={styles.compactBlock}>
+            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.what_now}</Text>
+            <NextChallengeCard
+              title={whatToDo?.title ?? '…'}
+              subtitle={whatToDo?.subtitle ?? ''}
+              targetLine={whatToDo?.targetLine}
+              ctaLabel={whatToDo?.cta ?? 'Voir les objectifs'}
+              onPress={onWhatToDo}
+              empty={whatToDo?.kind === 'idle'}
+            />
+          </View>
+        );
+      case 'chronos':
+        return showChronoSummaries ? (
+          <View style={styles.compactBlock}>
+            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.chronos}</Text>
+            <CampChronoSummaries />
+          </View>
+        ) : null;
+      case 'quick_actions':
+        return (
+          <>
+            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.quick_actions}</Text>
+            <LifestyleQuickActions />
+          </>
+        );
+      case 'priorities':
+        return (
+          <View style={styles.compactBlock}>
+            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.priorities}</Text>
+            {priorityGoals.length === 0 ? (
+              <EmptyState title="Rien à suivre pour l'instant" hint="Ajoute une habitude depuis l'onglet Habitudes." />
+            ) : (
+              [...priorityGoals]
+                .sort((a, b) => {
+                  const sa = (todayTracking[a.id]?.status ?? 'unknown') as TrackingStatus;
+                  const sb = (todayTracking[b.id]?.status ?? 'unknown') as TrackingStatus;
+                  return (sa === 'unknown' ? 0 : 1) - (sb === 'unknown' ? 0 : 1);
+                })
+                .slice(0, 5)
+                .map((g) => {
+                  const tr = todayTracking[g.id];
+                  const status = (tr?.status ?? 'unknown') as TrackingStatus;
+                  const tpl = GOAL_TEMPLATES.find((t) => t.id === g.templateId);
+                  const category = tpl?.category;
+                  const displayTitle = publicGoalTitle(g);
+                  return (
+                    <Pressable key={g.id} onPress={() => router.push(LIFESTYLE_TABS.habits)} accessibilityRole="button">
+                      <QuestCard
+                        title={tpl ? CATEGORY_SHORT[category!] ?? displayTitle : displayTitle}
+                        category={category}
+                        status={status}
+                        targetLabel={displayTitle}
+                        valueLabel={todayStatusLabel(g, status, tr?.value != null)}
+                        compact
+                      />
+                    </Pressable>
+                  );
+                })
+            )}
+            {priorityGoals.length > 5 ? (
+              <SecondaryLink label="Tout voir dans Habitudes" onPress={() => router.push(LIFESTYLE_TABS.habits)} />
+            ) : null}
+          </View>
+        );
+      case 'missions':
+        return (
+          <CollapsibleSection title={HOME_SECTION_LABELS.missions} hint="Jusqu'à 3 réclamables" defaultOpen>
+            <DailyQuestsBlock onOpenActivity={openDailyFromCamp} />
+          </CollapsibleSection>
+        );
+      case 'routines':
+        return (
+          <CollapsibleSection title={HOME_SECTION_LABELS.routines} hint="Étapes du jour" defaultOpen>
+            <LifestyleRoutinesPanel compact />
+          </CollapsibleSection>
+        );
+      case 'points_today':
+        return (
+          <>
+            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.points_today}</Text>
+            <LifestylePointsTodayCard />
+          </>
+        );
+      case 'achievements':
+        return (
+          <CollapsibleSection title={HOME_SECTION_LABELS.achievements} hint="Grille compacte" defaultOpen={false}>
+            <LifestyleAchievementsGrid compact />
+          </CollapsibleSection>
+        );
+      case 'stats_summary':
+        return (
+          <>
+            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.stats_summary}</Text>
+            <LifestyleStatsSummaryCard />
+          </>
+        );
+      case 'shortcuts':
+        return (
+          <>
+            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.shortcuts}</Text>
+            <View style={styles.quickRow}>
+              {homeLayout.shortcutIds.map((sid) => (
+                <SecondaryLink
+                  key={sid}
+                  label={shortcutLabel[sid] ?? sid}
+                  onPress={() => {
+                    if (sid === 'routines') router.push('/routines');
+                    else if (sid === 'breathing') router.push('/tools/breathing');
+                    else if (sid === 'challenges') router.push('/tools/challenges');
+                    else if (sid === 'journal') router.push(LIFESTYLE_TABS.journal);
+                    else if (sid === 'stats') router.push(LIFESTYLE_TABS.stats);
+                    else if (sid === 'habits') router.push(LIFESTYLE_TABS.habits);
+                    else router.push(LIFESTYLE_TABS.objectives);
+                  }}
+                />
+              ))}
+            </View>
+          </>
+        );
+      case 'tools':
+        return (
+          <CollapsibleSection title={HOME_SECTION_LABELS.tools} hint="Envie, respiration, chronos…">
+            <View style={styles.quickRow}>
+              <SecondaryLink label="Gérer une envie" onPress={() => router.push('/tools/urge')} />
+              <SecondaryLink label="Défis chronométrés" onPress={() => router.push('/tools/challenges')} />
+              <SecondaryLink label="Respiration" onPress={() => router.push('/tools/breathing')} />
+            </View>
+          </CollapsibleSection>
+        );
+      default:
+        return null;
+    }
+  };
+
+  const lifestyleSections = LIFESTYLE_PRODUCT
+    ? homeLayout.sectionOrder.filter((id) => !homeLayout.hiddenSections.includes(id))
+    : null;
+
   return (
     <TabScrollView
       safeTop
@@ -222,116 +412,35 @@ export default function CampScreen() {
           </View>
         </View>
 
-        <Text style={styles.sectionTitle}>7 habitudes</Text>
-        <View style={styles.habitRow}>
-          {HABIT_CATEGORIES.map((c) => (
-            <Pressable
-              key={c.id}
-              accessibilityRole="button"
-              accessibilityLabel={c.label}
-              onPress={() => router.push(habitsCategoryHref(c.id))}
-              style={({ pressed }) => [styles.habitChip, pressed && { opacity: 0.85 }]}
-            >
-              <HabitCategoryIcon categoryId={c.id} size={22} color={c.color} />
-              <Text style={styles.habitChipLabel} numberOfLines={1}>
-                {c.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <View style={styles.compactBlock}>
-          <Text style={styles.sectionTitle}>Que faire maintenant ?</Text>
-          <NextChallengeCard
-            title={whatToDo?.title ?? '…'}
-            subtitle={whatToDo?.subtitle ?? ''}
-            targetLine={whatToDo?.targetLine}
-            ctaLabel={whatToDo?.cta ?? 'Voir les objectifs'}
-            onPress={onWhatToDo}
-            empty={whatToDo?.kind === 'idle'}
-          />
-          <Text style={[styles.sectionTitle, { marginTop: spacing.xs }]}>
-            {showChronoSummaries ? 'Chronos & priorités du jour' : 'Priorités du jour'}
-          </Text>
-          {showChronoSummaries ? <CampChronoSummaries /> : null}
-        {priorityGoals.length === 0 ? (
-          <EmptyState
-            title="Rien à suivre pour l'instant"
-            hint="Ajoute une habitude depuis l'onglet Habitudes."
-          />
-        ) : (
-          [...priorityGoals]
-            .sort((a, b) => {
-              const sa = (todayTracking[a.id]?.status ?? 'unknown') as TrackingStatus;
-              const sb = (todayTracking[b.id]?.status ?? 'unknown') as TrackingStatus;
-              const ua = sa === 'unknown' ? 0 : 1;
-              const ub = sb === 'unknown' ? 0 : 1;
-              return ua - ub;
-            })
-            .slice(0, 5)
-            .map((g) => {
-            const tr = todayTracking[g.id];
-            const status = (tr?.status ?? 'unknown') as TrackingStatus;
-            const tpl = GOAL_TEMPLATES.find((t) => t.id === g.templateId);
-            const category = tpl?.category;
-            const displayTitle = publicGoalTitle(g);
-            return (
-              <Pressable
-                key={g.id}
-                onPress={() => router.push(LIFESTYLE_TABS.habits)}
-                accessibilityRole="button"
-              >
-                <QuestCard
-                  title={tpl ? CATEGORY_SHORT[category!] ?? displayTitle : displayTitle}
-                  category={category}
-                  status={status}
-                  targetLabel={displayTitle}
-                  valueLabel={todayStatusLabel(g, status, tr?.value != null)}
-                  compact
-                />
-              </Pressable>
-            );
-          })
-        )}
-        {priorityGoals.length > 5 ? (
-          <SecondaryLink label="Tout voir dans Habitudes" onPress={() => router.push(LIFESTYLE_TABS.habits)} />
-        ) : null}
-        </View>
-
-        <CollapsibleSection title="Missions du jour" hint="Jusqu&apos;à 3 réclamables" defaultOpen>
-          <DailyQuestsBlock onOpenActivity={openDailyFromCamp} />
-        </CollapsibleSection>
-
-        {LIFESTYLE_PRODUCT ? (
-          <CollapsibleSection title="Succès récents" hint="Grille compacte" defaultOpen={false}>
-            <LifestyleAchievementsGrid compact />
-          </CollapsibleSection>
-        ) : null}
-
-        <Text style={styles.sectionTitle}>Raccourcis</Text>
-        <View style={styles.quickRow}>
-          <SecondaryLink label="Objectifs" onPress={() => router.push(LIFESTYLE_TABS.objectives)} />
-          <SecondaryLink label="Habitudes" onPress={() => router.push(LIFESTYLE_TABS.habits)} />
-          <SecondaryLink label="Respiration" onPress={() => router.push('/tools/breathing')} />
-          {!showChronoSummaries ? (
-            <SecondaryLink label="Chronos" onPress={() => router.push('/tools/challenges')} />
-          ) : null}
-          <SecondaryLink label="Bilan" onPress={() => router.push(LIFESTYLE_TABS.stats)} />
-        </View>
-        <View style={styles.quickRow}>
-          <SecondaryLink label="Journal" onPress={() => router.push(LIFESTYLE_TABS.journal)} />
-          {vapeGoal && !showChronoSummaries ? (
-            <SecondaryLink label="Défis vape" onPress={() => router.push('/tools/vape-adaptive')} />
-          ) : null}
-        </View>
-
-        <CollapsibleSection title="Outils" hint="Envie, respiration, chronos…">
-          <View style={styles.quickRow}>
-            <SecondaryLink label="Gérer une envie" onPress={() => router.push('/tools/urge')} />
-            <SecondaryLink label="Défis chronométrés" onPress={() => router.push('/tools/challenges')} />
-            <SecondaryLink label="Respiration" onPress={() => router.push('/tools/breathing')} />
-          </View>
-        </CollapsibleSection>
+        {lifestyleSections
+          ? lifestyleSections.map((sectionId) => <View key={sectionId}>{renderHomeSection(sectionId)}</View>)
+          : (
+            <>
+              <Text style={styles.sectionTitle}>7 habitudes</Text>
+              <View style={styles.habitRow}>
+                {HABIT_CATEGORIES.map((c) => (
+                  <Pressable
+                    key={c.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={c.label}
+                    onPress={() => router.push(habitsCategoryHref(c.id))}
+                    style={({ pressed }) => [styles.habitChip, pressed && { opacity: 0.85 }]}
+                  >
+                    <HabitCategoryIcon categoryId={c.id} size={22} color={c.color} />
+                    <Text style={styles.habitChipLabel} numberOfLines={1}>
+                      {c.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+              {renderHomeSection('what_now')}
+              {renderHomeSection('chronos')}
+              {renderHomeSection('priorities')}
+              {renderHomeSection('missions')}
+              {renderHomeSection('shortcuts')}
+              {renderHomeSection('tools')}
+            </>
+          )}
     </TabScrollView>
   );
 }

@@ -73,6 +73,10 @@ export const TABLES = [
   'economy_compensation_traces',
   'lifestyle_points_ledger',
   'lifestyle_achievement_unlocks',
+  'lifestyle_routines',
+  'lifestyle_routine_steps',
+  'lifestyle_routine_runs',
+  'lifestyle_routine_step_states',
 ] as const;
 
 /** Tables dont l'absence ou l'échec de lecture doit faire échouer l'export. */
@@ -110,4 +114,6 @@ export const PROGRESSION_DIGEST_TABLES: readonly string[] = [
   'personal_quest_history',
   'lifestyle_points_ledger',
   'lifestyle_achievement_unlocks',
+  'lifestyle_routines',
+  'lifestyle_routine_runs',
 ];

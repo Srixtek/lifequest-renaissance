@@ -10,6 +10,7 @@ import { useAppStore } from '@/src/state/appStore';
 import { DAILY_XP_BUDGET, XP_RULE_VERSION } from '@/src/domain/rules/xp';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import { DataManagementSettingsSection } from '@/src/design-system/DataManagementSettingsSection';
+import { LifestyleHomeLayoutSettings } from '@/src/design-system/LifestyleHomeLayoutSettings';
 
 export default function SettingsScreen() {
   const styles = useThemedStyles((colors) => ({
@@ -25,8 +26,23 @@ export default function SettingsScreen() {
           {profile?.pseudo} · fuseau {profile?.timezone} · jour à partir de {profile?.dayStartHour}h
         </Body>
 
+        <Text style={styles.section}>Profil</Text>
+        <Body muted>
+          Pseudo, fuseau et heure de début de journée : modifiables via les paramètres système de l&apos;app (à venir
+          dans une future version dédiée) ou via restauration de sauvegarde. La progression n&apos;est pas effacée.
+        </Body>
+
+        <Text style={styles.section}>Apparence</Text>
         <ThemeAppearanceSection />
 
+        {LIFESTYLE_PRODUCT ? (
+          <>
+            <Text style={styles.section}>Personnalisation de l&apos;Accueil</Text>
+            <LifestyleHomeLayoutSettings />
+          </>
+        ) : null}
+
+        <Text style={styles.section}>Feedback</Text>
         <FeedbackPrefsSection />
 
         <BackupSettingsSection />
