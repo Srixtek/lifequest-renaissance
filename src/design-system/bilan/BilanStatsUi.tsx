@@ -14,10 +14,10 @@ export function PeriodSelector({
 }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.sm }}>
-      <Chip label="7 j" selected={value === '7d'} onPress={() => onChange('7d')} />
-      <Chip label="30 j" selected={value === '30d'} onPress={() => onChange('30d')} />
+      <Chip label="7 jours" selected={value === '7d'} onPress={() => onChange('7d')} />
+      <Chip label="30 jours" selected={value === '30d'} onPress={() => onChange('30d')} />
       <Chip label="1 an" selected={value === '365d'} onPress={() => onChange('365d')} />
-      <Chip label="Mois civil" selected={value === 'month'} onPress={() => onChange('month')} />
+      <Chip label="Total" selected={value === 'month'} onPress={() => onChange('month')} />
     </View>
   );
 }
