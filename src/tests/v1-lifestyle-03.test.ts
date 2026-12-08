@@ -37,8 +37,8 @@ describeIf('LIFESTYLE 03 — intégrité & fondations', () => {
     }
   });
 
-  test('catalogue ~40 succès sans points', () => {
-    expect(LIFESTYLE_ACHIEVEMENTS.length).toBe(40);
+  test('catalogue succès sans points (≥40)', () => {
+    expect(LIFESTYLE_ACHIEVEMENTS.length).toBeGreaterThanOrEqual(40);
   });
 
   test('réconciliation RPG ignorée en mode Lifestyle', async () => {

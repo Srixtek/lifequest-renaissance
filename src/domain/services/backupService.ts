@@ -89,6 +89,10 @@ const WIPE_ORDER: readonly string[] = [
   'profiles',
   'settings',
   'backup_metadata',
+  'lifestyle_routine_step_states',
+  'lifestyle_routine_runs',
+  'lifestyle_routine_steps',
+  'lifestyle_routines',
   'lifestyle_points_ledger',
   'lifestyle_achievement_unlocks',
 ];
@@ -127,6 +131,12 @@ type DumpConn = Db | SqlRunner;
 
 const PERSONAL_BACKUP_TABLES: readonly string[] = ['personal_quest_definitions', 'personal_quest_history'];
 
+const LIFESTYLE_SCHEMA_TABLES: readonly { fromVersion: number; tables: readonly string[] }[] = [
+  { fromVersion: 38, tables: ['lifestyle_points_ledger'] },
+  { fromVersion: 39, tables: ['lifestyle_achievement_unlocks'] },
+  { fromVersion: 40, tables: ['lifestyle_routines', 'lifestyle_routine_steps', 'lifestyle_routine_runs', 'lifestyle_routine_step_states'] },
+];
+
 async function schemaMaxVersion(conn: DumpConn): Promise<number> {
   try {
     const rows = await conn.getAllAsync<{ version: number }>('SELECT version FROM schema_migrations');
@@ -152,6 +162,11 @@ async function dumpDb(conn: DumpConn): Promise<Record<string, any[]>> {
     if (!exists) {
       if (schemaMax >= 37 && PERSONAL_BACKUP_TABLES.includes(t)) {
         throw new BackupExportError(`Table perso absente (schéma ${schemaMax}) : ${t}`, t);
+      }
+      for (const rule of LIFESTYLE_SCHEMA_TABLES) {
+        if (schemaMax >= rule.fromVersion && rule.tables.includes(t)) {
+          throw new BackupExportError(`Table Lifestyle absente (schéma ${schemaMax}) : ${t}`, t);
+        }
       }
       data[t] = [];
       continue;

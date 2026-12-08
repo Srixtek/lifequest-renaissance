@@ -4,11 +4,33 @@ import { isAndroidInternalQaBuild } from '../../data/db/dbIdentity';
 
 export const LIFESTYLE_RESET_CONFIRM_PHRASE = 'REINITIALISER';
 const VOLUNTARY_RESET_FLAG = 'lifestyle_voluntary_reset_v1';
+const RESET_BUSY_FLAG = 'lifestyle_reset_in_progress_v1';
 
 export class LifestyleResetRejectedError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'LifestyleResetRejectedError';
+  }
+}
+
+export async function isLifestyleResetInProgress(db: Db): Promise<boolean> {
+  const row = await db.getFirstAsync<{ value: string }>(`SELECT value FROM story_flags WHERE key = ?`, RESET_BUSY_FLAG);
+  return row?.value === '1';
+}
+
+async function runResetTransaction(db: Db): Promise<void> {
+  await db.runAsync(
+    `INSERT INTO story_flags (key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    RESET_BUSY_FLAG,
+  );
+  try {
+    await wipeUserDataTables(db);
+    await db.runAsync(
+      `INSERT INTO story_flags (key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      VOLUNTARY_RESET_FLAG,
+    );
+  } finally {
+    await db.runAsync(`DELETE FROM story_flags WHERE key = ?`, RESET_BUSY_FLAG);
   }
 }
 
@@ -20,12 +42,14 @@ export async function voluntaryLifestyleDataReset(db: Db, confirmation: string):
   if (confirmation.trim() !== LIFESTYLE_RESET_CONFIRM_PHRASE) {
     throw new LifestyleResetRejectedError('Confirmation incorrecte.');
   }
+  if (typeof db.withExclusiveTransactionAsync === 'function') {
+    await db.withExclusiveTransactionAsync(async () => {
+      await runResetTransaction(db);
+    });
+    return;
+  }
   await db.withTransactionAsync(async () => {
-    await wipeUserDataTables(db);
-    await db.runAsync(
-      `INSERT INTO story_flags (key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-      VOLUNTARY_RESET_FLAG,
-    );
+    await runResetTransaction(db);
   });
 }
 

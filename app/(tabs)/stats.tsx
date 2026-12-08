@@ -225,7 +225,7 @@ export default function StatsScreen() {
       {LIFESTYLE_PRODUCT ? (
         <>
           <Text style={styles.section}>Succès</Text>
-          <LifestyleAchievementsGrid compact />
+          <LifestyleAchievementsGrid compact showProgress />
         </>
       ) : null}
 

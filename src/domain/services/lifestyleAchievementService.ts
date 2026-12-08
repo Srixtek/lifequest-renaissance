@@ -4,6 +4,7 @@ import {
   LIFESTYLE_ACHIEVEMENTS,
   LIFESTYLE_ACHIEVEMENT_CATALOG_VERSION,
   LIFESTYLE_ACHIEVEMENT_BY_ID,
+  type LifestyleAchievementDef,
 } from '../../data/content/lifestyleAchievementsCatalog';
 import { LIFESTYLE_PRODUCT } from '../../config/lifestyleProduct';
 import * as achievementsRepo from '../../data/db/repositories/lifestyleAchievementsRepo';
@@ -14,6 +15,10 @@ type Conn = Db | SqlRunner;
 
 const BACKUP_EXPORT_FLAG = 'lifestyle_achievement_backup_exported';
 
+const SPORT_VALID = `status = 'active'`;
+const PROCHES_VALID = `status = 'active'`;
+const ALCOHOL_ZERO_VALID = `revoked_at IS NULL`;
+
 export async function markBackupExportedForAchievements(db: Conn): Promise<void> {
   await db.runAsync(
     `INSERT INTO story_flags (key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
@@ -21,9 +26,149 @@ export async function markBackupExportedForAchievements(db: Conn): Promise<void>
   );
 }
 
-async function countQuery(db: Conn, sql: string, ...params: (string | number | null)[]): Promise<number> {
-  const row = await db.getFirstAsync<{ c: number }>(sql, ...params);
-  return Number(row?.c ?? 0);
+async function scalarNumber(db: Conn, sql: string, ...params: (string | number | null)[]): Promise<number> {
+  const row = await db.getFirstAsync<{ v: number | null }>(sql, ...params);
+  return Number(row?.v ?? 0);
+}
+
+export type AchievementProgress = {
+  current: number;
+  target: number;
+  satisfied: boolean;
+  label: string;
+};
+
+function parseGeRule(rule: string): { metric: string; target: number } | null {
+  const m = /^([\w_]+)_ge:(\d+)$/.exec(rule);
+  if (!m) return null;
+  return { metric: m[1]!, target: Number(m[2]) };
+}
+
+async function metricValue(db: Conn, metric: string): Promise<number> {
+  switch (metric) {
+    case 'sport_sessions':
+      return scalarNumber(db, `SELECT COUNT(*) AS v FROM sport_sessions WHERE ${SPORT_VALID}`);
+    case 'sport_distance':
+      return scalarNumber(
+        db,
+        `SELECT COALESCE(SUM(distance_m), 0) / 1000.0 AS v FROM sport_sessions WHERE ${SPORT_VALID} AND distance_m IS NOT NULL AND distance_m > 0`,
+      );
+    case 'proches_calls':
+      return scalarNumber(db, `SELECT COUNT(*) AS v FROM proches_calls WHERE ${PROCHES_VALID}`);
+    case 'divers_completions':
+      return scalarNumber(db, `SELECT COUNT(*) AS v FROM divers_completions`);
+    case 'journal_entries':
+      return scalarNumber(db, `SELECT COUNT(*) AS v FROM journal_entries`);
+    case 'daily_claims':
+      return scalarNumber(
+        db,
+        `SELECT COUNT(*) AS v FROM quest_evidence_claims c
+         WHERE EXISTS (SELECT 1 FROM daily_quest_offers o WHERE o.instance_id = c.instance_id)`,
+      );
+    case 'weekly_claims':
+      return scalarNumber(
+        db,
+        `SELECT COUNT(*) AS v FROM quest_evidence_claims c
+         WHERE EXISTS (SELECT 1 FROM weekly_quest_offers o WHERE o.instance_id = c.instance_id)`,
+      );
+    case 'personal_history':
+      return scalarNumber(db, `SELECT COUNT(*) AS v FROM personal_quest_history`);
+    case 'renewable_history':
+      return scalarNumber(db, `SELECT COUNT(*) AS v FROM renewable_quest_history`);
+    case 'active_goals':
+      return scalarNumber(db, `SELECT COUNT(*) AS v FROM goal_definitions WHERE status = 'active'`);
+    case 'custom_goals':
+      return scalarNumber(db, `SELECT COUNT(*) AS v FROM goal_definitions WHERE status = 'active' AND template_id IS NULL`);
+    case 'tracking_success_days':
+      return scalarNumber(
+        db,
+        `SELECT COUNT(DISTINCT local_date) AS v FROM tracking_events WHERE status = 'success'`,
+      );
+    case 'ledger_positive':
+      return scalarNumber(
+        db,
+        `SELECT COUNT(*) AS v FROM (
+           SELECT evidence_key FROM lifestyle_points_ledger GROUP BY evidence_key HAVING SUM(amount) > 0
+         )`,
+      );
+    case 'ledger_categories':
+      return scalarNumber(
+        db,
+        `SELECT COUNT(*) AS v FROM (
+           SELECT category FROM lifestyle_points_ledger GROUP BY category HAVING SUM(amount) > 0
+         )`,
+      );
+    case 'points_total':
+      return getLifestylePointsTotal(db);
+    case 'screen_success':
+      return scalarNumber(
+        db,
+        `SELECT COUNT(*) AS v FROM challenge_sessions
+         WHERE type = 'no_screen' AND state = 'completed'
+           AND COALESCE(user_confirmed_duration_sec, duration_sec) >= 900`,
+      );
+    case 'coping_breath':
+      return scalarNumber(
+        db,
+        `SELECT COUNT(*) AS v FROM coping_sessions WHERE kind = 'breathing' AND completed = 1`,
+      );
+    case 'alcohol_zero_days':
+      return scalarNumber(db, `SELECT COUNT(*) AS v FROM alcohol_zero_days WHERE ${ALCOHOL_ZERO_VALID}`);
+    case 'routine_completions':
+      return scalarNumber(
+        db,
+        `SELECT COUNT(*) AS v FROM lifestyle_routine_runs WHERE status = 'completed'`,
+      );
+    case 'routine_active':
+      return scalarNumber(db, `SELECT COUNT(*) AS v FROM lifestyle_routines WHERE status = 'active'`);
+    case 'routine_streak_best':
+      return scalarNumber(
+        db,
+        `SELECT COALESCE(MAX(streak), 0) AS v FROM (
+           SELECT routine_id, COUNT(*) AS streak FROM lifestyle_routine_runs
+           WHERE status = 'completed' GROUP BY routine_id
+         )`,
+      );
+    default:
+      return 0;
+  }
+}
+
+export function achievementConditionLabel(def: LifestyleAchievementDef): string {
+  const parsed = parseGeRule(def.rule);
+  if (parsed) {
+    const unit =
+      parsed.metric === 'sport_distance'
+        ? ' km'
+        : parsed.metric === 'points_total'
+          ? ' pts'
+          : '';
+    return `${parsed.target}${unit}`;
+  }
+  if (def.rule.startsWith('flag:')) return def.blurb;
+  return def.rule;
+}
+
+export async function getAchievementProgress(db: Conn, def: LifestyleAchievementDef): Promise<AchievementProgress> {
+  if (def.rule.startsWith('flag:')) {
+    const key = def.rule.slice('flag:'.length);
+    const flagKey = key === 'backup_exported' ? BACKUP_EXPORT_FLAG : key;
+    const row = await db.getFirstAsync<{ value: string }>(`SELECT value FROM story_flags WHERE key = ?`, flagKey);
+    const on = row?.value === '1';
+    return { current: on ? 1 : 0, target: 1, satisfied: on, label: def.blurb };
+  }
+  const parsed = parseGeRule(def.rule);
+  if (!parsed) {
+    return { current: 0, target: 1, satisfied: false, label: def.rule };
+  }
+  const currentRaw = await metricValue(db, parsed.metric);
+  const current =
+    parsed.metric === 'sport_distance' ? Math.floor(currentRaw * 10) / 10 : Math.floor(currentRaw);
+  const satisfied = currentRaw >= parsed.target;
+  let label = `${current} / ${parsed.target}`;
+  if (parsed.metric === 'sport_distance') label += ' km';
+  if (parsed.metric === 'points_total') label += ' pts';
+  return { current, target: parsed.target, satisfied, label };
 }
 
 async function ruleSatisfied(db: Conn, rule: string): Promise<boolean> {
@@ -33,80 +178,10 @@ async function ruleSatisfied(db: Conn, rule: string): Promise<boolean> {
     const row = await db.getFirstAsync<{ value: string }>(`SELECT value FROM story_flags WHERE key = ?`, flagKey);
     return row?.value === '1';
   }
-  const m = /^([\w_]+)_ge:(\d+)$/.exec(rule);
-  if (!m) return false;
-  const [, metric, nStr] = m;
-  const n = Number(nStr);
-  switch (metric) {
-    case 'sport_sessions':
-      return (await countQuery(db, `SELECT COUNT(*) AS c FROM sport_sessions WHERE status != 'cancelled'`)) >= n;
-    case 'sport_distance':
-      return (await countQuery(db, `SELECT COUNT(*) AS c FROM sport_sessions WHERE distance_m IS NOT NULL AND distance_m > 0`)) >= n;
-    case 'proches_calls':
-      return (await countQuery(db, `SELECT COUNT(*) AS c FROM proches_calls`)) >= n;
-    case 'divers_completions':
-      return (await countQuery(db, `SELECT COUNT(*) AS c FROM divers_completions`)) >= n;
-    case 'journal_entries':
-      return (await countQuery(db, `SELECT COUNT(*) AS c FROM journal_entries`)) >= n;
-    case 'daily_claims':
-      return (
-        (await countQuery(
-          db,
-          `SELECT COUNT(*) AS c FROM quest_evidence_claims c
-           WHERE EXISTS (SELECT 1 FROM daily_quest_offers o WHERE o.instance_id = c.instance_id)`,
-        )) >= n
-      );
-    case 'weekly_claims':
-      return (
-        (await countQuery(
-          db,
-          `SELECT COUNT(*) AS c FROM quest_evidence_claims c
-           WHERE EXISTS (SELECT 1 FROM weekly_quest_offers o WHERE o.instance_id = c.instance_id)`,
-        )) >= n
-      );
-    case 'personal_history':
-      return (await countQuery(db, `SELECT COUNT(*) AS c FROM personal_quest_history`)) >= n;
-    case 'renewable_history':
-      return (await countQuery(db, `SELECT COUNT(*) AS c FROM renewable_quest_history`)) >= n;
-    case 'active_goals':
-      return (await countQuery(db, `SELECT COUNT(*) AS c FROM goal_definitions WHERE status = 'active'`)) >= n;
-    case 'custom_goals':
-      return (await countQuery(db, `SELECT COUNT(*) AS c FROM goal_definitions WHERE status = 'active' AND template_id IS NULL`)) >= n;
-    case 'tracking_success_days':
-      return (
-        (await countQuery(
-          db,
-          `SELECT COUNT(DISTINCT local_date) AS c FROM tracking_events WHERE status = 'success'`,
-        )) >= n
-      );
-    case 'ledger_positive':
-      return (await countQuery(db, `SELECT COUNT(*) AS c FROM lifestyle_points_ledger WHERE amount > 0`)) >= n;
-    case 'ledger_categories': {
-      const row = await db.getFirstAsync<{ c: number }>(
-        `SELECT COUNT(DISTINCT category) AS c FROM lifestyle_points_ledger WHERE amount > 0`,
-      );
-      return Number(row?.c ?? 0) >= n;
-    }
-    case 'points_total': {
-      const total = await getLifestylePointsTotal(db);
-      return total >= n;
-    }
-    case 'screen_success':
-      return (
-        (await countQuery(
-          db,
-          `SELECT COUNT(*) AS c FROM challenge_sessions
-           WHERE type = 'no_screen' AND state = 'completed'
-             AND COALESCE(user_confirmed_duration_sec, duration_sec) >= 900`,
-        )) >= n
-      );
-    case 'coping_breath':
-      return (await countQuery(db, `SELECT COUNT(*) AS c FROM coping_sessions WHERE kind = 'breathing' AND completed = 1`)) >= n;
-    case 'alcohol_zero_days':
-      return (await countQuery(db, `SELECT COUNT(*) AS c FROM alcohol_zero_days`)) >= n;
-    default:
-      return false;
-  }
+  const parsed = parseGeRule(rule);
+  if (!parsed) return false;
+  const v = await metricValue(db, parsed.metric);
+  return v >= parsed.target;
 }
 
 /** Débloque les succès éligibles — idempotent, sans points. */
@@ -123,6 +198,36 @@ export async function evaluateLifestyleAchievements(db: Conn): Promise<string[]>
   return unlocked;
 }
 
+export async function listUpcomingAchievements(db: Conn, limit = 5): Promise<
+  Array<{ def: LifestyleAchievementDef; progress: AchievementProgress }>
+> {
+  if (!LIFESTYLE_PRODUCT) return [];
+  const out: Array<{ def: LifestyleAchievementDef; progress: AchievementProgress }> = [];
+  for (const def of LIFESTYLE_ACHIEVEMENTS) {
+    if (await achievementsRepo.hasUnlock(db, def.id)) continue;
+    const progress = await getAchievementProgress(db, def);
+    if (progress.satisfied) continue;
+    out.push({ def, progress });
+    if (out.length >= limit * 3) break;
+  }
+  out.sort((a, b) => {
+    const ra = a.progress.current / Math.max(1, a.progress.target);
+    const rb = b.progress.current / Math.max(1, b.progress.target);
+    return rb - ra;
+  });
+  return out.slice(0, limit);
+}
+
 export function achievementTitle(id: string): string {
   return LIFESTYLE_ACHIEVEMENT_BY_ID[id]?.title ?? id;
 }
+
+/** Succès dont l’ancienne règle était trop permissive (pas de révocation auto — documenté en LOT 0A). */
+export const LIFESTYLE_ACHIEVEMENT_RULE_FIXES_V4 = [
+  'sport_sessions',
+  'sport_distance',
+  'proches_calls',
+  'alcohol_zero_days',
+  'ledger_positive',
+  'ledger_categories',
+] as const;
