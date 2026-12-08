@@ -13,6 +13,8 @@ import { policyVersionAt } from './realActionPolicyActivation';
 import { computeSharedGoldGrant, getSharedGoldEarnedToday, sharedGoldGrantForConfigured, utcDayStart } from './goldDailyCap';
 import { LIFESTYLE_PRODUCT } from '../../config/lifestyleProduct';
 import { creditGoldFromLifestyleActivity, creditInserted } from '../economy/walletCreditPolicy';
+import { creditLifestylePointsForAction, creditLifestyleQuestBonus } from './lifestylePointsService';
+import { requestLifestylePointsSync } from './lifestylePointsUiSync';
 
 type Conn = Db | SqlRunner;
 
@@ -100,6 +102,7 @@ export async function creditRealActionBase(tx: Conn, input: BaseRewardInput, now
   if (LIFESTYLE_PRODUCT) {
     grant = 0;
   }
+  const auditBase = LIFESTYLE_PRODUCT ? (groupPaid ? 0 : configured) : grant;
   const ledgerKey =
     skip && input.evidenceGroup
       ? input.evidenceGroup
@@ -128,21 +131,44 @@ export async function creditRealActionBase(tx: Conn, input: BaseRewardInput, now
       input.evidenceGroup,
       input.source,
       input.actionKind,
-      grant,
+      LIFESTYLE_PRODUCT ? auditBase : grant,
       ledgerKey,
       input.occurredAt,
       at,
       version,
     );
 
+  let lifestylePoints = 0;
+  if (LIFESTYLE_PRODUCT && auditBase > 0) {
+    lifestylePoints = await creditLifestylePointsForAction(tx, {
+      actionKind: input.actionKind,
+      configuredAmount: auditBase,
+      evidenceKey: input.evidenceKey,
+      origin: `Action — ${input.actionKind}`,
+      occurredAt: input.occurredAt,
+      createdAt: at,
+      idempotencySuffix: input.evidenceKey,
+    });
+  }
+
   if (grant > 0) {
     const net = baseBreakdown?.netGold ?? grant;
     const debt = baseBreakdown?.debtAbsorbed ?? 0;
+    if (lifestylePoints > 0) requestLifestylePointsSync();
     return {
       baseGold: net,
       baseBreakdown,
       nominalGold: configured > grant ? configured : configured > net ? configured : undefined,
       nonPaymentReason: net <= 0 && debt > 0 ? 'debt_absorbed_only' : undefined,
+      lifestylePoints: lifestylePoints > 0 ? lifestylePoints : undefined,
+    };
+  }
+  if (LIFESTYLE_PRODUCT && lifestylePoints > 0) {
+    requestLifestylePointsSync();
+    return {
+      baseGold: 0,
+      lifestylePoints,
+      nominalGold: configured > 0 ? configured : undefined,
     };
   }
   if (skip) return null;
@@ -182,6 +208,20 @@ export async function creditQuestBonus(
   const bonus = Math.max(0, Math.floor(base * QUEST_BONUS_MULTIPLIER));
   if (bonus <= 0) return 0;
 
+  if (LIFESTYLE_PRODUCT) {
+    const at = opts.now.toISOString();
+    const pts = await creditLifestyleQuestBonus(tx, {
+      instanceId: opts.instanceId,
+      baseEligible: base,
+      questTitle: opts.questTitle,
+      evidenceKey: opts.evidenceKey,
+      occurredAt: at,
+      createdAt: at,
+    });
+    if (pts > 0) requestLifestylePointsSync();
+    return pts;
+  }
+
   const earned = await getSharedGoldEarnedToday(tx, utcDayStart(opts.now));
   const grant = Math.max(0, computeSharedGoldGrant(base + bonus, Math.max(0, earned - base)) - base);
   if (grant <= 0) return 0;
@@ -210,6 +250,20 @@ export async function creditQuestBonusDetailed(
   const base = row?.baseGold ?? 0;
   const bonus = Math.max(0, Math.floor(base * QUEST_BONUS_MULTIPLIER));
   if (bonus <= 0) return { netGold: 0 };
+
+  if (LIFESTYLE_PRODUCT) {
+    const at = opts.now.toISOString();
+    const pts = await creditLifestyleQuestBonus(tx, {
+      instanceId: opts.instanceId,
+      baseEligible: base,
+      questTitle: opts.questTitle,
+      evidenceKey: opts.evidenceKey,
+      occurredAt: at,
+      createdAt: at,
+    });
+    if (pts > 0) requestLifestylePointsSync();
+    return { netGold: pts };
+  }
 
   const earned = await getSharedGoldEarnedToday(tx, utcDayStart(opts.now));
   const grant = Math.max(0, computeSharedGoldGrant(base + bonus, Math.max(0, earned - base)) - base);

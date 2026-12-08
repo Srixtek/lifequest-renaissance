@@ -303,6 +303,7 @@ export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boole
           detail: r.message,
           grossGold: r.grossGold,
           debtAbsorbed: r.debtAbsorbed,
+          lifestylePoints: r.lifestylePoints,
         });
       } else if (r.code === 'nothing_to_claim') setMsg('Rien de nouveau à récupérer pour cette période.');
       else if (r.code === 'session_unavailable') setMsg('Cette période a changé entre-temps : vérifie-la puis réessaie.');
@@ -412,6 +413,7 @@ export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boole
           detail: r.message,
           grossGold: r.grossGold,
           debtAbsorbed: r.debtAbsorbed,
+          lifestylePoints: r.lifestylePoints,
         });
             } else if (r.code === 'nothing_to_claim') setMsg('Ce palier est déjà validé ou pas encore atteint.');
             else setMsg('Validation impossible pour ce palier.');

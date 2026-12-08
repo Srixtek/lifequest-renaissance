@@ -138,6 +138,8 @@ export interface RealActionFeedback {
   baseBreakdown?: RealActionGoldBreakdown;
   /** Détail bonus quête si versé dans la même notification. */
   bonusBreakdown?: RealActionGoldBreakdown;
+  /** Points motivation (produit Lifestyle uniquement). */
+  lifestylePoints?: number;
 }
 
 /**

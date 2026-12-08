@@ -7,10 +7,7 @@ import { getDb, isInternalQaDatabase } from '../data/db/client';
 import { isAndroidInternalQaBuild } from '../data/db/dbIdentity';
 import * as profileRepo from '../data/db/repositories/profileRepo';
 import * as goalRepo from '../data/db/repositories/goalRepo';
-import * as rpgRepo from '../data/db/repositories/rpgRepo';
-import * as kingdomRepo from '../data/db/repositories/kingdomRepo';
-import { confirmForgeCraft } from '../domain/services/forgeEquipmentService';
-import { confirmUnlockHeroSkill } from '../domain/services/heroSkillService';
+import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 import { GOAL_TEMPLATES } from '../data/content/goalTemplates';
 import { createId } from '../utils/id';
 import type { ClassId, GoalDefinition, GoalVersion } from '../domain/models/types';
@@ -90,34 +87,8 @@ async function seedSevenHabits(db: Db) {
   }
 }
 
-async function seedKingdom(db: Db) {
-  const now = '2026-12-01T12:00:00.000Z';
-  await kingdomRepo.setBuildingLevel(db, 'forge', 2, now);
-  await kingdomRepo.setBuildingLevel(db, 'bastion', 1, now);
-  await kingdomRepo.setBuildingLevel(db, 'remparts', 1, now);
-  await kingdomRepo.setBuildingLevel(db, 'training', 1, now);
-}
-
-async function seedEconomy(db: Db) {
-  const bal = await rpgRepo.getGoldBalance(db);
-  if (bal < 120) {
-    await rpgRepo.addGold(db, 200, 'internal_qa_seed', `internal-qa-gold-${createId()}`, new Date().toISOString());
-  }
-}
-
-async function seedForgeAndSkills(db: Db, classId: ClassId) {
-  for (const id of ['eq_dague_rustique']) {
-    const row = await db.getFirstAsync<{ catalog_id: string }>(
-      'SELECT catalog_id FROM forged_equipment WHERE catalog_id = ?',
-      id,
-    );
-    if (!row) await confirmForgeCraft(db, id);
-  }
-  await confirmUnlockHeroSkill(db, classId, classId === 'rodeur' ? 'rod_1' : 'gar_1');
-}
-
 /**
- * Idempotent : profil QA + 7 habitudes + royaume + or pour smoke émulateur.
+ * Idempotent : profil QA + 7 habitudes (Lifestyle : pas d’or / royaume / forge au redémarrage).
  */
 export async function ensureAndroidInternalQaSeed(classId: ClassId = 'rodeur', conn?: Db): Promise<void> {
   if (seedPromise && !conn) return seedPromise;
@@ -139,9 +110,10 @@ export async function ensureAndroidInternalQaSeed(classId: ClassId = 'rodeur', c
       });
     }
     await seedSevenHabits(db);
-    await seedEconomy(db);
-    await seedKingdom(db);
-    await seedForgeAndSkills(db, classId);
+    if (!LIFESTYLE_PRODUCT) {
+      const { seedRpgProgression } = await import('./androidInternalQaSeedRpgLegacy');
+      await seedRpgProgression(db, classId);
+    }
   };
   if (conn) return run();
   seedPromise = run();

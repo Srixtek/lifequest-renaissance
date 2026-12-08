@@ -21,6 +21,8 @@ export type RewardNotificationPayload = {
   zeroGain?: boolean;
   /** Montant nominal avant plafond / courbe journalière */
   nominalGold?: number;
+  /** Points motivation (produit Lifestyle). */
+  lifestylePoints?: number;
   /** Raison explicite lorsque aucun or n’est versé */
   nonPaymentReason?:
     | 'cap_reached'

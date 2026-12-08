@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing, typography, useThemedStyles } from '../theme';
 import { useAppStore } from '@/src/state/appStore';
@@ -11,9 +12,11 @@ type Props = {
   leading?: React.ReactNode;
 };
 
-/** En-tête compact sans portefeuille RPG (5 onglets Lifestyle). */
+/** En-tête compact — étoile points motivation (5 onglets Lifestyle). */
 export function TabLifestyleTitleBar({ title, leading }: Props) {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const points = useAppStore((s) => s.lifestylePointsTotal);
   const styles = useThemedStyles((colors) => ({
     wrap: { paddingTop: Math.max(insets.top, spacing.xs) },
     row: {
@@ -25,10 +28,24 @@ export function TabLifestyleTitleBar({ title, leading }: Props) {
       minHeight: 48,
     },
     title: { ...typography.subtitle, color: colors.ink, flexGrow: 1, flexShrink: 1, minWidth: 80 },
+    chip: {
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.lineBright,
+      backgroundColor: colors.bgElevated,
+      paddingVertical: 4,
+      paddingHorizontal: 8,
+      minHeight: 44,
+      justifyContent: 'center',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+    },
+    points: { ...typography.caption, color: colors.goldBright, fontWeight: '800' },
   }));
 
   return (
-    <View style={styles.wrap} testID="tab-wallet-title-bar">
+    <View style={styles.wrap} testID="tab-lifestyle-title-bar">
       <View style={styles.row}>
         {leading}
         {typeof title === 'string' ? (
@@ -40,6 +57,14 @@ export function TabLifestyleTitleBar({ title, leading }: Props) {
             {title}
           </View>
         )}
+        <Pressable
+          style={styles.chip}
+          accessibilityRole="button"
+          accessibilityLabel={`Points motivation ${points}`}
+          onPress={() => router.push('/points/history')}
+        >
+          <Text style={styles.points}>★ {points}</Text>
+        </Pressable>
       </View>
     </View>
   );

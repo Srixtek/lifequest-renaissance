@@ -616,6 +616,7 @@ export type ClaimResult =
       message: string;
       grossGold?: number;
       debtAbsorbed?: number;
+      lifestylePoints?: number;
     }
   | { ok: false; code: 'not_confirmed' | 'nothing_to_claim' | 'clock_anomaly' | 'session_unavailable' };
 
@@ -663,6 +664,7 @@ export async function claimVapeRewards(
     const lines: ClaimedLine[] = [];
     const recordBonuses: Array<{ minutes: number; gold: number }> = [];
     let granted = 0;
+    let lifestylePointsGranted = 0;
     let grossGold = 0;
     let debtAbsorbed = 0;
     let stepsValidated = 0;
@@ -693,7 +695,7 @@ export async function claimVapeRewards(
       granted += net;
       lines.push({ kind: 'record', step: rec.minutes, grantedGold: net });
       recordBonuses.push({ minutes: rec.minutes, gold: net });
-      await creditRealActionBase(
+      const raRec = await creditRealActionBase(
         tx,
         {
           evidenceKey: `vape:record:${rec.minutes}`,
@@ -706,6 +708,7 @@ export async function claimVapeRewards(
         },
         now,
       );
+      lifestylePointsGranted += raRec?.lifestylePoints ?? 0;
     }
 
     for (const st of alloc.paidSteps) {
@@ -728,7 +731,7 @@ export async function claimVapeRewards(
       granted += net;
       stepsValidated += 1;
       lines.push({ kind: 'step', step: st.step, grantedGold: net });
-      await creditRealActionBase(
+      const raStep = await creditRealActionBase(
         tx,
         {
           evidenceKey: key,
@@ -741,6 +744,7 @@ export async function claimVapeRewards(
         },
         now,
       );
+      lifestylePointsGranted += raStep?.lifestylePoints ?? 0;
     }
 
     const zero = alloc.zeroGoldSteps;
@@ -799,6 +803,7 @@ export async function claimVapeRewards(
       message,
       grossGold: grossGold > 0 ? grossGold : granted > 0 ? granted : undefined,
       debtAbsorbed: debtAbsorbed > 0 ? debtAbsorbed : undefined,
+      lifestylePoints: lifestylePointsGranted > 0 ? lifestylePointsGranted : undefined,
     };
   });
   return result;

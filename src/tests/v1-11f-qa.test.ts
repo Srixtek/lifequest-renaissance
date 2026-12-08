@@ -58,8 +58,8 @@ suite('V1-11F-QA — checkpoint fonctionnel', () => {
     const t2 = await openNodeSqliteDb(path.join(os.tmpdir(), `lq-v36-r-${Date.now()}.db`), 37);
     await importBackupPayload(t2.db, manifest as { format: string }, data);
     await migrate(t2.db);
-    const v37 = await t2.db.getFirstAsync<{ m: number }>('SELECT MAX(version) AS m FROM schema_migrations');
-    expect(v37?.m).toBe(37);
+    const vLatest = await t2.db.getFirstAsync<{ m: number }>('SELECT MAX(version) AS m FROM schema_migrations');
+    expect(vLatest?.m).toBe(LATEST_SCHEMA_VERSION);
     const tables = await t2.db.getAllAsync<{ name: string }>(
       `SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'personal_quest%'`,
     );
@@ -194,6 +194,6 @@ suite('V1-11F-QA — checkpoint fonctionnel', () => {
   test('A6 — barème porno mixed_v1 dépend de la politique session', () => {
     expect(pornStepConfiguredGold(1, 'legacy_30m')).toBe(2);
     expect(pornStepConfiguredGold(8, 'mixed_v1')).toBeGreaterThan(2);
-    expect(LATEST_SCHEMA_VERSION).toBe(37);
+    expect(LATEST_SCHEMA_VERSION).toBe(38);
   });
 });

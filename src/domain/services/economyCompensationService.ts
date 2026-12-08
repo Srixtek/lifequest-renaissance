@@ -6,6 +6,9 @@ import { restoreDebtRepaymentsForCredit, sumDebtRepayForCredit } from './goldCom
 import { getBaseRewardRow, realActionBonusLedgerKey } from './realActionRewardService';
 import { QUEST_BONUS_MULTIPLIER } from './realActionRewardPolicy';
 import { renewableRewardKey } from './renewableQuestService';
+import { compensateLifestylePointsByLedgerSuffix, compensateLifestylePointsForEvidence } from './lifestylePointsService';
+import { LIFESTYLE_PRODUCT } from '../../config/lifestyleProduct';
+import * as lifestylePointsRepo from '../../data/db/repositories/lifestylePointsRepo';
 
 type Conn = Db | SqlRunner;
 
@@ -298,6 +301,10 @@ export async function compensateAndReleaseEvidence(
   }
   await tx.runAsync(`DELETE FROM quest_evidence_allocations WHERE evidence_key = ?`, evidenceKey);
 
+  if (LIFESTYLE_PRODUCT) {
+    await compensateLifestylePointsForEvidence(tx, evidenceKey, reason, at);
+  }
+
   const base = await getBaseRewardRow(tx, evidenceKey);
   if (base) {
     const rev = await reverseLedgerKeyIfPositive(tx, base.ledgerKey, reason, at);
@@ -312,6 +319,21 @@ export async function compensateAndReleaseEvidence(
   );
   for (const c of claims) {
     const bonusKey = realActionBonusLedgerKey(c.instance_id);
+    if (LIFESTYLE_PRODUCT) {
+      const bonusIdem = `lifestyle-points:${realActionBonusLedgerKey(c.instance_id)}`;
+      const credited = await lifestylePointsRepo.sumForIdempotencyKey(tx, bonusIdem);
+      if (credited > 0) {
+        await compensateLifestylePointsByLedgerSuffix(
+          tx,
+          realActionBonusLedgerKey(c.instance_id),
+          evidenceKey,
+          `${reason} — bonus mission`,
+          at,
+          credited,
+          'compensation',
+        );
+      }
+    }
     const rev = await reverseLedgerKeyIfPositive(tx, bonusKey, `${reason} — bonus quête`, at);
     reversedGold += rev.reversedGold;
     debtGold += rev.debtGold;

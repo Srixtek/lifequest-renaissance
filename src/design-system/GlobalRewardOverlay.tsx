@@ -9,7 +9,6 @@ import { useReduceMotion } from './useReduceMotion';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 
 export function GlobalRewardOverlay() {
-  if (LIFESTYLE_PRODUCT) return null;
   const insets = useSafeAreaInsets();
   const visible = useRewardNotificationStore((s) => s.visible);
   const current = useRewardNotificationStore((s) => s.current);
@@ -94,6 +93,7 @@ export function GlobalRewardOverlay() {
   const base = current.realAction?.baseGold ?? 0;
   const bonus = current.questBonusGold ?? current.realAction?.questBonusGold ?? 0;
   const netGold = current.netGoldTotal ?? base + bonus;
+  const lifestylePts = current.lifestylePoints ?? 0;
   const debtAbsorbed = current.debtAbsorbedTotal ?? 0;
   const grossGold = current.grossGoldTotal ?? netGold + debtAbsorbed;
   const cap = current.realAction?.capReached;
@@ -110,7 +110,10 @@ export function GlobalRewardOverlay() {
             <Text style={styles.title} numberOfLines={2}>
               {current.actionLabel}
             </Text>
-            {netGold > 0 ? <Text style={styles.gold}>Gain net · +{netGold} or</Text> : null}
+            {LIFESTYLE_PRODUCT && lifestylePts > 0 ? (
+              <Text style={styles.gold}>+{lifestylePts} points motivation</Text>
+            ) : null}
+            {!LIFESTYLE_PRODUCT && netGold > 0 ? <Text style={styles.gold}>Gain net · +{netGold} or</Text> : null}
             {current.nominalGold != null && current.nominalGold > grossGold ? (
               <Text style={styles.meta}>Nominal · {current.nominalGold} or (brut payé {grossGold})</Text>
             ) : grossGold > netGold && netGold > 0 ? (
@@ -134,7 +137,9 @@ export function GlobalRewardOverlay() {
               <Text style={styles.warn}>Dette or · {current.debtGold}</Text>
             ) : null}
             {cap && base <= 0 ? <Text style={styles.warn}>Plafond d'or atteint — action enregistrée</Text> : null}
-            {showZero ? <Text style={styles.meta}>Aucun gain d'or</Text> : null}
+            {showZero ? (
+              <Text style={styles.meta}>{LIFESTYLE_PRODUCT ? 'Action enregistrée' : "Aucun gain d'or"}</Text>
+            ) : null}
             {current.nonPaymentReason && showZero ? (
               <Text style={styles.warn}>
                 {current.nonPaymentReason === 'cap_reached'
