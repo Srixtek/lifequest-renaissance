@@ -4,7 +4,6 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Body, SecondaryLink, TabScrollView } from '@/src/design-system/ui';
 import { CollapsibleSection } from '@/src/design-system/CollapsibleSection';
 import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
-import { ForestScene } from '@/src/design-system/ForestScene';
 import { NextChallengeCard } from '@/src/design-system/NextChallengeCard';
 import { EmptyState, QuestCard } from '@/src/design-system/QuestCard';
 import { CATEGORY_SHORT } from '@/src/design-system/categoryLabels';
@@ -13,8 +12,8 @@ import { useAppStore } from '@/src/state/appStore';
 import type { GoalDefinition, TrackingStatus } from '@/src/domain/models/types';
 import { publicGoalTitle } from '@/src/domain/content/goalDisplay';
 import { getDb } from '@/src/data/db/client';
-import { upgradeCamp } from '@/src/domain/services/adventureService';
 import { buildWhatToDoNow, type WhatToDoNow } from '@/src/domain/services/whatToDoNowService';
+import { habitsCategoryHref, objectivesHref, LIFESTYLE_TABS } from '@/src/navigation/lifestyleTabPaths';
 import { delayMinutesForTier } from '@/src/domain/content/vapeChallengeDefs';
 import { CampChronoSummaries } from '@/src/design-system/CampChronoSummaries';
 import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
@@ -85,7 +84,6 @@ export default function CampScreen() {
   const refresh = useAppStore((s) => s.refresh);
   const [vapeDelayMin, setVapeDelayMin] = useState<number | null>(null);
   const [vapeRunning, setVapeRunning] = useState(false);
-  const [campMsg, setCampMsg] = useState<string | null>(null);
   const [whatToDo, setWhatToDo] = useState<WhatToDoNow | null>(null);
 
   const activeGoals = useMemo(
@@ -157,17 +155,19 @@ export default function CampScreen() {
 
   const openDailyFromCamp = useCallback(
     (route: DailyOpenRoute) => {
-      const q = new URLSearchParams();
       if (route.kind === 'category') {
+        const q = new URLSearchParams();
         q.set('category', route.target);
         if (route.action) q.set('action', route.action);
         if (route.activityId) q.set('activityId', route.activityId);
-        router.push(`/(tabs)/goals?${q.toString()}`);
+        router.push(`/(tabs)/habits?${q.toString()}`);
         return;
       }
-      if (route.instanceId) q.set('instanceId', route.instanceId);
-      const qs = q.toString();
-      router.push(qs ? `/(tabs)/goals?${qs}` : '/(tabs)/goals?mode=missions');
+      if (route.instanceId) {
+        router.push(objectivesHref({ instanceId: route.instanceId }));
+        return;
+      }
+      router.push(LIFESTYLE_TABS.objectives);
     },
     [router],
   );
@@ -175,22 +175,14 @@ export default function CampScreen() {
   const onWhatToDo = useCallback(() => {
     if (!whatToDo) return;
     const r = whatToDo.route;
-    if (r.kind === 'adventure') {
-      const q = new URLSearchParams();
-      if (r.instanceId) q.set('instanceId', r.instanceId);
-      const qs = q.toString();
-      router.push(qs ? `/(tabs)/adventure?${qs}` : '/(tabs)/adventure');
-    } else if (r.kind === 'vape-adaptive') {
+    if (r.kind === 'vape-adaptive') {
       router.push('/tools/vape-adaptive');
     } else if (r.kind === 'challenges') {
       router.push(`/tools/challenges?type=${r.challengeType}`);
     } else if (r.kind === 'goals') {
-      const q = new URLSearchParams();
-      if (r.instanceId) q.set('instanceId', r.instanceId);
-      const qs = q.toString();
-      router.push(qs ? `/(tabs)/goals?${qs}` : '/(tabs)/goals');
+      router.push(r.instanceId ? objectivesHref({ instanceId: r.instanceId }) : LIFESTYLE_TABS.objectives);
     } else {
-      router.push('/(tabs)/camp');
+      router.push(LIFESTYLE_TABS.home);
     }
   }, [whatToDo, router]);
 
@@ -201,7 +193,6 @@ export default function CampScreen() {
       header={<TabWalletTitleBar title="Accueil" />}
     >
         <View>
-          <ForestScene />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Ouvrir les paramètres"
@@ -211,8 +202,8 @@ export default function CampScreen() {
             <Text style={styles.settingsBtnText}>⚙ Paramètres</Text>
           </Pressable>
           <View style={styles.heroOverlay}>
-            <Text style={styles.realm}>Eloria</Text>
-            <Text style={styles.welcomeLine}>Vie réelle — quêtes et habitudes du jour</Text>
+            <Text style={styles.pseudo}>{profile?.pseudo ?? 'Bienvenue'}</Text>
+            <Text style={styles.welcomeLine}>Habitudes, objectifs et journal — hors ligne</Text>
           </View>
         </View>
 
@@ -223,7 +214,7 @@ export default function CampScreen() {
               key={c.id}
               accessibilityRole="button"
               accessibilityLabel={c.label}
-              onPress={() => router.push(`/(tabs)/goals?category=${c.id}`)}
+              onPress={() => router.push(habitsCategoryHref(c.id))}
               style={({ pressed }) => [styles.habitChip, pressed && { opacity: 0.85 }]}
             >
               <HabitCategoryIcon categoryId={c.id} size={22} color={c.color} />
@@ -240,7 +231,7 @@ export default function CampScreen() {
             title={whatToDo?.title ?? '…'}
             subtitle={whatToDo?.subtitle ?? ''}
             targetLine={whatToDo?.targetLine}
-            ctaLabel={whatToDo?.cta ?? 'Voir les quêtes'}
+            ctaLabel={whatToDo?.cta ?? 'Voir les objectifs'}
             onPress={onWhatToDo}
             empty={whatToDo?.kind === 'idle'}
           />
@@ -251,7 +242,7 @@ export default function CampScreen() {
         {priorityGoals.length === 0 ? (
           <EmptyState
             title="Rien à suivre pour l'instant"
-            hint="Ajoute une habitude depuis l'onglet Quêtes."
+            hint="Ajoute une habitude depuis l'onglet Habitudes."
           />
         ) : (
           [...priorityGoals]
@@ -272,7 +263,7 @@ export default function CampScreen() {
             return (
               <Pressable
                 key={g.id}
-                onPress={() => router.push('/(tabs)/goals')}
+                onPress={() => router.push(LIFESTYLE_TABS.habits)}
                 accessibilityRole="button"
               >
                 <QuestCard
@@ -288,51 +279,37 @@ export default function CampScreen() {
           })
         )}
         {priorityGoals.length > 5 ? (
-          <SecondaryLink label="Tout voir dans Quêtes" onPress={() => router.push('/(tabs)/goals')} />
+          <SecondaryLink label="Tout voir dans Habitudes" onPress={() => router.push(LIFESTYLE_TABS.habits)} />
         ) : null}
         </View>
 
-        <CollapsibleSection title="Missions du jour" hint="Réclamables, en cours, disponibles" defaultOpen={false}>
+        <CollapsibleSection title="Objectifs du jour" hint="Réclamables, en cours, disponibles" defaultOpen={false}>
           <DailyQuestsBlock onOpenActivity={openDailyFromCamp} />
         </CollapsibleSection>
 
         <Text style={styles.sectionTitle}>Raccourcis</Text>
         <View style={styles.quickRow}>
-          <SecondaryLink label="Quêtes" onPress={() => router.push('/(tabs)/goals')} />
+          <SecondaryLink label="Objectifs" onPress={() => router.push(LIFESTYLE_TABS.objectives)} />
+          <SecondaryLink label="Habitudes" onPress={() => router.push(LIFESTYLE_TABS.habits)} />
           <SecondaryLink label="Respiration" onPress={() => router.push('/tools/breathing')} />
           {!showChronoSummaries ? (
             <SecondaryLink label="Chronos" onPress={() => router.push('/tools/challenges')} />
           ) : null}
-          <SecondaryLink label="Bilan" onPress={() => router.push('/(tabs)/stats')} />
+          <SecondaryLink label="Bilan" onPress={() => router.push(LIFESTYLE_TABS.stats)} />
         </View>
         <View style={styles.quickRow}>
-          <SecondaryLink label="Journal" onPress={() => router.push('/journal')} />
+          <SecondaryLink label="Journal" onPress={() => router.push(LIFESTYLE_TABS.journal)} />
           {vapeGoal && !showChronoSummaries ? (
             <SecondaryLink label="Défis vape" onPress={() => router.push('/tools/vape-adaptive')} />
           ) : null}
         </View>
 
-        <CollapsibleSection title="Outils & camp" hint="Envie, amélioration du camp…">
+        <CollapsibleSection title="Outils" hint="Envie, respiration, chronos…">
           <View style={styles.quickRow}>
             <SecondaryLink label="Gérer une envie" onPress={() => router.push('/tools/urge')} />
             <SecondaryLink label="Défis chronométrés" onPress={() => router.push('/tools/challenges')} />
+            <SecondaryLink label="Respiration" onPress={() => router.push('/tools/breathing')} />
           </View>
-          <View style={[styles.quickRow, { marginTop: spacing.sm }]}>
-            <SecondaryLink
-              label="Améliorer le camp"
-              onPress={async () => {
-                const db = await getDb();
-                const r = await upgradeCamp(db);
-                setCampMsg(r.message);
-                await refresh();
-              }}
-            />
-          </View>
-          {campMsg ? (
-            <View style={{ marginTop: spacing.sm }}>
-              <Body muted>{campMsg}</Body>
-            </View>
-          ) : null}
         </CollapsibleSection>
     </TabScrollView>
   );

@@ -8,6 +8,7 @@ import { getQuestBoard } from './questService';
 import { buildCampNextChallenge } from './campNextChallenge';
 import { isInternalEconomyProof } from '../../data/content/renewableQuestTemplates';
 import type { GoalDefinition, TrackingEvent } from '../models/types';
+import { LIFESTYLE_PRODUCT } from '../../config/lifestyleProduct';
 
 export type WhatToDoRoute =
   | { kind: 'adventure'; tab: 'royaume'; instanceId?: string }
@@ -71,7 +72,9 @@ export async function buildWhatToDoNow(
   if (renewableReady) {
     return {
       title: `Réclamer : ${renewableReady.template.title}`,
-      subtitle: `+${renewableReady.template.rewardGold} or t'attendent`,
+      subtitle: LIFESTYLE_PRODUCT
+        ? 'Objectif prêt à valider'
+        : `+${renewableReady.template.rewardGold} or t'attendent`,
       cta: 'Réclamer la récompense',
       route: { kind: 'goals', instanceId: renewableReady.instanceId },
       kind: 'claim',

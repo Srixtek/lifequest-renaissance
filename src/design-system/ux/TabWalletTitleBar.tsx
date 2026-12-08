@@ -3,6 +3,7 @@ import { Alert, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing, typography, useThemedStyles } from '../theme';
 import { useAppStore } from '@/src/state/appStore';
+import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 
 type Props = {
   title: ReactNode;
@@ -10,7 +11,44 @@ type Props = {
   leading?: React.ReactNode;
 };
 
+/** En-tête compact sans portefeuille RPG (5 onglets Lifestyle). */
+export function TabLifestyleTitleBar({ title, leading }: Props) {
+  const insets = useSafeAreaInsets();
+  const styles = useThemedStyles((colors) => ({
+    wrap: { paddingTop: Math.max(insets.top, spacing.xs) },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      marginBottom: spacing.sm,
+      flexWrap: 'nowrap',
+      minHeight: 48,
+    },
+    title: { ...typography.subtitle, color: colors.ink, flexGrow: 1, flexShrink: 1, minWidth: 80 },
+  }));
+
+  return (
+    <View style={styles.wrap} testID="tab-wallet-title-bar">
+      <View style={styles.row}>
+        {leading}
+        {typeof title === 'string' ? (
+          <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+            {title}
+          </Text>
+        ) : (
+          <View style={[styles.title, { flexDirection: 'row', alignItems: 'center', minWidth: 80 }]} accessibilityRole="header">
+            {title}
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
+
 export function TabWalletTitleBar({ title, leading }: Props) {
+  if (LIFESTYLE_PRODUCT) {
+    return <TabLifestyleTitleBar title={title} leading={leading} />;
+  }
   const insets = useSafeAreaInsets();
   const gold = useAppStore((s) => s.goldBalance);
   const shards = useAppStore((s) => s.shardBalance);

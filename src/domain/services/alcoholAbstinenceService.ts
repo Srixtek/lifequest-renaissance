@@ -1,5 +1,6 @@
 import type { Db } from '../../data/db/client';
 import * as rpgRepo from '../../data/db/repositories/rpgRepo';
+import { creditGoldFromLifestyleActivity, creditInserted } from '../economy/walletCreditPolicy';
 import * as alcoholAbstinenceRepo from '../../data/db/repositories/alcoholAbstinenceRepo';
 import type {
   AlcoholAbstinenceRewardLedgerRow,
@@ -478,7 +479,7 @@ export async function claimAlcoholAbstinenceRewards(
 
     for (const rec of alloc.records) {
       const key = recordLedgerKey(rec.minutes);
-      const r = await rpgRepo.creditGold(
+      const r = await creditGoldFromLifestyleActivity(
         tx,
         rec.gold,
         `Alcool — abstinence, record ${formatDuration(rec.minutes * 60)}`,
@@ -486,9 +487,9 @@ export async function claimAlcoholAbstinenceRewards(
         at,
       );
       if (r.status === 'duplicate') continue;
-      grossGold += r.status === 'inserted' ? r.gross : 0;
-      debtAbsorbed += r.status === 'inserted' ? r.debtSettled : 0;
-      const net = r.status === 'inserted' ? r.netCredited : 0;
+      grossGold += creditInserted(r) ? r.gross : 0;
+      debtAbsorbed += creditInserted(r) ? r.debtSettled : 0;
+      const net = creditInserted(r) ? r.netCredited : 0;
       await alcoholAbstinenceRepo.insertClaim(tx, {
         id: createId('aal'),
         kind: 'record',
@@ -520,7 +521,7 @@ export async function claimAlcoholAbstinenceRewards(
     for (const st of alloc.paidSteps) {
       const key = stepLedgerKey(session.id, st.step);
       const reqGold = stepGold(st.step);
-      const r = await rpgRepo.creditGold(
+      const r = await creditGoldFromLifestyleActivity(
         tx,
         st.gold,
         `Alcool — abstinence, palier ${stepLabel(st.step)}`,
@@ -528,9 +529,9 @@ export async function claimAlcoholAbstinenceRewards(
         at,
       );
       if (r.status === 'duplicate') continue;
-      grossGold += r.status === 'inserted' ? r.gross : 0;
-      debtAbsorbed += r.status === 'inserted' ? r.debtSettled : 0;
-      const net = r.status === 'inserted' ? r.netCredited : 0;
+      grossGold += creditInserted(r) ? r.gross : 0;
+      debtAbsorbed += creditInserted(r) ? r.debtSettled : 0;
+      const net = creditInserted(r) ? r.netCredited : 0;
       await alcoholAbstinenceRepo.insertClaim(tx, {
         id: createId('aal'),
         kind: 'step',

@@ -18,6 +18,7 @@ import type { RenewableQuestRow } from '../../data/db/repositories/renewableQues
 import * as personalQuestRepo from '../../data/db/repositories/personalQuestRepo';
 import { PERSONAL_QUEST_TEMPLATE_ID, templateForPersonalRow } from './personalQuestTemplates';
 import { onPersonalQuestClaimed } from './personalQuestService';
+import { creditGoldFromLifestyleActivity, creditInserted } from '../economy/walletCreditPolicy';
 import { parsePersonalQuestMeta } from './personalQuestEvidence';
 import * as goalRepo from '../../data/db/repositories/goalRepo';
 import * as kingdomRepo from '../../data/db/repositories/kingdomRepo';
@@ -722,8 +723,14 @@ export async function claimRenewableQuest(
     let debtSettled = 0;
     const applyRenewableCredit = async (grant: number): Promise<void> => {
       if (grant <= 0) return;
-      const ins = await rpgRepo.creditGold(tx, grant, `Quête « ${template.title} »`, renewableRewardKey(instanceId), at);
-      if (ins.status !== 'inserted') return;
+      const ins = await creditGoldFromLifestyleActivity(
+        tx,
+        grant,
+        `Quête « ${template.title} »`,
+        renewableRewardKey(instanceId),
+        at,
+      );
+      if (!creditInserted(ins)) return;
       grossGold = ins.gross;
       netCredited = ins.netCredited;
       debtSettled = ins.debtSettled;

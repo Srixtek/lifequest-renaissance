@@ -10,6 +10,7 @@ import {
 } from '../../data/content/renewableQuestTemplates';
 import * as renewableQuestRepo from '../../data/db/repositories/renewableQuestRepo';
 import * as rpgRepo from '../../data/db/repositories/rpgRepo';
+import { creditGoldFromLifestyleActivity, creditInserted } from '../economy/walletCreditPolicy';
 import { addDays } from '../rules/dates';
 import { weekBoundsMondaySunday } from '../rules/weeklyTracking';
 import { createId } from '../../utils/id';
@@ -510,8 +511,8 @@ export async function claimWeeklyQuest(db: Db, instanceId: string, opts: DailyOp
     if (payout > 0) {
       const key = legacy ? renewableRewardKey(instanceId) : `real-action:bonus:weekly:${instanceId}`;
       const reason = legacy ? `Mission de la semaine « ${template.title} »` : `Bonus mission — ${template.title}`;
-      const ins = await rpgRepo.creditGold(tx, payout, reason, key, at);
-      if (ins.status === 'inserted') {
+      const ins = await creditGoldFromLifestyleActivity(tx, payout, reason, key, at);
+      if (creditInserted(ins)) {
         goldGross = ins.gross;
         debtSettled = ins.debtSettled;
         netCredited = ins.netCredited;

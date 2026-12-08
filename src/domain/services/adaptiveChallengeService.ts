@@ -2,6 +2,7 @@ import type { Db } from '../../data/db/client';
 import * as adaptiveRepo from '../../data/db/repositories/adaptiveChallengeRepo';
 import * as goalRepo from '../../data/db/repositories/goalRepo';
 import * as rpgRepo from '../../data/db/repositories/rpgRepo';
+import { creditGoldFromLifestyleActivity, creditInserted } from '../economy/walletCreditPolicy';
 import {
   VAPE_BREATHING_SECONDS,
   VAPE_TIER_COUNT,
@@ -486,13 +487,13 @@ async function maybeGrantPornTierGold(
   const key = `adaptive:porn:${attempt.format}:tier:${attempt.tierIndex}:gold`;
   const amount = await sharedGoldGrantForConfigured(tx, now, VAPE_TIER_GOLD_REWARD);
   if (amount <= 0) return 0;
-  const r = await rpgRepo.creditGold(
+  const r = await creditGoldFromLifestyleActivity(
     tx,
     amount,
     `Palier pornographie (${attempt.format}) ${attempt.tierIndex + 1} confirmé`,
     key,
   );
-  return r.status === 'inserted' ? r.netCredited : 0;
+  return creditInserted(r) ? r.netCredited : 0;
 }
 
 async function maybeGrantPornRecordMilestoneGold(tx: Db, durationSec: number, now: Date): Promise<number> {
@@ -501,8 +502,8 @@ async function maybeGrantPornRecordMilestoneGold(tx: Db, durationSec: number, no
   const key = `adaptive:porn:record:milestone:${milestone}:gold`;
   const amount = await sharedGoldGrantForConfigured(tx, now, VAPE_TIER_GOLD_REWARD);
   if (amount <= 0) return 0;
-  const r = await rpgRepo.creditGold(tx, amount, `Record pornographie — palier ${milestone} min`, key);
-  return r.status === 'inserted' ? r.netCredited : 0;
+  const r = await creditGoldFromLifestyleActivity(tx, amount, `Record pornographie — palier ${milestone} min`, key);
+  return creditInserted(r) ? r.netCredited : 0;
 }
 
 /** Clôture d'une envie / défi court pornographie dans une transaction déjà ouverte. */

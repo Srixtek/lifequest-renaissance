@@ -11,6 +11,8 @@ import {
 } from './realActionRewardPolicy';
 import { policyVersionAt } from './realActionPolicyActivation';
 import { computeSharedGoldGrant, getSharedGoldEarnedToday, sharedGoldGrantForConfigured, utcDayStart } from './goldDailyCap';
+import { LIFESTYLE_PRODUCT } from '../../config/lifestyleProduct';
+import { creditGoldFromLifestyleActivity, creditInserted } from '../economy/walletCreditPolicy';
 
 type Conn = Db | SqlRunner;
 
@@ -71,6 +73,9 @@ export async function groupHasPaidBaseReward(db: Conn, evidenceGroup: string): P
  *   la preuve (annulable, et créditée si elle est rejouée alors que le plafond le permet).
  */
 export async function creditRealActionBase(tx: Conn, input: BaseRewardInput, now: Date): Promise<RealActionFeedback | null> {
+  if (LIFESTYLE_PRODUCT) {
+    input = { ...input, skipWalletCredit: true };
+  }
   const version = await policyVersionAt(tx, input.occurredAt);
   if (version == null) return null;
 
@@ -87,11 +92,14 @@ export async function creditRealActionBase(tx: Conn, input: BaseRewardInput, now
 
   const skip = !!input.skipWalletCredit;
   const groupPaid = !skip && configured > 0 ? await groupHasPaidBaseReward(tx, input.evidenceGroup) : false;
-  const grant = skip
+  let grant = skip
     ? configured
     : groupPaid
       ? 0
       : await sharedGoldGrantForConfigured(tx, now, configured);
+  if (LIFESTYLE_PRODUCT) {
+    grant = 0;
+  }
   const ledgerKey =
     skip && input.evidenceGroup
       ? input.evidenceGroup
@@ -100,9 +108,9 @@ export async function creditRealActionBase(tx: Conn, input: BaseRewardInput, now
 
   let baseBreakdown: RealActionGoldBreakdown | undefined;
   if (!skip && grant > 0) {
-    const ins = await rpgRepo.creditGold(tx, grant, `Action réelle — ${input.actionKind}`, ledgerKey, at);
-    if (ins.status === 'duplicate') return null;
-    if (ins.status === 'inserted') {
+    const ins = await creditGoldFromLifestyleActivity(tx, grant, `Action réelle — ${input.actionKind}`, ledgerKey, at);
+    if (ins.status === 'duplicate' || ins.status === 'lifestyle_suppressed') return null;
+    if (creditInserted(ins)) {
       baseBreakdown = {
         grossGold: ins.gross,
         debtAbsorbed: ins.debtSettled,
@@ -179,8 +187,8 @@ export async function creditQuestBonus(
   if (grant <= 0) return 0;
 
   const key = realActionBonusLedgerKey(opts.instanceId);
-  const ins = await rpgRepo.creditGold(tx, grant, `Bonus quête — ${opts.questTitle}`, key, opts.now.toISOString());
-  return ins.status === 'inserted' ? ins.netCredited : 0;
+  const ins = await creditGoldFromLifestyleActivity(tx, grant, `Bonus quête — ${opts.questTitle}`, key, opts.now.toISOString());
+  return creditInserted(ins) ? ins.netCredited : 0;
 }
 
 export type QuestBonusCredit = {
@@ -208,8 +216,8 @@ export async function creditQuestBonusDetailed(
   if (grant <= 0) return { netGold: 0 };
 
   const key = realActionBonusLedgerKey(opts.instanceId);
-  const ins = await rpgRepo.creditGold(tx, grant, `Bonus quête — ${opts.questTitle}`, key, opts.now.toISOString());
-  if (ins.status !== 'inserted') return { netGold: 0 };
+  const ins = await creditGoldFromLifestyleActivity(tx, grant, `Bonus quête — ${opts.questTitle}`, key, opts.now.toISOString());
+  if (!creditInserted(ins)) return { netGold: 0 };
   return {
     netGold: ins.netCredited,
     bonusBreakdown: {

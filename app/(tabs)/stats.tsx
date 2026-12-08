@@ -211,7 +211,7 @@ export default function StatsScreen() {
   const evolutionUnitHint = evolutionUnit ? ` · ${bilanChartUnitLabel(evolutionUnit)}` : '';
 
   return (
-    <TabScrollView header={<TabWalletTitleBar title="Bilan" />}>
+    <TabScrollView header={<TabWalletTitleBar title="Bilan" />} safeTop>
       <Body muted>Consultation uniquement — détails RPG : onglet Héros.</Body>
 
       <BilanViewTabs value={viewTab} onChange={setViewTab} />

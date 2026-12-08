@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Smoke interne émulateur — base synthétique internalqa, assertions UIAutomator.
+# Smoke interne émulateur — base synthétique internalqa, navigation Lifestyle 5 onglets.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -166,39 +166,41 @@ fi
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/02-camp.png"
 goal 2 PASS "app ouverte + repères camp + install/internalqa"
 
-# --- GOAL 3 : navigation / trackers / bilan / royaume / héros ---
+# --- GOAL 3 : navigation Lifestyle (5 onglets) ---
 navigate_to_chronos
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/04-chronos.png"
 run_uia assert-any "Défis chronométrés" "Sans écran" "Sans vapoter" "Activité physique" || fail "écran chronos"
 log "ASSERT chronos"
 
-tap_tab_or_route goals
-run_uia tap-text "Habitudes" 2>/dev/null || true
+tap_tab_or_route habits
 sleep 1
 run_uia assert-texts "Vape" "Alcool" "Sport" "Proches" "Sans écran" "Pornographie" "Divers"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/05-seven-habits.png"
-log "ASSERT 7 habitudes (grille Quêtes)"
+log "ASSERT 7 habitudes"
+
+tap_tab_or_route objectives
+run_uia assert-any "Objectifs" "Objectif" "quotidien" "personnel"
+adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/06-objectives.png"
+log "ASSERT objectifs"
+
+tap_tab_or_route journal
+run_uia assert-any "Journal" "Enregistrer"
+adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/07-journal.png"
+log "ASSERT journal"
 
 tap_tab_or_route stats
 run_uia assert-any "Vue d'ensemble" "Calendrier"
-adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/06-bilan.png"
+adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/08-bilan.png"
 log "ASSERT bilan"
 
-tap_tab_or_route adventure
-run_uia assert-any "Forge" "Royaume"
-adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/07-royaume.png"
-log "ASSERT royaume"
-
-tap_tab_or_route character
-run_uia assert-any "Compétences" "Équipement"
-adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/08-hero.png"
-log "ASSERT héros"
-
 tap_tab_or_route camp
-run_uia assert-any "Or" "wallet" || log "WARN: puce wallet non trouvée (libellé alternatif?)"
-adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/09-wallet.png"
-log "ASSERT wallet visible"
-goal 3 PASS "nav + 7 habitudes + bilan + royaume + héros"
+run_uia assert-any "tab-lifestyle-title-bar" "Habitudes" "Accueil" 2>/dev/null || true
+if run_uia assert-text " or " 2>/dev/null; then
+  fail "portefeuille or encore visible en Lifestyle"
+fi
+adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/09-accueil.png"
+log "ASSERT accueil sans wallet RPG"
+goal 3 PASS "nav 5 onglets + 7 habitudes + bilan"
 
 # --- GOAL 4 : offline + force-close ---
 log "OFFLINE — wifi/data off"
@@ -207,7 +209,7 @@ adb_timeout shell svc data disable >/dev/null 2>&1 || true
 adb_timeout shell am force-stop "$PACKAGE" 2>/dev/null || true
 launch_app
 sleep 8
-run_uia wait-any "Quêtes" "Priorités du jour" "Accueil" 40 || fail "offline boot — navigation absente"
+run_uia wait-any "Habitudes" "Objectifs" "Priorités du jour" "Accueil" 40 || fail "offline boot — navigation absente"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/03-offline.png"
 log "ASSERT offline — app utilisable"
 adb_timeout shell svc wifi enable >/dev/null 2>&1 || true

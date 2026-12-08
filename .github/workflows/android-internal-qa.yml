@@ -5,6 +5,7 @@ on:
     branches:
       - v1/10i-b-final-acceptance
       - v1/11f-personal-quests
+      - v1/lifestyle-01
     paths-ignore:
       - 'internal/**'
   workflow_dispatch:
@@ -18,8 +19,10 @@ env:
   EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
   INTERNAL_QA_PACKAGE: lifequest.renaissance.internalqa
   INTERNAL_QA_APP_NAME: LifeQuest Internal QA
-  INTERNAL_QA_VERSION_CODE: '1106'
-  INTERNAL_QA_VERSION_NAME: 0.2.0-11f-qa
+  INTERNAL_QA_VERSION_CODE_LIFESTYLE: '1107'
+  INTERNAL_QA_VERSION_NAME_LIFESTYLE: 0.2.0-lifestyle.1-qa
+  INTERNAL_QA_VERSION_CODE_11F: '1106'
+  INTERNAL_QA_VERSION_NAME_11F: 0.2.0-11f-qa
   ANDROID_INTERNAL_PACKAGE: lifequest.renaissance.internalqa
   ANDROID_INTERNAL_APK: android/app/build/outputs/apk/release/app-release.apk
 
@@ -79,10 +82,18 @@ jobs:
             package: cfg.expo.android.package,
             versionCode: cfg.expo.android.versionCode,
           };
+          const ref = process.env.GITHUB_REF_NAME || '';
+          const lifestyle = ref === 'v1/lifestyle-01';
+          const versionName = lifestyle
+            ? (process.env.INTERNAL_QA_VERSION_NAME_LIFESTYLE || '0.2.0-lifestyle.1-qa')
+            : (process.env.INTERNAL_QA_VERSION_NAME_11F || '0.2.0-11f-qa');
+          const versionCode = lifestyle
+            ? Number(process.env.INTERNAL_QA_VERSION_CODE_LIFESTYLE || '1107')
+            : Number(process.env.INTERNAL_QA_VERSION_CODE_11F || '1106');
           cfg.expo.name = process.env.INTERNAL_QA_APP_NAME;
-          cfg.expo.version = process.env.INTERNAL_QA_VERSION_NAME || '0.2.0-11f-qa';
+          cfg.expo.version = versionName;
           cfg.expo.android.package = process.env.INTERNAL_QA_PACKAGE;
-          cfg.expo.android.versionCode = Number(process.env.INTERNAL_QA_VERSION_CODE);
+          cfg.expo.android.versionCode = versionCode;
           fs.writeFileSync(path, JSON.stringify(cfg, null, 2) + '\n');
           console.log('Internal QA overlay applied:', { before, after: {
             name: cfg.expo.name,
@@ -102,6 +113,7 @@ jobs:
         run: npm run build:apk
         env:
           EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
+          EXPO_PUBLIC_LIFESTYLE_PRODUCT: '1'
 
       - name: Verify APK package
         run: |
@@ -250,7 +262,7 @@ jobs:
 
   publish-internal-qa-release:
     needs: [build-internal-apk, emulator-smoke]
-    if: github.ref == 'refs/heads/v1/11f-personal-quests'
+    if: github.ref == 'refs/heads/v1/lifestyle-01'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -273,29 +285,36 @@ jobs:
           path: release-meta
 
       - name: Prepare release asset
+        env:
+          INTERNAL_QA_VERSION_NAME: ${{ env.INTERNAL_QA_VERSION_NAME_LIFESTYLE }}
         run: |
           set -euo pipefail
-          cp release-apk/app-release.apk lifequest-internalqa-v0.2.0-11f-qa.apk
-          ls -lh lifequest-internalqa-v0.2.0-11f-qa.apk
-          sha256sum lifequest-internalqa-v0.2.0-11f-qa.apk | tee release-apk-sha256.txt
+          APK_NAME="lifequest-internalqa-v${INTERNAL_QA_VERSION_NAME}.apk"
+          cp release-apk/app-release.apk "$APK_NAME"
+          ls -lh "$APK_NAME"
+          sha256sum "$APK_NAME" | tee release-apk-sha256.txt
           if [[ -f release-meta/internal-qa-apk-sha256.txt ]]; then
             echo "Build job SHA:" && cat release-meta/internal-qa-apk-sha256.txt
           fi
 
-      - name: Publish GitHub release V1-11F-QA
+      - name: Publish GitHub release Internal QA
         env:
           GH_TOKEN: ${{ github.token }}
+          INTERNAL_QA_VERSION_NAME: ${{ env.INTERNAL_QA_VERSION_NAME_LIFESTYLE }}
+          INTERNAL_QA_VERSION_CODE: ${{ env.INTERNAL_QA_VERSION_CODE_LIFESTYLE }}
         run: |
           set -euo pipefail
+          TAG="v${INTERNAL_QA_VERSION_NAME}"
+          APK_NAME="lifequest-internalqa-v${INTERNAL_QA_VERSION_NAME}.apk"
           NOTES="$(mktemp)"
           {
-            echo "Checkpoint test **V1-11F-QA** (PR #86)."
+            echo "Checkpoint **LIFESTYLE 01** — \`${INTERNAL_QA_VERSION_NAME}\`."
             echo ""
             echo "| Champ | Valeur |"
             echo "|-------|--------|"
             echo "| Package | \`lifequest.renaissance.internalqa\` |"
-            echo "| versionName | \`0.2.0-11f-qa\` |"
-            echo "| versionCode | **1106** |"
+            echo "| versionName | \`${INTERNAL_QA_VERSION_NAME}\` |"
+            echo "| versionCode | **${INTERNAL_QA_VERSION_CODE}** |"
             echo "| Signing | Release QA debug |"
             echo "| SQLite | \`lifequest-internal-qa.db\` + seed synthétique |"
             echo ""
@@ -306,9 +325,9 @@ jobs:
             echo ""
             echo "Smoke emulator : workflow run ${{ github.run_id }}."
           } > "$NOTES"
-          gh release view v0.2.0-11f-qa >/dev/null 2>&1 && gh release delete v0.2.0-11f-qa -y --cleanup-tag || true
-          gh release create v0.2.0-11f-qa \
-            --title "v0.2.0-11f-qa" \
+          gh release view "$TAG" >/dev/null 2>&1 && gh release delete "$TAG" -y --cleanup-tag || true
+          gh release create "$TAG" \
+            --title "$TAG" \
             --target "${GITHUB_REF_NAME}" \
             --notes-file "$NOTES" \
-            lifequest-internalqa-v0.2.0-11f-qa.apk
+            "$APK_NAME"
