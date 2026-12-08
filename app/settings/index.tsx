@@ -8,6 +8,8 @@ import { spacing, useThemedStyles } from '@/src/design-system/theme';
 import { HELP_LINES, HEALTH_GUARDRAIL } from '@/src/data/content/helpLines';
 import { useAppStore } from '@/src/state/appStore';
 import { DAILY_XP_BUDGET, XP_RULE_VERSION } from '@/src/domain/rules/xp';
+import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
+import { DataManagementSettingsSection } from '@/src/design-system/DataManagementSettingsSection';
 
 export default function SettingsScreen() {
   const styles = useThemedStyles((colors) => ({
@@ -29,6 +31,8 @@ export default function SettingsScreen() {
 
         <BackupSettingsSection />
 
+        {LIFESTYLE_PRODUCT ? <DataManagementSettingsSection /> : null}
+
         <Text style={styles.section}>Créer une habitude</Text>
         <Body muted>
           Une habitude à toi, rangée dans la catégorie de ton choix. Les modèles guidés restent dans l&apos;onglet
@@ -36,11 +40,15 @@ export default function SettingsScreen() {
         </Body>
         <CustomHabitForm onCreated={refresh} />
 
-        <Text style={styles.section}>XP</Text>
-        <Body>
-          Budget quotidien {DAILY_XP_BUDGET} XP (règles {XP_RULE_VERSION}). Les jours non renseignés ne
-          rapportent rien. Ledger immuable + clés d'idempotence.
-        </Body>
+        {!LIFESTYLE_PRODUCT ? (
+          <>
+            <Text style={styles.section}>XP</Text>
+            <Body>
+              Budget quotidien {DAILY_XP_BUDGET} XP (règles {XP_RULE_VERSION}). Les jours non renseignés ne
+              rapportent rien. Ledger immuable + clés d'idempotence.
+            </Body>
+          </>
+        ) : null}
 
         <Text style={styles.section}>Aide</Text>
         {HELP_LINES.map((h) => (

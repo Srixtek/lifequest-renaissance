@@ -15,6 +15,8 @@ import {
   validateBackupOnStaging,
 } from '../domain/services/secureRestoreService';
 import { useAppStore } from '../state/appStore';
+import { markBackupExportedForAchievements } from '../domain/services/lifestyleAchievementService';
+import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 
 export function BackupSettingsSection() {
   const styles = useThemedStyles((colors) => ({
@@ -133,6 +135,9 @@ export function BackupSettingsSection() {
           setErr(null);
           const db = await getDb();
           const { uri, preview } = await exportBackup(db);
+          if (LIFESTYLE_PRODUCT) {
+            await markBackupExportedForAchievements(db);
+          }
           setMsg(`Export ${preview.exportedAt} · ${preview.goalCount} objectifs · ${preview.xpTotal} XP`);
           if (await Sharing.isAvailableAsync()) {
             await Sharing.shareAsync(uri, { mimeType: 'application/zip', dialogTitle: 'LifeQuest sauvegarde' });

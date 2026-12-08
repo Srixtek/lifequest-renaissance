@@ -2,6 +2,7 @@ import type { Db } from '../client';
 import type { SqlRunner } from '../sqlRunner';
 import { createId } from '../../../utils/id';
 import type { LifestylePointsCategory } from '../../../domain/economy/lifestylePointsPolicy';
+import { localDateWithDayStart } from '../../../domain/rules/dates';
 
 type Conn = Db | SqlRunner;
 
@@ -118,6 +119,20 @@ export async function sumForIdempotencyKey(tx: Conn, key: string): Promise<numbe
     key,
   );
   return Number(row?.s ?? 0);
+}
+
+export async function listForLocalDate(
+  db: Conn,
+  localDate: string,
+  timeZone: string | undefined,
+  dayStartHour: number,
+): Promise<LifestylePointsLedgerRow[]> {
+  const rows = await db.getAllAsync<Record<string, unknown>>(
+    `SELECT * FROM lifestyle_points_ledger ORDER BY occurred_at ASC`,
+  );
+  return rows
+    .map(mapRow)
+    .filter((r) => localDateWithDayStart(new Date(r.occurredAt), dayStartHour, timeZone) === localDate);
 }
 
 export async function sumPositiveForEvidence(tx: Conn, evidenceKey: string): Promise<number> {

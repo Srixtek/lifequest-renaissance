@@ -89,7 +89,21 @@ const WIPE_ORDER: readonly string[] = [
   'profiles',
   'settings',
   'backup_metadata',
+  'lifestyle_points_ledger',
+  'lifestyle_achievement_unlocks',
 ];
+
+/** Vidage métier pour restauration fichier ou réinitialisation volontaire (conserve schema_migrations). */
+export async function wipeUserDataTables(db: Db, opts?: { skipTables?: ReadonlySet<string> }): Promise<void> {
+  for (const t of WIPE_ORDER) {
+    if (opts?.skipTables?.has(t)) continue;
+    try {
+      await db.execAsync(`DELETE FROM ${t}`);
+    } catch {
+      /* table absente sur anciennes bases */
+    }
+  }
+}
 
 export interface BackupPreview {
   pseudo: string | null;
@@ -293,15 +307,11 @@ export async function importBackupPayload(
   const preMaxVersion = preMigrations.reduce((m, r) => Math.max(m, r.version), 0);
 
   await db.withTransactionAsync(async () => {
-    for (const t of WIPE_ORDER) {
-      /** Sauvegarde antérieure à la politique : on garde l'activation locale (jamais de récompense rétroactive). */
-      if (t === 'real_action_policy_versions' && data.real_action_policy_versions === undefined) continue;
-      try {
-        await db.execAsync(`DELETE FROM ${t}`);
-      } catch {
-        /* table absente sur anciennes bases */
-      }
+    const skip = new Set<string>();
+    if (data.real_action_policy_versions === undefined) {
+      skip.add('real_action_policy_versions');
     }
+    await wipeUserDataTables(db, { skipTables: skip });
 
     for (const t of TABLES) {
       if (t === 'schema_migrations') continue;

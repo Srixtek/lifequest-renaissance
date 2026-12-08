@@ -8,6 +8,7 @@ import { isAndroidInternalQaBuild } from '../data/db/dbIdentity';
 import * as profileRepo from '../data/db/repositories/profileRepo';
 import * as goalRepo from '../data/db/repositories/goalRepo';
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
+import { wasVoluntaryReset } from '../domain/services/lifestyleDataResetService';
 import { GOAL_TEMPLATES } from '../data/content/goalTemplates';
 import { createId } from '../utils/id';
 import type { ClassId, GoalDefinition, GoalVersion } from '../domain/models/types';
@@ -95,6 +96,7 @@ export async function ensureAndroidInternalQaSeed(classId: ClassId = 'rodeur', c
   const run = async () => {
     const db = conn ?? (await getDb());
     await requireInternalQaDatabase(db);
+    if (await wasVoluntaryReset(db)) return;
     const profile = await profileRepo.getProfile(db);
     const mark = profile?.pseudo === INTERNAL_QA_PROFILE_PSEUDO;
     if (!profile || !profile.onboardingDone || !mark) {

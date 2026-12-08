@@ -5,6 +5,7 @@ import * as rpgRepo from '../../data/db/repositories/rpgRepo';
 import * as xpRepo from '../../data/db/repositories/xpRepo';
 import { isHeroSkillBudgetOverCommitted, syncRetroSkillPoints } from './heroSkillService';
 import type { ClassId } from '../models/types';
+import { LIFESTYLE_PRODUCT } from '../../config/lifestyleProduct';
 
 type Conn = Db | SqlRunner;
 
@@ -52,6 +53,9 @@ export async function measureProgressionDrift(db: Conn): Promise<ProgressionDrif
  * régularise les compétences hors budget — sans crédit d'or gratuit ni reset royaume.
  */
 export async function reconcileProgressionOnStartup(db: Db): Promise<ProgressionReconcileResult> {
+  if (LIFESTYLE_PRODUCT) {
+    return { xpSynced: false, shardsSynced: false, skillsOverCommitted: false };
+  }
   const before = await measureProgressionDrift(db);
   let xpSynced = false;
   if (before.xpDrift !== 0) {

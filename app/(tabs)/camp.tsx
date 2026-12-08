@@ -23,6 +23,7 @@ import { DailyQuestsBlock } from '@/src/design-system/DailyQuestsBlock';
 import type { DailyOpenRoute } from '@/src/domain/services/dailyQuestNavigation';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import { localDateWithDayStart } from '@/src/domain/rules/dates';
+import { LifestyleAchievementsGrid } from '@/src/design-system/LifestyleAchievementsGrid';
 
 function todayStatusLabel(
   goal: GoalDefinition,
@@ -50,7 +51,7 @@ export default function CampScreen() {
     paddingHorizontal: spacing.md,
     justifyContent: 'center',
     borderRadius: 22,
-    backgroundColor: 'rgba(7, 15, 14, 0.75)',
+    backgroundColor: colors.bgElevated,
     borderWidth: 1,
     borderColor: colors.lineBright,
   },
@@ -300,6 +301,12 @@ export default function CampScreen() {
         <CollapsibleSection title="Missions du jour" hint="Jusqu&apos;à 3 réclamables" defaultOpen>
           <DailyQuestsBlock onOpenActivity={openDailyFromCamp} />
         </CollapsibleSection>
+
+        {LIFESTYLE_PRODUCT ? (
+          <CollapsibleSection title="Succès récents" hint="Grille compacte" defaultOpen={false}>
+            <LifestyleAchievementsGrid compact />
+          </CollapsibleSection>
+        ) : null}
 
         <Text style={styles.sectionTitle}>Raccourcis</Text>
         <View style={styles.quickRow}>

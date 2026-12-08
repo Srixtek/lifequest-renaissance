@@ -1,0 +1,206 @@
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import * as DocumentPicker from 'expo-document-picker';
+import { Body, BrandTitle, Button, Chip, Field, Screen, Title } from '@/src/design-system/ui';
+import { ThemeAppearanceSection } from '@/src/design-system/ThemeAppearanceSection';
+import { FeedbackPrefsSection } from '@/src/design-system/FeedbackPrefsSection';
+import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
+import { GOAL_TEMPLATES } from '@/src/data/content/goalTemplates';
+import { HABIT_CATEGORIES } from '@/src/data/content/habitCategories';
+import { HabitCategoryIcon } from '@/src/design-system/HabitCategoryIcon';
+import {
+  completeLifestyleOnboarding,
+  LIFESTYLE_ONBOARDING_HABIT_TEMPLATE_IDS,
+} from '@/src/domain/services/onboardingService';
+import { getDb } from '@/src/data/db/client';
+import { useAppStore } from '@/src/state/appStore';
+import { secureRestoreFromUri, validateBackupOnStaging, parseBackupFile } from '@/src/domain/services/secureRestoreService';
+import { isAndroidInternalQaBuild } from '@/src/data/db/dbIdentity';
+
+const TEMPLATE_TO_CATEGORY: Record<string, string> = {
+  vape_sessions: 'vape',
+  alcohol_limit: 'alcool',
+  sport_minutes: 'sport',
+  call_family: 'proches',
+  screen_free: 'sans_ecran',
+  porn_abstinence: 'porn',
+  breathing5: 'divers',
+};
+
+export default function LifestyleOnboardingScreen() {
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const refresh = useAppStore((s) => s.refresh);
+  const recoveryBlocked = useAppStore((s) => s.recoveryBlocked);
+  const styles = useThemedStyles((colors) => ({
+    stepLabel: { ...typography.caption, color: colors.muted, marginBottom: spacing.xs },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
+    habitCard: {
+      width: '47%',
+      padding: spacing.sm,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.line,
+      backgroundColor: colors.card,
+    },
+    habitCardOn: { borderColor: colors.ember, backgroundColor: colors.mist },
+    err: { ...typography.caption, color: colors.danger, marginTop: spacing.sm },
+  }));
+
+  const [step, setStep] = useState(0);
+  const [pseudo, setPseudo] = useState('');
+  const [dayStartHour, setDayStartHour] = useState('4');
+  const [selected, setSelected] = useState<string[]>([...LIFESTYLE_ONBOARDING_HABIT_TEMPLATE_IDS]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [restoreMsg, setRestoreMsg] = useState<string | null>(null);
+
+  const habitOptions = useMemo(
+    () =>
+      LIFESTYLE_ONBOARDING_HABIT_TEMPLATE_IDS.map((tid) => {
+        const tpl = GOAL_TEMPLATES.find((t) => t.id === tid);
+        const catId = TEMPLATE_TO_CATEGORY[tid];
+        const cat = HABIT_CATEGORIES.find((c) => c.id === catId);
+        return { tid, tpl, cat };
+      }),
+    [],
+  );
+
+  const toggle = (tid: string) => {
+    setSelected((prev) => (prev.includes(tid) ? prev.filter((x) => x !== tid) : [...prev, tid]));
+  };
+
+  const finish = async () => {
+    if (recoveryBlocked) {
+      setError('Récupération bloquée — exportez une sauvegarde avant de continuer.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const hour = Number(dayStartHour);
+      if (!Number.isFinite(hour) || hour < 0 || hour > 23) {
+        setError('Heure de début de journée invalide (0–23).');
+        return;
+      }
+      const db = await getDb();
+      await completeLifestyleOnboarding(db, {
+        pseudo,
+        dayStartHour: hour,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+        templateIds: selected,
+      });
+      await refresh();
+      router.replace('/(tabs)/camp');
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const pickRestore = async () => {
+    if (isAndroidInternalQaBuild()) {
+      setError('Restauration désactivée sur le build internal QA.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const pick = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
+      if (pick.canceled || !pick.assets?.[0]?.uri) return;
+      const parsed = await parseBackupFile(pick.assets[0].uri);
+      const staging = await validateBackupOnStaging(parsed);
+      if (!staging.ok) {
+        setError(staging.errors.join(' · '));
+        return;
+      }
+      const db = await getDb();
+      const result = await secureRestoreFromUri(db, pick.assets[0].uri);
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      setRestoreMsg(result.message);
+      await refresh();
+      router.replace('/(tabs)/camp');
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Restauration impossible');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen style={{ paddingTop: Math.max(insets.top, spacing.lg) }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxl }} showsVerticalScrollIndicator={false}>
+        <BrandTitle subtitle="Hors ligne · données sur cet appareil · pas de compte." />
+        <Text style={styles.stepLabel}>Étape {step + 1} / 3</Text>
+
+        {step === 0 ? (
+          <>
+            <Title>Profil</Title>
+            <Field value={pseudo} onChangeText={setPseudo} placeholder="Pseudo" accessibilityLabel="Pseudo" />
+            <View style={{ height: spacing.md }} />
+            <Body muted>Fuseau : {Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'}</Body>
+            <Field
+              value={dayStartHour}
+              onChangeText={setDayStartHour}
+              placeholder="4"
+              keyboardType="number-pad"
+              accessibilityLabel="Heure de début de journée"
+            />
+            <Body muted>La journée commence à cette heure (souvent 4h).</Body>
+          </>
+        ) : null}
+
+        {step === 1 ? (
+          <>
+            <Title>Habitudes (facultatif)</Title>
+            <Body muted>Choisis les 7 catégories à activer — tu pourras les ajuster plus tard.</Body>
+            <View style={styles.grid}>
+              {habitOptions.map(({ tid, tpl, cat }) => (
+                <Pressable
+                  key={tid}
+                  accessibilityRole="button"
+                  onPress={() => toggle(tid)}
+                  style={[styles.habitCard, selected.includes(tid) && styles.habitCardOn]}
+                >
+                  {cat ? <HabitCategoryIcon categoryId={cat.id} size={24} color={cat.color} /> : null}
+                  <Text style={{ ...typography.caption, marginTop: 4 }}>{tpl?.title ?? tid}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        ) : null}
+
+        {step === 2 ? (
+          <>
+            <Title>Apparence & sauvegarde</Title>
+            <ThemeAppearanceSection />
+            <FeedbackPrefsSection />
+            <Body muted>Tu peux restaurer une sauvegarde .lqbackup maintenant ou plus tard dans Paramètres.</Body>
+            <Button label="Restaurer une sauvegarde" onPress={() => void pickRestore()} disabled={busy} compact />
+            {restoreMsg ? <Body muted>{restoreMsg}</Body> : null}
+          </>
+        ) : null}
+
+        {error ? <Text style={styles.err}>{error}</Text> : null}
+
+        <View style={{ height: spacing.lg }} />
+        {step < 2 ? (
+          <Button label="Continuer" onPress={() => setStep((s) => s + 1)} disabled={busy} />
+        ) : (
+          <Button label="Commencer" onPress={() => void finish()} disabled={busy} />
+        )}
+        {step > 0 ? (
+          <View style={{ marginTop: spacing.sm }}>
+            <Chip label="Retour" onPress={() => setStep((s) => s - 1)} />
+          </View>
+        ) : null}
+      </ScrollView>
+    </Screen>
+  );
+}

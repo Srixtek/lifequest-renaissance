@@ -17,6 +17,8 @@ import {
 import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
 import { spacing, useColors, useThemedStyles } from '@/src/design-system/theme';
 import { useAppStore } from '@/src/state/appStore';
+import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
+import { LifestyleAchievementsGrid } from '@/src/design-system/LifestyleAchievementsGrid';
 import { getDb } from '@/src/data/db/client';
 import { HABIT_CATEGORIES, HABIT_CATEGORY_BY_ID } from '@/src/data/content/habitCategories';
 import type { HabitCategoryId } from '@/src/domain/models/types';
@@ -212,9 +214,20 @@ export default function StatsScreen() {
 
   return (
     <TabScrollView header={<TabWalletTitleBar title="Bilan" />} safeTop>
-      <Body muted>Consultation uniquement — détails RPG : onglet Héros.</Body>
+      <Body muted>
+        {LIFESTYLE_PRODUCT
+          ? 'Statistiques de tes habitudes et trackers — consultation seule.'
+          : 'Consultation uniquement — détails RPG : onglet Héros.'}
+      </Body>
 
       <BilanViewTabs value={viewTab} onChange={setViewTab} />
+
+      {LIFESTYLE_PRODUCT ? (
+        <>
+          <Text style={styles.section}>Succès</Text>
+          <LifestyleAchievementsGrid compact />
+        </>
+      ) : null}
 
       <Text style={styles.section}>Période</Text>
       <PeriodSelector value={period} onChange={setPeriod} />

@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAppStore } from '@/src/state/appStore';
 import { useColors } from '@/src/design-system/theme';
 import { ThemeProvider } from '@/src/design-system/ThemeProvider';
+import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -113,7 +114,7 @@ export default function RootLayout() {
     if (qaHarness) return;
     const inOnboarding = segments[0] === 'onboarding';
     if (!profile?.onboardingDone && !inOnboarding) {
-      router.replace('/onboarding');
+      router.replace(LIFESTYLE_PRODUCT ? '/onboarding/lifestyle' : '/onboarding');
     } else if (profile?.onboardingDone && inOnboarding) {
       router.replace('/(tabs)/camp');
     }
