@@ -6,8 +6,10 @@ import { useRewardNotificationStore } from '../state/rewardNotificationStore';
 import { useFeedbackPrefsStore } from '../state/feedbackPrefsStore';
 import { playEloriaSfx, vibrateCombatPulse } from '../domain/services/eloriaFeedback';
 import { useReduceMotion } from './useReduceMotion';
+import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 
 export function GlobalRewardOverlay() {
+  if (LIFESTYLE_PRODUCT) return null;
   const insets = useSafeAreaInsets();
   const visible = useRewardNotificationStore((s) => s.visible);
   const current = useRewardNotificationStore((s) => s.current);

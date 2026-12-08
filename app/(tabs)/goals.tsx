@@ -35,7 +35,8 @@ import {
   validateCreationTarget,
 } from '@/src/domain/rules/trackingStatus';
 import { HELP_LINES, HEALTH_GUARDRAIL } from '@/src/data/content/helpLines';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import { challengeTypeForTemplate } from '@/src/domain/models/challengeSession';
 import { presentHabitCard } from '@/src/domain/content/habitPresentation';
 import { VapeTracker } from '@/src/design-system/VapeTracker';
@@ -71,7 +72,14 @@ function displayStatus(goal: GoalDefinition, status: TrackingStatus, hasValue: b
   return STATUS_FR[status];
 }
 
-export default function GoalsScreen() {
+export type GoalsTabMode = 'habitudes' | 'missions';
+
+type GoalsTabScreenProps = {
+  fixedMode?: GoalsTabMode;
+  screenTitle?: string;
+};
+
+export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) {
   const styles = useThemedStyles((colors) => ({
   screenTitle: { ...typography.subtitle, color: colors.ink },
   topRow: {
@@ -138,18 +146,23 @@ export default function GoalsScreen() {
 }));
 
   const router = useRouter();
-  const params = useLocalSearchParams<{ instanceId?: string | string[]; habitCategory?: string | string[] }>();
+  const params = useLocalSearchParams<{
+    instanceId?: string | string[];
+    habitCategory?: string | string[];
+    category?: string | string[];
+    mode?: string | string[];
+  }>();
   const paramInstanceId = useMemo(() => {
     const raw = params.instanceId;
     if (!raw) return null;
     return Array.isArray(raw) ? raw[0] ?? null : raw;
   }, [params.instanceId]);
   const paramHabitCategory = useMemo(() => {
-    const raw = params.habitCategory;
+    const raw = params.habitCategory ?? params.category;
     const id = Array.isArray(raw) ? raw[0] : raw;
     if (!id) return null;
     return HABIT_CATEGORY_BY_ID[id as HabitCategoryId] ? (id as HabitCategoryId) : null;
-  }, [params.habitCategory]);
+  }, [params.habitCategory, params.category]);
   const [visualHighlightId, setVisualHighlightId] = useState<string | null>(null);
   const [otherQuestsOpen, setOtherQuestsOpen] = useState(false);
   const scrollRef = useRef<{ scrollTo: (options: { y: number; animated?: boolean }) => void } | null>(null);
@@ -176,7 +189,10 @@ export default function GoalsScreen() {
   const [actionBusy, setActionBusy] = useState(false);
   const actionLockRef = useRef(false);
   const [categoryId, setCategoryId] = useState<HabitCategoryId | null>(null);
-  const [mode, setMode] = useState<'habitudes' | 'missions'>('habitudes');
+  const [mode, setMode] = useState<GoalsTabMode>(fixedMode ?? 'habitudes');
+  useEffect(() => {
+    if (fixedMode) setMode(fixedMode);
+  }, [fixedMode]);
   const [chronoDefisOpen, setChronoDefisOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState<Record<string, boolean>>({});
 
@@ -199,7 +215,7 @@ export default function GoalsScreen() {
         return undefined;
       }
       if (paramInstanceId) {
-        setMode('missions');
+        setMode(fixedMode ?? 'missions');
         setCategoryId(null);
         setOtherQuestsOpen(true);
         setVisualHighlightId(paramInstanceId);
@@ -500,11 +516,14 @@ export default function GoalsScreen() {
       />
     ) : null;
 
+  const listTitle =
+    screenTitle ?? (fixedMode === 'missions' ? 'Objectifs' : fixedMode === 'habitudes' ? 'Habitudes' : 'Quêtes');
+
   const scrollHeader =
     categoryHeader != null ? (
       categoryHeader
     ) : (
-      <TabWalletTitleBar title="Quêtes" />
+      <TabWalletTitleBar title={listTitle} />
     );
 
   return (
@@ -520,7 +539,7 @@ export default function GoalsScreen() {
             {categoryId === 'personnel' ? <PersonnelCategoryIntro /> : null}
             {categoryId === 'divers' ? <DiversTracker intent={activityIntent?.target === 'divers' ? activityIntent : null} /> : null}
           </>
-        ) : (
+        ) : !fixedMode ? (
           <View style={styles.topRow}>
             <Text style={styles.screenTitle}>Quêtes</Text>
             <View style={styles.topRowChips}>
@@ -528,10 +547,10 @@ export default function GoalsScreen() {
               <Chip label="Missions" selected={mode === 'missions'} onPress={() => setMode('missions')} />
             </View>
           </View>
-        )}
+        ) : null}
         {flash ? <Text style={styles.flash}>{flash}</Text> : null}
 
-        {mode === 'habitudes' && !inCategory ? (
+        {(fixedMode === undefined || fixedMode === 'habitudes') && mode === 'habitudes' && !inCategory ? (
           <View style={styles.grid}>
             {DAILY_HABIT_NAV_CATEGORIES.map((c) => {
               const count = goalsByCategory[c.id].length;
@@ -556,33 +575,35 @@ export default function GoalsScreen() {
                 </Pressable>
               );
             })}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${PERSONNEL_HABIT_CATEGORY.label}, ${activeCountLabel(goalsByCategory.personnel.length)}`}
-              onPress={() => setCategoryId('personnel')}
-              style={({ pressed }) => [
-                styles.tile,
-                { borderColor: PERSONNEL_HABIT_CATEGORY.color },
-                goalsByCategory.personnel.length === 0 && styles.tileEmpty,
-                pressed && { opacity: 0.85 },
-              ]}
-            >
-              <HabitCategoryIcon categoryId="personnel" size={28} color={PERSONNEL_HABIT_CATEGORY.color} />
-              <Text style={[styles.tileName, { color: PERSONNEL_HABIT_CATEGORY.color }]} numberOfLines={1}>
-                {PERSONNEL_HABIT_CATEGORY.label}
-              </Text>
-              <Text style={styles.tileCount}>{activeCountLabel(goalsByCategory.personnel.length)}</Text>
-            </Pressable>
+            {!LIFESTYLE_PRODUCT ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${PERSONNEL_HABIT_CATEGORY.label}, ${activeCountLabel(goalsByCategory.personnel.length)}`}
+                onPress={() => setCategoryId('personnel')}
+                style={({ pressed }) => [
+                  styles.tile,
+                  { borderColor: PERSONNEL_HABIT_CATEGORY.color },
+                  goalsByCategory.personnel.length === 0 && styles.tileEmpty,
+                  pressed && { opacity: 0.85 },
+                ]}
+              >
+                <HabitCategoryIcon categoryId="personnel" size={28} color={PERSONNEL_HABIT_CATEGORY.color} />
+                <Text style={[styles.tileName, { color: PERSONNEL_HABIT_CATEGORY.color }]} numberOfLines={1}>
+                  {PERSONNEL_HABIT_CATEGORY.label}
+                </Text>
+                <Text style={styles.tileCount}>{activeCountLabel(goalsByCategory.personnel.length)}</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
 
-        {mode === 'habitudes' && !inCategory ? (
+        {(fixedMode === undefined || fixedMode === 'habitudes') && mode === 'habitudes' && !inCategory ? (
           <CollapsibleSection title="Ajouter une habitude" hint="Modèles guidés" defaultOpen={false}>
             <HabitSetupFlow disabled={actionBusy} onFeedback={showFeedback} onDone={refresh} />
           </CollapsibleSection>
         ) : null}
 
-        {mode === 'habitudes' && !inCategory ? (
+        {(fixedMode === undefined || fixedMode === 'habitudes') && mode === 'habitudes' && !inCategory ? (
           <CollapsibleSection
             title="Défis chronométrés"
             hint="Vape, respiration, sport…"
@@ -594,19 +615,19 @@ export default function GoalsScreen() {
           </CollapsibleSection>
         ) : null}
 
-        {mode === 'missions' && !inCategory ? (
+        {(fixedMode === undefined || fixedMode === 'missions') && mode === 'missions' && !inCategory ? (
           <DailyQuestsBlock onOpenActivity={openDailyActivity} />
         ) : null}
 
-        {mode === 'missions' && !inCategory ? (
+        {(fixedMode === undefined || fixedMode === 'missions') && mode === 'missions' && !inCategory ? (
           <PersonalQuestsBlock />
         ) : null}
 
-        {mode === 'missions' && !inCategory ? (
+        {(fixedMode === undefined || fixedMode === 'missions') && mode === 'missions' && !inCategory ? (
           <WeeklyQuestsBlock onOpenActivity={openDailyActivity} today={today} />
         ) : null}
 
-        {mode === 'missions' && !inCategory ? (
+        {(fixedMode === undefined || fixedMode === 'missions') && mode === 'missions' && !inCategory ? (
           <View
             onLayout={(e) => {
               otherQuestsAnchorY.current = e.nativeEvent.layout.y;
@@ -856,5 +877,44 @@ export default function GoalsScreen() {
         ) : null}
 
     </TabScrollView>
+  );
+}
+
+export default function GoalsLegacyRedirectScreen() {
+  const params = useLocalSearchParams<{
+    instanceId?: string | string[];
+    habitCategory?: string | string[];
+    category?: string | string[];
+    mode?: string | string[];
+  }>();
+  if (!LIFESTYLE_PRODUCT) {
+    return <GoalsTabScreen />;
+  }
+  const rawInstance = params.instanceId;
+  const instanceId = Array.isArray(rawInstance) ? rawInstance[0] : rawInstance;
+  const rawMode = params.mode;
+  const mode = Array.isArray(rawMode) ? rawMode[0] : rawMode;
+  const rawCat = params.habitCategory ?? params.category;
+  const category = Array.isArray(rawCat) ? rawCat[0] : rawCat;
+  if (instanceId || mode === 'missions') {
+    return (
+      <Redirect
+        href={{
+          pathname: '/(tabs)/objectives',
+          params: {
+            ...(instanceId ? { instanceId } : {}),
+            ...(category ? { category, habitCategory: category } : {}),
+          },
+        }}
+      />
+    );
+  }
+  return (
+    <Redirect
+      href={{
+        pathname: '/(tabs)/habits',
+        params: category ? { category, habitCategory: category } : {},
+      }}
+    />
   );
 }

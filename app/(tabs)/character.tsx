@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, BackHandler, Pressable, Text, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { Redirect, useFocusEffect } from 'expo-router';
+import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import { Body, TabScrollView } from '@/src/design-system/ui';
 import { ToastBanner } from '@/src/design-system/ux/ToastBanner';
 import { CompactScreenHeader } from '@/src/design-system/ux/CompactScreenHeader';
@@ -47,6 +48,9 @@ import type { KingdomCombatBonuses } from '@/src/data/content/kingdomBuildings';
 import { playMilestoneConfirmFx } from '@/src/domain/services/milestoneConfirmFx';
 
 export default function CharacterScreen() {
+  if (LIFESTYLE_PRODUCT) {
+    return <Redirect href="/(tabs)/camp" />;
+  }
   const styles = useThemedStyles((colors) => ({
     tabRow: { flexDirection: 'row', gap: spacing.xs, marginTop: spacing.sm, marginBottom: spacing.sm },
     tab: {

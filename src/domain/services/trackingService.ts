@@ -17,6 +17,7 @@ import {
 import { nowIso } from '../rules/dates';
 import { createId } from '../../utils/id';
 import { statusFromLog } from '../rules/trackingStatus';
+import { LIFESTYLE_PRODUCT } from '../../config/lifestyleProduct';
 
 export interface ConfirmResult {
   xpGranted: number;
@@ -129,10 +130,12 @@ export async function confirmGoalDay(
     }
 
     const checkinKey = idempotencyKeyDailyCheckin(localDate);
-    const shardOk = await rpgRepo.addShards(tx, 1, `Participation ${localDate}`, checkinKey);
-    if (shardOk) out.shardsGranted = 1;
+    if (!LIFESTYLE_PRODUCT) {
+      const shardOk = await rpgRepo.addShards(tx, 1, `Participation ${localDate}`, checkinKey);
+      if (shardOk) out.shardsGranted = 1;
+    }
 
-    if (goal.followWithoutXp) return;
+    if (goal.followWithoutXp || LIFESTYLE_PRODUCT) return;
 
     const goalRow = await dailyRewardRepo.getGoalRow(tx, localDate, goalId);
     if (!goalRow) {
@@ -177,6 +180,7 @@ async function applyGoalXpDelta(
     out: ConfirmResult;
   },
 ): Promise<void> {
+  if (LIFESTYLE_PRODUCT) return;
   const { goal, status, eventId, localDate, goalRow, expectedCenti, deltaCenti, out } = ctx;
   const newRevision = goalRow.revision + 1;
   const idemKey = idempotencyKeyDailyGoalRevision(goal.id, localDate, newRevision);

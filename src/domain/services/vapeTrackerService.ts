@@ -3,6 +3,7 @@ import * as adaptiveRepo from '../../data/db/repositories/adaptiveChallengeRepo'
 import * as challengeSessionRepo from '../../data/db/repositories/challengeSessionRepo';
 import * as goalRepo from '../../data/db/repositories/goalRepo';
 import * as rpgRepo from '../../data/db/repositories/rpgRepo';
+import { creditGoldFromLifestyleActivity, creditInserted } from '../economy/walletCreditPolicy';
 import * as vapeMainRepo from '../../data/db/repositories/vapeMainRepo';
 import type { VapeMainSession, VapeRewardLedgerRow } from '../../data/db/repositories/vapeMainRepo';
 import { createId } from '../../utils/id';
@@ -668,7 +669,7 @@ export async function claimVapeRewards(
 
     for (const rec of alloc.records) {
       const key = recordLedgerKey(rec.minutes);
-      const r = await rpgRepo.creditGold(
+      const r = await creditGoldFromLifestyleActivity(
         tx,
         rec.gold,
         `Vape — nouveau record ${formatDuration(rec.minutes * 60)}`,
@@ -676,9 +677,9 @@ export async function claimVapeRewards(
         at,
       );
       if (r.status === 'duplicate') continue;
-      grossGold += r.status === 'inserted' ? r.gross : 0;
-      debtAbsorbed += r.status === 'inserted' ? r.debtSettled : 0;
-      const net = r.status === 'inserted' ? r.netCredited : 0;
+      grossGold += creditInserted(r) ? r.gross : 0;
+      debtAbsorbed += creditInserted(r) ? r.debtSettled : 0;
+      const net = creditInserted(r) ? r.netCredited : 0;
       await vapeMainRepo.insertClaim(tx, {
         id: createId('vcl'),
         kind: 'record',
@@ -709,11 +710,11 @@ export async function claimVapeRewards(
 
     for (const st of alloc.paidSteps) {
       const key = stepLedgerKey(session.id, st.step);
-      const r = await rpgRepo.creditGold(tx, st.gold, `Vape — palier ${stepLabel(st.step)} confirmé`, key, at);
+      const r = await creditGoldFromLifestyleActivity(tx, st.gold, `Vape — palier ${stepLabel(st.step)} confirmé`, key, at);
       if (r.status === 'duplicate') continue;
-      grossGold += r.status === 'inserted' ? r.gross : 0;
-      debtAbsorbed += r.status === 'inserted' ? r.debtSettled : 0;
-      const net = r.status === 'inserted' ? r.netCredited : 0;
+      grossGold += creditInserted(r) ? r.gross : 0;
+      debtAbsorbed += creditInserted(r) ? r.debtSettled : 0;
+      const net = creditInserted(r) ? r.netCredited : 0;
       await vapeMainRepo.insertClaim(tx, {
         id: createId('vcl'),
         kind: 'step',

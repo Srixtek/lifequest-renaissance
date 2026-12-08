@@ -60,6 +60,17 @@ export function TabHeroIcon({ focused }: { focused: boolean }) {
   );
 }
 
+export function TabJournalIcon({ focused }: { focused: boolean }) {
+  const colors = useColors();
+  const c = focused ? colors.gold : colors.muted;
+  return (
+    <Svg width={S} height={S} viewBox="0 0 24 24">
+      <Rect x="5" y="3" width="14" height="18" rx="2" stroke={c} strokeWidth={1.5} fill={focused ? colors.mist : 'none'} />
+      <Path d="M8 8 H16 M8 12 H16 M8 16 H13" stroke={c} strokeWidth={1.2} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 export function TabStatsIcon({ focused }: { focused: boolean }) {
   const colors = useColors();
   const c = focused ? colors.gold : colors.muted;

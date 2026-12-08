@@ -50,7 +50,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "test": "jest",
+    "test": "jest --config jest.config.cjs",
     "typecheck": "tsc --noEmit",
     "prebuild": "expo prebuild --platform android",
     "build:apk": "bash scripts/build-release-apk.sh",

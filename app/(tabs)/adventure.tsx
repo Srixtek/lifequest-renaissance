@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { Text, View } from 'react-native';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import { Body, Button, TabScrollView } from '@/src/design-system/ui';
 import { FantasyPanel } from '@/src/design-system/FantasyPanel';
 import { KingdomZoneGrid } from '@/src/design-system/KingdomZoneGrid';
@@ -11,6 +12,9 @@ import { useKingdomScreen } from '@/src/design-system/kingdom/useKingdomScreen';
 import { SecondaryLink } from '@/src/design-system/ui';
 
 export default function AdventureScreen() {
+  if (LIFESTYLE_PRODUCT) {
+    return <Redirect href="/(tabs)/camp" />;
+  }
   const router = useRouter();
   const params = useLocalSearchParams<{ openCombat?: string; openForge?: string }>();
   const { kingdom, msg, busy, load } = useKingdomScreen();
