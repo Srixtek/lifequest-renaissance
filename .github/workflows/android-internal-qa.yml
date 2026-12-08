@@ -288,8 +288,6 @@ jobs:
           path: release-meta
 
       - name: Prepare release asset
-        env:
-          INTERNAL_QA_VERSION_NAME: ${{ env.INTERNAL_QA_VERSION_NAME }}
         run: |
           set -euo pipefail
           APK_NAME="lifequest-internalqa-v${INTERNAL_QA_VERSION_NAME}.apk"
