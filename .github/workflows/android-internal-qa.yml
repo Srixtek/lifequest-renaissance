@@ -285,6 +285,8 @@ jobs:
           path: release-meta
 
       - name: Prepare release asset
+        env:
+          INTERNAL_QA_VERSION_NAME: ${{ env.INTERNAL_QA_VERSION_NAME_LIFESTYLE }}
         run: |
           set -euo pipefail
           APK_NAME="lifequest-internalqa-v${INTERNAL_QA_VERSION_NAME}.apk"
@@ -298,8 +300,8 @@ jobs:
       - name: Publish GitHub release Internal QA
         env:
           GH_TOKEN: ${{ github.token }}
-          INTERNAL_QA_VERSION_NAME: ${{ env.INTERNAL_QA_VERSION_NAME }}
-          INTERNAL_QA_VERSION_CODE: ${{ env.INTERNAL_QA_VERSION_CODE }}
+          INTERNAL_QA_VERSION_NAME: ${{ env.INTERNAL_QA_VERSION_NAME_LIFESTYLE }}
+          INTERNAL_QA_VERSION_CODE: ${{ env.INTERNAL_QA_VERSION_CODE_LIFESTYLE }}
         run: |
           set -euo pipefail
           TAG="v${INTERNAL_QA_VERSION_NAME}"
