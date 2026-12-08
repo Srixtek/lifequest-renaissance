@@ -16,7 +16,7 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 | | |
 |--|--|
 | PR | **#87** — `v1/lifestyle-01` (empilée sur #86) |
-| HEAD | `8ee044e` |
+| HEAD | `2e25cd6` (feature `8ee044e` + correctifs CI publish) |
 | Base | `v1/11f-personal-quests` @ `15ef3a1` |
 
 ## RPG retiré (UX)
@@ -52,16 +52,25 @@ Accueil · Habitudes · Objectifs · Journal · Bilan — Paramètres depuis Acc
 
 ## Release Internal QA
 
-| Champ | Valeur cible |
-|-------|----------------|
+| Champ | Valeur |
+|-------|--------|
 | Tag | `v0.2.0-lifestyle.1-qa` |
 | versionName | `0.2.0-lifestyle.1-qa` |
 | versionCode | **1107** |
 | Package | `lifequest.renaissance.internalqa` |
 | Signing | debug (`LIFEQUEST_RELEASE_SIGNING=debug`) |
 | Upgrade | depuis `v0.2.0-11f-qa` (1106), même package |
+| draft / prerelease | **false** / **false** |
+| Taille APK | **111 053 533** octets (~106 MiB) |
 
-Liens APK + SHA : à renseigner après workflow **Android Internal QA** vert sur `v1/lifestyle-01`.
+| Lien | URL |
+|------|-----|
+| Release | https://github.com/Srixtek/lifequest-renaissance/releases/tag/v0.2.0-lifestyle.1-qa |
+| APK direct | https://github.com/Srixtek/lifequest-renaissance/releases/download/v0.2.0-lifestyle.1-qa/lifequest-internalqa-v0.2.0-lifestyle.1-qa.apk |
+
+**SHA-256 (curl release, 2026-12-08)** : `254feea8f5b51b6ca2ad3bd95de30d85dbcf658c162511404f8b5385adaecd8c`
+
+**CI** : [Android Internal QA run #25](https://github.com/Srixtek/lifequest-renaissance/actions/runs/48048544667) — **succès** sur `2e25cd6` (build + smoke emulator + publish).
 
 ## Checklist test manuel (utilisateur)
 
