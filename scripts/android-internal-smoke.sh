@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Smoke interne émulateur — base synthétique internalqa, assertions UIAutomator.
+# Smoke interne émulateur — base synthétique internalqa, navigation Lifestyle 5 onglets.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

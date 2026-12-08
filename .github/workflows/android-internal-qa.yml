@@ -264,9 +264,6 @@ jobs:
     needs: [build-internal-apk, emulator-smoke]
     if: github.ref == 'refs/heads/v1/lifestyle-01'
     runs-on: ubuntu-24.04
-    env:
-      INTERNAL_QA_VERSION_NAME: ${{ env.INTERNAL_QA_VERSION_NAME_LIFESTYLE }}
-      INTERNAL_QA_VERSION_CODE: ${{ env.INTERNAL_QA_VERSION_CODE_LIFESTYLE }}
     permissions:
       contents: write
     steps:
