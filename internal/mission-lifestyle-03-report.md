@@ -7,8 +7,9 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 | | |
 |--|--|
 | Branche | `v1/lifestyle-03` (depuis `v1/lifestyle-02` @ `e90963e`) |
-| PR | **#89** empilée sur **#88** |
-| Release cible | `v0.2.0-lifestyle.3-qa` · versionCode **1109** |
+| HEAD | `73ed369` (CI vert · correctif tests mig. 39 après `da89f20`) |
+| PR | [**#89**](https://github.com/Srixtek/lifequest-renaissance/pull/89) empilée sur **#88** |
+| CI | [Run #29](https://github.com/Srixtek/lifequest-renaissance/actions/runs/48082620140) — **vert** (build + smoke + publish) |
 
 ## Livré (par lot)
 
@@ -53,16 +54,21 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 - **Non fait** : captures Android VM, upgrade device réel, réintégration suites archivées (`habitCategories`…).
 
 ### LOT K — Release
-- Workflow `android-internal-qa.yml` : branche `v1/lifestyle-03`, vc **1109**, nom `0.2.0-lifestyle.3-qa`.
-- APK/SHA : publiés par CI après push (voir section Release ci-dessous).
+- Tag **`v0.2.0-lifestyle.3-qa`** · versionCode **1109** · prerelease **false** · package `lifequest.renaissance.internalqa`.
+- [Release](https://github.com/Srixtek/lifequest-renaissance/releases/tag/v0.2.0-lifestyle.3-qa) · [APK direct](https://github.com/Srixtek/lifequest-renaissance/releases/download/v0.2.0-lifestyle.3-qa/lifequest-internalqa-v0.2.0-lifestyle.3-qa.apk).
+- **SHA-256** (curl release, 8 déc. 2026, heure Paris) : `0ac7eb2f9c0e1b9b96bc90c6e2203029d300ba83f317ee6248deb67c84077271` · taille **111 121 137** octets (~106 MiB).
 
-## Tests automatisés (agent VM)
+### Correctif CI (run #28 @ `da89f20`)
+- Échec Jest : attentes migration figées à **38** après mig. **39** → commit `73ed369` (6 suites).
+
+## Tests automatisés
 
 | Gate | Résultat |
 |------|----------|
-| `typecheck` | **OK** |
+| `typecheck` (CI #29) | **OK** |
+| Jest défaut (CI #29) | **1009 tests OK** |
 | `v1-lifestyle-03` (`JEST_LIFESTYLE_PRODUCT=1`) | **6/6 OK** |
-| `v1-lifestyle-02` | **7/7 OK** |
+| Build APK + smoke émulateur | **OK** (GOAL-1…4 PASS) |
 
 ## Checklist test manuel
 
@@ -83,7 +89,7 @@ Miroir store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/
 - Nettoyage RPG UI complet (routes kingdom / character).
 - Journal : pas toutes les lignes du brief (objectifs/missions/corrections détaillés en liste unique).
 - Bilan : pas de refonte graphique au-delà des succès.
-- Release : SHA/APK à compléter après run CI vert.
+- Upgrade device réel L02 → L03 non exécuté sur VM agent (smoke émulateur CI uniquement).
 
 ## Fichiers principaux modifiés
 
