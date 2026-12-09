@@ -1,5 +1,5 @@
 /** Catalogue succès Lifestyle — versionnée, sans attribution de points. */
-export const LIFESTYLE_ACHIEVEMENT_CATALOG_VERSION = 2;
+export const LIFESTYLE_ACHIEVEMENT_CATALOG_VERSION = 3;
 
 export type LifestyleAchievementCategory =
   | 'sport'

@@ -41,20 +41,20 @@ export type LifestyleHomeLayout = {
 
 export const DEFAULT_HOME_LAYOUT: LifestyleHomeLayout = {
   sectionOrder: [
-    'habits',
-    'what_now',
     'chronos',
+    'habits',
     'quick_actions',
     'priorities',
     'missions',
     'routines',
     'points_today',
-    'achievements',
-    'stats_summary',
     'shortcuts',
     'tools',
+    'stats_summary',
+    'achievements',
+    'what_now',
   ],
-  hiddenSections: ['tools', 'stats_summary'],
+  hiddenSections: ['tools', 'stats_summary', 'achievements', 'what_now'],
   shortcutIds: ['objectives', 'habits', 'breathing', 'stats', 'journal', 'challenges', 'routines'],
 };
 

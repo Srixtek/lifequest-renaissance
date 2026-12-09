@@ -144,7 +144,7 @@ assert_foreground_app
 
 # --- GOAL 2 : app + profil synthétique ---
 wait_camp_boot_markers() {
-  run_uia wait-any "Priorités du jour" "Chronos & priorités" "Que faire maintenant" "Accueil" 120 || true
+  run_uia wait-any "Chronos actifs" "Priorités du jour" "Chronos & priorités" "7 habitudes" "Accueil" 120 || true
 }
 
 FOUND_LABEL="$(wait_camp_boot_markers)"
@@ -209,7 +209,7 @@ adb_timeout shell svc data disable >/dev/null 2>&1 || true
 adb_timeout shell am force-stop "$PACKAGE" 2>/dev/null || true
 launch_app
 sleep 8
-run_uia wait-any "Habitudes" "Objectifs" "Priorités du jour" "Accueil" 40 || fail "offline boot — navigation absente"
+run_uia wait-any "Habitudes" "Objectifs" "Chronos actifs" "Accueil" 40 || fail "offline boot — navigation absente"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/03-offline.png"
 log "ASSERT offline — app utilisable"
 adb_timeout shell svc wifi enable >/dev/null 2>&1 || true
@@ -220,7 +220,7 @@ adb_timeout shell am force-stop "$PACKAGE"
 sleep 2
 launch_app
 sleep 10
-run_uia wait-any "Accueil" "Priorités du jour" "Chronos" 45
+run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 45
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/10-after-force-close.png"
 log "ASSERT force-close OK"
 goal 4 PASS "offline + force-close"

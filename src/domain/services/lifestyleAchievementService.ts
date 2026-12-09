@@ -4,6 +4,7 @@ import {
   LIFESTYLE_ACHIEVEMENTS,
   LIFESTYLE_ACHIEVEMENT_CATALOG_VERSION,
   LIFESTYLE_ACHIEVEMENT_BY_ID,
+  LIFESTYLE_ACHIEVEMENT_CATEGORY_LABELS,
   type LifestyleAchievementDef,
 } from '../../data/content/lifestyleAchievementsCatalog';
 import { LIFESTYLE_PRODUCT } from '../../config/lifestyleProduct';
@@ -185,6 +186,54 @@ async function ruleSatisfied(db: Conn, rule: string): Promise<boolean> {
 }
 
 /** Débloque les succès éligibles — idempotent, sans points. */
+function familyIdForDef(def: LifestyleAchievementDef): string {
+  const parsed = parseGeRule(def.rule);
+  if (parsed) return `${def.category}:${parsed.metric}`;
+  if (def.rule.startsWith('flag:')) return `flag:${def.rule.slice('flag:'.length)}`;
+  return `solo:${def.id}`;
+}
+
+function tierOrder(def: LifestyleAchievementDef): number {
+  const parsed = parseGeRule(def.rule);
+  return parsed?.target ?? 0;
+}
+
+export type LifestyleAchievementFamily = {
+  familyId: string;
+  label: string;
+  category: LifestyleAchievementDef['category'];
+  tiers: readonly LifestyleAchievementDef[];
+};
+
+export function listLifestyleAchievementFamilies(): LifestyleAchievementFamily[] {
+  const byFamily = new Map<string, LifestyleAchievementDef[]>();
+  for (const def of LIFESTYLE_ACHIEVEMENTS) {
+    const fid = familyIdForDef(def);
+    const list = byFamily.get(fid) ?? [];
+    list.push(def);
+    byFamily.set(fid, list);
+  }
+  const families: LifestyleAchievementFamily[] = [];
+  for (const [familyId, tiers] of byFamily) {
+    const sorted = [...tiers].sort((a, b) => tierOrder(a) - tierOrder(b));
+    const label = sorted[0]?.title.replace(/^\d+\s*/, '') ?? familyId;
+    families.push({
+      familyId,
+      label: tiers.length > 1 ? (LIFESTYLE_ACHIEVEMENT_CATEGORY_LABELS[sorted[0]!.category] ?? label) : sorted[0]!.title,
+      category: sorted[0]!.category,
+      tiers: sorted,
+    });
+  }
+  families.sort((a, b) => a.label.localeCompare(b.label, 'fr'));
+  return families;
+}
+
+export async function claimLifestyleAchievementStars(db: Conn, achievementId: string): Promise<boolean> {
+  if (!LIFESTYLE_ACHIEVEMENT_BY_ID[achievementId]) return false;
+  if (!(await achievementsRepo.hasUnlock(db, achievementId))) return false;
+  return achievementsRepo.claimAchievementStars(db, achievementId, nowIso());
+}
+
 export async function evaluateLifestyleAchievements(db: Conn): Promise<string[]> {
   if (!LIFESTYLE_PRODUCT) return [];
   const unlocked: string[] = [];
