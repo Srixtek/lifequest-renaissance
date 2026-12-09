@@ -18,7 +18,8 @@ import {
 import { abandonRenewableQuest, claimRenewableQuest } from '../domain/services/renewableQuestService';
 import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
 import { dailyActionLabel, resolveDailyOpenRoute, type DailyOpenRoute } from '../domain/services/dailyQuestNavigation';
-import { formatDailyPayoutLine } from '../domain/services/questPayoutPreview';
+import { formatDailyPayoutLine, formatQuestClaimResultMessage } from '../domain/services/questPayoutPreview';
+import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 import { friendlyDbError } from '../utils/dbErrors';
 
 export type { DailyCategoryTarget, DailyOpenRoute } from '../domain/services/dailyQuestNavigation';
@@ -91,7 +92,9 @@ function MissionCard({
           {card.state === 'claimed'
             ? card.creditedGold && card.creditedGold > 0
               ? `+${card.creditedGold} or`
-              : 'Terminée (plafond or atteint)'
+              : LIFESTYLE_PRODUCT
+                ? 'Terminée (plafond points atteint)'
+                : 'Terminée (plafond or atteint)'
             : card.payout
               ? formatDailyPayoutLine(card.payout)
               : ''}
@@ -276,6 +279,9 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
               }
             : undefined,
       });
+      if (LIFESTYLE_PRODUCT) {
+        return formatQuestClaimResultMessage(credited, credited <= 0);
+      }
       const debtHint = debt > 0 ? ` (${debt} or absorbé pour la dette)` : '';
       return credited > 0
         ? `+${credited} or crédités${debtHint}. Solde : ${r.balance ?? '—'} or.`
@@ -294,7 +300,8 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
     <View style={styles.block}>
       <Text style={styles.heading}>Missions du jour</Text>
       <Text style={styles.caption}>
-        {block.acceptedCount}/{block.maxAccepted} acceptées · encore {block.dailyGoldRemaining} or aujourd&apos;hui
+        {block.acceptedCount}/{block.maxAccepted} acceptées · encore{' '}
+        {block.dailyGoldRemaining} {LIFESTYLE_PRODUCT ? 'pts' : 'or'} aujourd&apos;hui
       </Text>
       {msg ? <Text style={styles.msg}>{msg}</Text> : null}
 

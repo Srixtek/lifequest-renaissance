@@ -1,4 +1,5 @@
 import type { Db } from '../../data/db/client';
+import { LIFESTYLE_PRODUCT } from '../../config/lifestyleProduct';
 import type { SqlRunner } from '../../data/db/sqlRunner';
 import { baseGoldForSource, QUEST_BONUS_MULTIPLIER } from './realActionRewardPolicy';
 import { isLegacyQuestAcceptance } from './realActionPolicyActivation';
@@ -87,17 +88,45 @@ export async function previewWeeklyQuest(
   };
 }
 
+function formatDailyPayoutLineLifestyle(p: QuestPayoutPreview): string {
+  if (p.legacy) return p.totalGold > 0 ? `+${p.totalGold} pts` : 'Plafond points du jour atteint';
+  if (p.baseEarned) return p.bonusGold > 0 ? `Bonus mission +${p.bonusGold} pts` : 'Plafond points du jour atteint';
+  if (p.totalGold <= 0) return 'Plafond points du jour atteint';
+  return `Action +${p.baseGold} pts · bonus +${p.bonusGold} pts`;
+}
+
 /** Ligne compacte pour une carte de mission du jour. */
 export function formatDailyPayoutLine(p: QuestPayoutPreview): string {
+  if (LIFESTYLE_PRODUCT) return formatDailyPayoutLineLifestyle(p);
   if (p.legacy) return p.totalGold > 0 ? `+${p.totalGold} or` : 'Plafond d\'or du jour atteint';
   if (p.baseEarned) return p.bonusGold > 0 ? `Bonus quête +${p.bonusGold} or` : 'Plafond d\'or du jour atteint';
   if (p.totalGold <= 0) return 'Plafond d\'or du jour atteint';
   return `Action +${p.baseGold} or · bonus quête +${p.bonusGold} or`;
 }
 
+function formatWeeklyPayoutLineLifestyle(p: QuestPayoutPreview): string {
+  if (p.totalGold <= 0) return 'Plafond points du jour atteint';
+  if (p.legacy) return `+${p.totalGold} pts`;
+  return p.baseEarned
+    ? `Bonus mission +${p.bonusGold} pts`
+    : `Chaque action +${p.baseGold} pts · bonus jusqu'à +${p.bonusGold} pts`;
+}
+
 /** Ligne compacte pour une mission de la semaine. */
 export function formatWeeklyPayoutLine(p: QuestPayoutPreview): string {
+  if (LIFESTYLE_PRODUCT) return formatWeeklyPayoutLineLifestyle(p);
   if (p.totalGold <= 0) return 'Plafond d\'or du jour atteint';
   if (p.legacy) return `+${p.totalGold} or`;
   return p.baseEarned ? `Bonus quête +${p.bonusGold} or` : `Chaque action +${p.baseGold} or · bonus quête jusqu'à +${p.bonusGold} or`;
+}
+
+export function formatQuestClaimResultMessage(credited: number, capReached: boolean): string {
+  if (LIFESTYLE_PRODUCT) {
+    return credited > 0
+      ? `+${credited} pts crédités.`
+      : capReached
+        ? 'Terminée : plafond points du jour atteint.'
+        : 'Terminée.';
+  }
+  return credited > 0 ? `+${credited} or crédités.` : capReached ? 'Terminée : plafond d\'or du jour.' : 'Terminée.';
 }

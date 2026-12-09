@@ -9,8 +9,10 @@ import {
   claimLifestyleAchievementStars,
   getAchievementProgress,
   listLifestyleAchievementFamilies,
+  achievementStarTierIndex,
   type LifestyleAchievementFamily,
 } from '../domain/services/lifestyleAchievementService';
+import { lifestyleAchievementStarPoints } from '../domain/economy/lifestyleAchievementStarPolicy';
 import type { LifestyleAchievementDef } from '../data/content/lifestyleAchievementsCatalog';
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 
@@ -75,7 +77,12 @@ export function LifestyleAchievementFamiliesPanel() {
     try {
       const db = await getDb();
       const ok = await claimLifestyleAchievementStars(db, def.id);
-      setMsg(ok ? `Étoile récupérée : ${def.title}` : 'Étoile déjà récupérée ou succès non atteint.');
+      const pts = lifestyleAchievementStarPoints(achievementStarTierIndex(def.id));
+      setMsg(
+        ok
+          ? `Étoile récupérée : ${def.title}${pts > 0 ? ` (+${pts} pts)` : ''}`
+          : 'Étoile déjà récupérée ou succès non atteint.',
+      );
       await load();
     } finally {
       setBusyId(null);
@@ -114,7 +121,7 @@ export function LifestyleAchievementFamiliesPanel() {
   return (
     <View>
       <Body muted>
-        Paliers évolutifs par thème. Atteins un palier, puis récupère l’étoile manuellement. Sans points automatiques.
+        Paliers évolutifs par thème. Atteins un palier, puis récupère l’étoile pour créditer tes points motivation.
       </Body>
       {msg ? <Body muted>{msg}</Body> : null}
       {families.map((fam: LifestyleAchievementFamily) => (

@@ -19,7 +19,7 @@ import { registerLifestylePointsSync } from '../domain/services/lifestylePointsU
 import { getLifestylePointsTotal } from '../domain/services/lifestylePointsService';
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 import { resumePendingRestoreIfAny } from '../domain/services/restoreProtocolService';
-import { evaluateLifestyleAchievements } from '../domain/services/lifestyleAchievementService';
+import { scheduleLifestyleAchievementEvaluation } from '../domain/services/lifestyleAchievementEvalSchedule';
 import { wasVoluntaryReset } from '../domain/services/lifestyleDataResetService';
 import { useThemeStore } from './themeStore';
 
@@ -121,7 +121,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       todayTracking,
     });
     if (LIFESTYLE_PRODUCT) {
-      await evaluateLifestyleAchievements(db);
+      scheduleLifestyleAchievementEvaluation(db);
     }
   },
   clearAfterVoluntaryReset: () => {

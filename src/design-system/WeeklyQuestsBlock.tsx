@@ -20,7 +20,8 @@ import {
 import { resolveWeeklyOpenRoute, weeklyActionLabel } from '../domain/services/weeklyQuestNavigation';
 import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
 import type { DailyOpenRoute } from '../domain/services/dailyQuestNavigation';
-import { formatWeeklyPayoutLine } from '../domain/services/questPayoutPreview';
+import { formatQuestClaimResultMessage, formatWeeklyPayoutLine } from '../domain/services/questPayoutPreview';
+import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 import { daysRemainingInclusive } from '../domain/rules/questDates';
 import { friendlyDbError } from '../utils/dbErrors';
 
@@ -109,8 +110,10 @@ function WeeklyCard({
       {card.state === 'claimed' ? (
         <Text style={styles.reward}>
           {card.creditedGold && card.creditedGold > 0
-            ? `+${card.creditedGold} or`
-            : 'Terminée (plafond or atteint)'}
+            ? `+${card.creditedGold} ${LIFESTYLE_PRODUCT ? 'pts' : 'or'}`
+            : LIFESTYLE_PRODUCT
+              ? 'Terminée (plafond points atteint)'
+              : 'Terminée (plafond or atteint)'}
         </Text>
       ) : card.state !== 'expired' && card.state !== 'failed' && card.state !== 'abandoned' ? (
         <Text style={styles.reward}>{card.payout ? formatWeeklyPayoutLine(card.payout) : ''}</Text>
@@ -249,6 +252,9 @@ export function WeeklyQuestsBlock({
                       }
                     : { baseGold: 0, questBonusGold: r.gold },
               });
+              if (LIFESTYLE_PRODUCT) {
+                return formatQuestClaimResultMessage(r.gold ?? 0, (r.gold ?? 0) <= 0);
+              }
               return r.gold > 0
                 ? `+${r.gold} or crédités. Solde : ${r.balance} or.`
                 : `Terminée : 0 or (plafond). Solde : ${r.balance} or.`;
