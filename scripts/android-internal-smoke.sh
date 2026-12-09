@@ -225,6 +225,14 @@ adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/10-after-force-close.png"
 log "ASSERT force-close OK"
 goal 4 PASS "offline + force-close"
 
+# --- GOAL 5 : écran succès évolutifs (réclamation étoile non automatisée — présence UI) ---
+open_deep_link "achievements/lifestyle"
+sleep 3
+run_uia assert-any "Paliers évolutifs" "Récupérer" "succès" "Étoile" || fail "écran succès lifestyle"
+adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/11-achievements.png"
+log "ASSERT succès lifestyle"
+goal 5 PASS "écran succès évolutifs accessible"
+
 adb_timeout logcat -d > "$ARTIFACT_DIR/logcat.txt" || true
 
 if grep -Eai 'FATAL EXCEPTION|AndroidRuntime.*FATAL|SQLiteException|SQLiteBlobTooBigException' "$ARTIFACT_DIR/logcat.txt" | grep -v 'dumpstate' | head -5 | grep -q .; then

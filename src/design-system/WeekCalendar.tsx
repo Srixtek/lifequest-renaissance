@@ -1,0 +1,1 @@
+export { LifestyleJournalWeekCalendar as WeekCalendar } from './LifestyleJournalWeekCalendar';

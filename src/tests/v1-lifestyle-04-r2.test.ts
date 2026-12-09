@@ -128,6 +128,10 @@ describeIf('LIFESTYLE 04-R2 — reset, succès, accueil', () => {
       expect(await claimLifestyleAchievementStars(t.db, 'first_journal')).toBe(false);
       const after = await achievementsRepo.listUnlocks(t.db);
       expect(after.find((r) => r.achievementId === 'first_journal')?.starsClaimedAt).toBeTruthy();
+      const total = await t.db.getFirstAsync<{ s: number }>(
+        `SELECT COALESCE(SUM(amount), 0) AS s FROM lifestyle_points_ledger`,
+      );
+      expect(Number(total?.s ?? 0)).toBeGreaterThanOrEqual(10);
     } finally {
       t.close();
     }

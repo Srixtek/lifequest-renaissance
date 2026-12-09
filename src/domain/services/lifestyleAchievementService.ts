@@ -1,5 +1,6 @@
 import type { Db } from '../../data/db/client';
 import type { SqlRunner } from '../../data/db/sqlRunner';
+import { PERSONAL_QUEST_TEMPLATE_ID } from './personalQuestTemplates';
 import {
   LIFESTYLE_ACHIEVEMENTS,
   LIFESTYLE_ACHIEVEMENT_CATALOG_VERSION,
@@ -10,6 +11,12 @@ import {
 import { LIFESTYLE_PRODUCT } from '../../config/lifestyleProduct';
 import * as achievementsRepo from '../../data/db/repositories/lifestyleAchievementsRepo';
 import { getLifestylePointsTotal } from './lifestylePointsService';
+import { creditLifestyleAchievementStarInTx } from './lifestyleAchievementStarClaim';
+import {
+  lifestyleAchievementStarPoints,
+  LIFESTYLE_ACHIEVEMENT_STAR_SCALE_VERSION,
+} from '../economy/lifestyleAchievementStarPolicy';
+import { requestLifestylePointsSync } from './lifestylePointsUiSync';
 import { nowIso } from '../rules/dates';
 
 type Conn = Db | SqlRunner;
@@ -25,6 +32,38 @@ export async function markBackupExportedForAchievements(db: Conn): Promise<void>
     `INSERT INTO story_flags (key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
     BACKUP_EXPORT_FLAG,
   );
+}
+
+async function bestRoutineCompletionStreak(db: Conn): Promise<number> {
+  const rows = await db.getAllAsync<{ routine_id: string; local_date: string }>(
+    `SELECT routine_id, local_date FROM lifestyle_routine_runs
+     WHERE status = 'completed' ORDER BY routine_id, local_date ASC`,
+  );
+  if (rows.length === 0) return 0;
+  const byRoutine = new Map<string, string[]>();
+  for (const r of rows) {
+    const list = byRoutine.get(r.routine_id) ?? [];
+    list.push(r.local_date);
+    byRoutine.set(r.routine_id, list);
+  }
+  const addDays = (isoDate: string, delta: number): string => {
+    const d = new Date(`${isoDate}T12:00:00.000Z`);
+    d.setUTCDate(d.getUTCDate() + delta);
+    return d.toISOString().slice(0, 10);
+  };
+  let best = 0;
+  for (const dates of byRoutine.values()) {
+    const unique = [...new Set(dates)].sort();
+    let run = 0;
+    let prev: string | null = null;
+    for (const day of unique) {
+      if (prev != null && addDays(prev, 1) === day) run += 1;
+      else run = 1;
+      if (run > best) best = run;
+      prev = day;
+    }
+  }
+  return best;
 }
 
 async function scalarNumber(db: Conn, sql: string, ...params: (string | number | null)[]): Promise<number> {
@@ -75,7 +114,11 @@ async function metricValue(db: Conn, metric: string): Promise<number> {
     case 'personal_history':
       return scalarNumber(db, `SELECT COUNT(*) AS v FROM personal_quest_history`);
     case 'renewable_history':
-      return scalarNumber(db, `SELECT COUNT(*) AS v FROM renewable_quest_history`);
+      return scalarNumber(
+        db,
+        `SELECT COUNT(*) AS v FROM renewable_quest_history WHERE template_id != ?`,
+        PERSONAL_QUEST_TEMPLATE_ID,
+      );
     case 'active_goals':
       return scalarNumber(db, `SELECT COUNT(*) AS v FROM goal_definitions WHERE status = 'active'`);
     case 'custom_goals':
@@ -123,13 +166,7 @@ async function metricValue(db: Conn, metric: string): Promise<number> {
     case 'routine_active':
       return scalarNumber(db, `SELECT COUNT(*) AS v FROM lifestyle_routines WHERE status = 'active'`);
     case 'routine_streak_best':
-      return scalarNumber(
-        db,
-        `SELECT COALESCE(MAX(streak), 0) AS v FROM (
-           SELECT routine_id, COUNT(*) AS streak FROM lifestyle_routine_runs
-           WHERE status = 'completed' GROUP BY routine_id
-         )`,
-      );
+      return bestRoutineCompletionStreak(db);
     default:
       return 0;
   }
@@ -228,10 +265,50 @@ export function listLifestyleAchievementFamilies(): LifestyleAchievementFamily[]
   return families;
 }
 
-export async function claimLifestyleAchievementStars(db: Conn, achievementId: string): Promise<boolean> {
+export function achievementStarTierIndex(achievementId: string): number {
+  const def = LIFESTYLE_ACHIEVEMENT_BY_ID[achievementId];
+  if (!def) return 0;
+  const family = listLifestyleAchievementFamilies().find((f) => f.tiers.some((t) => t.id === achievementId));
+  if (!family) return 0;
+  return family.tiers.findIndex((t) => t.id === achievementId);
+}
+
+export async function claimLifestyleAchievementStars(db: Db, achievementId: string): Promise<boolean> {
+  if (!LIFESTYLE_PRODUCT) return false;
   if (!LIFESTYLE_ACHIEVEMENT_BY_ID[achievementId]) return false;
-  if (!(await achievementsRepo.hasUnlock(db, achievementId))) return false;
-  return achievementsRepo.claimAchievementStars(db, achievementId, nowIso());
+  const tierIndex = achievementStarTierIndex(achievementId);
+  const starPoints = lifestyleAchievementStarPoints(tierIndex);
+  let claimed = false;
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    const row = await tx.getFirstAsync<{ stars_claimed_at: string | null }>(
+      `SELECT stars_claimed_at FROM lifestyle_achievement_unlocks WHERE achievement_id = ?`,
+      achievementId,
+    );
+    if (!row) return;
+    if (row.stars_claimed_at) return;
+    const at = nowIso();
+    if (starPoints > 0) {
+      const credited = await creditLifestyleAchievementStarInTx(tx, {
+        achievementId,
+        amount: starPoints,
+        scaleVersion: LIFESTYLE_ACHIEVEMENT_STAR_SCALE_VERSION,
+        occurredAt: at,
+        createdAt: at,
+      });
+      if (credited <= 0) {
+        const dup = await tx.getFirstAsync<{ id: string }>(
+          `SELECT id FROM lifestyle_points_ledger WHERE idempotency_key = ?`,
+          `lifestyle-points:achievement-star:${achievementId}`,
+        );
+        if (!dup) return;
+      }
+    }
+    const ok = await achievementsRepo.claimAchievementStars(tx, achievementId, at);
+    if (!ok) throw new Error('Échec réclamation étoile succès');
+    claimed = true;
+  });
+  if (claimed) requestLifestylePointsSync();
+  return claimed;
 }
 
 export async function evaluateLifestyleAchievements(db: Conn): Promise<string[]> {

@@ -15,7 +15,7 @@ import {
   type JournalDayFilters,
 } from '@/src/domain/services/journalDayAggregateService';
 import { addDays } from '@/src/domain/rules/dates';
-import { LifestyleJournalWeekCalendar } from '@/src/design-system/LifestyleJournalWeekCalendar';
+import { WeekCalendar } from '@/src/design-system/WeekCalendar';
 
 export default function JournalTabScreen() {
   const today = useAppStore((s) => s.today);
@@ -63,19 +63,44 @@ export default function JournalTabScreen() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return dayEntries;
-    return dayEntries.filter(
-      (e) => e.title.toLowerCase().includes(q) || (e.detail ?? '').toLowerCase().includes(q),
-    );
+    const base = q
+      ? dayEntries.filter(
+          (e) => e.title.toLowerCase().includes(q) || (e.detail ?? '').toLowerCase().includes(q),
+        )
+      : dayEntries;
+    return [...base].sort((a, b) => {
+      const ta = a.at ? Date.parse(a.at) : 0;
+      const tb = b.at ? Date.parse(b.at) : 0;
+      if (ta !== tb) return tb - ta;
+      return a.title.localeCompare(b.title, 'fr');
+    });
   }, [dayEntries, search]);
 
-  const weekActivity = useMemo(() => ({ [viewDate]: dayEntries.length }), [viewDate, dayEntries.length]);
+  const [weekActivity, setWeekActivity] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    if (!LIFESTYLE_PRODUCT || !viewDate) return;
+    let cancelled = false;
+    void (async () => {
+      const db = await getDb();
+      const activity: Record<string, number> = {};
+      for (let i = -3; i <= 3; i += 1) {
+        const d = addDays(viewDate, i);
+        const entries = await aggregateJournalDay(db, d, filters);
+        activity[d] = entries.length;
+      }
+      if (!cancelled) setWeekActivity(activity);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [viewDate, filters]);
 
   return (
     <TabScrollView header={<TabWalletTitleBar title="Journal" />}>
       {LIFESTYLE_PRODUCT ? (
         <>
-          <LifestyleJournalWeekCalendar
+          <WeekCalendar
             today={today}
             selectedDate={viewDate}
             onSelectDate={setViewDate}

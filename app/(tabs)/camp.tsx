@@ -21,7 +21,6 @@ import { DailyQuestsBlock } from '@/src/design-system/DailyQuestsBlock';
 import type { DailyOpenRoute } from '@/src/domain/services/dailyQuestNavigation';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import { localDateWithDayStart } from '@/src/domain/rules/dates';
-import { LifestyleAchievementsGrid } from '@/src/design-system/LifestyleAchievementsGrid';
 import { LifestyleQuickActions } from '@/src/design-system/LifestyleQuickActions';
 import { LifestyleRoutinesPanel } from '@/src/design-system/LifestyleRoutinesPanel';
 import { LifestylePointsTodayCard } from '@/src/design-system/LifestylePointsTodayCard';
@@ -277,9 +276,10 @@ export default function CampScreen() {
         );
       case 'achievements':
         return (
-          <CollapsibleSection title={HOME_SECTION_LABELS.achievements} hint="Grille compacte" defaultOpen={false}>
-            <LifestyleAchievementsGrid compact />
-          </CollapsibleSection>
+          <View style={styles.compactBlock}>
+            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.achievements}</Text>
+            <SecondaryLink label="Voir les succès évolutifs" onPress={() => router.push('/achievements/lifestyle')} />
+          </View>
         );
       case 'stats_summary':
         return (

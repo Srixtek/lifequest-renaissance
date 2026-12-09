@@ -52,10 +52,11 @@ import migration038 from './migrations/038_lifestyle_points_ledger';
 import migration039 from './migrations/039_lifestyle_achievements';
 import migration040 from './migrations/040_lifestyle_routines';
 import migration041 from './migrations/041_lifestyle_achievement_stars';
+import migration042 from './migrations/042_lifestyle_achievement_star_ledger';
 
 export type Db = SQLite.SQLiteDatabase;
 
-export const LATEST_SCHEMA_VERSION = 41;
+export const LATEST_SCHEMA_VERSION = 42;
 
 const MIGRATIONS: Array<{ version: number; sql: string }> = [
   { version: 1, sql: migration001 },
@@ -99,6 +100,7 @@ const MIGRATIONS: Array<{ version: number; sql: string }> = [
   { version: 39, sql: migration039 },
   { version: 40, sql: migration040 },
   { version: 41, sql: migration041 },
+  { version: 42, sql: migration042 },
 ];
 
 let dbPromises: Partial<Record<string, Promise<Db>>> = {};
@@ -206,6 +208,18 @@ export async function migrate(db: Db, maxVersion = Number.POSITIVE_INFINITY): Pr
   for (const m of MIGRATIONS) {
     if (m.version > maxVersion) break;
     if (applied.has(m.version)) continue;
+    if (m.version === 42) {
+      const { repairLegacyLifestyleAchievementStarCredits } = require('../../domain/services/lifestyleAchievementStarRepair') as typeof import('../../domain/services/lifestyleAchievementStarRepair');
+      await db.withTransactionAsync(async () => {
+        await repairLegacyLifestyleAchievementStarCredits(db);
+        await db.runAsync(
+          'INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)',
+          m.version,
+          new Date().toISOString(),
+        );
+      });
+      continue;
+    }
     if (m.version === 23 || m.version === 26) {
       await db.execAsync('PRAGMA foreign_keys = OFF;');
       try {

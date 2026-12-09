@@ -214,7 +214,7 @@ export default function StatsScreen() {
   const evolutionUnitHint = evolutionUnit ? ` · ${bilanChartUnitLabel(evolutionUnit)}` : '';
 
   return (
-    <TabScrollView header={<TabWalletTitleBar title="Bilan" />} safeTop>
+    <TabScrollView header={<TabWalletTitleBar title="Bilan" />}>
       <Body muted>
         {LIFESTYLE_PRODUCT
           ? 'Statistiques de tes habitudes et trackers — consultation seule.'
