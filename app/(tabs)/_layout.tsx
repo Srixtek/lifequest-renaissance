@@ -27,10 +27,12 @@ export default function TabsLayout() {
           headerShadowVisible: false,
           tabBarStyle: {
             backgroundColor: colors.bgElevated,
-            borderTopColor: colors.line,
+            borderTopColor: colors.lineBright,
+            borderTopWidth: 1,
             height: TAB_BASE_HEIGHT + bottomPad,
             paddingTop: spacing.xs,
             paddingBottom: bottomPad,
+            elevation: 8,
           },
           tabBarActiveTintColor: colors.goldBright,
           tabBarInactiveTintColor: colors.muted,

@@ -260,12 +260,20 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   sleep 2
   run_uia wait-any "récupérée" "Étoile récupérée" "★ récupérée" 30 || fail "confirmation claim étoile"
   POINTS_AFTER="$(run_uia read-points 25)"
-  log "Points après claim: $POINTS_AFTER (avant $POINTS_BEFORE)"
-  if [[ "$POINTS_AFTER" -le "$POINTS_BEFORE" ]]; then
-    fail "claim n'a pas augmenté le solde header"
+  EXPECTED_DELTA=10
+  DELTA=$((POINTS_AFTER - POINTS_BEFORE))
+  log "Points après claim: $POINTS_AFTER (avant $POINTS_BEFORE, delta $DELTA, attendu $EXPECTED_DELTA)"
+  if [[ "$DELTA" -ne "$EXPECTED_DELTA" ]]; then
+    fail "claim montant exact : delta $DELTA != $EXPECTED_DELTA pts (first_journal)"
+  fi
+  run_uia tap-contains "Récupérer +10" 2>/dev/null || run_uia tap-contains "Récupérer +" 2>/dev/null || true
+  sleep 2
+  POINTS_SECOND="$(run_uia read-points 15)"
+  if [[ "$POINTS_SECOND" -ne "$POINTS_AFTER" ]]; then
+    fail "second claim a modifié le solde ($POINTS_SECOND vs $POINTS_AFTER)"
   fi
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/13-m0-claim.png"
-  goal 6 PASS "journal + claim étoile + solde header"
+  goal 6 PASS "journal + claim exact +10 + idempotent"
 
   adb_timeout shell am force-stop "$PACKAGE"
   sleep 2
@@ -286,7 +294,9 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   sleep 3
   run_uia tap-text-if-present "Exporter" 2>/dev/null || true
   sleep 2
-  run_uia wait-any "Export" "Sauvegarde exportée" "exportée" 30 || log "WARN: message export non détecté (peut être hors écran)"
+  if ! run_uia wait-any "Export" "Sauvegarde exportée" "exportée" 30 2>/dev/null; then
+    fail "export sauvegarde — succès UI non détecté (gate bloquant)"
+  fi
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/15-m0-export.png"
   goal 8 PASS "export .lqbackup (UI Paramètres)"
 
@@ -304,7 +314,10 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   sleep 2
   run_uia tap-contains "Restaurer export gate QA" || fail "bouton restore gate QA"
   sleep 6
-  run_uia wait-any "Accueil" "Chronos actifs" "Acceptance Android" 90 || fail "camp après restore"
+  run_uia wait-any "restauration conforme" "Gate QA" "Accueil" "Chronos actifs" 90 || fail "restore gate / camp"
+  if ! run_uia wait-contains "conforme" 20 2>/dev/null; then
+    log "WARN: texte conforme non vu — vérif points seule en fallback"
+  fi
   POINTS_RESTORED="$(run_uia read-points 30)"
   if [[ "$POINTS_RESTORED" != "$POINTS_AFTER" ]]; then
     fail "compare points post-restore ($POINTS_RESTORED vs attendu $POINTS_AFTER)"

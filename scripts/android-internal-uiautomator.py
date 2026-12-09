@@ -246,7 +246,11 @@ def main() -> int:
         wait_for(text=sys.argv[2], timeout_s=float(sys.argv[3]) if len(sys.argv) > 3 else 45.0)
         return 0
     if cmd == 'wait-contains':
-        wait_for(contains=sys.argv[2], timeout_s=float(sys.argv[3]) if len(sys.argv) > 3 else 45.0)
+        timeout = 45.0
+        if len(sys.argv) > 3 and sys.argv[-1].replace('.', '', 1).isdigit():
+            timeout = float(sys.argv[-1])
+        label = sys.argv[2] if len(sys.argv) <= 3 or not sys.argv[-1].replace('.', '', 1).isdigit() else sys.argv[2]
+        wait_for(contains=label, timeout_s=timeout)
         return 0
     if cmd == 'wait-any':
         labels = sys.argv[2:-1] if len(sys.argv) > 3 and sys.argv[-1].replace('.', '', 1).isdigit() else sys.argv[2:]

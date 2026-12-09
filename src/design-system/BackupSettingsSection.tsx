@@ -18,8 +18,11 @@ import { useAppStore } from '../state/appStore';
 import { markBackupExportedForAchievements } from '../domain/services/lifestyleAchievementService';
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 import { isLifestyleQaGateRestoreEnabled } from '../config/lifestyleQaGate';
-import { rememberQaGateExportUri, rememberQaGatePointsSnapshot } from '../domain/services/lifestyleQaGatePersistence';
-import { LifestyleQaGateRestoreButton } from './LifestyleQaGateRestoreButton';
+import {
+  rememberQaGateDataSnapshot,
+  rememberQaGateExportUri,
+  rememberQaGatePointsSnapshot,
+} from '../domain/services/lifestyleQaGatePersistence';
 
 export function BackupSettingsSection() {
   const styles = useThemedStyles((colors) => ({
@@ -145,6 +148,7 @@ export function BackupSettingsSection() {
           if (isLifestyleQaGateRestoreEnabled()) {
             await rememberQaGateExportUri(uri);
             await rememberQaGatePointsSnapshot(useAppStore.getState().lifestylePointsTotal);
+            await rememberQaGateDataSnapshot(db);
           }
           setMsg(`Export ${preview.exportedAt} · ${preview.goalCount} objectifs · ${preview.xpTotal} XP`);
           if (await Sharing.isAvailableAsync()) {
@@ -202,8 +206,6 @@ export function BackupSettingsSection() {
           }}
         />
       ) : null}
-
-      <LifestyleQaGateRestoreButton />
 
       {msg ? <Text style={styles.msg}>{msg}</Text> : null}
       {err ? <Text style={styles.err}>{err}</Text> : null}

@@ -14,6 +14,7 @@ import { useAppStore } from '../state/appStore';
 import { useRouter } from 'expo-router';
 import { isLifestyleQaGateRestoreEnabled } from '../config/lifestyleQaGate';
 import {
+  rememberQaGateDataSnapshot,
   rememberQaGateExportUri,
   rememberQaGatePointsSnapshot,
 } from '../domain/services/lifestyleQaGatePersistence';
@@ -46,6 +47,7 @@ export function DataManagementSettingsSection() {
         await rememberQaGateExportUri(uri);
         const total = useAppStore.getState().lifestylePointsTotal;
         await rememberQaGatePointsSnapshot(total);
+        await rememberQaGateDataSnapshot(db);
       }
       setExportUri(uri);
       setMsg(`Sauvegarde exportée : ${uri}`);

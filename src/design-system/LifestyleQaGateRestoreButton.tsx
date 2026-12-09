@@ -54,6 +54,9 @@ export function LifestyleQaGateRestoreButton({ fromOnboarding }: Props) {
               return;
             }
             setMsg(result.message);
+            if (result.ok && result.message.includes('conforme')) {
+              // smoke M0 : repère restauration multi-champs
+            }
             await refresh();
             if (fromOnboarding) {
               router.replace('/(tabs)/camp');
@@ -65,7 +68,15 @@ export function LifestyleQaGateRestoreButton({ fromOnboarding }: Props) {
           }
         }}
       />
-      {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+      {msg ? (
+        <Text
+          style={styles.msg}
+          testID={msg.includes('conforme') ? 'lifestyle-gate-restore-ok' : undefined}
+          accessibilityLabel={msg}
+        >
+          {msg}
+        </Text>
+      ) : null}
       {err ? <Text style={styles.err}>{err}</Text> : null}
     </>
   );

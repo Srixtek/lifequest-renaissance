@@ -8,6 +8,10 @@ import { getDb } from '@/src/data/db/client';
 import * as lifestylePointsRepo from '@/src/data/db/repositories/lifestylePointsRepo';
 import { useAppStore } from '@/src/state/appStore';
 import { localDateWithDayStart } from '@/src/domain/rules/dates';
+import { MasterpieceMetricTile } from '@/src/design-system/masterpiece/MasterpieceMetricTile';
+import { MasterpiecePointsSparkline } from '@/src/design-system/masterpiece/MasterpiecePointsSparkline';
+import { MasterpieceSectionHeader } from '@/src/design-system/masterpiece/MasterpieceSectionHeader';
+import { Sparkles } from 'lucide-react-native';
 
 function dayBounds(profileHour: number, tz: string | undefined) {
   const today = localDateWithDayStart(new Date(), profileHour, tz);
@@ -83,20 +87,19 @@ export default function LifestylePointsHistoryScreen() {
         />
       }
     >
+      <MasterpieceSectionHeader title="Étoiles & points" subtitle="Progression motivation" icon={Sparkles} />
       <View style={styles.statRow}>
-        <View style={styles.stat}>
-          <Text style={styles.statLabel}>Total</Text>
-          <Text style={styles.statVal}>★ {totalStore}</Text>
-        </View>
-        <View style={styles.stat}>
-          <Text style={styles.statLabel}>Aujourd&apos;hui</Text>
-          <Text style={styles.statVal}>+{todayPts}</Text>
-        </View>
-        <View style={styles.stat}>
-          <Text style={styles.statLabel}>7 jours</Text>
-          <Text style={styles.statVal}>+{weekPts}</Text>
-        </View>
+        <MasterpieceMetricTile label="Total" value={`★ ${totalStore}`} accent />
+        <MasterpieceMetricTile label="Aujourd&apos;hui" value={`+${todayPts}`} />
+        <MasterpieceMetricTile label="7 jours" value={`+${weekPts}`} />
       </View>
+      <MasterpiecePointsSparkline
+        values={[...rows].reverse().slice(-24).reduce<number[]>((acc, r) => {
+          const prev = acc.length ? acc[acc.length - 1] : totalStore - rows.reduce((s, x) => s + x.amount, 0);
+          acc.push(prev + r.amount);
+          return acc;
+        }, [])}
+      />
       <Body muted>Historique (plus récent en premier) — les corrections apparaissent en négatif.</Body>
       {rows.length === 0 ? <Body muted>Aucun point pour l&apos;instant.</Body> : null}
       {rows.map((r) => (

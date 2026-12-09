@@ -16,6 +16,9 @@ import {
 } from '@/src/domain/services/journalDayAggregateService';
 import { addDays } from '@/src/domain/rules/dates';
 import { WeekCalendar } from '@/src/design-system/WeekCalendar';
+import { MasterpieceSectionHeader } from '@/src/design-system/masterpiece/MasterpieceSectionHeader';
+import { MasterpieceCard } from '@/src/design-system/masterpiece/MasterpieceCard';
+import { BookOpen } from 'lucide-react-native';
 
 export default function JournalTabScreen() {
   const today = useAppStore((s) => s.today);
@@ -142,8 +145,8 @@ export default function JournalTabScreen() {
         <Body muted>Chronologie Lifestyle : onglet actif uniquement en produit Lifestyle.</Body>
       )}
 
-      <Body muted>Facultatif. Tes notes restent sur cet appareil.</Body>
-      <View style={{ height: spacing.md }} />
+      <MasterpieceSectionHeader title="Notes du jour" subtitle="Facultatif — données locales" icon={BookOpen} />
+      <MasterpieceCard>
       <Field
         value={body}
         onChangeText={setBody}
@@ -168,6 +171,7 @@ export default function JournalTabScreen() {
         }}
       />
       {msg ? <Body muted>{msg}</Body> : null}
+      </MasterpieceCard>
     </TabScrollView>
   );
 }

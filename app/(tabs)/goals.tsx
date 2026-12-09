@@ -37,6 +37,7 @@ import {
 import { HELP_LINES, HEALTH_GUARDRAIL } from '@/src/data/content/helpLines';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
+import { MasterpieceHabitsHub } from '@/src/design-system/masterpiece/MasterpieceHabitsHub';
 import { challengeTypeForTemplate } from '@/src/domain/models/challengeSession';
 import { presentHabitCard } from '@/src/domain/content/habitPresentation';
 import { VapeTracker } from '@/src/design-system/VapeTracker';
@@ -585,6 +586,14 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
         {flash ? <Text style={styles.flash}>{flash}</Text> : null}
 
         {(fixedMode === undefined || fixedMode === 'habitudes') && mode === 'habitudes' && !inCategory ? (
+          LIFESTYLE_PRODUCT ? (
+            <MasterpieceHabitsHub
+              categories={DAILY_HABIT_NAV_CATEGORIES}
+              goalsByCategory={goalsByCategory}
+              activeCountLabel={activeCountLabel}
+              onSelect={(id) => setCategoryId(id)}
+            />
+          ) : (
           <View style={styles.grid}>
             {DAILY_HABIT_NAV_CATEGORIES.map((c) => {
               const count = goalsByCategory[c.id].length;
@@ -629,6 +638,7 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
               </Pressable>
             ) : null}
           </View>
+          )
         ) : null}
 
         {(fixedMode === undefined || fixedMode === 'habitudes') && mode === 'habitudes' && !inCategory ? (
