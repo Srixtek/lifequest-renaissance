@@ -52,6 +52,21 @@ pin_foojay_version() {
   fi
 }
 
+ensure_kotlin_jvm_plugin() {
+  local ver="${1:-2.2.0}"
+  local base="https://plugins.gradle.org/m2/org/jetbrains/kotlin/jvm/org.jetbrains.kotlin.jvm.gradle.plugin"
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    if curl -fsSL "$base/$ver/org.jetbrains.kotlin.jvm.gradle.plugin-$ver.pom" -o "/tmp/kotlin-jvm-${ver}.pom"; then
+      echo "kotlin-jvm plugin $ver reachable"
+      return 0
+    fi
+    echo "kotlin-jvm $ver warmup attempt $attempt failed, retrying..." >&2
+    sleep $((attempt * 5))
+  done
+  return 1
+}
+
 # Optional JDK toolchain provisioning; not required when the runner already has a JDK (GHA).
 strip_foojay_plugin() {
   if grep -q 'foojay-resolver-convention' "$RN_SETTINGS"; then
