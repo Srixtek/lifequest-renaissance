@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
-# CI: ensure @react-native/gradle-plugin can resolve the foojay toolchain convention
-# (transient Gradle Plugin Portal failures broke preview.18 GHA while preview.17 succeeded).
+# CI: React Native composite build (@react-native/gradle-plugin/settings.gradle.kts).
+#
+# foojay-resolver-convention auto-provisions JDKs via Foojay; GHA runners already use
+# setup-java (Temurin 17) — the plugin is optional there.
+#
+# R4 green build (run 48292836305 @ 45b870a): warmup logged foojay 1.0.0 reachable, Gradle
+# resolved the plugin, BUILD SUCCESSFUL ~26m. L05 failed (48400721205 @ 5da9b9a): same
+# workflow/java/gradle cache empty, curl warmup OK but Gradle Plugin Repositories could not
+# resolve org.gradle.toolchains.foojay-resolver-convention 1.0.0/0.9.0 (portal flake).
+#
+# On GITHUB_ACTIONS we strip the optional plugin line (unless GRADLE_KEEP_FOOJAY=1). Local
+# CI without GITHUB_ACTIONS keeps curl warmup + pin fallback.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RN_SETTINGS="$ROOT/node_modules/@react-native/gradle-plugin/settings.gradle.kts"

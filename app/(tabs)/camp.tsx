@@ -25,6 +25,9 @@ import { LifestyleQuickActions } from '@/src/design-system/LifestyleQuickActions
 import { LifestyleRoutinesPanel } from '@/src/design-system/LifestyleRoutinesPanel';
 import { LifestylePointsTodayCard } from '@/src/design-system/LifestylePointsTodayCard';
 import { MasterpieceCard } from '@/src/design-system/masterpiece/MasterpieceCard';
+import { MasterpieceSectionHeader } from '@/src/design-system/masterpiece/MasterpieceSectionHeader';
+import type { LucideIcon } from 'lucide-react-native';
+import { BarChart3, LayoutGrid, Link2, Star, Target, Timer, Zap } from 'lucide-react-native';
 import { LifestyleStatsSummaryCard } from '@/src/design-system/LifestyleStatsSummaryCard';
 import {
   DEFAULT_HOME_LAYOUT,
@@ -168,6 +171,13 @@ export default function CampScreen() {
     [router],
   );
 
+  const homeSectionTitle = (label: string, icon?: LucideIcon) =>
+    LIFESTYLE_PRODUCT ? (
+      <MasterpieceSectionHeader title={label} icon={icon} />
+    ) : (
+      <Text style={styles.sectionTitle}>{label}</Text>
+    );
+
   const shortcutLabel: Record<string, string> = {
     objectives: 'Objectifs',
     habits: 'Habitudes',
@@ -183,7 +193,7 @@ export default function CampScreen() {
       case 'habits':
         return (
           <>
-            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.habits}</Text>
+            {homeSectionTitle(HOME_SECTION_LABELS.habits, LayoutGrid)}
             <View style={styles.habitRow}>
               {HABIT_CATEGORIES.map((c) => (
                 <Pressable
@@ -207,20 +217,21 @@ export default function CampScreen() {
       case 'chronos':
         return showChronoSummaries ? (
           <View style={styles.compactBlock}>
-            <CampChronoSummaries showSectionTitle />
+            {homeSectionTitle(HOME_SECTION_LABELS.chronos, Timer)}
+            <CampChronoSummaries showSectionTitle={!LIFESTYLE_PRODUCT} />
           </View>
         ) : null;
       case 'quick_actions':
         return (
           <>
-            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.quick_actions}</Text>
+            {homeSectionTitle(HOME_SECTION_LABELS.quick_actions, Zap)}
             <LifestyleQuickActions />
           </>
         );
       case 'priorities':
         return (
           <View style={styles.compactBlock}>
-            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.priorities}</Text>
+            {homeSectionTitle(HOME_SECTION_LABELS.priorities, Target)}
             {priorityGoals.length === 0 ? (
               <EmptyState title="Rien à suivre pour l'instant" hint="Ajoute une habitude depuis l'onglet Habitudes." />
             ) : (
@@ -271,7 +282,7 @@ export default function CampScreen() {
       case 'points_today':
         return (
           <>
-            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.points_today}</Text>
+            {homeSectionTitle(HOME_SECTION_LABELS.points_today, Star)}
             <MasterpieceCard>
               <LifestylePointsTodayCard />
             </MasterpieceCard>
@@ -280,21 +291,21 @@ export default function CampScreen() {
       case 'achievements':
         return (
           <View style={styles.compactBlock}>
-            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.achievements}</Text>
+            {homeSectionTitle(HOME_SECTION_LABELS.achievements, Star)}
             <SecondaryLink label="Voir les succès évolutifs" onPress={() => router.push('/achievements/lifestyle')} />
           </View>
         );
       case 'stats_summary':
         return (
           <>
-            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.stats_summary}</Text>
+            {homeSectionTitle(HOME_SECTION_LABELS.stats_summary, BarChart3)}
             <LifestyleStatsSummaryCard />
           </>
         );
       case 'shortcuts':
         return (
           <>
-            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.shortcuts}</Text>
+            {homeSectionTitle(HOME_SECTION_LABELS.shortcuts, Link2)}
             <View style={styles.quickRow}>
               {homeLayout.shortcutIds.map((sid) => (
                 <SecondaryLink
