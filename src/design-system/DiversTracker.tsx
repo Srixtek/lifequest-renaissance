@@ -28,6 +28,7 @@ import {
 } from '../domain/services/diversTrackerService';
 import { createId } from '../utils/id';
 import { friendlyDbError } from '../utils/dbErrors';
+import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
 import { TrackerMonthCalendarSection, diversMonthVisuals } from './TrackerMonthCalendarSection';
 import { TrackerDayDetailBlock } from './TrackerDayDetailBlock';
@@ -271,7 +272,9 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
       realAction: r.realAction,
       detail:
         (r.realAction?.baseGold ?? 0) === 0 && !r.realAction?.capReached
-          ? 'Aucun or pour cette répétition'
+          ? LIFESTYLE_PRODUCT
+            ? 'Aucun point pour cette répétition'
+            : 'Aucun or pour cette répétition'
           : null,
     });
     setMsg(null);

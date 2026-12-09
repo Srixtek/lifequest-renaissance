@@ -8,6 +8,7 @@ import { ProgressBar } from './ProgressBar';
 import { CollapsibleSection } from './CollapsibleSection';
 import { getDb } from '../data/db/client';
 import type { SportGoalRow, SportSession } from '../data/db/repositories/sportRepo';
+import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 import { formatClockInput, wallClockToInstant } from '../domain/rules/alcohol';
 import {
   SPORT_ACTIVITIES,
@@ -918,7 +919,9 @@ export function SportTracker({ intent }: { intent?: ActivityIntent | null } = {}
           </>
         ) : null}
         <Body muted>
-          Les habitudes créées dans Paramètres restent dans « Mes habitudes » ci-dessous : leur suivi historique (XP) est inchangé.
+          {LIFESTYLE_PRODUCT
+            ? 'Les habitudes créées dans Paramètres restent dans « Mes habitudes » ci-dessous : leur suivi historique est inchangé.'
+            : 'Les habitudes créées dans Paramètres restent dans « Mes habitudes » ci-dessous : leur suivi historique (XP) est inchangé.'}
         </Body>
       </CollapsibleSection>
 
@@ -928,8 +931,9 @@ export function SportTracker({ intent }: { intent?: ActivityIntent | null } = {}
           Aucun jour de repos imposé, aucune pénalité pour un jour sans sport.
         </Body>
         <Body muted>
-          Le journal ne donne ni XP ni or pour l'instant : tes séances réussies sont conservées pour de futures quêtes. Le suivi
-          historique « Sport ou mouvement » et les défis chronométrés restent séparés.
+          {LIFESTYLE_PRODUCT
+            ? 'Le journal sportif enregistre tes séances réussies pour les succès et le bilan. Le suivi « Sport ou mouvement » et les défis chronométrés restent séparés.'
+            : "Le journal ne donne ni XP ni or pour l'instant : tes séances réussies sont conservées pour de futures quêtes. Le suivi historique « Sport ou mouvement » et les défis chronométrés restent séparés."}
         </Body>
       </CollapsibleSection>
 

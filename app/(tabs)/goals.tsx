@@ -368,6 +368,28 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
     await runAction(async () => {
       const db = await getDb();
       const r = await confirmGoalDay(db, goalId, today, status, value);
+      if (LIFESTYLE_PRODUCT) {
+        if (status === 'unknown') {
+          showFeedback(
+            r.rewardUnchanged ? 'Statut : non renseigné (inchangé).' : 'Statut : non renseigné.',
+          );
+        } else if (r.duplicate) {
+          showFeedback('Déjà enregistré pour aujourd\'hui — rien n\'a été modifié.');
+        } else if (r.addedAfterSnapshot) {
+          showFeedback('Enregistré — comptera à partir de demain (budget du jour figé).');
+        } else if (r.legacyDay) {
+          showFeedback(
+            r.rewardUnchanged
+              ? 'Enregistré — journée historique, inchangée.'
+              : 'Enregistré — journée historique.',
+          );
+        } else {
+          showFeedback('Enregistré pour aujourd\'hui.');
+        }
+        await refreshWeeklyForGoal(goalId);
+        await refresh();
+        return;
+      }
       if (status === 'unknown') {
         if (r.xpDeltaCenti < 0) {
           showFeedback(`XP ajustée : -${Math.abs(r.xpGranted)}.`);
@@ -416,6 +438,18 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
       }
       const db = await getDb();
       const r = await logGoalNumeric(db, goal.id, today, parsed.value);
+      if (LIFESTYLE_PRODUCT) {
+        if (r.addedAfterSnapshot) {
+          showFeedback(`${STATUS_FR[r.status]} — comptera à partir de demain (budget du jour figé).`);
+        } else if (goal.followWithoutXp || r.rewardUnchanged) {
+          showFeedback(`Valeur ${parsed.value} enregistrée (${STATUS_FR[r.status]}).`);
+        } else {
+          showFeedback(`Valeur ${parsed.value} enregistrée (${STATUS_FR[r.status]}).`);
+        }
+        await refreshWeeklyForGoal(goal.id);
+        await refresh();
+        return;
+      }
       if (r.addedAfterSnapshot) {
         showFeedback(
           `${STATUS_FR[r.status]} — objectif hors budget du jour, XP dès demain.`,

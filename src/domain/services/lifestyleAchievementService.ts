@@ -132,15 +132,29 @@ async function metricValue(db: Conn, metric: string): Promise<number> {
       return scalarNumber(
         db,
         `SELECT COUNT(*) AS v FROM (
-           SELECT evidence_key FROM lifestyle_points_ledger GROUP BY evidence_key HAVING SUM(amount) > 0
+           SELECT evidence_key FROM lifestyle_points_ledger
+           WHERE evidence_key IS NULL OR evidence_key NOT LIKE 'lifestyle-achievement:%'
+           GROUP BY evidence_key HAVING SUM(amount) > 0
          )`,
       );
     case 'ledger_categories':
       return scalarNumber(
         db,
         `SELECT COUNT(*) AS v FROM (
-           SELECT category FROM lifestyle_points_ledger GROUP BY category HAVING SUM(amount) > 0
+           SELECT category FROM lifestyle_points_ledger
+           WHERE evidence_key IS NULL OR evidence_key NOT LIKE 'lifestyle-achievement:%'
+           GROUP BY category HAVING SUM(amount) > 0
          )`,
+      );
+    case 'vape_abstinence_voluntary':
+      return scalarNumber(
+        db,
+        `SELECT COUNT(*) AS v FROM vape_main_sessions WHERE status = 'closed' AND end_reason = 'voluntary'`,
+      );
+    case 'porn_abstinence_voluntary':
+      return scalarNumber(
+        db,
+        `SELECT COUNT(*) AS v FROM porn_main_sessions WHERE status = 'closed' AND end_reason = 'voluntary'`,
       );
     case 'points_total':
       return getLifestylePointsTotal(db);

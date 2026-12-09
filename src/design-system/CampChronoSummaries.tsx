@@ -33,6 +33,7 @@ import * as challengeSessionRepo from '../data/db/repositories/challengeSessionR
 import { CHALLENGE_TYPE_LABELS, type ChallengeType } from '../domain/models/challengeSession';
 import {
   completeScreenChallenge,
+  completeSportChallenge,
   completeVapeChallenge,
   interruptVapeChallenge,
   startChallengeSession,
@@ -60,6 +61,23 @@ type ChronoCard = {
 
 function lifestylePointsFromClaim(r: { lifestylePoints?: number }): number | undefined {
   return typeof r.lifestylePoints === 'number' && r.lifestylePoints > 0 ? r.lifestylePoints : undefined;
+}
+
+async function completeRunningChallenge(
+  db: Awaited<ReturnType<typeof getDb>>,
+  sessionId: string,
+  type: ChallengeType,
+) {
+  if (type === 'no_screen') {
+    return completeScreenChallenge(db, sessionId, true);
+  }
+  if (type === 'sport') {
+    const row = await challengeSessionRepo.getById(db, sessionId);
+    const sec = row?.durationSec ?? 0;
+    const minutes = Math.max(1, Math.ceil(sec / 60));
+    return completeSportChallenge(db, sessionId, minutes);
+  }
+  return completeVapeChallenge(db, sessionId);
 }
 
 function formatRow(card: Pick<ChronoCard, 'kind' | 'startedAt' | 'format' | 'tickLabel'>, nowMs: number): string {
@@ -322,8 +340,8 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
         const r = await completeScreenChallenge(db, card.challengeSessionId, true);
         return r.ok ? 'Session sans écran validée.' : 'Clôture impossible.';
       }
-      if (card.kind === 'challenge' && card.challengeSessionId) {
-        const r = await completeVapeChallenge(db, card.challengeSessionId);
+      if (card.kind === 'challenge' && card.challengeSessionId && card.challengeType) {
+        const r = await completeRunningChallenge(db, card.challengeSessionId, card.challengeType);
         return r.ok ? 'Défi terminé.' : 'Clôture impossible.';
       }
       return null;
@@ -389,12 +407,17 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
       return null;
     });
 
-  if (display.length === 0) return null;
+  const visibleRows =
+    LIFESTYLE_PRODUCT
+      ? display.filter((r) => !!r.startedAt || r.pendingClaims > 0)
+      : display;
+
+  if (visibleRows.length === 0) return null;
 
   return (
     <View style={styles.block}>
       {showSectionTitle ? <Text style={styles.title}>Chronos actifs</Text> : null}
-      {display.map((r) => {
+      {visibleRows.map((r) => {
         const busy = busyId === r.id;
         const active = !!r.startedAt;
         return (
