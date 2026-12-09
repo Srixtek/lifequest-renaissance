@@ -39,6 +39,7 @@ import {
 } from '../domain/services/challengeService';
 import { notifyChronoGoldClaim } from '../domain/services/rewardNotificationBridge';
 import { friendlyDbError } from '../utils/dbErrors';
+import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 
 type CardKind = 'vape' | 'porn' | 'alcohol' | 'screen' | 'challenge';
 
@@ -57,6 +58,10 @@ type ChronoCard = {
   activeSessionId?: string;
 };
 
+function lifestylePointsFromClaim(r: { lifestylePoints?: number }): number | undefined {
+  return typeof r.lifestylePoints === 'number' && r.lifestylePoints > 0 ? r.lifestylePoints : undefined;
+}
+
 function formatRow(card: Pick<ChronoCard, 'kind' | 'startedAt' | 'format' | 'tickLabel'>, nowMs: number): string {
   if (card.kind === 'screen' && !card.startedAt) return 'Chrono disponible';
   if (!card.startedAt) return 'Chrono prêt';
@@ -66,22 +71,31 @@ function formatRow(card: Pick<ChronoCard, 'kind' | 'startedAt' | 'format' | 'tic
   return card.format === 'alcohol' ? formatAlcoholDuration(e.sec) : formatVapeDuration(e.sec);
 }
 
-export function CampChronoSummaries() {
+type Props = {
+  showSectionTitle?: boolean;
+};
+
+export function CampChronoSummaries({ showSectionTitle = false }: Props) {
   const styles = useThemedStyles((colors) => ({
-    block: { marginTop: spacing.md, marginBottom: spacing.xs },
+    block: { marginTop: spacing.sm, marginBottom: spacing.xs },
     title: { ...typography.subtitle, color: colors.ink, marginBottom: spacing.xs, fontSize: 16 },
     row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     card: {
-      flex: 1,
-      minWidth: '100%',
-      borderRadius: 12,
+      width: '100%',
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: colors.lineBright,
       backgroundColor: colors.card,
-      padding: spacing.sm,
+      paddingVertical: spacing.xs,
+      paddingHorizontal: spacing.sm,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: spacing.xs,
     },
+    cardMain: { flex: 1, minWidth: 120 },
     kicker: { ...typography.caption, color: colors.muted, fontSize: 10 },
-    value: { ...typography.subtitle, color: colors.gold, fontWeight: '700', marginTop: 2, fontSize: 14 },
+    value: { ...typography.subtitle, color: colors.ink, fontWeight: '700', marginTop: 2, fontSize: 14 },
     actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.sm },
     msg: { ...typography.caption, color: colors.ember, marginTop: spacing.xs },
   }));
@@ -100,7 +114,8 @@ export function CampChronoSummaries() {
     const next: ChronoCard[] = [];
     const db = await getDb();
 
-    const vapeAbst = active.some((g) => g.templateId === 'vape_sessions' && g.kind === 'abstinence');
+    const vapeAbst =
+      LIFESTYLE_PRODUCT || active.some((g) => g.templateId === 'vape_sessions' && g.kind === 'abstinence');
     if (vapeAbst) {
       const dash = await getVapeTrackerDashboard(db);
       const claim = dash.claims.find((c) => c.stepsPending > 0);
@@ -118,7 +133,8 @@ export function CampChronoSummaries() {
       });
     }
 
-    const pornAbst = active.some((g) => g.templateId === 'porn_abstinence' && g.kind === 'abstinence');
+    const pornAbst =
+      LIFESTYLE_PRODUCT || active.some((g) => g.templateId === 'porn_abstinence' && g.kind === 'abstinence');
     if (pornAbst) {
       const dash = await getPornTrackerDashboard(db);
       const claim = dash.claims.find((c) => c.stepsPending > 0);
@@ -136,7 +152,7 @@ export function CampChronoSummaries() {
       });
     }
 
-    const alcoholGoal = active.some((g) => g.templateId === 'alcohol_limit');
+    const alcoholGoal = LIFESTYLE_PRODUCT || active.some((g) => g.templateId === 'alcohol_limit');
     if (alcoholGoal) {
       const dash = await getAlcoholAbstinenceDashboard(db);
       const claim = dash.claims.find((c) => c.stepsPending > 0);
@@ -154,7 +170,7 @@ export function CampChronoSummaries() {
       });
     }
 
-    const screenFree = active.some((g) => g.templateId === 'screen_free');
+    const screenFree = LIFESTYLE_PRODUCT || active.some((g) => g.templateId === 'screen_free');
     if (screenFree) {
       const running = await challengeSessionRepo.getRunningByType(db, 'no_screen');
       next.push({
@@ -342,7 +358,10 @@ export function CampChronoSummaries() {
       if (card.kind === 'vape') {
         const r = await claimVapeRewards(db, { confirmed: true, sessionId: card.claimSessionId });
         if (r.ok) {
-          notifyChronoGoldClaim('💨', 'Palier vape', r.grantedGold, { detail: r.message });
+          notifyChronoGoldClaim('💨', 'Palier vape', LIFESTYLE_PRODUCT ? 0 : r.grantedGold, {
+            detail: r.message,
+            lifestylePoints: lifestylePointsFromClaim(r),
+          });
           return r.message;
         }
         return 'Rien à récupérer pour cette période.';
@@ -350,7 +369,9 @@ export function CampChronoSummaries() {
       if (card.kind === 'porn') {
         const r = await claimPornRewards(db, { confirmed: true, sessionId: card.claimSessionId });
         if (r.ok) {
-          notifyChronoGoldClaim('🔒', 'Palier', r.grantedGold, { detail: r.message });
+          notifyChronoGoldClaim('🔒', 'Palier', LIFESTYLE_PRODUCT ? 0 : r.grantedGold, {
+            detail: r.message,
+          });
           return r.message;
         }
         return 'Rien à récupérer.';
@@ -358,7 +379,9 @@ export function CampChronoSummaries() {
       if (card.kind === 'alcohol') {
         const r = await claimAlcoholAbstinenceRewards(db, { confirmed: true, sessionId: card.claimSessionId });
         if (r.ok) {
-          notifyChronoGoldClaim('🍷', 'Palier abstinence', r.grantedGold, { detail: r.message });
+          notifyChronoGoldClaim('🍷', 'Palier abstinence', LIFESTYLE_PRODUCT ? 0 : r.grantedGold, {
+            detail: r.message,
+          });
           return r.message;
         }
         return 'Rien à récupérer.';
@@ -370,19 +393,21 @@ export function CampChronoSummaries() {
 
   return (
     <View style={styles.block}>
-      <Text style={styles.title}>Chronos actifs</Text>
+      {showSectionTitle ? <Text style={styles.title}>Chronos actifs</Text> : null}
       {display.map((r) => {
         const busy = busyId === r.id;
         const active = !!r.startedAt;
         return (
           <View key={r.id} style={styles.card}>
-            <Text style={styles.kicker}>{r.label}</Text>
-            <Text style={styles.value}>{r.tickLabel}</Text>
-            {r.pendingClaims > 0 ? (
-              <Body muted>
-                {r.pendingClaims} palier(s) à récupérer
-              </Body>
-            ) : null}
+            <View style={styles.cardMain}>
+              <Text style={styles.kicker}>{r.label}</Text>
+              <Text style={styles.value}>{r.tickLabel}</Text>
+              {r.pendingClaims > 0 ? (
+                <Body muted>
+                  {r.pendingClaims} palier(s) à récupérer
+                </Body>
+              ) : null}
+            </View>
             <View style={styles.actions}>
               {!active ? (
                 <Button label="Démarrer" compact onPress={() => void handleStart(r)} disabled={busy} />

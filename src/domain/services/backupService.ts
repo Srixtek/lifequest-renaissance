@@ -97,14 +97,45 @@ const WIPE_ORDER: readonly string[] = [
   'lifestyle_achievement_unlocks',
 ];
 
+export type WipeUserDataOptions = {
+  skipTables?: ReadonlySet<string>;
+  /** Restauration ancienne sauvegarde : ignorer uniquement les tables absentes. */
+  tolerateMissingTables?: boolean;
+  preserveStoryFlagKeys?: readonly string[];
+};
+
+export class WipeUserDataError extends Error {
+  constructor(
+    message: string,
+    readonly table?: string,
+  ) {
+    super(message);
+    this.name = 'WipeUserDataError';
+  }
+}
+
+function isMissingTableError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return /no such table/i.test(msg);
+}
+
 /** Vidage métier pour restauration fichier ou réinitialisation volontaire (conserve schema_migrations). */
-export async function wipeUserDataTables(db: Db, opts?: { skipTables?: ReadonlySet<string> }): Promise<void> {
+export async function wipeUserDataTables(db: Db, opts?: WipeUserDataOptions): Promise<void> {
+  const tolerate = opts?.tolerateMissingTables ?? false;
+  const preserveFlags = opts?.preserveStoryFlagKeys ?? [];
+
   for (const t of WIPE_ORDER) {
     if (opts?.skipTables?.has(t)) continue;
     try {
-      await db.execAsync(`DELETE FROM ${t}`);
-    } catch {
-      /* table absente sur anciennes bases */
+      if (t === 'story_flags' && preserveFlags.length > 0) {
+        const placeholders = preserveFlags.map(() => '?').join(',');
+        await db.runAsync(`DELETE FROM story_flags WHERE key NOT IN (${placeholders})`, ...preserveFlags);
+      } else {
+        await db.execAsync(`DELETE FROM ${t}`);
+      }
+    } catch (err) {
+      if (tolerate && isMissingTableError(err)) continue;
+      throw new WipeUserDataError(err instanceof Error ? err.message : `Vidage impossible : ${t}`, t);
     }
   }
 }
@@ -326,7 +357,7 @@ export async function importBackupPayload(
     if (data.real_action_policy_versions === undefined) {
       skip.add('real_action_policy_versions');
     }
-    await wipeUserDataTables(db, { skipTables: skip });
+    await wipeUserDataTables(db, { skipTables: skip, tolerateMissingTables: true });
 
     for (const t of TABLES) {
       if (t === 'schema_migrations') continue;

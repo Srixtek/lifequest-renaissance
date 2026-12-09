@@ -15,6 +15,7 @@ import {
   type JournalDayFilters,
 } from '@/src/domain/services/journalDayAggregateService';
 import { addDays } from '@/src/domain/rules/dates';
+import { LifestyleJournalWeekCalendar } from '@/src/design-system/LifestyleJournalWeekCalendar';
 
 export default function JournalTabScreen() {
   const today = useAppStore((s) => s.today);
@@ -68,24 +69,25 @@ export default function JournalTabScreen() {
     );
   }, [dayEntries, search]);
 
+  const weekActivity = useMemo(() => ({ [viewDate]: dayEntries.length }), [viewDate, dayEntries.length]);
+
   return (
     <TabScrollView header={<TabWalletTitleBar title="Journal" />}>
       {LIFESTYLE_PRODUCT ? (
         <>
+          <LifestyleJournalWeekCalendar
+            today={today}
+            selectedDate={viewDate}
+            onSelectDate={setViewDate}
+            activityByDate={weekActivity}
+          />
           <View style={styles.navRow}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setViewDate((d) => addDays(d, -1))}
-            >
-              <Text style={styles.navBtn}>← Jour préc.</Text>
+            <Pressable accessibilityRole="button" onPress={() => setViewDate(today)}>
+              <Text style={styles.navBtn}>Aujourd’hui</Text>
             </Pressable>
             <Text style={styles.dayLabel}>{viewDate}</Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setViewDate((d) => addDays(d, 1))}
-              disabled={viewDate >= today}
-            >
-              <Text style={[styles.navBtn, viewDate >= today && { opacity: 0.4 }]}>Jour suiv. →</Text>
+            <Pressable accessibilityRole="button" onPress={() => setViewDate((d) => addDays(d, -7))}>
+              <Text style={styles.navBtn}>−7 j</Text>
             </Pressable>
           </View>
           <Field value={search} onChangeText={setSearch} placeholder="Rechercher dans la journée…" />

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Body, Chip, TabScrollView } from '@/src/design-system/ui';
 import { HabitCategoryIcon } from '@/src/design-system/HabitCategoryIcon';
 import { MonthlyCalendar } from '@/src/design-system/MonthlyCalendar';
@@ -18,7 +18,7 @@ import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
 import { spacing, useColors, useThemedStyles } from '@/src/design-system/theme';
 import { useAppStore } from '@/src/state/appStore';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
-import { LifestyleAchievementsGrid } from '@/src/design-system/LifestyleAchievementsGrid';
+import { SecondaryLink } from '@/src/design-system/ui';
 import { getDb } from '@/src/data/db/client';
 import { HABIT_CATEGORIES, HABIT_CATEGORY_BY_ID } from '@/src/data/content/habitCategories';
 import type { HabitCategoryId } from '@/src/domain/models/types';
@@ -62,6 +62,7 @@ import type { ChartBucket } from '@/src/domain/services/bilanAnalyticsService';
 type BilanViewTab = 'overview' | 'calendar' | 'category';
 
 export default function StatsScreen() {
+  const router = useRouter();
   const styles = useThemedStyles((colors) => ({
   kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
   kpiTile: {
@@ -248,7 +249,7 @@ export default function StatsScreen() {
       {LIFESTYLE_PRODUCT ? (
         <>
           <Text style={styles.section}>Succès</Text>
-          <LifestyleAchievementsGrid compact showProgress />
+          <SecondaryLink label="Voir les succès évolutifs (étoiles)" onPress={() => router.push('/achievements/lifestyle')} />
         </>
       ) : null}
 

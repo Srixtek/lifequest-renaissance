@@ -20,7 +20,7 @@ suite('V1-11F — quêtes personnelles', () => {
   afterEach(() => __setPolicyActivatedAtForTests('2099-01-01T00:00:00.000Z'));
 
   test('schéma 37 — tables personal_quest', async () => {
-    expect(LATEST_SCHEMA_VERSION).toBe(40);
+    expect(LATEST_SCHEMA_VERSION).toBe(41);
     const t = await openNodeSqliteDb();
     await migrate(t.db);
     const cols = await t.db.getAllAsync<{ name: string }>(`PRAGMA table_info(personal_quest_definitions)`);

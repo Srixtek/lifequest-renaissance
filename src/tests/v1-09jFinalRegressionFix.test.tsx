@@ -162,7 +162,7 @@ suiteUi('V1-09J — accueil refresh loop', () => {
         </ThemeProvider>
       </SafeAreaProvider>,
     );
-    await screen.findByText(/Que faire maintenant/i);
+    await screen.findByText(/7 habitudes/i);
     await waitFor(() => expect(refreshCalls).toBe(1));
     expect(refreshCalls).toBe(1);
   });

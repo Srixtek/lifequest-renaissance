@@ -4,7 +4,6 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Body, SecondaryLink, TabScrollView } from '@/src/design-system/ui';
 import { CollapsibleSection } from '@/src/design-system/CollapsibleSection';
 import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
-import { NextChallengeCard } from '@/src/design-system/NextChallengeCard';
 import { EmptyState, QuestCard } from '@/src/design-system/QuestCard';
 import { CATEGORY_SHORT } from '@/src/design-system/categoryLabels';
 import { GOAL_TEMPLATES } from '@/src/data/content/goalTemplates';
@@ -12,7 +11,6 @@ import { useAppStore } from '@/src/state/appStore';
 import type { GoalDefinition, TrackingStatus } from '@/src/domain/models/types';
 import { publicGoalTitle } from '@/src/domain/content/goalDisplay';
 import { getDb } from '@/src/data/db/client';
-import { buildWhatToDoNow, type WhatToDoNow } from '@/src/domain/services/whatToDoNowService';
 import { habitsCategoryHref, objectivesHref, LIFESTYLE_TABS } from '@/src/navigation/lifestyleTabPaths';
 import { delayMinutesForTier } from '@/src/domain/content/vapeChallengeDefs';
 import { CampChronoSummaries } from '@/src/design-system/CampChronoSummaries';
@@ -54,25 +52,10 @@ function todayStatusLabel(
 
 export default function CampScreen() {
   const styles = useThemedStyles((colors) => ({
-  settingsBtn: {
-    position: 'absolute',
-    top: spacing.sm,
-    right: spacing.lg,
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-    justifyContent: 'center',
-    borderRadius: 22,
-    backgroundColor: colors.bgElevated,
-    borderWidth: 1,
-    borderColor: colors.lineBright,
-  },
-  settingsBtnText: { ...typography.caption, color: colors.ink, fontWeight: '700' },
   heroOverlay: {
-    marginTop: -spacing.md,
-    paddingTop: 0,
-    marginBottom: spacing.xs,
+    marginBottom: spacing.sm,
   },
-  realm: { ...typography.label, color: colors.gold },
+  realm: { ...typography.label, color: colors.muted },
   pseudo: { ...typography.hero, color: colors.ink, marginTop: 4 },
   welcomeLine: { ...typography.caption, color: colors.muted, marginTop: 2, marginBottom: spacing.xs },
   dateLine: { ...typography.caption, color: colors.muted, marginBottom: spacing.xs },
@@ -89,7 +72,7 @@ export default function CampScreen() {
     borderWidth: 1,
     borderColor: colors.line,
   },
-  habitChipLabel: { ...typography.caption, fontSize: 10, marginTop: 2, textAlign: 'center' },
+  habitChipLabel: { ...typography.caption, fontSize: 10, marginTop: 2, textAlign: 'center', color: colors.ink },
 }));
 
   const router = useRouter();
@@ -100,7 +83,6 @@ export default function CampScreen() {
   const todayLabel = useAppStore((s) => s.today);
   const [vapeDelayMin, setVapeDelayMin] = useState<number | null>(null);
   const [vapeRunning, setVapeRunning] = useState(false);
-  const [whatToDo, setWhatToDo] = useState<WhatToDoNow | null>(null);
   const [homeLayout, setHomeLayout] = useState<LifestyleHomeLayout>(DEFAULT_HOME_LAYOUT);
 
   const activeGoals = useMemo(
@@ -156,13 +138,6 @@ export default function CampScreen() {
     setVapeDelayMin(delayMin);
     setVapeRunning(running);
     const db = await getDb();
-    const w = await buildWhatToDoNow(db, {
-      activeGoals: active,
-      todayTracking: tracking,
-      vapeDelayMin: delayMin,
-      vapeRunning: running,
-    });
-    setWhatToDo(w);
     if (LIFESTYLE_PRODUCT) {
       setHomeLayout(await loadHomeLayout(db));
     }
@@ -192,20 +167,6 @@ export default function CampScreen() {
     },
     [router],
   );
-
-  const onWhatToDo = useCallback(() => {
-    if (!whatToDo) return;
-    const r = whatToDo.route;
-    if (r.kind === 'vape-adaptive') {
-      router.push('/tools/vape-adaptive');
-    } else if (r.kind === 'challenges') {
-      router.push(`/tools/challenges?type=${r.challengeType}`);
-    } else if (r.kind === 'goals') {
-      router.push(r.instanceId ? objectivesHref({ instanceId: r.instanceId }) : LIFESTYLE_TABS.objectives);
-    } else {
-      router.push(LIFESTYLE_TABS.home);
-    }
-  }, [whatToDo, router]);
 
   const shortcutLabel: Record<string, string> = {
     objectives: 'Objectifs',
@@ -242,24 +203,11 @@ export default function CampScreen() {
           </>
         );
       case 'what_now':
-        return (
-          <View style={styles.compactBlock}>
-            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.what_now}</Text>
-            <NextChallengeCard
-              title={whatToDo?.title ?? '…'}
-              subtitle={whatToDo?.subtitle ?? ''}
-              targetLine={whatToDo?.targetLine}
-              ctaLabel={whatToDo?.cta ?? 'Voir les objectifs'}
-              onPress={onWhatToDo}
-              empty={whatToDo?.kind === 'idle'}
-            />
-          </View>
-        );
+        return null;
       case 'chronos':
         return showChronoSummaries ? (
           <View style={styles.compactBlock}>
-            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.chronos}</Text>
-            <CampChronoSummaries />
+            <CampChronoSummaries showSectionTitle />
           </View>
         ) : null;
       case 'quick_actions':
@@ -384,19 +332,10 @@ export default function CampScreen() {
 
   return (
     <TabScrollView
-      safeTop
       flushHorizontal
       header={<TabWalletTitleBar title="Accueil" />}
     >
         <View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Ouvrir les paramètres"
-            onPress={() => router.push('/settings')}
-            style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.8 }]}
-          >
-            <Text style={styles.settingsBtnText}>⚙ Paramètres</Text>
-          </Pressable>
           <View style={styles.heroOverlay}>
             <Text style={styles.dateLine}>
               {todayLabel
@@ -433,7 +372,6 @@ export default function CampScreen() {
                   </Pressable>
                 ))}
               </View>
-              {renderHomeSection('what_now')}
               {renderHomeSection('chronos')}
               {renderHomeSection('priorities')}
               {renderHomeSection('missions')}

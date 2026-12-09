@@ -20,6 +20,7 @@ import { getLifestylePointsTotal } from '../domain/services/lifestylePointsServi
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 import { resumePendingRestoreIfAny } from '../domain/services/restoreProtocolService';
 import { evaluateLifestyleAchievements } from '../domain/services/lifestyleAchievementService';
+import { wasVoluntaryReset } from '../domain/services/lifestyleDataResetService';
 import { useThemeStore } from './themeStore';
 
 interface AppState {
@@ -39,6 +40,8 @@ interface AppState {
   refresh: () => Promise<void>;
   /** Or / éclats / niveau uniquement — sans recharger tous les objectifs. */
   refreshEconomy: () => Promise<void>;
+  /** Après réinitialisation volontaire — vide le cache Zustand sans réinjecter de seed. */
+  clearAfterVoluntaryReset: () => void;
 }
 
 let economyRefreshSeq = 0;
@@ -70,7 +73,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({ ready: true, recoveryBlocked: true, recoveryMessage: msg });
       return;
     }
-    if (isAndroidInternalQaBuild()) {
+    if (isAndroidInternalQaBuild() && !(await wasVoluntaryReset(db))) {
       await ensureAndroidInternalQaSeed(undefined, db);
     }
     await reconcileProgressionOnStartup(db);
@@ -120,6 +123,20 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (LIFESTYLE_PRODUCT) {
       await evaluateLifestyleAchievements(db);
     }
+  },
+  clearAfterVoluntaryReset: () => {
+    set({
+      profile: null,
+      goals: [],
+      character: null,
+      goldBalance: 0,
+      shardBalance: 0,
+      lifestylePointsTotal: 0,
+      today: localDateWithDayStart(new Date(), 4),
+      todayTracking: {},
+      recoveryBlocked: false,
+      recoveryMessage: null,
+    });
   },
 }));
 

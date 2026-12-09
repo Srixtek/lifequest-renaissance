@@ -18,11 +18,14 @@ export function TabLifestyleTitleBar({ title, leading }: Props) {
   const router = useRouter();
   const points = useAppStore((s) => s.lifestylePointsTotal);
   const styles = useThemedStyles((colors) => ({
-    wrap: { paddingTop: Math.max(insets.top, spacing.xs) },
+    wrap: {
+      paddingTop: Math.max(insets.top, spacing.xs),
+      paddingHorizontal: spacing.lg,
+    },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.xs,
+      gap: spacing.sm,
       marginBottom: spacing.sm,
       flexWrap: 'nowrap',
       minHeight: 48,
@@ -42,6 +45,7 @@ export function TabLifestyleTitleBar({ title, leading }: Props) {
       gap: 4,
     },
     points: { ...typography.caption, color: colors.goldBright, fontWeight: '800' },
+    trophy: { ...typography.caption, color: colors.ink, fontWeight: '700' },
   }));
 
   return (
@@ -60,10 +64,26 @@ export function TabLifestyleTitleBar({ title, leading }: Props) {
         <Pressable
           style={styles.chip}
           accessibilityRole="button"
+          accessibilityLabel="Succès"
+          onPress={() => router.push('/achievements/lifestyle')}
+        >
+          <Text style={styles.trophy}>🏆</Text>
+        </Pressable>
+        <Pressable
+          style={styles.chip}
+          accessibilityRole="button"
           accessibilityLabel={`Points motivation ${points}`}
           onPress={() => router.push('/points/history')}
         >
           <Text style={styles.points}>★ {points}</Text>
+        </Pressable>
+        <Pressable
+          style={styles.chip}
+          accessibilityRole="button"
+          accessibilityLabel="Paramètres"
+          onPress={() => router.push('/settings')}
+        >
+          <Text style={styles.trophy}>⚙</Text>
         </Pressable>
       </View>
     </View>
