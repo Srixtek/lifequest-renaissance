@@ -96,7 +96,14 @@ tap_tab_or_route() {
     return 0
   fi
   log "tap-tab ${tab} indisponible — deep link"
-  open_deep_link "$tab"
+  local path="$tab"
+  case "$tab" in
+    camp|habits|objectives|journal|stats)
+      # lifequest://journal sinon résout journal/index (legacy), pas l’onglet Lifestyle.
+      path="(tabs)/${tab}"
+      ;;
+  esac
+  open_deep_link "$path"
 }
 
 launch_app() {
@@ -262,11 +269,8 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   POINTS_BEFORE="$(run_uia read-points 25)" || fail "lecture points motivation avant claim"
   log "Points avant claim: $POINTS_BEFORE"
 
-  for _ in 1 2 3 4 5 6 7 8; do
-    run_uia scroll-until-testid lifestyle-claim-star-first_journal 1 2>/dev/null && break
-    run_uia scroll-down 2>/dev/null || true
-  done
-  run_uia wait-testid lifestyle-claim-star-first_journal 45 || fail "bouton claim first_journal absent (éval succès ?)"
+  run_uia scroll-until-testid lifestyle-claim-star-first_journal 12 \
+    || fail "bouton claim first_journal absent (éval succès ?)"
   run_uia tap-testid lifestyle-claim-star-first_journal 30 || fail "claim étoile first_journal"
   sleep 2
   run_uia wait-any "récupérée" "Étoile récupérée" "★ récupérée" 30 || fail "confirmation claim étoile"

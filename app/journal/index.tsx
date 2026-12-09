@@ -4,6 +4,7 @@ import { Body, Button, Field, Screen, Title } from '@/src/design-system/ui';
 import { spacing } from '@/src/design-system/theme';
 import { getDb } from '@/src/data/db/client';
 import { addJournalEntry } from '@/src/domain/services/toolsService';
+import { flushLifestyleAchievementEvaluation } from '@/src/domain/services/lifestyleAchievementEvalSchedule';
 import { useAppStore } from '@/src/state/appStore';
 
 export default function JournalScreen() {
@@ -29,6 +30,8 @@ export default function JournalScreen() {
           if (!body.trim()) return;
           const db = await getDb();
           await addJournalEntry(db, today, body.trim(), null);
+          await flushLifestyleAchievementEvaluation(db);
+          await useAppStore.getState().refresh();
           setBody('');
           setMsg('Entrée enregistrée.');
         }}
