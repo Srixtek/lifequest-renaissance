@@ -42,6 +42,25 @@ pin_foojay_version() {
   fi
 }
 
+# Optional JDK toolchain provisioning; not required when the runner already has a JDK (GHA).
+strip_foojay_plugin() {
+  if grep -q 'foojay-resolver-convention' "$RN_SETTINGS"; then
+    sed -i '/foojay-resolver-convention/d' "$RN_SETTINGS"
+    echo "Removed optional foojay-resolver-convention plugin from $RN_SETTINGS"
+  fi
+}
+
+if [[ "${GRADLE_STRIP_FOOJAY:-}" == "1" ]]; then
+  strip_foojay_plugin
+  exit 0
+fi
+
+# GHA often serves the foojay POM to curl while Gradle Plugin Portal resolution still fails.
+if [[ "${GITHUB_ACTIONS:-}" == "true" && "${GRADLE_KEEP_FOOJAY:-}" != "1" ]]; then
+  strip_foojay_plugin
+  exit 0
+fi
+
 if [[ -n "${GRADLE_FOOJAY_PIN:-}" ]]; then
   ensure_version "$GRADLE_FOOJAY_PIN"
   pin_foojay_version "$GRADLE_FOOJAY_PIN"

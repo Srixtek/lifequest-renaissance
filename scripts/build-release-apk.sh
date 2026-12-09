@@ -111,13 +111,15 @@ while true; do
     echo "Gradle assembleRelease failed after $GRADLE_ATTEMPTS attempt(s)" >&2
     exit 1
   fi
-  echo "Gradle assembleRelease failed (attempt $attempt/$GRADLE_ATTEMPTS); warming toolchain plugin and retrying..." >&2
+  echo "Gradle assembleRelease failed (attempt $attempt/$GRADLE_ATTEMPTS); preparing Gradle and retrying..." >&2
   attempt=$((attempt + 1))
   sleep 15
-  if (( attempt >= 2 )); then
-    GRADLE_FOOJAY_PIN=0.9.0 bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
+  if (( attempt >= 3 )); then
+    GRADLE_STRIP_FOOJAY=1 bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
+  elif (( attempt >= 2 )); then
+    GRADLE_KEEP_FOOJAY=1 GRADLE_FOOJAY_PIN=0.9.0 bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
   else
-    bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
+    GRADLE_KEEP_FOOJAY=1 bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
   fi
 done
 
