@@ -244,23 +244,28 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   log "=== M0 GATE — intégrité étoiles & reset Paramètres ==="
 
   tap_tab_or_route journal
-  run_uia scroll-down 2>/dev/null || true
-  run_uia scroll-down 2>/dev/null || true
-  run_uia tap-contains "Ce qui" 2>/dev/null || run_uia tap-contains "Enregistrer" 2>/dev/null || true
-  run_uia input-text "Note%sgate%ssmoke%slifestyle05" 2>/dev/null || adb_timeout shell input text "Note%sgate%ssmoke" || true
-  run_uia tap-testid lifestyle-journal-save 30 || run_uia tap-contains "Enregistrer" || fail "journal — bouton Enregistrer"
-  sleep 2
+  for _ in 1 2 3 4 5 6; do run_uia scroll-down 2>/dev/null || true; done
+  run_uia tap-contains "Ce qui" 2>/dev/null || true
+  run_uia input-text "Note%sgate%ssmoke%slifestyle05" 2>/dev/null || adb_timeout shell input text "Note%sgate%ssmoke" || fail "saisie journal M0"
+  run_uia scroll-until-testid lifestyle-journal-save 10 2>/dev/null || true
+  run_uia tap-contains "Enregistrer" || run_uia tap-testid lifestyle-journal-save 20 || fail "journal — bouton Enregistrer"
+  run_uia wait-contains "Entrée enregistrée" 25 || fail "journal — entrée non confirmée"
+  sleep 1
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/12-m0-journal.png"
   log "ASSERT journal entrée M0"
 
   adb_timeout shell input keyevent 111 2>/dev/null || true
   sleep 0.5
-  POINTS_BEFORE="$(run_uia read-points 25)" || fail "lecture points motivation avant claim"
-  log "Points avant claim: $POINTS_BEFORE"
 
   open_deep_link "achievements/lifestyle"
   sleep 3
-  for _ in 1 2 3 4 5; do run_uia scroll-down 2>/dev/null || true; done
+  POINTS_BEFORE="$(run_uia read-points 25)" || fail "lecture points motivation avant claim"
+  log "Points avant claim: $POINTS_BEFORE"
+
+  for _ in 1 2 3 4 5 6 7 8; do
+    run_uia scroll-until-testid lifestyle-claim-star-first_journal 1 2>/dev/null && break
+    run_uia scroll-down 2>/dev/null || true
+  done
   run_uia wait-testid lifestyle-claim-star-first_journal 45 || fail "bouton claim first_journal absent (éval succès ?)"
   run_uia tap-testid lifestyle-claim-star-first_journal 30 || fail "claim étoile first_journal"
   sleep 2

@@ -364,6 +364,17 @@ def scroll_down() -> None:
     vertical_swipe(top_frac=0.28, bottom_frac=0.78, duration_ms=380)
 
 
+def scroll_until_testid(suffix: str, max_swipes: int = 8) -> None:
+    """Scroll vertical jusqu’à ce qu’un resource-id (suffix) apparaisse dans la hiérarchie."""
+    for _ in range(max_swipes):
+        root = dump_ui(timeout_s=10.0)
+        if find_node(root, resource_id=suffix):
+            return
+        scroll_down()
+        time.sleep(0.6)
+    raise RuntimeError(f'testID {suffix} introuvable après {max_swipes} scroll(s)')
+
+
 def scroll_down_habits() -> None:
     """Scroll contenu Habitudes — zone scrollable hub (résolution-agnostique)."""
     root = dump_ui(timeout_s=8.0)
@@ -468,6 +479,11 @@ def main() -> int:
         return 0
     if cmd == 'scroll-down':
         scroll_down()
+        return 0
+    if cmd == 'scroll-until-testid':
+        suffix = sys.argv[2]
+        max_swipes = int(sys.argv[3]) if len(sys.argv) > 3 else 8
+        scroll_until_testid(suffix, max_swipes=max_swipes)
         return 0
     if cmd == 'input-text':
         input_text(sys.argv[2])
