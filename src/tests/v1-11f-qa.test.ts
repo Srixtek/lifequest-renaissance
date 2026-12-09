@@ -194,6 +194,6 @@ suite('V1-11F-QA — checkpoint fonctionnel', () => {
   test('A6 — barème porno mixed_v1 dépend de la politique session', () => {
     expect(pornStepConfiguredGold(1, 'legacy_30m')).toBe(2);
     expect(pornStepConfiguredGold(8, 'mixed_v1')).toBeGreaterThan(2);
-    expect(LATEST_SCHEMA_VERSION).toBe(40);
+    expect(LATEST_SCHEMA_VERSION).toBe(41);
   });
 });
