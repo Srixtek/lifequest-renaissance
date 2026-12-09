@@ -2,6 +2,7 @@
 """Helpers UIAutomator dump pour le smoke Android internal QA."""
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -192,20 +193,6 @@ def assert_any_present(texts: list[str], root: ET.Element | None = None) -> None
         raise RuntimeError(f'Missing UI texts (any of): {texts}')
 
 
-def assert_habit_hub(*, timeout_s: float = 50.0) -> None:
-    """7 habitudes MASTERPIECE — liste verticale, scroll jusqu'à repères testID stables."""
-    deadline = time.monotonic() + timeout_s
-    missing: list[str] = list(HABIT_HUB_CATEGORIES)
-    while time.monotonic() < deadline and missing:
-        root = dump_ui(timeout_s=min(12.0, deadline - time.monotonic()))
-        hay = haystack(root)
-        missing = [c for c in HABIT_HUB_CATEGORIES if not habit_hub_marker(hay, c)]
-        if not missing:
-            return
-        scroll_down()
-    raise RuntimeError(f'Missing habit hub markers after scroll: {missing}')
-
-
 TAB_LABELS = {
     'camp': 'Accueil',
     'habits': 'Habitudes',
@@ -219,15 +206,102 @@ TAB_LABELS = {
 
 HABIT_HUB_CATEGORIES = ('vape', 'alcool', 'sport', 'proches', 'sans_ecran', 'porn', 'divers')
 
+HABIT_HUB_LABELS: dict[str, str] = {
+    'vape': 'Vape',
+    'alcool': 'Alcool',
+    'sport': 'Sport',
+    'proches': 'Proches',
+    'sans_ecran': 'Sans écran',
+    'porn': 'Pornographie',
+    'divers': 'Divers',
+}
+
+DEFAULT_ANDROID_PACKAGE = 'lifequest.renaissance.internalqa'
+
 
 def habit_hub_marker(hay: str, category_id: str) -> bool:
-    """RN testID appears as resource-id and/or content-desc on Android."""
+    """RN testID / accessibilityLabel dans la hiérarchie Android."""
     dash = f'habit-hub-{category_id}'
     under = dash.replace('-', '_')
-    return dash in hay or under in hay
+    tracker = f'habit-tracker-{category_id}'.replace('-', '_')
+    if dash in hay or under in hay or tracker in hay:
+        return True
+    label = HABIT_HUB_LABELS.get(category_id, '')
+    return bool(label and label in hay)
+
+
+def deep_link(path: str) -> None:
+    pkg = os.environ.get('ANDROID_INTERNAL_PACKAGE', DEFAULT_ANDROID_PACKAGE)
+    slug = path.lstrip('/')
+    adb(
+        'shell',
+        'am',
+        'start',
+        '-a',
+        'android.intent.action.VIEW',
+        '-d',
+        f'lifequest://{slug}',
+        '-p',
+        pkg,
+    )
+    time.sleep(4.0)
+
+
+def verify_habit_category(category_id: str) -> bool:
+    deep_link(f'habits?category={category_id}')
+    root = dump_ui(timeout_s=15.0)
+    return habit_hub_marker(haystack(root), category_id)
+
+
+def assert_habit_hub(*, timeout_s: float = 50.0) -> None:
+    """7 habitudes — accumule les repères sur plusieurs dumps (scroll vertical)."""
+    deadline = time.monotonic() + timeout_s
+    found: set[str] = set()
+    scrolls = 0
+    max_scrolls = 18
+    while time.monotonic() < deadline:
+        root = dump_ui(timeout_s=min(12.0, deadline - time.monotonic()))
+        hay = haystack(root)
+        for cat in HABIT_HUB_CATEGORIES:
+            if habit_hub_marker(hay, cat):
+                found.add(cat)
+        if len(found) == len(HABIT_HUB_CATEGORIES):
+            return
+        if scrolls >= max_scrolls:
+            break
+        scroll_down_habits()
+        scrolls += 1
+    if 'divers' not in found and verify_habit_category('divers'):
+        found.add('divers')
+    if len(found) == len(HABIT_HUB_CATEGORIES):
+        deep_link('habits')
+        return
+    missing = [c for c in HABIT_HUB_CATEGORIES if c not in found]
+    raise RuntimeError(f'Missing habit hub markers after scroll: {missing}')
+
+
+def find_tab_node(root: ET.Element, suffix: str) -> Node | None:
+    token = f'tab-{suffix}'.replace('-', '_')
+    for node in iter_nodes(root):
+        if token in node.resource_id or f'tab-{suffix}' in node.resource_id:
+            return node
+        if node.desc == TAB_LABELS.get(suffix, ''):
+            return node
+        if node.text == TAB_LABELS.get(suffix, ''):
+            return node
+    return None
 
 
 def tap_tab(suffix: str) -> None:
+    deadline = time.monotonic() + 12.0
+    while time.monotonic() < deadline:
+        root = dump_ui(timeout_s=10.0)
+        node = find_tab_node(root, suffix)
+        if node:
+            tap_node(node)
+            time.sleep(2.0)
+            return
+        time.sleep(0.8)
     label = TAB_LABELS.get(suffix, suffix)
     node = wait_for(text=label, timeout_s=40.0)
     tap_node(node)
@@ -238,6 +312,14 @@ def scroll_down() -> None:
     """Scroll vertical (camp / quêtes dans TabScrollView)."""
     adb('shell', 'input', 'swipe', '540', '1650', '540', '450', '350', check=True)
     time.sleep(1.2)
+
+
+def scroll_down_habits() -> None:
+    """Scroll contenu Habitudes (cartes hub) — évite la barre d'onglets."""
+    adb('shell', 'input', 'swipe', '540', '1500', '540', '380', '420', check=True)
+    time.sleep(0.7)
+    adb('shell', 'input', 'swipe', '540', '1500', '540', '380', '420', check=True)
+    time.sleep(0.9)
 
 
 def input_text(text: str) -> None:

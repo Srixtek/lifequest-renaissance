@@ -29,7 +29,7 @@ adb_timeout() {
 }
 
 run_uia() {
-  timeout --preserve-status 120 python3 "$UIA" "$@"
+  ANDROID_INTERNAL_PACKAGE="$PACKAGE" timeout --preserve-status 120 python3 "$UIA" "$@"
 }
 
 on_exit() {

@@ -17,7 +17,7 @@ type Props = {
 /** Enveloppe visuelle commune des 7 trackers Lifestyle (M3). */
 export function MasterpieceTrackerShell({ title, subtitle, categoryId, accentColor, children }: Props) {
   return (
-    <View style={{ marginBottom: spacing.md }}>
+    <View style={{ marginBottom: spacing.md }} testID={`habit-tracker-${categoryId}`}>
       <MasterpieceSectionHeader
         title={title}
         subtitle={subtitle ?? 'Suivi dédié · données locales'}

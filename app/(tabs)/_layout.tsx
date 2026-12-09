@@ -45,6 +45,7 @@ export default function TabsLayout() {
           options={{
             title: 'Accueil',
             headerShown: false,
+            tabBarButtonTestID: 'tab-camp',
             tabBarIcon: ({ focused }) => <TabHomeIcon focused={focused} />,
           }}
         />
@@ -53,6 +54,7 @@ export default function TabsLayout() {
           options={{
             title: 'Habitudes',
             headerShown: false,
+            tabBarButtonTestID: 'tab-habits',
             tabBarIcon: ({ focused }) => <TabGoalsIcon focused={focused} />,
           }}
         />
@@ -61,6 +63,7 @@ export default function TabsLayout() {
           options={{
             title: 'Objectifs',
             headerShown: false,
+            tabBarButtonTestID: 'tab-objectives',
             tabBarIcon: ({ focused }) => <TabGoalsIcon focused={focused} />,
           }}
         />
@@ -69,6 +72,7 @@ export default function TabsLayout() {
           options={{
             title: 'Journal',
             headerShown: false,
+            tabBarButtonTestID: 'tab-journal',
             tabBarIcon: ({ focused }) => <TabJournalIcon focused={focused} />,
           }}
         />
@@ -77,6 +81,7 @@ export default function TabsLayout() {
           options={{
             title: 'Bilan',
             headerShown: false,
+            tabBarButtonTestID: 'tab-stats',
             tabBarIcon: ({ focused }) => <TabStatsIcon focused={focused} />,
           }}
         />

@@ -34,10 +34,14 @@ export function MasterpieceHabitsHub({ categories, goalsByCategory, activeCountL
         const list = goalsByCategory[c.id];
         const count = Array.isArray(list) ? list.length : 0;
         return (
-          <Animated.View key={c.id} entering={FadeInDown.delay(idx * 40).duration(280)}>
+          <Animated.View
+            key={c.id}
+            testID={`habit-hub-${c.id}`}
+            accessibilityLabel={`${c.label}, ${activeCountLabel(count)}`}
+            entering={FadeInDown.delay(idx * 40).duration(280)}
+          >
             <MasterpieceCard enteringDelayMs={0} style={{ marginBottom: 0 }}>
               <Pressable
-                testID={`habit-hub-${c.id}`}
                 accessibilityRole="button"
                 accessibilityLabel={`${c.label}, ${activeCountLabel(count)}`}
                 onPress={() => onSelect(c.id)}

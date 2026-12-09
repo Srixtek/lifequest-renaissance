@@ -36,6 +36,8 @@ Store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/mission
 
 **Correctif :** `testID` `habit-hub-root` / `habit-hub-<cat>` ; `assert-habit-hub` (scroll + repères) ; onglets Lifestyle dans uiautomator. Goals M0 6–10 inchangés.
 
+**`495203d` smoke :** 6/7 marqueurs visibles en un frame ; `divers` 7e carte — scroll insuffisant + assert ne cumulait pas les frames. Fix suivant : cumul `found`, `scroll_down_habits`, deep link `habits?category=divers`, `tab-habits` testID.
+
 ## Matrice : nouveau MASTERPIECE vs hérité R4
 
 | Ckpt | % | Nouveau MASTERPIECE | Hérité R4 | Gate |
