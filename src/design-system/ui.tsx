@@ -140,6 +140,8 @@ type TabScrollViewProps = {
   contentContainerStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
   scrollRef?: React.RefObject<{ scrollTo: (options: { y: number; animated?: boolean }) => void } | null>;
+  /** testID du ScrollView (smoke émulateur — ex. habit-hub-scroll). */
+  scrollTestID?: string;
 } & Omit<ScrollViewProps, 'children' | 'contentContainerStyle' | 'style'>;
 
 /** Onglets : inset haut fixe hors scroll (barre d’état) + marge bas pour la tab bar. */
@@ -151,6 +153,7 @@ export function TabScrollView({
   contentContainerStyle,
   style,
   scrollRef,
+  scrollTestID,
   ...scrollProps
 }: TabScrollViewProps) {
   const insets = useSafeAreaInsets();
@@ -166,6 +169,7 @@ export function TabScrollView({
     <Screen style={screenPad}>
       {header}
       <ScrollView
+        testID={scrollTestID}
         ref={scrollRef as never}
         style={[{ flex: 1 }, style]}
         contentContainerStyle={[

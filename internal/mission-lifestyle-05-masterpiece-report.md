@@ -5,7 +5,7 @@
 | | |
 |--|--|
 | Branche | `v1/lifestyle-05-masterpiece` |
-| HEAD | `f648a64` → fix smoke habit-hub (en cours CI) |
+| HEAD | correctif scroll 320×640 + assert-habit-trackers (post-`3b5725f`) |
 | PR | [**#95**](https://github.com/Srixtek/lifequest-renaissance/pull/95) |
 | Audit M0 | `internal/masterpiece-product-audit.md` |
 

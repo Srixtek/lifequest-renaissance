@@ -180,8 +180,9 @@ tap_tab_or_route habits
 sleep 2
 run_uia wait-any "Habitudes" "habit-hub-root" "habit-hub-vape" 45 || fail "écran Habitudes / hub"
 run_uia assert-habit-hub 55
+run_uia assert-habit-trackers
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/05-seven-habits.png"
-log "ASSERT 7 habitudes (repères testID habit-hub-*)"
+log "ASSERT 7 habitudes (hub markers + écrans habit-tracker-*)"
 
 tap_tab_or_route objectives
 run_uia assert-any "Objectifs" "Objectif" "quotidien" "personnel"

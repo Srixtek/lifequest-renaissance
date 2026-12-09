@@ -247,10 +247,60 @@ def deep_link(path: str) -> None:
     time.sleep(4.0)
 
 
+def tracker_marker(hay: str, category_id: str) -> bool:
+    dash = f'habit-tracker-{category_id}'
+    under = dash.replace('-', '_')
+    return dash in hay or under in hay
+
+
 def verify_habit_category(category_id: str) -> bool:
     deep_link(f'habits?category={category_id}')
     root = dump_ui(timeout_s=15.0)
-    return habit_hub_marker(haystack(root), category_id)
+    hay = haystack(root)
+    return tracker_marker(hay, category_id)
+
+
+def assert_habit_trackers() -> None:
+    """Ouvre chaque catégorie depuis le hub (deep link) et vérifie l'écran tracker."""
+    missing: list[str] = []
+    for cat in HABIT_HUB_CATEGORIES:
+        deep_link(f'habits?category={cat}')
+        root = dump_ui(timeout_s=15.0)
+        if not tracker_marker(haystack(root), cat):
+            missing.append(cat)
+    deep_link('habits')
+    if missing:
+        raise RuntimeError(f'Missing habit tracker screens: {missing}')
+
+
+def read_screen_size(root: ET.Element) -> tuple[int, int]:
+    best = (1080, 1920)
+    for node in iter_nodes(root):
+        x1, y1, x2, y2 = node.bounds
+        if x1 == 0 and y1 == 0 and x2 >= 280 and y2 >= 480:
+            return x2, y2
+    return best
+
+
+def vertical_swipe(*, top_frac: float = 0.3, bottom_frac: float = 0.72, duration_ms: int = 420) -> None:
+    """Swipe scroll relatif à la résolution émulateur (ex. 320×640 en CI)."""
+    root = dump_ui(timeout_s=8.0)
+    w, h = read_screen_size(root)
+    x = w // 2
+    y_from = int(h * bottom_frac)
+    y_to = int(h * top_frac)
+    adb(
+        'shell',
+        'input',
+        'swipe',
+        str(x),
+        str(y_from),
+        str(x),
+        str(y_to),
+        str(duration_ms),
+        check=True,
+    )
+    time.sleep(0.85)
 
 
 def assert_habit_hub(*, timeout_s: float = 50.0) -> None:
@@ -273,6 +323,7 @@ def assert_habit_hub(*, timeout_s: float = 50.0) -> None:
         scrolls += 1
     if 'divers' not in found and verify_habit_category('divers'):
         found.add('divers')
+        deep_link('habits')
     if len(found) == len(HABIT_HUB_CATEGORIES):
         deep_link('habits')
         return
@@ -310,16 +361,28 @@ def tap_tab(suffix: str) -> None:
 
 def scroll_down() -> None:
     """Scroll vertical (camp / quêtes dans TabScrollView)."""
-    adb('shell', 'input', 'swipe', '540', '1650', '540', '450', '350', check=True)
-    time.sleep(1.2)
+    vertical_swipe(top_frac=0.28, bottom_frac=0.78, duration_ms=380)
 
 
 def scroll_down_habits() -> None:
-    """Scroll contenu Habitudes (cartes hub) — évite la barre d'onglets."""
-    adb('shell', 'input', 'swipe', '540', '1500', '540', '380', '420', check=True)
-    time.sleep(0.7)
-    adb('shell', 'input', 'swipe', '540', '1500', '540', '380', '420', check=True)
-    time.sleep(0.9)
+    """Scroll contenu Habitudes — zone scrollable hub (résolution-agnostique)."""
+    root = dump_ui(timeout_s=8.0)
+    target_bounds: tuple[int, int, int, int] | None = None
+    for node in iter_nodes(root):
+        rid = node.resource_id
+        if 'habit-hub-scroll' in rid:
+            target_bounds = node.bounds
+            break
+    if target_bounds:
+        x1, y1, x2, y2 = target_bounds
+        x = (x1 + x2) // 2
+        y_from = y2 - max(24, (y2 - y1) // 5)
+        y_to = y1 + max(24, (y2 - y1) // 5)
+        adb('shell', 'input', 'swipe', str(x), str(y_from), str(x), str(y_to), '450', check=True)
+        time.sleep(0.9)
+    else:
+        vertical_swipe(top_frac=0.22, bottom_frac=0.68, duration_ms=450)
+        vertical_swipe(top_frac=0.22, bottom_frac=0.68, duration_ms=450)
 
 
 def input_text(text: str) -> None:
@@ -406,6 +469,9 @@ def main() -> int:
         if len(sys.argv) > 2 and sys.argv[2].replace('.', '', 1).isdigit():
             timeout = float(sys.argv[2])
         assert_habit_hub(timeout_s=timeout)
+        return 0
+    if cmd == 'assert-habit-trackers':
+        assert_habit_trackers()
         return 0
     if cmd == 'assert-any':
         texts = sys.argv[2:]

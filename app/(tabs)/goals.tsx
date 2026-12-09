@@ -542,7 +542,7 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
         ? challengeGoals
         : categoryTrackGoals;
 
-  const wrapLifestyleTracker = (node: React.ReactNode) => {
+  const wrapLifestyleTracker = (node: ReactNode) => {
     if (!LIFESTYLE_PRODUCT || !categoryDef) return node;
     return (
       <MasterpieceTrackerShell
@@ -576,7 +576,13 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
     );
 
   return (
-    <TabScrollView scrollRef={scrollRef} header={scrollHeader}>
+    <TabScrollView
+      scrollRef={scrollRef}
+      header={scrollHeader}
+      scrollTestID={
+        LIFESTYLE_PRODUCT && mode === 'habitudes' && !inCategory ? 'habit-hub-scroll' : undefined
+      }
+    >
         {inCategory && categoryDef ? (
           <>
             {categoryId === 'vape'

@@ -46,6 +46,9 @@ describeIf('LIFESTYLE 05 MASTERPIECE — M0 gate & produit', () => {
     expect(smoke).toMatch(/M0 GATE/);
     expect(smoke).toMatch(/goal 10 PASS/);
     expect(smoke).toMatch(/assert-habit-hub/);
+    expect(smoke).toMatch(/assert-habit-trackers/);
+    const goalsTab = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/goals.tsx'), 'utf8');
+    expect(goalsTab).toMatch(/habit-hub-scroll/);
   });
 
   test('MasterpieceCard utilise Reanimated', () => {
