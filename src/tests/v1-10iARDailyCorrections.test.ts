@@ -20,7 +20,8 @@ describe('V1-10I-A-R — LOT 1 navigation', () => {
     expect(DAILY_HABIT_NAV_CATEGORIES.map((c) => c.id)).not.toContain('personnel');
     expect(PERSONNEL_HABIT_CATEGORY.id).toBe('personnel');
     const goals = fs.readFileSync(path.join(ROOT, 'app/(tabs)/goals.tsx'), 'utf8');
-    expect(goals).toMatch(/categoryId === 'porn' \? <PornTracker/);
+    expect(goals).toMatch(/categoryId === 'porn'[\s\S]{0,120}<PornTracker/);
+    expect(goals).toMatch(/wrapLifestyleTracker\([\s\S]*<PornTracker/);
     expect(goals).toMatch(/categoryId === 'personnel' \? <PersonnelCategoryIntro/);
     expect(goals).not.toMatch(/personnel[\s\S]{0,120}<PornTracker abstinenceMode/);
   });
