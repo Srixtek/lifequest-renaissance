@@ -5,7 +5,7 @@
 | | |
 |--|--|
 | Branche | `v1/lifestyle-05-masterpiece` |
-| HEAD | `1930bea` (+ commits locaux rapport / M2) |
+| HEAD | `f648a64` → fix smoke habit-hub (en cours CI) |
 | PR | [**#95**](https://github.com/Srixtek/lifequest-renaissance/pull/95) |
 | Audit M0 | `internal/masterpiece-product-audit.md` |
 
@@ -24,6 +24,17 @@
 **Pourquoi R4 passait :** flake **Gradle Plugin Portal** (même symptôme documenté `mission-v1-10i-b-r2-report.md` / preview.18) — pas une divergence de config projet. Les retries pin 0.9.0 sans strip ne constituent pas un diagnostic ; le strip GHA évite 3 échecs identiques.
 
 Store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/mission-lifestyle-05-gradle-android-chain.md`
+
+### CI @ `f648a64` ([48402894410](https://github.com/Srixtek/lifequest-renaissance/actions/runs/48402894410))
+
+| Job | Résultat |
+|-----|----------|
+| build-internal-apk | **SUCCESS** — strip foojay GHA validé (~18 min APK) |
+| emulator-smoke | **FAIL** goal 3 — libellé « Divers » absent d’un seul dump UI |
+
+**Cause smoke :** hub `MasterpieceHabitsHub` = **liste verticale** (7 cartes) ; « Divers » est en bas, hors écran sur l’émulateur API 30. Les libellés n’ont pas changé (`habitCategories.ts`). `tap-tab habits` échouait aussi car `TAB_LABELS` ne mappait pas « Habitudes » (deep link de repli).
+
+**Correctif :** `testID` `habit-hub-root` / `habit-hub-<cat>` ; `assert-habit-hub` (scroll + repères) ; onglets Lifestyle dans uiautomator. Goals M0 6–10 inchangés.
 
 ## Matrice : nouveau MASTERPIECE vs hérité R4
 

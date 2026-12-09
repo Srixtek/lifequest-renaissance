@@ -33,12 +33,19 @@ describeIf('LIFESTYLE 05 MASTERPIECE — M0 gate & produit', () => {
       const src = fs.readFileSync(path.join(__dirname, rel), 'utf8');
       expect(src.length).toBeGreaterThan(20);
     }
+    const hub = fs.readFileSync(
+      path.join(__dirname, '../design-system/masterpiece/MasterpieceHabitsHub.tsx'),
+      'utf8',
+    );
+    expect(hub).toMatch(/testID=\{`habit-hub-\$\{c\.id\}`\}/);
+    expect(hub).toMatch(/testID="habit-hub-root"/);
     const smoke = fs.readFileSync(
       path.join(__dirname, '../../scripts/android-internal-smoke.sh'),
       'utf8',
     );
     expect(smoke).toMatch(/M0 GATE/);
     expect(smoke).toMatch(/goal 10 PASS/);
+    expect(smoke).toMatch(/assert-habit-hub/);
   });
 
   test('MasterpieceCard utilise Reanimated', () => {

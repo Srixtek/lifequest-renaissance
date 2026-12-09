@@ -192,13 +192,39 @@ def assert_any_present(texts: list[str], root: ET.Element | None = None) -> None
         raise RuntimeError(f'Missing UI texts (any of): {texts}')
 
 
+def assert_habit_hub(*, timeout_s: float = 50.0) -> None:
+    """7 habitudes MASTERPIECE — liste verticale, scroll jusqu'à repères testID stables."""
+    deadline = time.monotonic() + timeout_s
+    missing: list[str] = list(HABIT_HUB_CATEGORIES)
+    while time.monotonic() < deadline and missing:
+        root = dump_ui(timeout_s=min(12.0, deadline - time.monotonic()))
+        hay = haystack(root)
+        missing = [c for c in HABIT_HUB_CATEGORIES if not habit_hub_marker(hay, c)]
+        if not missing:
+            return
+        scroll_down()
+    raise RuntimeError(f'Missing habit hub markers after scroll: {missing}')
+
+
 TAB_LABELS = {
     'camp': 'Accueil',
+    'habits': 'Habitudes',
+    'objectives': 'Objectifs',
+    'journal': 'Journal',
+    'stats': 'Bilan',
     'goals': 'Quêtes',
     'adventure': 'Royaume',
     'character': 'Héros',
-    'stats': 'Bilan',
 }
+
+HABIT_HUB_CATEGORIES = ('vape', 'alcool', 'sport', 'proches', 'sans_ecran', 'porn', 'divers')
+
+
+def habit_hub_marker(hay: str, category_id: str) -> bool:
+    """RN testID appears as resource-id and/or content-desc on Android."""
+    dash = f'habit-hub-{category_id}'
+    under = dash.replace('-', '_')
+    return dash in hay or under in hay
 
 
 def tap_tab(suffix: str) -> None:
@@ -292,6 +318,12 @@ def main() -> int:
     if cmd == 'assert-texts':
         texts = sys.argv[2:]
         assert_texts_present(texts)
+        return 0
+    if cmd == 'assert-habit-hub':
+        timeout = 50.0
+        if len(sys.argv) > 2 and sys.argv[2].replace('.', '', 1).isdigit():
+            timeout = float(sys.argv[2])
+        assert_habit_hub(timeout_s=timeout)
         return 0
     if cmd == 'assert-any':
         texts = sys.argv[2:]

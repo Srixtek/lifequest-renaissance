@@ -177,10 +177,11 @@ run_uia assert-any "Défis chronométrés" "Sans écran" "Sans vapoter" "Activit
 log "ASSERT chronos"
 
 tap_tab_or_route habits
-sleep 1
-run_uia assert-texts "Vape" "Alcool" "Sport" "Proches" "Sans écran" "Pornographie" "Divers"
+sleep 2
+run_uia wait-any "Habitudes" "habit-hub-root" "habit-hub-vape" 45 || fail "écran Habitudes / hub"
+run_uia assert-habit-hub 55
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/05-seven-habits.png"
-log "ASSERT 7 habitudes"
+log "ASSERT 7 habitudes (repères testID habit-hub-*)"
 
 tap_tab_or_route objectives
 run_uia assert-any "Objectifs" "Objectif" "quotidien" "personnel"
