@@ -248,17 +248,21 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   run_uia scroll-down 2>/dev/null || true
   run_uia tap-contains "Ce qui" 2>/dev/null || run_uia tap-contains "Enregistrer" 2>/dev/null || true
   run_uia input-text "Note%sgate%ssmoke%slifestyle05" 2>/dev/null || adb_timeout shell input text "Note%sgate%ssmoke" || true
-  run_uia tap-contains "Enregistrer" || fail "journal — bouton Enregistrer"
+  run_uia tap-testid lifestyle-journal-save 30 || run_uia tap-contains "Enregistrer" || fail "journal — bouton Enregistrer"
   sleep 2
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/12-m0-journal.png"
   log "ASSERT journal entrée M0"
 
-  POINTS_BEFORE="$(run_uia read-points 25 || echo 0)"
+  adb_timeout shell input keyevent 111 2>/dev/null || true
+  sleep 0.5
+  POINTS_BEFORE="$(run_uia read-points 25)" || fail "lecture points motivation avant claim"
   log "Points avant claim: $POINTS_BEFORE"
 
   open_deep_link "achievements/lifestyle"
   sleep 3
-  run_uia tap-contains "Récupérer +10" || run_uia tap-contains "Récupérer +" || fail "claim étoile first_journal"
+  for _ in 1 2 3 4 5; do run_uia scroll-down 2>/dev/null || true; done
+  run_uia wait-testid lifestyle-claim-star-first_journal 45 || fail "bouton claim first_journal absent (éval succès ?)"
+  run_uia tap-testid lifestyle-claim-star-first_journal 30 || fail "claim étoile first_journal"
   sleep 2
   run_uia wait-any "récupérée" "Étoile récupérée" "★ récupérée" 30 || fail "confirmation claim étoile"
   POINTS_AFTER="$(run_uia read-points 25)"
@@ -268,7 +272,7 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   if [[ "$DELTA" -ne "$EXPECTED_DELTA" ]]; then
     fail "claim montant exact : delta $DELTA != $EXPECTED_DELTA pts (first_journal)"
   fi
-  run_uia tap-contains "Récupérer +10" 2>/dev/null || run_uia tap-contains "Récupérer +" 2>/dev/null || true
+  run_uia tap-testid lifestyle-claim-star-first_journal 8 2>/dev/null || true
   sleep 2
   POINTS_SECOND="$(run_uia read-points 15)"
   if [[ "$POINTS_SECOND" -ne "$POINTS_AFTER" ]]; then

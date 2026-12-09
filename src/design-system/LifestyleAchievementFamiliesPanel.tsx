@@ -15,6 +15,7 @@ import {
 import { lifestyleAchievementStarPoints } from '../domain/economy/lifestyleAchievementStarPolicy';
 import type { LifestyleAchievementDef } from '../data/content/lifestyleAchievementsCatalog';
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
+import { flushLifestyleAchievementEvaluation } from '../domain/services/lifestyleAchievementEvalSchedule';
 
 type UnlockState = Map<string, { unlockedAt: string; starsClaimedAt: string | null }>;
 
@@ -51,6 +52,7 @@ export function LifestyleAchievementFamiliesPanel() {
   const load = useCallback(async () => {
     if (!LIFESTYLE_PRODUCT) return;
     const db = await getDb();
+    await flushLifestyleAchievementEvaluation(db);
     const rows = await achievementsRepo.listUnlocks(db);
     const map = new Map(
       rows.map((r) => [r.achievementId, { unlockedAt: r.unlockedAt, starsClaimedAt: r.starsClaimedAt }]),

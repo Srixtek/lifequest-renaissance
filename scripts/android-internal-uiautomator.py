@@ -398,6 +398,16 @@ def read_lifestyle_points(timeout_s: float = 20.0) -> int:
     while time.monotonic() < deadline:
         root = dump_ui(timeout_s=min(12.0, deadline - time.monotonic()))
         for node in iter_nodes(root):
+            rid = node.resource_id
+            if rid.endswith('lifestyle-points-total-text') and node.text:
+                m = star_pat.search(node.text)
+                if m:
+                    return int(m.group(1))
+            if rid.endswith('lifestyle-points-total') and node.desc:
+                m = pat.search(node.desc)
+                if m:
+                    return int(m.group(1))
+        for node in iter_nodes(root):
             for hay in (node.desc, node.text):
                 if not hay:
                     continue
@@ -438,6 +448,19 @@ def main() -> int:
         return 0
     if cmd == 'tap-contains':
         node = wait_for(contains=sys.argv[2])
+        tap_node(node)
+        return 0
+    if cmd == 'wait-testid':
+        suffix = sys.argv[2]
+        timeout = float(sys.argv[3]) if len(sys.argv) > 3 else 45.0
+        wait_for(resource_id=suffix, timeout_s=timeout)
+        return 0
+    if cmd == 'tap-testid':
+        suffix = sys.argv[2]
+        timeout = 45.0
+        if len(sys.argv) > 3 and sys.argv[3].replace('.', '', 1).isdigit():
+            timeout = float(sys.argv[3])
+        node = wait_for(resource_id=suffix, timeout_s=timeout)
         tap_node(node)
         return 0
     if cmd == 'tap-tab':

@@ -6,6 +6,7 @@ import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
 import { spacing, useThemedStyles } from '@/src/design-system/theme';
 import { getDb } from '@/src/data/db/client';
 import { addJournalEntry } from '@/src/domain/services/toolsService';
+import { flushLifestyleAchievementEvaluation } from '@/src/domain/services/lifestyleAchievementEvalSchedule';
 import { useAppStore } from '@/src/state/appStore';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import {
@@ -165,6 +166,8 @@ export default function JournalTabScreen() {
           if (!body.trim()) return;
           const db = await getDb();
           await addJournalEntry(db, viewDate, body.trim(), null);
+          await flushLifestyleAchievementEvaluation(db);
+          await useAppStore.getState().refresh();
           setBody('');
           setMsg('Entrée enregistrée.');
           await reload();
