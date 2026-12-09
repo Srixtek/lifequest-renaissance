@@ -21,7 +21,6 @@ export function DataManagementSettingsSection() {
     warn: { color: colors.muted, marginTop: spacing.xs, marginBottom: spacing.sm },
   }));
   const router = useRouter();
-  const refresh = useAppStore((s) => s.refresh);
   const clearAfterVoluntaryReset = useAppStore((s) => s.clearAfterVoluntaryReset);
   const recoveryBlocked = useAppStore((s) => s.recoveryBlocked);
   const [confirm, setConfirm] = useState('');
@@ -77,7 +76,6 @@ export function DataManagementSettingsSection() {
       setMsg('Données effacées. Configurez à nouveau l’application.');
       setConfirm('');
       setExportUri(null);
-      await refresh();
       router.replace('/onboarding/lifestyle');
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Réinitialisation impossible');

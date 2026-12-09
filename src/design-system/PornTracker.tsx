@@ -38,6 +38,7 @@ import { TrackerMonthCalendarSection, pornMonthVisuals } from './TrackerMonthCal
 import { TrackerDayDetailBlock } from './TrackerDayDetailBlock';
 import { PornLongRecordRail } from './PornLongRecordRail';
 import { pornLongRecordRailNodes } from '../domain/rules/pornLongRecord';
+import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 
 function formatWhen(iso: string): string {
   const d = new Date(iso);
@@ -54,6 +55,9 @@ function outcomeLabel(outcome: string): string {
 
 const REWARDS_CLAIMED_MSG =
   'Correction refusée : des paliers ou bonus de cette période sont déjà validés (l\'or est définitif). Choisis une heure qui les conserve, ou laisse l\'intervalle tel quel.';
+const REWARDS_CLAIMED_MSG_LIFESTYLE =
+  'Correction refusée : des paliers validés ne peuvent plus être modifiés. Choisis une heure qui les conserve, ou laisse l\'intervalle tel quel.';
+const rewardsClaimedMsg = () => (LIFESTYLE_PRODUCT ? REWARDS_CLAIMED_MSG_LIFESTYLE : REWARDS_CLAIMED_MSG);
 
 const PAST_PRESETS: Array<{ label: string; minutes: number }> = [
   { label: 'il y a 15 min', minutes: 15 },
@@ -247,7 +251,7 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
             : r.code === 'clock_anomaly'
               ? 'L\'horloge du téléphone semble décalée : annule ce chrono puis relance-le.'
               : r.code === 'rewards_claimed'
-                ? REWARDS_CLAIMED_MSG
+                ? rewardsClaimedMsg()
                 : r.code === 'craving_close_failed'
                   ? 'Rien n\'a été modifié : l\'envie en cours n\'a pas pu être clôturée. Réessaie.'
                   : 'Heure incohérente (avant le départ ou dans le futur).',
@@ -276,7 +280,7 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
         r.ok
           ? `Heure corrigée : ${formatDuration(r.durationSec)} sans consommation. L'ancienne heure est conservée.`
           : r.code === 'rewards_claimed'
-            ? REWARDS_CLAIMED_MSG
+            ? rewardsClaimedMsg()
             : 'Cette heure n\'est pas possible (avant le départ ou après la déclaration).',
       );
     });
@@ -290,7 +294,9 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
         r.ok
           ? 'Chrono annulé (gardé dans l\'historique, hors record).'
           : r.code === 'rewards_claimed'
-            ? 'Annulation refusée : des paliers ou bonus de ce chrono sont déjà validés (l\'or est définitif). Utilise « J\'ai cédé » pour le clôturer.'
+            ? LIFESTYLE_PRODUCT
+              ? 'Annulation refusée : des paliers validés sur ce chrono. Utilise « J\'ai cédé » pour le clôturer.'
+              : 'Annulation refusée : des paliers ou bonus de ce chrono sont déjà validés (l\'or est définitif). Utilise « J\'ai cédé » pour le clôturer.'
             : 'Rien à annuler.',
       );
     });
@@ -319,7 +325,11 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
       const r = await declareCraving(db, format);
       setCravingChoice(false);
       if (r.ok) {
-        setMsg('Envie notée. Respire, tu peux la laisser passer — aucun or pour avoir seulement déclaré.');
+        setMsg(
+          LIFESTYLE_PRODUCT
+            ? 'Envie notée. Respire, tu peux la laisser passer — rien à récupérer pour une simple déclaration.'
+            : 'Envie notée. Respire, tu peux la laisser passer — aucun or pour avoir seulement déclaré.',
+        );
         return;
       }
       if (r.code === 'already_running') setMsg('Une envie est déjà en cours de traitement.');
@@ -345,8 +355,12 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
       if (outcome === 'held') {
         setMsg(
           r.goldGranted
-            ? `Envie surmontée, bravo ! +${r.goldAmount} or (récompense unique pour ce palier de défi).`
-            : 'Envie surmontée, bravo ! Pas d\'or cette fois (récompense déjà obtenue pour ce palier, ou plafond du jour).',
+            ? LIFESTYLE_PRODUCT
+              ? `Envie surmontée, bravo ! +${r.goldAmount} pts motivation.`
+              : `Envie surmontée, bravo ! +${r.goldAmount} or (récompense unique pour ce palier de défi).`
+            : LIFESTYLE_PRODUCT
+              ? 'Envie surmontée, bravo ! Pas de points cette fois (palier déjà récompensé ou plafond du jour).'
+              : 'Envie surmontée, bravo ! Pas d\'or cette fois (récompense déjà obtenue pour ce palier, ou plafond du jour).',
         );
       } else if (outcome === 'gave_in') {
         setMsg(
@@ -517,7 +531,13 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
                   <>
                     <Body muted={texts.zeroGold}>{texts.summary}</Body>
                     <Button
-                      label={texts.zeroGold ? 'Valider sans or' : 'Confirmer et récupérer'}
+                      label={
+                        texts.zeroGold
+                          ? LIFESTYLE_PRODUCT
+                            ? 'Valider sans points'
+                            : 'Valider sans or'
+                          : 'Confirmer et récupérer'
+                      }
                       onPress={() => setConfirmSessionId(c.sessionId)}
                       disabled={busy}
                     />

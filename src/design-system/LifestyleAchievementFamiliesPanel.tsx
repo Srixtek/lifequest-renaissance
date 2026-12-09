@@ -104,7 +104,11 @@ export function LifestyleAchievementFamiliesPanel() {
         </View>
         {st && !st.starsClaimedAt ? (
           <Button
-            label={busyId === def.id ? '…' : 'Récupérer ★'}
+            label={
+              busyId === def.id
+                ? '…'
+                : `Récupérer +${lifestyleAchievementStarPoints(achievementStarTierIndex(def.id))} pts`
+            }
             compact
             onPress={() => void onClaim(def)}
             disabled={busyId != null}

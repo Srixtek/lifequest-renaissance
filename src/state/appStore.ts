@@ -46,6 +46,11 @@ interface AppState {
 
 let economyRefreshSeq = 0;
 
+/** Invalide les refresh / refreshEconomy en vol (ex. reset volontaire). */
+export function invalidateStaleEconomyRefresh(): void {
+  economyRefreshSeq += 1;
+}
+
 export const useAppStore = create<AppState>((set, get) => ({
   ready: false,
   recoveryBlocked: false,
@@ -125,6 +130,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
   clearAfterVoluntaryReset: () => {
+    invalidateStaleEconomyRefresh();
     set({
       profile: null,
       goals: [],
