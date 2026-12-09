@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Pressable, View, Text, StyleSheet } from 'react-native';
 import { Body, Button, Chip, Field, TabScrollView } from '@/src/design-system/ui';
 import { CollapsibleSection } from '@/src/design-system/CollapsibleSection';
@@ -38,6 +38,7 @@ import { HELP_LINES, HEALTH_GUARDRAIL } from '@/src/data/content/helpLines';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import { MasterpieceHabitsHub } from '@/src/design-system/masterpiece/MasterpieceHabitsHub';
+import { MasterpieceTrackerShell } from '@/src/design-system/masterpiece/MasterpieceTrackerShell';
 import { challengeTypeForTemplate } from '@/src/domain/models/challengeSession';
 import { presentHabitCard } from '@/src/domain/content/habitPresentation';
 import { VapeTracker } from '@/src/design-system/VapeTracker';
@@ -541,6 +542,19 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
         ? challengeGoals
         : categoryTrackGoals;
 
+  const wrapLifestyleTracker = (node: React.ReactNode) => {
+    if (!LIFESTYLE_PRODUCT || !categoryDef) return node;
+    return (
+      <MasterpieceTrackerShell
+        title={categoryDef.label}
+        categoryId={categoryDef.id}
+        accentColor={categoryDef.color}
+      >
+        {node}
+      </MasterpieceTrackerShell>
+    );
+  };
+
   const categoryHeader =
     inCategory && categoryDef ? (
       <CategoryHeader
@@ -565,14 +579,30 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
     <TabScrollView scrollRef={scrollRef} header={scrollHeader}>
         {inCategory && categoryDef ? (
           <>
-            {categoryId === 'vape' ? <VapeTracker abstinenceMode={vapeAbstinenceMode} /> : null}
-            {categoryId === 'alcool' ? <AlcoholTracker /> : null}
-            {categoryId === 'sport' ? <SportTracker intent={activityIntent?.target === 'sport' ? activityIntent : null} /> : null}
-            {categoryId === 'proches' ? <ProchesTracker intent={activityIntent?.target === 'proches' ? activityIntent : null} /> : null}
-            {categoryId === 'sans_ecran' ? <ScreenFreeTracker /> : null}
-            {categoryId === 'porn' ? <PornTracker abstinenceMode={pornAbstinenceMode} /> : null}
+            {categoryId === 'vape'
+              ? wrapLifestyleTracker(<VapeTracker abstinenceMode={vapeAbstinenceMode} />)
+              : null}
+            {categoryId === 'alcool' ? wrapLifestyleTracker(<AlcoholTracker />) : null}
+            {categoryId === 'sport'
+              ? wrapLifestyleTracker(
+                  <SportTracker intent={activityIntent?.target === 'sport' ? activityIntent : null} />,
+                )
+              : null}
+            {categoryId === 'proches'
+              ? wrapLifestyleTracker(
+                  <ProchesTracker intent={activityIntent?.target === 'proches' ? activityIntent : null} />,
+                )
+              : null}
+            {categoryId === 'sans_ecran' ? wrapLifestyleTracker(<ScreenFreeTracker />) : null}
+            {categoryId === 'porn'
+              ? wrapLifestyleTracker(<PornTracker abstinenceMode={pornAbstinenceMode} />)
+              : null}
             {categoryId === 'personnel' ? <PersonnelCategoryIntro /> : null}
-            {categoryId === 'divers' ? <DiversTracker intent={activityIntent?.target === 'divers' ? activityIntent : null} /> : null}
+            {categoryId === 'divers'
+              ? wrapLifestyleTracker(
+                  <DiversTracker intent={activityIntent?.target === 'divers' ? activityIntent : null} />,
+                )
+              : null}
           </>
         ) : !fixedMode ? (
           <View style={styles.topRow}>

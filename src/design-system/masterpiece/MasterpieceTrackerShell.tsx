@@ -1,0 +1,29 @@
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
+import { MasterpieceCard } from './MasterpieceCard';
+import { MasterpieceSectionHeader } from './MasterpieceSectionHeader';
+import { HabitCategoryIcon } from '../HabitCategoryIcon';
+import { spacing } from '../theme';
+import type { HabitCategoryId } from '../../domain/models/types';
+
+type Props = {
+  title: string;
+  subtitle?: string;
+  categoryId: HabitCategoryId;
+  accentColor: string;
+  children: ReactNode;
+};
+
+/** Enveloppe visuelle commune des 7 trackers Lifestyle (M3). */
+export function MasterpieceTrackerShell({ title, subtitle, categoryId, accentColor, children }: Props) {
+  return (
+    <View style={{ marginBottom: spacing.md }}>
+      <MasterpieceSectionHeader
+        title={title}
+        subtitle={subtitle ?? 'Suivi dédié · données locales'}
+        trailing={<HabitCategoryIcon categoryId={categoryId} size={28} color={accentColor} />}
+      />
+      <MasterpieceCard>{children}</MasterpieceCard>
+    </View>
+  );
+}
