@@ -110,6 +110,7 @@ export function LifestyleAchievementFamiliesPanel() {
                 : `Récupérer +${lifestyleAchievementStarPoints(achievementStarTierIndex(def.id))} pts`
             }
             compact
+            testID={`lifestyle-claim-star-${def.id}`}
             onPress={() => void onClaim(def)}
             disabled={busyId != null}
           />

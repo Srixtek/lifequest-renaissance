@@ -153,6 +153,7 @@ export default function JournalTabScreen() {
       />
       <Button
         label="Enregistrer"
+        testID="lifestyle-journal-save"
         onPress={async () => {
           if (recoveryBlocked) {
             setMsg('Écriture bloquée — journal de restauration illisible.');

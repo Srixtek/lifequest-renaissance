@@ -218,17 +218,23 @@ export function Button({
   variant = 'primary',
   disabled,
   compact,
+  testID,
+  accessibilityLabel,
 }: {
   label: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'neutral';
   disabled?: boolean;
   compact?: boolean;
+  testID?: string;
+  accessibilityLabel?: string;
 }) {
   const styles = useUiStyles();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      testID={testID}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [

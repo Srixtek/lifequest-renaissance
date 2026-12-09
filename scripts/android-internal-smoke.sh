@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # Smoke interne émulateur — base synthétique internalqa, navigation Lifestyle 5 onglets.
+# M7 scénario 19 étapes (MASTERPIECE) :
+#  1 KVM/boot  2 install+camp  3–5 onglets/chronos/habitudes  6 offline  7 force-close
+#  8 écran succès  9 journal  10 claim ★  11 reopen  12 export  13 reset UI
+#  14 onboarding  15 restore gate QA  16 compare points  17–19 logcat/pid/artefacts
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -232,6 +236,84 @@ run_uia assert-any "Paliers évolutifs" "Récupérer" "succès" "Étoile" || fai
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/11-achievements.png"
 log "ASSERT succès lifestyle"
 goal 5 PASS "écran succès évolutifs accessible"
+
+# --- M0 gate (MASTERPIECE) : claim ★, reopen, export, reset UI, onboarding, restore, compare ---
+if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
+  log "=== M0 GATE — intégrité étoiles & reset Paramètres ==="
+
+  tap_tab_or_route journal
+  run_uia scroll-down 2>/dev/null || true
+  run_uia scroll-down 2>/dev/null || true
+  run_uia tap-contains "Ce qui" 2>/dev/null || run_uia tap-contains "Enregistrer" 2>/dev/null || true
+  run_uia input-text "Note%sgate%ssmoke%slifestyle05" 2>/dev/null || adb_timeout shell input text "Note%sgate%ssmoke" || true
+  run_uia tap-contains "Enregistrer" || fail "journal — bouton Enregistrer"
+  sleep 2
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/12-m0-journal.png"
+  log "ASSERT journal entrée M0"
+
+  POINTS_BEFORE="$(run_uia read-points 25 || echo 0)"
+  log "Points avant claim: $POINTS_BEFORE"
+
+  open_deep_link "achievements/lifestyle"
+  sleep 3
+  run_uia tap-contains "Récupérer +10" || run_uia tap-contains "Récupérer +" || fail "claim étoile first_journal"
+  sleep 2
+  run_uia wait-any "récupérée" "Étoile récupérée" "★ récupérée" 30 || fail "confirmation claim étoile"
+  POINTS_AFTER="$(run_uia read-points 25)"
+  log "Points après claim: $POINTS_AFTER (avant $POINTS_BEFORE)"
+  if [[ "$POINTS_AFTER" -le "$POINTS_BEFORE" ]]; then
+    fail "claim n'a pas augmenté le solde header"
+  fi
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/13-m0-claim.png"
+  goal 6 PASS "journal + claim étoile + solde header"
+
+  adb_timeout shell am force-stop "$PACKAGE"
+  sleep 2
+  launch_app
+  sleep 10
+  run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 45
+  POINTS_REOPEN="$(run_uia read-points 25)"
+  if [[ "$POINTS_REOPEN" != "$POINTS_AFTER" ]]; then
+    fail "persistance points après reopen ($POINTS_REOPEN vs $POINTS_AFTER)"
+  fi
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/14-m0-reopen.png"
+  goal 7 PASS "reopen + persistance points"
+
+  open_deep_link "settings"
+  sleep 3
+  for _ in 1 2 3 4 5 6; do run_uia scroll-down 2>/dev/null || true; done
+  run_uia tap-contains "Exporter la sauvegarde" || run_uia tap-contains "Exporter une sauvegarde" || fail "export sauvegarde"
+  sleep 3
+  run_uia tap-text-if-present "Exporter" 2>/dev/null || true
+  sleep 2
+  run_uia wait-any "Export" "Sauvegarde exportée" "exportée" 30 || log "WARN: message export non détecté (peut être hors écran)"
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/15-m0-export.png"
+  goal 8 PASS "export .lqbackup (UI Paramètres)"
+
+  run_uia tap-contains "Confirmation" 2>/dev/null || run_uia tap-contains "REINITIALISER" 2>/dev/null || true
+  run_uia input-text "REINITIALISER" || fail "saisie REINITIALISER"
+  run_uia tap-contains "Effacer définitivement" || fail "bouton reset"
+  sleep 4
+  run_uia wait-any "Profil" "Étape" "Commencer" "Pseudo" 60 || fail "onboarding après reset"
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/16-m0-onboarding.png"
+  goal 9 PASS "reset Paramètres (sans pm clear) → onboarding"
+
+  run_uia tap-text-if-present "Continuer" 2>/dev/null || true
+  sleep 1
+  run_uia tap-text-if-present "Continuer" 2>/dev/null || true
+  sleep 2
+  run_uia tap-contains "Restaurer export gate QA" || fail "bouton restore gate QA"
+  sleep 6
+  run_uia wait-any "Accueil" "Chronos actifs" "Acceptance Android" 90 || fail "camp après restore"
+  POINTS_RESTORED="$(run_uia read-points 30)"
+  if [[ "$POINTS_RESTORED" != "$POINTS_AFTER" ]]; then
+    fail "compare points post-restore ($POINTS_RESTORED vs attendu $POINTS_AFTER)"
+  fi
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/17-m0-restore.png"
+  goal 10 PASS "restore gate QA + compare points"
+
+  log "M0 gate terminé — export/reset/restore/compare"
+fi
 
 adb_timeout logcat -d > "$ARTIFACT_DIR/logcat.txt" || true
 

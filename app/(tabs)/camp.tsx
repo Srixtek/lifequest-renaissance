@@ -24,6 +24,7 @@ import { localDateWithDayStart } from '@/src/domain/rules/dates';
 import { LifestyleQuickActions } from '@/src/design-system/LifestyleQuickActions';
 import { LifestyleRoutinesPanel } from '@/src/design-system/LifestyleRoutinesPanel';
 import { LifestylePointsTodayCard } from '@/src/design-system/LifestylePointsTodayCard';
+import { MasterpieceCard } from '@/src/design-system/masterpiece/MasterpieceCard';
 import { LifestyleStatsSummaryCard } from '@/src/design-system/LifestyleStatsSummaryCard';
 import {
   DEFAULT_HOME_LAYOUT,
@@ -271,7 +272,9 @@ export default function CampScreen() {
         return (
           <>
             <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.points_today}</Text>
-            <LifestylePointsTodayCard />
+            <MasterpieceCard>
+              <LifestylePointsTodayCard />
+            </MasterpieceCard>
           </>
         );
       case 'achievements':

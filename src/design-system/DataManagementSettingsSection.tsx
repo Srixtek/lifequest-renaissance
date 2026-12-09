@@ -12,6 +12,12 @@ import {
 import { markBackupExportedForAchievements } from '../domain/services/lifestyleAchievementService';
 import { useAppStore } from '../state/appStore';
 import { useRouter } from 'expo-router';
+import { isLifestyleQaGateRestoreEnabled } from '../config/lifestyleQaGate';
+import {
+  rememberQaGateExportUri,
+  rememberQaGatePointsSnapshot,
+} from '../domain/services/lifestyleQaGatePersistence';
+import { LifestyleQaGateRestoreButton } from './LifestyleQaGateRestoreButton';
 
 export function DataManagementSettingsSection() {
   const styles = useThemedStyles((colors) => ({
@@ -36,6 +42,11 @@ export function DataManagementSettingsSection() {
       const db = await getDb();
       const { uri } = await exportBackup(db);
       await markBackupExportedForAchievements(db);
+      if (isLifestyleQaGateRestoreEnabled()) {
+        await rememberQaGateExportUri(uri);
+        const total = useAppStore.getState().lifestylePointsTotal;
+        await rememberQaGatePointsSnapshot(total);
+      }
       setExportUri(uri);
       setMsg(`Sauvegarde exportée : ${uri}`);
       return true;
@@ -119,21 +130,30 @@ export function DataManagementSettingsSection() {
         et accents optionnels).
       </Body>
       {exportUri ? <Text style={styles.warn}>Dernière export : {exportUri}</Text> : null}
-      <Button label="Exporter une sauvegarde" onPress={runExportPrompt} disabled={busy} compact />
+      <Button
+        label="Exporter une sauvegarde"
+        testID="lifestyle-export-backup"
+        onPress={runExportPrompt}
+        disabled={busy}
+        compact
+      />
       <Field
         value={confirm}
         onChangeText={setConfirm}
         placeholder={LIFESTYLE_RESET_CONFIRM_PHRASE}
         accessibilityLabel="Confirmation réinitialisation"
+        testID="lifestyle-reset-confirm-field"
         autoCapitalize="characters"
         editable={!busy}
       />
       <Button
         label={busy ? 'Réinitialisation…' : 'Effacer définitivement'}
         variant="danger"
+        testID="lifestyle-reset-execute"
         onPress={() => void performReset()}
         disabled={!canReset}
       />
+      <LifestyleQaGateRestoreButton />
       <Button label="Voir les conséquences" variant="ghost" onPress={confirmResetDialog} disabled={busy} compact />
       {err ? <Text style={styles.err}>{err}</Text> : null}
       {msg ? <Text style={styles.msg}>{msg}</Text> : null}

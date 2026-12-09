@@ -214,6 +214,32 @@ def scroll_down() -> None:
     time.sleep(1.2)
 
 
+def input_text(text: str) -> None:
+    safe = text.replace(' ', '%s')
+    adb('shell', 'input', 'text', safe, check=True)
+    time.sleep(0.4)
+
+
+def read_lifestyle_points(timeout_s: float = 20.0) -> int:
+    deadline = time.monotonic() + timeout_s
+    pat = re.compile(r'Points motivation (\d+)')
+    star_pat = re.compile(r'★\s*(\d+)')
+    while time.monotonic() < deadline:
+        root = dump_ui(timeout_s=min(12.0, deadline - time.monotonic()))
+        for node in iter_nodes(root):
+            for hay in (node.desc, node.text):
+                if not hay:
+                    continue
+                m = pat.search(hay)
+                if m:
+                    return int(m.group(1))
+                m2 = star_pat.search(hay)
+                if m2:
+                    return int(m2.group(1))
+        time.sleep(0.8)
+    raise RuntimeError('Points motivation introuvables dans la hiérarchie UI')
+
+
 def main() -> int:
     cmd = sys.argv[1]
     if cmd == 'wait':
@@ -244,6 +270,20 @@ def main() -> int:
         return 0
     if cmd == 'scroll-down':
         scroll_down()
+        return 0
+    if cmd == 'input-text':
+        input_text(sys.argv[2])
+        return 0
+    if cmd == 'read-points':
+        pts = read_lifestyle_points(timeout_s=float(sys.argv[2]) if len(sys.argv) > 2 else 20.0)
+        print(pts)
+        return 0
+    if cmd == 'tap-text-if-present':
+        try:
+            node = wait_for(text=sys.argv[2], timeout_s=3.0)
+            tap_node(node)
+        except RuntimeError:
+            return 0
         return 0
     if cmd == 'assert-texts':
         texts = sys.argv[2:]

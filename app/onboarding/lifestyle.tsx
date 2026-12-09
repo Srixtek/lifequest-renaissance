@@ -18,6 +18,8 @@ import { getDb } from '@/src/data/db/client';
 import { useAppStore } from '@/src/state/appStore';
 import { secureRestoreFromUri, validateBackupOnStaging, parseBackupFile } from '@/src/domain/services/secureRestoreService';
 import { isAndroidInternalQaBuild } from '@/src/data/db/dbIdentity';
+import { isLifestyleQaGateRestoreEnabled } from '@/src/config/lifestyleQaGate';
+import { LifestyleQaGateRestoreButton } from '@/src/design-system/LifestyleQaGateRestoreButton';
 
 const TEMPLATE_TO_CATEGORY: Record<string, string> = {
   vape_sessions: 'vape',
@@ -102,7 +104,7 @@ export default function LifestyleOnboardingScreen() {
   };
 
   const pickRestore = async () => {
-    if (isAndroidInternalQaBuild()) {
+    if (isAndroidInternalQaBuild() && !isLifestyleQaGateRestoreEnabled()) {
       setError('Restauration désactivée sur le build internal QA.');
       return;
     }
@@ -183,6 +185,7 @@ export default function LifestyleOnboardingScreen() {
             <FeedbackPrefsSection />
             <Body muted>Tu peux restaurer une sauvegarde .lqbackup maintenant ou plus tard dans Paramètres.</Body>
             <Button label="Restaurer une sauvegarde" onPress={() => void pickRestore()} disabled={busy} compact />
+            <LifestyleQaGateRestoreButton fromOnboarding />
             {restoreMsg ? <Body muted>{restoreMsg}</Body> : null}
           </>
         ) : null}

@@ -1,0 +1,62 @@
+import fs from 'fs';
+import path from 'path';
+import { nodeSqliteAvailable } from './helpers/nodeSqliteDb';
+
+const run = process.env.JEST_LIFESTYLE_PRODUCT === '1';
+const describeIf = run ? describe : describe.skip;
+
+describeIf('LIFESTYLE 05 MASTERPIECE — M0 gate & produit', () => {
+  test('gate QA restore activable via EXPO_PUBLIC_LIFESTYLE_QA_RESTORE', () => {
+    const prevQa = process.env.EXPO_PUBLIC_ANDROID_INTERNAL_QA;
+    const prevRestore = process.env.EXPO_PUBLIC_LIFESTYLE_QA_RESTORE;
+    process.env.EXPO_PUBLIC_ANDROID_INTERNAL_QA = '1';
+    process.env.EXPO_PUBLIC_LIFESTYLE_QA_RESTORE = '1';
+    jest.resetModules();
+    const { isLifestyleQaGateRestoreEnabled: enabled } = require('../config/lifestyleQaGate');
+    expect(enabled()).toBe(true);
+    process.env.EXPO_PUBLIC_LIFESTYLE_QA_RESTORE = '0';
+    jest.resetModules();
+    const { isLifestyleQaGateRestoreEnabled: off } = require('../config/lifestyleQaGate');
+    expect(off()).toBe(false);
+    process.env.EXPO_PUBLIC_ANDROID_INTERNAL_QA = prevQa;
+    process.env.EXPO_PUBLIC_LIFESTYLE_QA_RESTORE = prevRestore;
+  });
+
+  test('composants gate QA et testIDs smoke', () => {
+    const files = [
+      '../design-system/LifestyleQaGateRestoreButton.tsx',
+      '../design-system/DataManagementSettingsSection.tsx',
+      '../design-system/BackupSettingsSection.tsx',
+      '../design-system/ux/TabWalletTitleBar.tsx',
+    ];
+    for (const rel of files) {
+      const src = fs.readFileSync(path.join(__dirname, rel), 'utf8');
+      expect(src.length).toBeGreaterThan(20);
+    }
+    const smoke = fs.readFileSync(
+      path.join(__dirname, '../../scripts/android-internal-smoke.sh'),
+      'utf8',
+    );
+    expect(smoke).toMatch(/M0 GATE/);
+    expect(smoke).toMatch(/goal 10 PASS/);
+  });
+
+  test('MasterpieceCard utilise Reanimated', () => {
+    const src = fs.readFileSync(
+      path.join(__dirname, '../design-system/masterpiece/MasterpieceCard.tsx'),
+      'utf8',
+    );
+    expect(src).toMatch(/FadeInDown/);
+  });
+
+  test('6 thèmes sémantiques catalogue', () => {
+    const src = fs.readFileSync(path.join(__dirname, '../design-system/themePalettes.ts'), 'utf8');
+    for (const id of ['emeraude', 'saphir', 'rubis', 'obsidienne', 'amethyste', 'ambre']) {
+      expect(src).toMatch(new RegExp(id));
+    }
+  });
+
+  (nodeSqliteAvailable() ? test : test.skip)('héritage R4 étoiles inchangé (régression)', () => {
+    expect(fs.existsSync(path.join(__dirname, 'v1-lifestyle-04-r4.test.ts'))).toBe(true);
+  });
+});

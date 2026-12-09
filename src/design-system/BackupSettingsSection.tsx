@@ -17,6 +17,9 @@ import {
 import { useAppStore } from '../state/appStore';
 import { markBackupExportedForAchievements } from '../domain/services/lifestyleAchievementService';
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
+import { isLifestyleQaGateRestoreEnabled } from '../config/lifestyleQaGate';
+import { rememberQaGateExportUri, rememberQaGatePointsSnapshot } from '../domain/services/lifestyleQaGatePersistence';
+import { LifestyleQaGateRestoreButton } from './LifestyleQaGateRestoreButton';
 
 export function BackupSettingsSection() {
   const styles = useThemedStyles((colors) => ({
@@ -32,7 +35,8 @@ export function BackupSettingsSection() {
   const [integrity, setIntegrity] = useState<IntegrityReport | null>(null);
   const [autoSlots, setAutoSlots] = useState<AutoBackupSlot[]>([]);
   const [busy, setBusy] = useState(false);
-  const restoreEnabled = !isVisualQaBuild() && !isAndroidInternalQaBuild();
+  const restoreEnabled =
+    (!isVisualQaBuild() && !isAndroidInternalQaBuild()) || isLifestyleQaGateRestoreEnabled();
 
   const runRestore = async (uri: string, previewLabel: string) => {
     setBusy(true);
@@ -138,6 +142,10 @@ export function BackupSettingsSection() {
           if (LIFESTYLE_PRODUCT) {
             await markBackupExportedForAchievements(db);
           }
+          if (isLifestyleQaGateRestoreEnabled()) {
+            await rememberQaGateExportUri(uri);
+            await rememberQaGatePointsSnapshot(useAppStore.getState().lifestylePointsTotal);
+          }
           setMsg(`Export ${preview.exportedAt} · ${preview.goalCount} objectifs · ${preview.xpTotal} XP`);
           if (await Sharing.isAvailableAsync()) {
             await Sharing.shareAsync(uri, { mimeType: 'application/zip', dialogTitle: 'LifeQuest sauvegarde' });
@@ -194,6 +202,8 @@ export function BackupSettingsSection() {
           }}
         />
       ) : null}
+
+      <LifestyleQaGateRestoreButton />
 
       {msg ? <Text style={styles.msg}>{msg}</Text> : null}
       {err ? <Text style={styles.err}>{err}</Text> : null}
