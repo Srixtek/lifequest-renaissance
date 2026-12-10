@@ -100,7 +100,7 @@ tap_tab_or_route() {
     # lifequest://journal → journal/index (legacy). Préférer l’onglet (tabs)/journal.
     open_deep_link "camp"
     sleep 3
-    if run_uia tap-tab journal 45 2>/dev/null; then
+    if run_uia tap-testid tab-journal 20 2>/dev/null || run_uia tap-tab journal 45 2>/dev/null; then
       sleep 2
       return 0
     fi
