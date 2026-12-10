@@ -19,6 +19,8 @@ import { spacing, useColors, useThemedStyles } from '@/src/design-system/theme';
 import { useAppStore } from '@/src/state/appStore';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import { SecondaryLink } from '@/src/design-system/ui';
+import { MasterpieceFilterChip } from '@/src/design-system/masterpiece/MasterpieceFilterChip';
+import { MasterpieceMetricTile } from '@/src/design-system/masterpiece/MasterpieceMetricTile';
 import { getDb } from '@/src/data/db/client';
 import { HABIT_CATEGORIES, HABIT_CATEGORY_BY_ID } from '@/src/data/content/habitCategories';
 import type { HabitCategoryId } from '@/src/domain/models/types';
@@ -257,14 +259,24 @@ export default function StatsScreen() {
         <>
           <Text style={styles.section}>Métrique d&apos;évolution</Text>
           <View style={styles.chipRow}>
-            {evolutionMetricChoices.map((id) => (
-              <Chip
-                key={id}
-                label={BILAN_EVOLUTION_METRIC_LABELS[id]}
-                selected={activeEvolutionMetric === id}
-                onPress={() => setEvolutionMetric(id)}
-              />
-            ))}
+            {evolutionMetricChoices.map((id) =>
+              LIFESTYLE_PRODUCT ? (
+                <MasterpieceFilterChip
+                  key={id}
+                  label={BILAN_EVOLUTION_METRIC_LABELS[id]}
+                  selected={activeEvolutionMetric === id}
+                  onPress={() => setEvolutionMetric(id)}
+                  testID={`bilan-evolution-metric-${id}`}
+                />
+              ) : (
+                <Chip
+                  key={id}
+                  label={BILAN_EVOLUTION_METRIC_LABELS[id]}
+                  selected={activeEvolutionMetric === id}
+                  onPress={() => setEvolutionMetric(id)}
+                />
+              ),
+            )}
           </View>
         </>
       ) : null}
@@ -288,35 +300,25 @@ export default function StatsScreen() {
             <Text style={styles.cardTitle}>7 catégories — indicateurs période</Text>
             <View style={styles.kpiGrid}>
               {periodOverviewKpis.map((line) => (
-                <Pressable
+                <MasterpieceMetricTile
                   key={line.categoryId}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${line.label}, ${line.value}, ${line.metricLabel}`}
-                  style={({ pressed }) => [
-                    styles.kpiTile,
-                    { borderColor: line.color },
-                    pressed ? styles.kpiTilePressed : null,
-                  ]}
+                  testID={`bilan-kpi-${line.categoryId}`}
+                  label={line.label}
+                  value={line.value}
+                  hint={line.metricLabel}
+                  secondaryHint={
+                    line.secondaryMetricLabel
+                      ? `${line.secondaryMetricLabel} : ${line.secondaryValue ?? '—'}`
+                      : undefined
+                  }
+                  borderColor={line.color}
+                  leading={<HabitCategoryIcon categoryId={line.categoryId} size={16} color={line.color} />}
                   onPress={() => {
                     setCategoryFilter(line.categoryId);
                     setEvolutionMetric(null);
                     setViewTab('category');
                   }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <HabitCategoryIcon categoryId={line.categoryId} size={16} color={line.color} />
-                    <Text style={styles.kpiTileLabel} numberOfLines={1}>
-                      {line.label}
-                    </Text>
-                  </View>
-                  <Text style={styles.kpiTileMetric}>{line.value}</Text>
-                  <Text style={styles.kpiTileHint}>{line.metricLabel}</Text>
-                  {line.secondaryMetricLabel ? (
-                    <Text style={styles.kpiTileHint}>
-                      {line.secondaryMetricLabel} : {line.secondaryValue ?? '—'}
-                    </Text>
-                  ) : null}
-                </Pressable>
+                />
               ))}
             </View>
           </View>

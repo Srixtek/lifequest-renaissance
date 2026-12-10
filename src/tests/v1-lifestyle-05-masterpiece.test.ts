@@ -66,10 +66,8 @@ describeIf('LIFESTYLE 05 MASTERPIECE — M0 gate & produit', () => {
   });
 
   test('6 thèmes sémantiques catalogue', () => {
-    const src = fs.readFileSync(path.join(__dirname, '../design-system/themePalettes.ts'), 'utf8');
-    for (const id of ['emeraude', 'saphir', 'rubis', 'obsidienne', 'amethyste', 'ambre']) {
-      expect(src).toMatch(new RegExp(id));
-    }
+    const { assertAllMasterpieceSemanticThemes } = require('../design-system/masterpiece/semanticTokens');
+    assertAllMasterpieceSemanticThemes();
   });
 
   (nodeSqliteAvailable() ? test : test.skip)('héritage R4 étoiles inchangé (régression)', () => {

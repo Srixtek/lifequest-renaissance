@@ -1,0 +1,33 @@
+import fs from 'fs';
+import path from 'path';
+import { MASTERPIECE_THEME_IDS } from '../design-system/masterpiece/tokens';
+import {
+  assertAllMasterpieceSemanticThemes,
+  buildMasterpieceSemanticTokens,
+} from '../design-system/masterpiece/semanticTokens';
+
+const run = process.env.JEST_LIFESTYLE_PRODUCT === '1';
+const describeIf = run ? describe : describe.skip;
+
+describeIf('LIFESTYLE 05 M1 — tokens sémantiques', () => {
+  test('6 thèmes — rôles surface/accent/feedback complets', () => {
+    assertAllMasterpieceSemanticThemes();
+    for (const id of MASTERPIECE_THEME_IDS) {
+      const t = buildMasterpieceSemanticTokens(id);
+      expect(t.accent.brand).toMatch(/^#/);
+      expect(t.surface.card).toMatch(/^#/);
+      expect(t.chart.gradientStart).toBe(t.surface.card);
+    }
+  });
+
+  test('composants M1.4 présents (ListRow, FilterChip, semantic)', () => {
+    const dir = path.join(__dirname, '../design-system/masterpiece');
+    expect(fs.readFileSync(path.join(dir, 'MasterpieceListRow.tsx'), 'utf8')).toMatch(
+      /useMasterpieceSemanticTokens/,
+    );
+    expect(fs.readFileSync(path.join(dir, 'MasterpieceFilterChip.tsx'), 'utf8')).toMatch(
+      /semantic\.border\.focus/,
+    );
+    expect(fs.readFileSync(path.join(dir, 'MasterpieceCard.tsx'), 'utf8')).toMatch(/semantic\.surface/);
+  });
+});

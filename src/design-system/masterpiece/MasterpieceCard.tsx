@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { radius, spacing, useThemedStyles } from '../theme';
+import { spacing, useThemedStyles } from '../theme';
+import { masterpieceElevation } from './tokens';
+import { useMasterpieceSemanticTokens } from './semanticTokens';
 
 type Props = {
   children: ReactNode;
@@ -12,13 +14,14 @@ type Props = {
 
 /** Carte surface premium Lifestyle MASTERPIECE — marges et relief unifiés. */
 export function MasterpieceCard({ children, style, enteringDelayMs = 0 }: Props) {
-  const styles = useThemedStyles((colors) => ({
+  const semantic = useMasterpieceSemanticTokens();
+  const styles = useThemedStyles(() => ({
     card: {
       padding: spacing.md,
-      borderRadius: radius.lg,
-      borderWidth: 1,
-      borderColor: colors.lineBright,
-      backgroundColor: colors.card,
+      borderRadius: masterpieceElevation.cardRadius,
+      borderWidth: masterpieceElevation.surfaceBorderWidth,
+      borderColor: semantic.border.strong,
+      backgroundColor: semantic.surface.card,
       marginBottom: spacing.sm,
     },
   }));

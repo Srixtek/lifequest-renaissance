@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import Animated, { FadeInRight } from 'react-native-reanimated';
-import { spacing, typography, useColors, useThemedStyles } from '../theme';
+import { spacing, typography, useThemedStyles } from '../theme';
+import { useMasterpieceSemanticTokens } from './semanticTokens';
 
 type Props = {
   title: string;
@@ -12,8 +13,8 @@ type Props = {
 };
 
 export function MasterpieceSectionHeader({ title, subtitle, icon: Icon, trailing }: Props) {
-  const palette = useColors();
-  const styles = useThemedStyles((colors) => ({
+  const semantic = useMasterpieceSemanticTokens();
+  const styles = useThemedStyles(() => ({
     row: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -29,12 +30,12 @@ export function MasterpieceSectionHeader({ title, subtitle, icon: Icon, trailing
       borderRadius: 10,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors.mist,
+      backgroundColor: semantic.surface.inset,
       borderWidth: 1,
-      borderColor: colors.lineBright,
+      borderColor: semantic.border.strong,
     },
-    title: { ...typography.subtitle, color: colors.ink, fontWeight: '800' },
-    sub: { ...typography.caption, color: colors.muted, marginTop: 2 },
+    title: { ...typography.subtitle, color: semantic.text.primary, fontWeight: '800' },
+    sub: { ...typography.caption, color: semantic.text.secondary, marginTop: 2 },
   }));
 
   return (
@@ -42,7 +43,7 @@ export function MasterpieceSectionHeader({ title, subtitle, icon: Icon, trailing
       <View style={styles.left}>
         {Icon ? (
           <View style={styles.iconWrap}>
-            <Icon size={20} color={palette.ember} />
+            <Icon size={20} color={semantic.accent.interactive} />
           </View>
         ) : null}
         <View style={{ flex: 1 }}>

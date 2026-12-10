@@ -5,4 +5,12 @@ export { MasterpieceMetricTile } from './MasterpieceMetricTile';
 export { MasterpieceHabitsHub } from './MasterpieceHabitsHub';
 export { MasterpieceTrackerShell } from './MasterpieceTrackerShell';
 export { MasterpiecePointsSparkline } from './MasterpiecePointsSparkline';
-export { masterpieceRhythm, masterpieceElevation } from './tokens';
+export { masterpieceRhythm, masterpieceElevation, MASTERPIECE_THEME_IDS } from './tokens';
+export {
+  buildMasterpieceSemanticTokens,
+  useMasterpieceSemanticTokens,
+  assertAllMasterpieceSemanticThemes,
+  type MasterpieceSemanticTokens,
+} from './semanticTokens';
+export { MasterpieceListRow } from './MasterpieceListRow';
+export { MasterpieceFilterChip } from './MasterpieceFilterChip';
