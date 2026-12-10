@@ -103,23 +103,26 @@ tap_tab_or_route() {
 }
 
 # Journal Lifestyle (onglet tabs) — M0 / testID lifestyle-journal-*.
+# Sur 320×640, « Notes du jour » est sous la ligne de flottaison (chronologie journal).
 open_lifestyle_journal_tab() {
-  if run_uia tap-tab journal 30 2>/dev/null; then
-    sleep 2
-  else
-    log "M0 journal — deep link lifequest://journal (redirect Lifestyle tabs)"
+  log "M0 journal — Accueil puis onglet Journal"
+  open_deep_link "camp"
+  sleep 4
+  run_uia tap-testid tab-journal 30 2>/dev/null || run_uia tap-tab journal 45 2>/dev/null || {
+    log "M0 journal — deep link lifequest://journal (redirect tabs)"
     open_deep_link "journal"
     sleep 5
-  fi
-  if run_uia wait-testid lifestyle-journal-body 12 2>/dev/null; then
-    return 0
-  fi
-  log "M0 journal — secours deep link (tabs)/journal"
-  open_deep_link "(tabs)/journal"
-  sleep 4
-  run_uia wait-testid lifestyle-journal-body 25 \
-    || run_uia wait-contains "Notes du jour" 15 \
-    || fail "journal Lifestyle (onglet tabs)"
+  }
+  sleep 2
+  run_uia wait-any "Journal" "Notes du jour" 20 2>/dev/null || true
+  run_uia scroll-until-testid lifestyle-journal-body 18 2>/dev/null \
+    || run_uia scroll-until-testid lifestyle-journal-save 18 2>/dev/null \
+    || {
+      for _ in 1 2 3 4 5 6 7 8; do run_uia scroll-down 2>/dev/null || true; done
+      run_uia wait-testid lifestyle-journal-body 15 2>/dev/null \
+        || run_uia wait-contains "Notes du jour" 12 \
+        || fail "journal Lifestyle (onglet tabs — Notes du jour hors écran ?)"
+    }
 }
 
 launch_app() {
