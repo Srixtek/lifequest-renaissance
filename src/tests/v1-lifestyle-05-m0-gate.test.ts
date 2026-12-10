@@ -165,6 +165,31 @@ describeIf('LIFESTYLE 05 — gate M0 renforcé', () => {
     }
   });
 
+  test('5ter. import après wipe volontaire — pas de « no transaction is active »', async () => {
+    const t1 = await openNodeSqliteDb();
+    const t2 = await openNodeSqliteDb();
+    try {
+      const now = new Date().toISOString();
+      await t1.db.runAsync(
+        `INSERT OR REPLACE INTO profiles (id, pseudo, class_id, tone, day_start_hour, timezone, created_at, onboarding_done)
+         VALUES ('p1', 'GateUser', 'rodeur', 'calm', 6, 'Europe/Paris', ?, 1)`,
+        now,
+      );
+      await seedJournal(t1);
+      await claimLifestyleAchievementStars(t1.db, achievementId);
+      const { manifest, data } = await exportBackupPayload(t1.db, 'gate-import-wipe');
+      await wipeUserDataTables(t2.db);
+      await expect(
+        importBackupPayload(t2.db, manifest as { format: string }, data),
+      ).resolves.toBeUndefined();
+      const after = await buildLifestyleMasterpieceSnapshot(t2.db);
+      expect(after.pointsTotal).toBeGreaterThan(0);
+    } finally {
+      t1.close();
+      t2.close();
+    }
+  });
+
   test('5bis. DB vidée (post-reset) — empreinte + export sécurité sans crash level null', async () => {
     const t = await openNodeSqliteDb();
     try {
