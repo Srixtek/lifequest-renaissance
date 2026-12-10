@@ -38,6 +38,9 @@ import { HELP_LINES, HEALTH_GUARDRAIL } from '@/src/data/content/helpLines';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import { MasterpieceHabitsHub } from '@/src/design-system/masterpiece/MasterpieceHabitsHub';
+import { MasterpieceCard } from '@/src/design-system/masterpiece/MasterpieceCard';
+import { MasterpieceListRowContent } from '@/src/design-system/masterpiece/MasterpieceListRow';
+import { MasterpieceField } from '@/src/design-system/masterpiece/MasterpieceField';
 import { MasterpieceTrackerShell } from '@/src/design-system/masterpiece/MasterpieceTrackerShell';
 import { challengeTypeForTemplate } from '@/src/domain/models/challengeSession';
 import { presentHabitCard } from '@/src/domain/content/habitPresentation';
@@ -784,10 +787,18 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
 
           const showTrackControls = mode === 'habitudes' && (inCategory || !chronoDefisOpen);
           const showChallengeCtas = mode === 'habitudes' && chronoDefisOpen && !inCategory;
+          const masterpieceHabitRow =
+            LIFESTYLE_PRODUCT && mode === 'habitudes' && inCategory && categoryDef;
+          const habitSubtitle = [
+            statusLabel,
+            presentation.objectiveLine,
+            presentation.todayValueLabel ? `Aujourd'hui : ${presentation.todayValueLabel}` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ');
 
-          return (
+          const questCard = (
             <QuestCard
-              key={g.id}
               title={displayTitle}
               category={tpl?.category}
               status={status}
@@ -795,6 +806,8 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
               targetLabel={presentation.objectiveLine}
               valueLabel={presentation.todayValueLabel}
               progress={progress}
+              showHeader={!masterpieceHabitRow}
+              embedded={!!masterpieceHabitRow}
             >
               {showChallengeCtas && g.templateId === 'vape_sessions' ? (
                 <Button
@@ -834,13 +847,23 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
 
               {g.status !== 'paused' && numeric && !presentation.suppressNumericLog ? (
                 <>
-                  <Field
-                    value={initialDraft}
-                    onChangeText={(t) => setDraftValues((d) => ({ ...d, [g.id]: t }))}
-                    placeholder={presentation.inputPlaceholder}
-                    keyboardType="decimal-pad"
-                    accessibilityLabel={presentation.inputAccessibilityLabel}
-                  />
+                  {LIFESTYLE_PRODUCT ? (
+                    <MasterpieceField
+                      value={initialDraft}
+                      onChangeText={(t) => setDraftValues((d) => ({ ...d, [g.id]: t }))}
+                      placeholder={presentation.inputPlaceholder}
+                      keyboardType="decimal-pad"
+                      accessibilityLabel={presentation.inputAccessibilityLabel}
+                    />
+                  ) : (
+                    <Field
+                      value={initialDraft}
+                      onChangeText={(t) => setDraftValues((d) => ({ ...d, [g.id]: t }))}
+                      placeholder={presentation.inputPlaceholder}
+                      keyboardType="decimal-pad"
+                      accessibilityLabel={presentation.inputAccessibilityLabel}
+                    />
+                  )}
                   <Button
                     label={presentation.primaryLogLabel}
                     onPress={() => saveNumeric(g)}
@@ -946,6 +969,26 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
                 </>
               )}
             </QuestCard>
+          );
+
+          if (masterpieceHabitRow) {
+            return (
+              <MasterpieceCard key={g.id}>
+                <MasterpieceListRowContent
+                  title={displayTitle}
+                  subtitle={habitSubtitle}
+                  accentColor={categoryDef.color}
+                  leading={<HabitCategoryIcon categoryId={categoryDef.id} size={28} color={categoryDef.color} />}
+                />
+                {questCard}
+              </MasterpieceCard>
+            );
+          }
+
+          return (
+            <View key={g.id}>
+              {questCard}
+            </View>
           );
         })}
 

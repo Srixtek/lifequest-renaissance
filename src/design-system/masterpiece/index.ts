@@ -13,7 +13,7 @@ export {
   assertAllMasterpieceSemanticThemes,
   type MasterpieceSemanticTokens,
 } from './semanticTokens';
-export { MasterpieceListRow } from './MasterpieceListRow';
+export { MasterpieceListRow, MasterpieceListRowContent } from './MasterpieceListRow';
 export { MasterpieceFilterChip } from './MasterpieceFilterChip';
 export { MasterpieceSettingsBlock } from './MasterpieceSettingsBlock';
 export { MasterpieceField } from './MasterpieceField';

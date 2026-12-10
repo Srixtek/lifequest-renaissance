@@ -34,7 +34,7 @@ const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>MASTERPIE
 <body style="background:#0a0a0a;color:#eee;font-family:system-ui;padding:16px">
 <h1>LIFESTYLE 05 — planches 6 thèmes × 3 largeurs</h1>
 <div style="display:flex;flex-wrap:wrap">${panels}</div>
-<p>Compléter avec captures émulateur smoke lorsque CI verte.</p></body></html>`;
+<p>Planches référence M1 — Paramètres DS, ListRow hub/quêtes, champs MasterpieceField (jalon ~75%). Captures device à compléter.</p></body></html>`;
 
 const outPath = path.join(outDir, 'theme-plates-reference.html');
 fs.writeFileSync(outPath, html);
