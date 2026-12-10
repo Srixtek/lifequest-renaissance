@@ -3,7 +3,12 @@ import { Text } from 'react-native';
 import { Body, Button } from './ui';
 import { spacing, useThemedStyles } from './theme';
 import { isLifestyleQaGateRestoreEnabled } from '../config/lifestyleQaGate';
-import { useLifestyleQaGateRestore } from './useLifestyleQaGateRestore';
+import { useRouter } from 'expo-router';
+import { useAppStore } from '../state/appStore';
+import {
+  finishQaGateRestoreFromOnboarding,
+  useLifestyleQaGateRestore,
+} from './useLifestyleQaGateRestore';
 
 type Props = {
   /** Après restauration réussie depuis l’onboarding post-reset. */
@@ -16,6 +21,8 @@ export function LifestyleQaGateRestoreButton({ fromOnboarding }: Props) {
     err: { color: colors.danger, marginTop: spacing.sm },
   }));
   const runRestore = useLifestyleQaGateRestore(fromOnboarding);
+  const refresh = useAppStore((s) => s.refresh);
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -30,6 +37,9 @@ export function LifestyleQaGateRestoreButton({ fromOnboarding }: Props) {
         return;
       }
       setMsg(result.message);
+      if (fromOnboarding) {
+        await finishQaGateRestoreFromOnboarding(result.message, refresh, router);
+      }
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Restauration impossible');
     } finally {

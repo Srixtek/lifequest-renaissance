@@ -45,6 +45,11 @@ describeIf('LIFESTYLE 05 MASTERPIECE — M0 gate & produit', () => {
     );
     expect(smoke).toMatch(/M0 GATE/);
     expect(smoke).toMatch(/goal 10 PASS/);
+    expect(smoke).toMatch(/onboarding\/lifestyle\/restore/);
+    const nativeIntent = fs.readFileSync(path.join(__dirname, '../../app/+native-intent.tsx'), 'utf8');
+    expect(nativeIntent).toMatch(/onboarding\/lifestyle\/restore/);
+    const rootLayout = fs.readFileSync(path.join(__dirname, '../../app/_layout.tsx'), 'utf8');
+    expect(rootLayout).toMatch(/qaOnboardingGateRestore/);
     expect(smoke).toMatch(/assert-habit-hub/);
     expect(smoke).toMatch(/assert-habit-trackers/);
     const goalsTab = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/goals.tsx'), 'utf8');

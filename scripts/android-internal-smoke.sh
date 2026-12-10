@@ -375,11 +375,15 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/16-m0-onboarding.png"
   goal 9 PASS "reset Paramètres (sans pm clear) → onboarding"
 
-  open_deep_link "onboarding/lifestyle?qaStep=restore"
-  sleep 5
-  run_uia wait-testid lifestyle-onboarding-restore-step 45 \
-    || run_uia wait-contains "Apparence" 45 \
-    || fail "onboarding étape sauvegarde (qaStep=restore)"
+  open_deep_link "onboarding/lifestyle/restore"
+  sleep 2
+  if ! run_uia wait-testid lifestyle-onboarding-restore-step 25 2>/dev/null; then
+    open_deep_link "onboarding/lifestyle?qaStep=restore"
+    sleep 2
+    run_uia wait-testid lifestyle-onboarding-restore-step 35 \
+      || run_uia wait-contains "Apparence" 25 \
+      || fail "onboarding étape sauvegarde (qaStep=restore)"
+  fi
   if ! run_uia wait-testid lifestyle-gate-restore-ok 35 2>/dev/null \
     && ! run_uia wait-contains "conforme" 15 2>/dev/null; then
     log "auto-restore gate — tap manuel du bouton QA"

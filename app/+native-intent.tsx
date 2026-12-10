@@ -10,6 +10,9 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
   if (bare === 'settings' || bare === 'settings/index') {
     return query ? `/settings?${query}` : '/settings';
   }
+  if (bare === 'onboarding/lifestyle/restore') {
+    return '/onboarding/lifestyle?qaStep=restore';
+  }
   if (bare === 'onboarding/lifestyle' || bare === 'onboarding/lifestyle/index') {
     return query ? `/onboarding/lifestyle?${query}` : '/onboarding/lifestyle';
   }

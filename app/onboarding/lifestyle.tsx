@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import * as Linking from 'expo-linking';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import { Body, BrandTitle, Button, Chip, Field, Screen, Title } from '@/src/design-system/ui';
 import { ThemeAppearanceSection } from '@/src/design-system/ThemeAppearanceSection';
@@ -21,7 +21,10 @@ import { secureRestoreFromUri, validateBackupOnStaging, parseBackupFile } from '
 import { isAndroidInternalQaBuild } from '@/src/data/db/dbIdentity';
 import { isLifestyleQaGateRestoreEnabled } from '@/src/config/lifestyleQaGate';
 import { LifestyleQaGateRestoreButton } from '@/src/design-system/LifestyleQaGateRestoreButton';
-import { useLifestyleQaGateRestore } from '@/src/design-system/useLifestyleQaGateRestore';
+import {
+  finishQaGateRestoreFromOnboarding,
+  useLifestyleQaGateRestore,
+} from '@/src/design-system/useLifestyleQaGateRestore';
 
 const TEMPLATE_TO_CATEGORY: Record<string, string> = {
   vape_sessions: 'vape',
@@ -36,12 +39,12 @@ const TEMPLATE_TO_CATEGORY: Record<string, string> = {
 export default function LifestyleOnboardingScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const refresh = useAppStore((s) => s.refresh);
   const params = useLocalSearchParams<{ qaStep?: string; qaRestore?: string }>();
   const qaStepParam = Array.isArray(params.qaStep) ? params.qaStep[0] : params.qaStep;
   const qaRestoreParam = Array.isArray(params.qaRestore) ? params.qaRestore[0] : params.qaRestore;
   const initialOnboardingStep =
     isLifestyleQaGateRestoreEnabled() && qaStepParam === 'restore' ? 2 : 0;
-  const refresh = useAppStore((s) => s.refresh);
   const recoveryBlocked = useAppStore((s) => s.recoveryBlocked);
   const styles = useThemedStyles((colors) => ({
     stepLabel: { ...typography.caption, color: colors.muted, marginBottom: spacing.xs },
@@ -88,22 +91,49 @@ export default function LifestyleOnboardingScreen() {
     setSelected((prev) => (prev.includes(tid) ? prev.filter((x) => x !== tid) : [...prev, tid]));
   };
 
+  const goToRestoreStep = useCallback(() => {
+    if (!isLifestyleQaGateRestoreEnabled()) return;
+    setStep(2);
+  }, []);
+
   useEffect(() => {
-    if (isLifestyleQaGateRestoreEnabled() && qaStepParam === 'restore') {
-      setStep(2);
+    if (qaStepParam === 'restore') {
+      goToRestoreStep();
     }
-  }, [qaStepParam]);
+  }, [qaStepParam, goToRestoreStep]);
+
+  useEffect(() => {
+    const qaFromUrl = (url: string) => {
+      const parsed = Linking.parse(url);
+      const raw = parsed.queryParams?.qaStep;
+      const stepQa = Array.isArray(raw) ? raw[0] : raw;
+      return stepQa === 'restore' || url.includes('lifestyle/restore');
+    };
+    const onUrl = ({ url }: { url: string }) => {
+      if (!qaFromUrl(url)) return;
+      router.replace('/onboarding/lifestyle?qaStep=restore');
+      qaGateAutoRan.current = false;
+      goToRestoreStep();
+    };
+    const sub = Linking.addEventListener('url', onUrl);
+    void Linking.getInitialURL().then((url) => {
+      if (url && qaFromUrl(url)) goToRestoreStep();
+    });
+    return () => sub.remove();
+  }, [goToRestoreStep, router]);
 
   useEffect(() => {
     if (!shouldAutoQaGateRestore || step !== 2 || qaGateAutoRan.current) return;
     qaGateAutoRan.current = true;
     void (async () => {
+      await new Promise((resolve) => setTimeout(resolve, 700));
       setGateRestoreErr(null);
       setGateRestoreMsg(null);
       try {
         const result = await runQaGateRestore();
         if (result.ok) {
           setGateRestoreMsg(result.message);
+          await finishQaGateRestoreFromOnboarding(result.message, refresh, router);
         } else {
           setGateRestoreErr(result.message);
         }
@@ -111,7 +141,7 @@ export default function LifestyleOnboardingScreen() {
         setGateRestoreErr(e instanceof Error ? e.message : 'Restauration gate impossible');
       }
     })();
-  }, [shouldAutoQaGateRestore, step, runQaGateRestore]);
+  }, [shouldAutoQaGateRestore, step, runQaGateRestore, refresh, router]);
 
   const finish = async () => {
     if (recoveryBlocked) {
@@ -176,6 +206,7 @@ export default function LifestyleOnboardingScreen() {
 
   return (
     <Screen style={{ paddingTop: Math.max(insets.top, spacing.lg), flex: 1 }}>
+      <View testID="lifestyle-onboarding-screen" style={{ flex: 1 }}>
       <ScrollView
         testID="lifestyle-onboarding-scroll"
         style={{ flex: 1 }}
@@ -279,6 +310,7 @@ export default function LifestyleOnboardingScreen() {
             <Chip label="Retour" onPress={() => setStep((s) => s - 1)} />
           </View>
         ) : null}
+      </View>
       </View>
     </Screen>
   );

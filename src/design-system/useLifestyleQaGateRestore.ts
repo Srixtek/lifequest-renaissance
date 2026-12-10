@@ -3,7 +3,6 @@ import { getDb } from '../data/db/client';
 import { restoreQaGateLastExport, getQaGateExportUri } from '../domain/services/lifestyleQaGatePersistence';
 import { isLifestyleQaGateRestoreEnabled } from '../config/lifestyleQaGate';
 import { useAppStore } from '../state/appStore';
-import { useRouter } from 'expo-router';
 
 export type QaGateRestoreOutcome =
   | { ok: true; message: string }
@@ -11,7 +10,6 @@ export type QaGateRestoreOutcome =
 
 export function useLifestyleQaGateRestore(fromOnboarding?: boolean) {
   const refresh = useAppStore((s) => s.refresh);
-  const router = useRouter();
 
   return useCallback(async (): Promise<QaGateRestoreOutcome> => {
     if (!isLifestyleQaGateRestoreEnabled()) {
@@ -26,13 +24,24 @@ export function useLifestyleQaGateRestore(fromOnboarding?: boolean) {
     if (!result.ok) {
       return result;
     }
-    await refresh();
     if (fromOnboarding) {
-      if (result.message.includes('conforme')) {
-        await new Promise((resolve) => setTimeout(resolve, 2500));
-      }
-      router.replace('/(tabs)/camp');
+      return result;
     }
+    await refresh();
     return result;
-  }, [fromOnboarding, refresh, router]);
+  }, [fromOnboarding, refresh]);
+}
+
+/** Après succès UI onboarding — refresh, délai smoke, puis camp. */
+export async function finishQaGateRestoreFromOnboarding(
+  message: string,
+  refresh: () => Promise<void>,
+  router: { replace: (href: string) => void },
+): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  await refresh();
+  if (message.includes('conforme')) {
+    await new Promise((resolve) => setTimeout(resolve, 3200));
+    router.replace('/(tabs)/camp');
+  }
 }
