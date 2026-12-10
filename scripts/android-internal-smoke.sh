@@ -96,12 +96,18 @@ tap_tab_or_route() {
     return 0
   fi
   log "tap-tab ${tab} indisponible — deep link"
-  local path="$tab"
   if [[ "$tab" == "journal" ]]; then
-    # lifequest://journal → journal/index (legacy). Onglet Lifestyle : (tabs)/journal.
-    path="(tabs)/journal"
+    # lifequest://journal → journal/index (legacy). Préférer l’onglet (tabs)/journal.
+    open_deep_link "camp"
+    sleep 3
+    if run_uia tap-tab journal 45 2>/dev/null; then
+      sleep 2
+      return 0
+    fi
+    open_deep_link "(tabs)/journal"
+    return 0
   fi
-  open_deep_link "$path"
+  open_deep_link "$tab"
 }
 
 launch_app() {
