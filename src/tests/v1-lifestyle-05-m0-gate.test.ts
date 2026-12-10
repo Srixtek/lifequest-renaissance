@@ -190,6 +190,32 @@ describeIf('LIFESTYLE 05 — gate M0 renforcé', () => {
     }
   });
 
+  test('5quater. imports gate concurrents — pas de UNIQUE schema_migrations', async () => {
+    const t1 = await openNodeSqliteDb();
+    const t2 = await openNodeSqliteDb();
+    try {
+      const now = new Date().toISOString();
+      await t1.db.runAsync(
+        `INSERT OR REPLACE INTO profiles (id, pseudo, class_id, tone, day_start_hour, timezone, created_at, onboarding_done)
+         VALUES ('p1', 'GateUser', 'rodeur', 'calm', 6, 'Europe/Paris', ?, 1)`,
+        now,
+      );
+      await seedJournal(t1);
+      const { manifest, data } = await exportBackupPayload(t1.db, 'gate-concurrent-import');
+      await wipeUserDataTables(t2.db);
+      const payload = { manifest: manifest as { format: string }, data };
+      await expect(
+        Promise.all([
+          importBackupPayload(t2.db, payload.manifest, payload.data),
+          importBackupPayload(t2.db, payload.manifest, payload.data),
+        ]),
+      ).resolves.toBeDefined();
+    } finally {
+      t1.close();
+      t2.close();
+    }
+  });
+
   test('5bis. DB vidée (post-reset) — empreinte + export sécurité sans crash level null', async () => {
     const t = await openNodeSqliteDb();
     try {

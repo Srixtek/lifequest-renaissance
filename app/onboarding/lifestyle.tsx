@@ -133,13 +133,16 @@ export default function LifestyleOnboardingScreen() {
 
   useEffect(() => {
     if (step !== 2 || qaGateAutoRan.current || !isLifestyleQaGateRestoreEnabled()) return;
+    qaGateAutoRan.current = true;
     void (async () => {
       const db = await getDb();
       const voluntary = await wasVoluntaryReset(db);
       const shouldRun =
         qaRestoreParam === '1' || qaStepParam === 'restore' || voluntary;
-      if (!shouldRun || qaGateAutoRan.current) return;
-      qaGateAutoRan.current = true;
+      if (!shouldRun) {
+        qaGateAutoRan.current = false;
+        return;
+      }
       await new Promise((resolve) => setTimeout(resolve, 700));
       setGateRestoreErr(null);
       setGateRestoreMsg(null);

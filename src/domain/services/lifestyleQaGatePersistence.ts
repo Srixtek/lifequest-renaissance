@@ -14,6 +14,8 @@ const STABLE_QA_BACKUP_NAME = 'lifestyle-qa-gate-latest.lqbackup';
 const POINTS_SNAPSHOT_KEY = 'lifestyle_qa_gate_points_snapshot';
 const DATA_SNAPSHOT_KEY = 'lifestyle_qa_gate_data_snapshot_v1';
 
+let qaGateRestoreInFlight: Promise<{ ok: boolean; message: string }> | null = null;
+
 export async function rememberQaGateExportUri(uri: string): Promise<void> {
   let stored = uri;
   if (isAndroidInternalQaBuild()) {
@@ -62,6 +64,16 @@ export async function getQaGateDataSnapshot(): Promise<LifestyleMasterpieceSnaps
 }
 
 export async function restoreQaGateLastExport(db: Db): Promise<{ ok: boolean; message: string }> {
+  if (qaGateRestoreInFlight) {
+    return qaGateRestoreInFlight;
+  }
+  qaGateRestoreInFlight = restoreQaGateLastExportInner(db).finally(() => {
+    qaGateRestoreInFlight = null;
+  });
+  return qaGateRestoreInFlight;
+}
+
+async function restoreQaGateLastExportInner(db: Db): Promise<{ ok: boolean; message: string }> {
   const uri = await getQaGateExportUri();
   if (!uri) {
     return { ok: false, message: 'Gate QA : aucune export mémorisée — exportez depuis Paramètres.' };

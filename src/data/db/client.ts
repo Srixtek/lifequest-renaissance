@@ -213,7 +213,7 @@ export async function migrate(db: Db, maxVersion = Number.POSITIVE_INFINITY): Pr
       await db.withTransactionAsync(async () => {
         await repairLegacyLifestyleAchievementStarCredits(db);
         await db.runAsync(
-          'INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)',
+          'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)',
           m.version,
           new Date().toISOString(),
         );
@@ -233,7 +233,7 @@ export async function migrate(db: Db, maxVersion = Number.POSITIVE_INFINITY): Pr
             await db.execAsync(migration026VoluntaryMainCloseSql);
           }
           await db.runAsync(
-            'INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)',
+            'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)',
             m.version,
             new Date().toISOString(),
           );
@@ -246,7 +246,7 @@ export async function migrate(db: Db, maxVersion = Number.POSITIVE_INFINITY): Pr
     await db.withTransactionAsync(async () => {
       await db.execAsync(m.sql);
       await db.runAsync(
-        'INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)',
+        'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)',
         m.version,
         new Date().toISOString(),
       );

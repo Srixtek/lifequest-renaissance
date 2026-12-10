@@ -17,6 +17,9 @@ import { buildProgressionFingerprintFromData } from './progressionSnapshotServic
 
 export { TABLES } from './backupManifest';
 
+/** Évite imports concurrents (gate QA + migrate) — UNIQUE schema_migrations. */
+let importBackupPayloadChain: Promise<unknown> = Promise.resolve();
+
 /** Ordre enfants → parents (FK) pour un vidage sans orphelins. */
 const WIPE_ORDER: readonly string[] = [
   'economy_compensation_traces',
@@ -346,6 +349,7 @@ export async function importBackupPayload(
   manifest: { format?: string; appVersion?: string },
   data: Record<string, any[]>,
 ): Promise<void> {
+  const run = async () => {
   if (manifest.format !== BACKUP_FORMAT) throw new Error('Format de sauvegarde inconnu');
 
   const preMigrations = await db.getAllAsync<{ version: number; applied_at: string }>(
@@ -376,7 +380,11 @@ export async function importBackupPayload(
     }
 
     const backupMigrations = data.schema_migrations ?? [];
+    const migrationsByVersion = new Map<number, { version: number; applied_at: string }>();
     for (const row of backupMigrations) {
+      migrationsByVersion.set(row.version, row);
+    }
+    for (const row of migrationsByVersion.values()) {
       await conn.runAsync(
         `INSERT OR REPLACE INTO schema_migrations (version, applied_at) VALUES (?, ?)`,
         row.version,
@@ -384,7 +392,7 @@ export async function importBackupPayload(
       );
     }
 
-    const importedMax = backupMigrations.reduce((m: number, r: { version: number }) => Math.max(m, r.version), 0);
+    const importedMax = [...migrationsByVersion.keys()].reduce((m, v) => Math.max(m, v), 0);
     if (preMaxVersion > importedMax) {
       for (const row of preMigrations) {
         if (row.version > importedMax) {
@@ -420,6 +428,11 @@ export async function importBackupPayload(
   await sportRepo.ensureActivities(db);
   await kingdomRepo.ensureKingdomDefaults(db);
   await reconcileAllHabitProjectionsFromTrackers(db);
+  };
+
+  const next = importBackupPayloadChain.then(run, run);
+  importBackupPayloadChain = next.catch(() => undefined);
+  return next;
 }
 
 /** Full replace import. Caller should export a safety backup first. */
