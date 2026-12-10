@@ -44,6 +44,13 @@ describeIf('LIFESTYLE 05 M1 — tokens sémantiques', () => {
     expect(journal).toMatch(/MasterpieceFilterChip/);
   });
 
+  test('M1.5 missions renouvelables — MasterpieceMissionCardShell', () => {
+    const daily = fs.readFileSync(path.join(__dirname, '../design-system/DailyQuestsBlock.tsx'), 'utf8');
+    expect(daily).toMatch(/MasterpieceMissionCardShell/);
+    const weekly = fs.readFileSync(path.join(__dirname, '../design-system/WeeklyQuestsBlock.tsx'), 'utf8');
+    expect(weekly).toMatch(/MasterpieceMissionCardShell/);
+  });
+
   test('M1.5 ListRow habitudes / quêtes personnelles', () => {
     const goals = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/goals.tsx'), 'utf8');
     expect(goals).toMatch(/MasterpieceListRowContent/);

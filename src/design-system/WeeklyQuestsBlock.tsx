@@ -24,6 +24,11 @@ import { formatQuestClaimResultMessage, formatWeeklyPayoutLine } from '../domain
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 import { daysRemainingInclusive } from '../domain/rules/questDates';
 import { friendlyDbError } from '../utils/dbErrors';
+import {
+  MasterpieceMissionCardShell,
+  useMasterpieceMissionCardStyles,
+} from './masterpiece/MasterpieceMissionCardShell';
+import { useMasterpieceSemanticTokens } from './masterpiece/semanticTokens';
 
 const BADGE: Record<WeeklyCardState, { label: string; color: string }> = {
   offered: { label: 'Disponible', color: colors.muted },
@@ -67,8 +72,22 @@ function WeeklyCard({
   onAbandon: () => void;
   onOpen: () => void;
 }) {
+  const mpStyles = useMasterpieceMissionCardStyles();
+  const semantic = useMasterpieceSemanticTokens();
+  const cardStyles = LIFESTYLE_PRODUCT ? mpStyles : styles;
   const t = card.template;
   const badge = BADGE[card.state];
+  const badgeColor = LIFESTYLE_PRODUCT
+    ? ({
+        offered: semantic.text.secondary,
+        active: semantic.accent.interactive,
+        ready: semantic.accent.reward,
+        claimed: semantic.feedback.success,
+        failed: semantic.feedback.warning,
+        abandoned: semantic.feedback.warning,
+        expired: semantic.text.secondary,
+      }[card.state] ?? semantic.text.secondary)
+    : badge.color;
   const off = card.state === 'expired' || card.state === 'failed' || card.state === 'abandoned';
   const running = card.state === 'active' || card.state === 'ready';
   const pct = Math.round((card.done / card.steps) * 100);
@@ -77,38 +96,38 @@ function WeeklyCard({
       ? daysRemainingInclusive(today, card.weekEnd)
       : null;
 
-  return (
-    <View style={[styles.card, off && styles.cardOff]}>
-      <View style={styles.cardHead}>
-        <Text style={styles.cardTitle} numberOfLines={2}>
+  const body = (
+    <>
+      <View style={cardStyles.cardHead}>
+        <Text style={cardStyles.cardTitle} numberOfLines={2}>
           {t.title}
         </Text>
-        <View style={[styles.badge, { borderColor: badge.color }]}>
-          <Text style={[styles.badgeText, { color: badge.color }]}>{badge.label}</Text>
+        <View style={[cardStyles.badge, { borderColor: badgeColor }]}>
+          <Text style={[cardStyles.badgeText, { color: badgeColor }]}>{badge.label}</Text>
         </View>
       </View>
-      <Text style={styles.meta} numberOfLines={1}>
+      <Text style={cardStyles.meta} numberOfLines={1}>
         {card.categoryLabel}
         {daysLeft != null ? ` · ${daysLeft} jour${daysLeft > 1 ? 's' : ''} restant${daysLeft > 1 ? 's' : ''}` : ''}
       </Text>
-      <Text style={styles.instruction} numberOfLines={2}>
+      <Text style={cardStyles.instruction} numberOfLines={2}>
         {t.objective}
       </Text>
 
       {running || card.state === 'claimed' ? (
         <>
-          <Text style={[styles.progress, card.state !== 'active' && styles.progressOk]}>
+          <Text style={[cardStyles.progress, card.state !== 'active' && cardStyles.progressOk]}>
             {card.done}/{card.steps} étapes
           </Text>
-          <View style={styles.barTrack} accessibilityRole="progressbar" accessibilityLabel={`${card.done} sur ${card.steps}`}>
-            <View style={[styles.barFill, { width: `${pct}%` }]} />
+          <View style={cardStyles.barTrack} accessibilityRole="progressbar" accessibilityLabel={`${card.done} sur ${card.steps}`}>
+            <View style={[cardStyles.barFill, { width: `${pct}%` }]} />
           </View>
         </>
       ) : null}
-      {card.state === 'active' && card.hint ? <Text style={styles.small} numberOfLines={2}>{card.hint}</Text> : null}
+      {card.state === 'active' && card.hint ? <Text style={cardStyles.small} numberOfLines={2}>{card.hint}</Text> : null}
 
       {card.state === 'claimed' ? (
-        <Text style={styles.reward}>
+        <Text style={cardStyles.reward}>
           {card.creditedGold && card.creditedGold > 0
             ? `+${card.creditedGold} ${LIFESTYLE_PRODUCT ? 'pts' : 'or'}`
             : LIFESTYLE_PRODUCT
@@ -116,12 +135,12 @@ function WeeklyCard({
               : 'Terminée (plafond or atteint)'}
         </Text>
       ) : card.state !== 'expired' && card.state !== 'failed' && card.state !== 'abandoned' ? (
-        <Text style={styles.reward}>{card.payout ? formatWeeklyPayoutLine(card.payout) : ''}</Text>
+        <Text style={cardStyles.reward}>{card.payout ? formatWeeklyPayoutLine(card.payout) : ''}</Text>
       ) : null}
 
       {card.state === 'offered' ? (
-        <View style={styles.actions}>
-          <View style={styles.actionMain}>
+        <View style={cardStyles.actions}>
+          <View style={cardStyles.actionMain}>
             <Button label="Accepter" onPress={onAccept} disabled={busy || blocked != null} compact />
           </View>
           {card.canReplace ? (
@@ -129,10 +148,10 @@ function WeeklyCard({
           ) : null}
         </View>
       ) : null}
-      {blocked && card.state === 'offered' ? <Text style={styles.small}>{blocked}</Text> : null}
+      {blocked && card.state === 'offered' ? <Text style={cardStyles.small}>{blocked}</Text> : null}
       {card.state === 'active' ? (
-        <View style={styles.actions}>
-          <View style={styles.actionMain}>
+        <View style={cardStyles.actions}>
+          <View style={cardStyles.actionMain}>
             <Button label={weeklyActionLabel(card)} variant="secondary" onPress={onOpen} disabled={busy} compact />
           </View>
           <Button label="Abandonner" variant="ghost" compact onPress={onAbandon} disabled={busy} />
@@ -140,14 +159,22 @@ function WeeklyCard({
       ) : null}
       {card.state === 'ready' ? (
         <Button
-          label={card.payout && card.payout.totalGold > 0 ? `Réclamer · +${card.payout.totalGold} or` : 'Terminer la mission'}
+          label={
+            card.payout && card.payout.totalGold > 0
+              ? `Réclamer · +${card.payout.totalGold} ${LIFESTYLE_PRODUCT ? 'pts' : 'or'}`
+              : 'Terminer la mission'
+          }
           onPress={onClaim}
           disabled={busy}
           compact
         />
       ) : null}
-    </View>
+    </>
   );
+  if (LIFESTYLE_PRODUCT) {
+    return <MasterpieceMissionCardShell dimmed={off}>{body}</MasterpieceMissionCardShell>;
+  }
+  return <View style={[styles.card, off && styles.cardOff]}>{body}</View>;
 }
 
 export function WeeklyQuestsBlock({
