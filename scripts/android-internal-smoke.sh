@@ -329,20 +329,28 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
 
   open_deep_link "settings"
   sleep 3
-  for _ in 1 2 3 4 5 6; do run_uia scroll-down 2>/dev/null || true; done
-  run_uia tap-contains "Exporter la sauvegarde" || run_uia tap-contains "Exporter une sauvegarde" || fail "export sauvegarde"
-  sleep 3
-  run_uia tap-text-if-present "Exporter" 2>/dev/null || true
-  sleep 2
-  if ! run_uia wait-any "Export" "Sauvegarde exportée" "exportée" 30 2>/dev/null; then
-    fail "export sauvegarde — succès UI non détecté (gate bloquant)"
-  fi
+  run_uia scroll-until-testid lifestyle-backup-export 22 2>/dev/null \
+    || { for _ in 1 2 3 4 5 6 7 8; do run_uia scroll-down 2>/dev/null || true; done; }
+  run_uia tap-testid lifestyle-backup-export 25 \
+    || run_uia tap-contains "Exporter la sauvegarde" \
+    || fail "export sauvegarde — bouton"
+  sleep 4
+  adb_timeout shell input keyevent 4 2>/dev/null || true
+  sleep 0.5
+  run_uia scroll-until-testid lifestyle-backup-export-ack 10 2>/dev/null || true
+  run_uia wait-testid lifestyle-backup-export-ack 35 \
+    || run_uia wait-contains "Export " 15 \
+    || fail "export sauvegarde — succès UI non détecté (gate bloquant)"
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/15-m0-export.png"
   goal 8 PASS "export .lqbackup (UI Paramètres)"
 
-  run_uia tap-contains "Confirmation" 2>/dev/null || run_uia tap-contains "REINITIALISER" 2>/dev/null || true
+  run_uia scroll-until-testid lifestyle-reset-confirm-field 18 2>/dev/null || true
+  run_uia tap-testid lifestyle-reset-confirm-field 15 2>/dev/null || true
   run_uia input-text "REINITIALISER" || fail "saisie REINITIALISER"
-  run_uia tap-contains "Effacer définitivement" || fail "bouton reset"
+  run_uia tap-contains "Gestion des données" 2>/dev/null || true
+  sleep 0.6
+  run_uia scroll-until-testid lifestyle-reset-execute 8 2>/dev/null || true
+  run_uia tap-testid lifestyle-reset-execute 20 || run_uia tap-contains "Effacer définitivement" || fail "bouton reset"
   sleep 4
   run_uia wait-any "Profil" "Étape" "Commencer" "Pseudo" 60 || fail "onboarding après reset"
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/16-m0-onboarding.png"
@@ -352,7 +360,8 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   sleep 1
   run_uia tap-text-if-present "Continuer" 2>/dev/null || true
   sleep 2
-  run_uia tap-contains "Restaurer export gate QA" || fail "bouton restore gate QA"
+  run_uia scroll-until-testid lifestyle-qa-gate-restore 12 2>/dev/null || true
+  run_uia tap-testid lifestyle-qa-gate-restore 25 || run_uia tap-contains "Restaurer export gate QA" || fail "bouton restore gate QA"
   sleep 6
   run_uia wait-any "restauration conforme" "Gate QA" "Accueil" "Chronos actifs" 90 || fail "restore gate / camp"
   if ! run_uia wait-contains "conforme" 20 2>/dev/null; then

@@ -137,24 +137,33 @@ export function BackupSettingsSection() {
 
       <Button
         label="Exporter la sauvegarde"
+        testID="lifestyle-backup-export"
         disabled={busy}
         onPress={async () => {
           setErr(null);
-          const db = await getDb();
-          const { uri, preview } = await exportBackup(db);
-          if (LIFESTYLE_PRODUCT) {
-            await markBackupExportedForAchievements(db);
+          setBusy(true);
+          try {
+            const db = await getDb();
+            const { uri, preview } = await exportBackup(db);
+            if (LIFESTYLE_PRODUCT) {
+              await markBackupExportedForAchievements(db);
+            }
+            if (isLifestyleQaGateRestoreEnabled()) {
+              await rememberQaGateExportUri(uri);
+              await rememberQaGatePointsSnapshot(useAppStore.getState().lifestylePointsTotal);
+              await rememberQaGateDataSnapshot(db);
+            }
+            const ack = `Export ${preview.exportedAt} · ${preview.goalCount} objectifs · ${preview.xpTotal} XP`;
+            setMsg(ack);
+            if (!isAndroidInternalQaBuild() && (await Sharing.isAvailableAsync())) {
+              await Sharing.shareAsync(uri, { mimeType: 'application/zip', dialogTitle: 'LifeQuest sauvegarde' });
+            }
+            await loadStatus();
+          } catch (e) {
+            setErr(e instanceof Error ? e.message : 'Export impossible');
+          } finally {
+            setBusy(false);
           }
-          if (isLifestyleQaGateRestoreEnabled()) {
-            await rememberQaGateExportUri(uri);
-            await rememberQaGatePointsSnapshot(useAppStore.getState().lifestylePointsTotal);
-            await rememberQaGateDataSnapshot(db);
-          }
-          setMsg(`Export ${preview.exportedAt} · ${preview.goalCount} objectifs · ${preview.xpTotal} XP`);
-          if (await Sharing.isAvailableAsync()) {
-            await Sharing.shareAsync(uri, { mimeType: 'application/zip', dialogTitle: 'LifeQuest sauvegarde' });
-          }
-          await loadStatus();
         }}
       />
 
@@ -207,7 +216,14 @@ export function BackupSettingsSection() {
         />
       ) : null}
 
-      {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+      {msg ? (
+        <Text
+          style={styles.msg}
+          testID={msg.startsWith('Export ') ? 'lifestyle-backup-export-ack' : undefined}
+        >
+          {msg}
+        </Text>
+      ) : null}
       {err ? <Text style={styles.err}>{err}</Text> : null}
     </>
   );

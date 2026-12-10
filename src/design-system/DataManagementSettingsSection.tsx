@@ -158,7 +158,14 @@ export function DataManagementSettingsSection() {
       <LifestyleQaGateRestoreButton />
       <Button label="Voir les conséquences" variant="ghost" onPress={confirmResetDialog} disabled={busy} compact />
       {err ? <Text style={styles.err}>{err}</Text> : null}
-      {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+      {msg ? (
+        <Text
+          style={styles.msg}
+          testID={msg.startsWith('Sauvegarde exportée') ? 'lifestyle-backup-export-ack' : undefined}
+        >
+          {msg}
+        </Text>
+      ) : null}
     </>
   );
 }
