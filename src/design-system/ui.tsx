@@ -310,7 +310,7 @@ function syncFieldTextFromNative(
   }
 }
 
-type FieldProps = TextInputProps & { nativeInputRef?: React.Ref<TextInput> };
+type FieldProps = TextInputProps & { nativeInputRef?: React.Ref<React.ComponentRef<typeof TextInput>> };
 
 export function Field({
   onChangeText,

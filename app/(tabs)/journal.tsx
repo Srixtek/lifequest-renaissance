@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, Text, type TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Body, Button, Chip, Field, TabScrollView } from '@/src/design-system/ui';
 import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
@@ -37,7 +37,7 @@ export default function JournalTabScreen() {
   const [body, setBody] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const bodyDraftRef = useRef('');
-  const journalInputRef = useRef<TextInput>(null);
+  const journalInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [viewDate, setViewDate] = useState(today);
   const [search, setSearch] = useState('');
   const [dayEntries, setDayEntries] = useState<JournalDayEntry[]>([]);
