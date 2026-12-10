@@ -137,7 +137,11 @@ export default function LifestyleOnboardingScreen() {
 
   return (
     <Screen style={{ paddingTop: Math.max(insets.top, spacing.lg) }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxl }} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        testID="lifestyle-onboarding-scroll"
+        contentContainerStyle={{ paddingBottom: spacing.xxl }}
+        showsVerticalScrollIndicator={false}
+      >
         <BrandTitle subtitle="Hors ligne · données sur cet appareil · pas de compte." />
         <Text style={styles.stepLabel}>Étape {step + 1} / 3</Text>
 
@@ -180,12 +184,12 @@ export default function LifestyleOnboardingScreen() {
 
         {step === 2 ? (
           <>
-            <Title>Apparence & sauvegarde</Title>
+            <Title testID="lifestyle-onboarding-restore-step">Apparence & sauvegarde</Title>
+            {isLifestyleQaGateRestoreEnabled() ? <LifestyleQaGateRestoreButton fromOnboarding /> : null}
             <ThemeAppearanceSection />
             <FeedbackPrefsSection />
             <Body muted>Tu peux restaurer une sauvegarde .lqbackup maintenant ou plus tard dans Paramètres.</Body>
             <Button label="Restaurer une sauvegarde" onPress={() => void pickRestore()} disabled={busy} compact />
-            <LifestyleQaGateRestoreButton fromOnboarding />
             {restoreMsg ? <Body muted>{restoreMsg}</Body> : null}
           </>
         ) : null}
@@ -194,7 +198,12 @@ export default function LifestyleOnboardingScreen() {
 
         <View style={{ height: spacing.lg }} />
         {step < 2 ? (
-          <Button label="Continuer" onPress={() => setStep((s) => s + 1)} disabled={busy} />
+          <Button
+            label="Continuer"
+            testID="lifestyle-onboarding-continue"
+            onPress={() => setStep((s) => s + 1)}
+            disabled={busy}
+          />
         ) : (
           <Button label="Commencer" onPress={() => void finish()} disabled={busy} />
         )}

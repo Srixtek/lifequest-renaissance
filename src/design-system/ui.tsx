@@ -201,9 +201,13 @@ export function BrandTitle({ subtitle }: { subtitle?: string }) {
   );
 }
 
-export function Title({ children }: { children: React.ReactNode }) {
+export function Title({ children, testID }: { children: React.ReactNode; testID?: string }) {
   const styles = useUiStyles();
-  return <Text style={styles.title}>{children}</Text>;
+  return (
+    <Text style={styles.title} testID={testID}>
+      {children}
+    </Text>
+  );
 }
 
 export function Body({
