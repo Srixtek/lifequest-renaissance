@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +21,7 @@ import { secureRestoreFromUri, validateBackupOnStaging, parseBackupFile } from '
 import { isAndroidInternalQaBuild } from '@/src/data/db/dbIdentity';
 import { isLifestyleQaGateRestoreEnabled } from '@/src/config/lifestyleQaGate';
 import { LifestyleQaGateRestoreButton } from '@/src/design-system/LifestyleQaGateRestoreButton';
+import { useLifestyleQaGateRestore } from '@/src/design-system/useLifestyleQaGateRestore';
 
 const TEMPLATE_TO_CATEGORY: Record<string, string> = {
   vape_sessions: 'vape',
@@ -55,7 +56,12 @@ export default function LifestyleOnboardingScreen() {
     },
     habitCardOn: { borderColor: colors.ember, backgroundColor: colors.mist },
     err: { ...typography.caption, color: colors.danger, marginTop: spacing.sm },
+    gateOk: { ...typography.caption, color: colors.success, marginTop: spacing.sm },
   }));
+  const runQaGateRestore = useLifestyleQaGateRestore(true);
+  const qaGateAutoRan = useRef(false);
+  const shouldAutoQaGateRestore =
+    isLifestyleQaGateRestoreEnabled() && (qaRestoreParam === '1' || qaStepParam === 'restore');
 
   const [step, setStep] = useState(initialOnboardingStep);
   const [pseudo, setPseudo] = useState('');
@@ -64,6 +70,8 @@ export default function LifestyleOnboardingScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [restoreMsg, setRestoreMsg] = useState<string | null>(null);
+  const [gateRestoreMsg, setGateRestoreMsg] = useState<string | null>(null);
+  const [gateRestoreErr, setGateRestoreErr] = useState<string | null>(null);
 
   const habitOptions = useMemo(
     () =>
@@ -85,6 +93,25 @@ export default function LifestyleOnboardingScreen() {
       setStep(2);
     }
   }, [qaStepParam]);
+
+  useEffect(() => {
+    if (!shouldAutoQaGateRestore || step !== 2 || qaGateAutoRan.current) return;
+    qaGateAutoRan.current = true;
+    void (async () => {
+      setGateRestoreErr(null);
+      setGateRestoreMsg(null);
+      try {
+        const result = await runQaGateRestore();
+        if (result.ok) {
+          setGateRestoreMsg(result.message);
+        } else {
+          setGateRestoreErr(result.message);
+        }
+      } catch (e) {
+        setGateRestoreErr(e instanceof Error ? e.message : 'Restauration gate impossible');
+      }
+    })();
+  }, [shouldAutoQaGateRestore, step, runQaGateRestore]);
 
   const finish = async () => {
     if (recoveryBlocked) {
@@ -198,11 +225,28 @@ export default function LifestyleOnboardingScreen() {
         {step === 2 ? (
           <>
             <Title testID="lifestyle-onboarding-restore-step">Apparence & sauvegarde</Title>
+            {gateRestoreMsg ? (
+              <Text
+                style={styles.gateOk}
+                testID={
+                  gateRestoreMsg.includes('conforme') ? 'lifestyle-gate-restore-ok' : undefined
+                }
+                accessibilityLabel={gateRestoreMsg}
+              >
+                {gateRestoreMsg}
+              </Text>
+            ) : null}
+            {gateRestoreErr ? (
+              <Text
+                style={styles.err}
+                testID="lifestyle-gate-restore-err"
+                accessibilityLabel={gateRestoreErr}
+              >
+                {gateRestoreErr}
+              </Text>
+            ) : null}
             {isLifestyleQaGateRestoreEnabled() ? (
-              <LifestyleQaGateRestoreButton
-                fromOnboarding
-                autoRun={qaRestoreParam === '1'}
-              />
+              <LifestyleQaGateRestoreButton fromOnboarding />
             ) : null}
             <ThemeAppearanceSection />
             <FeedbackPrefsSection />

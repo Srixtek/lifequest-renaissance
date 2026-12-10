@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Text } from 'react-native';
 import { Body, Button } from './ui';
 import { spacing, useThemedStyles } from './theme';
@@ -8,11 +8,9 @@ import { useLifestyleQaGateRestore } from './useLifestyleQaGateRestore';
 type Props = {
   /** Après restauration réussie depuis l’onboarding post-reset. */
   fromOnboarding?: boolean;
-  /** Smoke internal QA : lance la restauration sans tap UI. */
-  autoRun?: boolean;
 };
 
-export function LifestyleQaGateRestoreButton({ fromOnboarding, autoRun }: Props) {
+export function LifestyleQaGateRestoreButton({ fromOnboarding }: Props) {
   const styles = useThemedStyles((colors) => ({
     msg: { color: colors.success, marginTop: spacing.sm },
     err: { color: colors.danger, marginTop: spacing.sm },
@@ -21,8 +19,6 @@ export function LifestyleQaGateRestoreButton({ fromOnboarding, autoRun }: Props)
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const autoStarted = useRef(false);
-
   const execute = async () => {
     setBusy(true);
     setErr(null);
@@ -40,12 +36,6 @@ export function LifestyleQaGateRestoreButton({ fromOnboarding, autoRun }: Props)
       setBusy(false);
     }
   };
-
-  useEffect(() => {
-    if (!autoRun || autoStarted.current || !isLifestyleQaGateRestoreEnabled()) return;
-    autoStarted.current = true;
-    void execute();
-  }, [autoRun]);
 
   if (!isLifestyleQaGateRestoreEnabled()) {
     return null;
