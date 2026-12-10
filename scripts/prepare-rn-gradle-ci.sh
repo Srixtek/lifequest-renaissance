@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
-# CI: ensure @react-native/gradle-plugin can resolve the foojay toolchain convention
-# (transient Gradle Plugin Portal failures broke preview.18 GHA while preview.17 succeeded).
+# CI: React Native composite build (@react-native/gradle-plugin/settings.gradle.kts).
+#
+# foojay-resolver-convention auto-provisions JDKs via Foojay; GHA runners already use
+# setup-java (Temurin 17) — the plugin is optional there.
+#
+# R4 green build (run 48292836305 @ 45b870a): warmup logged foojay 1.0.0 reachable, Gradle
+# resolved the plugin, BUILD SUCCESSFUL ~26m. L05 failed (48400721205 @ 5da9b9a): same
+# workflow/java/gradle cache empty, curl warmup OK but Gradle Plugin Repositories could not
+# resolve org.gradle.toolchains.foojay-resolver-convention 1.0.0/0.9.0 (portal flake).
+#
+# On GITHUB_ACTIONS we strip the optional plugin line (unless GRADLE_KEEP_FOOJAY=1). Local
+# CI without GITHUB_ACTIONS keeps curl warmup + pin fallback.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RN_SETTINGS="$ROOT/node_modules/@react-native/gradle-plugin/settings.gradle.kts"
@@ -41,6 +51,122 @@ pin_foojay_version() {
     echo "Pinned foojay plugin to $ver in $RN_SETTINGS"
   fi
 }
+
+gradle_init_args() {
+  local init="$ROOT/scripts/ci-gradle-init.gradle"
+  if [[ -f "$init" ]]; then
+    echo "-I" "$init"
+  fi
+}
+
+curl_http_get() {
+  local url="$1"
+  local out="$2"
+  curl -sS -o "$out" -w '%{http_code}' "$url" 2>/dev/null || echo "000"
+}
+
+# Portal plugin markers expose a POM only (no .jar at plugins.gradle.org/m2/...).
+fetch_kotlin_jvm_artifacts() {
+  local ver="${1:-2.2.0}"
+  local portal_pom="https://plugins.gradle.org/m2/org/jetbrains/kotlin/jvm/org.jetbrains.kotlin.jvm.gradle.plugin/${ver}/org.jetbrains.kotlin.jvm.gradle.plugin-${ver}.pom"
+  local mc_pom="https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/${ver}/kotlin-gradle-plugin-${ver}.pom"
+  local portal_code mc_code
+  portal_code="$(curl_http_get "$portal_pom" "/tmp/kotlin-jvm-${ver}.pom")"
+  mc_code="$(curl_http_get "$mc_pom" "/tmp/kotlin-gradle-plugin-${ver}.pom")"
+  if [[ "$portal_code" == "200" ]]; then
+    echo "kotlin-jvm plugin $ver portal POM reachable"
+  elif [[ "$portal_code" == "429" ]]; then
+    echo "kotlin-jvm portal POM rate-limited (429)" >&2
+    return 2
+  fi
+  if [[ "$mc_code" == "200" ]]; then
+    echo "kotlin-gradle-plugin $ver Maven Central POM reachable"
+    return 0
+  fi
+  if [[ "$mc_code" == "429" ]]; then
+    echo "kotlin-gradle-plugin POM rate-limited (429)" >&2
+    return 2
+  fi
+  if curl -fsSL "$mc_pom" -o "/tmp/kotlin-gradle-plugin-${ver}.pom" 2>/dev/null; then
+    echo "kotlin-gradle-plugin $ver Maven Central POM reachable (curl retry)"
+    return 0
+  fi
+  echo "kotlin prefetch failed (portal HTTP $portal_code, central HTTP $mc_code)" >&2
+  return 1
+}
+
+# Best-effort DNS/cache warmup — must not fail CI when portal flakes (Gradle may still resolve).
+ensure_kotlin_jvm_plugin() {
+  local ver="${1:-2.2.0}"
+  local attempt
+  for attempt in 1 2 3; do
+    local rc=0
+    fetch_kotlin_jvm_artifacts "$ver" || rc=$?
+    if [[ "$rc" -eq 0 ]]; then
+      return 0
+    fi
+    if [[ "$rc" -eq 2 ]]; then
+      local wait_s=$((attempt * 20))
+      echo "kotlin-jvm $ver prefetch 429 — backing off ${wait_s}s" >&2
+      sleep "$wait_s"
+    else
+      sleep $((attempt * 8))
+    fi
+  done
+  echo "WARN: kotlin-jvm $ver prefetch best-effort failed; continuing to Gradle warmup" >&2
+  return 0
+}
+
+warm_rn_composite_build() {
+  if [[ "${GRADLE_SKIP_COMPOSITE_WARMUP:-}" == "1" ]]; then
+    echo "SKIP: composite gradlew warmup (GRADLE_SKIP_COMPOSITE_WARMUP=1)"
+    return 0
+  fi
+  local plugin_root="$ROOT/node_modules/@react-native/gradle-plugin"
+  if [[ ! -x "$plugin_root/gradlew" ]]; then
+    echo "WARN: missing $plugin_root/gradlew — skip composite warmup" >&2
+    return 0
+  fi
+  # shellcheck disable=SC2207
+  local init_args=($(gradle_init_args))
+  local attempt
+  for attempt in 1 2; do
+    if (
+      cd "$plugin_root"
+      ./gradlew help --no-daemon -q "${init_args[@]}" </dev/null
+    ); then
+      echo "RN @react-native/gradle-plugin composite warmup OK (attempt $attempt)"
+      return 0
+    fi
+    echo "WARN: RN gradle-plugin composite warmup attempt $attempt failed (non-blocking)" >&2
+    ensure_kotlin_jvm_plugin "${GRADLE_KOTLIN_JVM_PIN:-2.2.0}"
+    sleep $((attempt * 15))
+  done
+  echo "WARN: composite gradlew help skipped after retries; assemble uses ci-gradle-init resolutionStrategy" >&2
+  return 0
+}
+
+# Optional JDK toolchain provisioning; not required when the runner already has a JDK (GHA).
+strip_foojay_plugin() {
+  if grep -q 'foojay-resolver-convention' "$RN_SETTINGS"; then
+    sed -i '/foojay-resolver-convention/d' "$RN_SETTINGS"
+    echo "Removed optional foojay-resolver-convention plugin from $RN_SETTINGS"
+  fi
+}
+
+if [[ "${GRADLE_STRIP_FOOJAY:-}" == "1" ]]; then
+  strip_foojay_plugin
+  exit 0
+fi
+
+# GHA often serves the foojay POM to curl while Gradle Plugin Portal resolution still fails.
+if [[ "${GITHUB_ACTIONS:-}" == "true" && "${GRADLE_KEEP_FOOJAY:-}" != "1" ]]; then
+  strip_foojay_plugin
+  KOTLIN_PIN="${GRADLE_KOTLIN_JVM_PIN:-2.2.0}"
+  ensure_kotlin_jvm_plugin "$KOTLIN_PIN"
+  warm_rn_composite_build
+  exit 0
+fi
 
 if [[ -n "${GRADLE_FOOJAY_PIN:-}" ]]; then
   ensure_version "$GRADLE_FOOJAY_PIN"

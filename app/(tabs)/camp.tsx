@@ -4,6 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Body, SecondaryLink, TabScrollView } from '@/src/design-system/ui';
 import { CollapsibleSection } from '@/src/design-system/CollapsibleSection';
 import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
+import { useMasterpieceSemanticTokens } from '@/src/design-system/masterpiece/semanticTokens';
 import { EmptyState, QuestCard } from '@/src/design-system/QuestCard';
 import { CATEGORY_SHORT } from '@/src/design-system/categoryLabels';
 import { GOAL_TEMPLATES } from '@/src/data/content/goalTemplates';
@@ -24,6 +25,10 @@ import { localDateWithDayStart } from '@/src/domain/rules/dates';
 import { LifestyleQuickActions } from '@/src/design-system/LifestyleQuickActions';
 import { LifestyleRoutinesPanel } from '@/src/design-system/LifestyleRoutinesPanel';
 import { LifestylePointsTodayCard } from '@/src/design-system/LifestylePointsTodayCard';
+import { MasterpieceCard } from '@/src/design-system/masterpiece/MasterpieceCard';
+import { MasterpieceSectionHeader } from '@/src/design-system/masterpiece/MasterpieceSectionHeader';
+import type { LucideIcon } from 'lucide-react-native';
+import { BarChart3, LayoutGrid, Link2, Repeat, Star, Target, Timer, Zap } from 'lucide-react-native';
 import { LifestyleStatsSummaryCard } from '@/src/design-system/LifestyleStatsSummaryCard';
 import {
   DEFAULT_HOME_LAYOUT,
@@ -50,14 +55,28 @@ function todayStatusLabel(
 }
 
 export default function CampScreen() {
+  const semantic = useMasterpieceSemanticTokens();
   const styles = useThemedStyles((colors) => ({
   heroOverlay: {
     marginBottom: spacing.sm,
   },
   realm: { ...typography.label, color: colors.muted },
-  pseudo: { ...typography.hero, color: colors.ink, marginTop: 4 },
-  welcomeLine: { ...typography.caption, color: colors.muted, marginTop: 2, marginBottom: spacing.xs },
-  dateLine: { ...typography.caption, color: colors.muted, marginBottom: spacing.xs },
+  pseudo: {
+    ...typography.hero,
+    color: LIFESTYLE_PRODUCT ? semantic.text.primary : colors.ink,
+    marginTop: 4,
+  },
+  welcomeLine: {
+    ...typography.caption,
+    color: LIFESTYLE_PRODUCT ? semantic.text.secondary : colors.muted,
+    marginTop: 2,
+    marginBottom: spacing.xs,
+  },
+  dateLine: {
+    ...typography.caption,
+    color: LIFESTYLE_PRODUCT ? semantic.text.secondary : colors.muted,
+    marginBottom: spacing.xs,
+  },
   sectionTitle: { ...typography.title, color: colors.ink, marginTop: spacing.sm, fontSize: 17, lineHeight: 22 },
   quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xs },
   compactBlock: { gap: spacing.xs, marginBottom: spacing.sm },
@@ -69,9 +88,16 @@ export default function CampScreen() {
     paddingVertical: spacing.xs,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: LIFESTYLE_PRODUCT ? semantic.border.subtle : colors.line,
+    backgroundColor: LIFESTYLE_PRODUCT ? semantic.surface.inset : undefined,
   },
-  habitChipLabel: { ...typography.caption, fontSize: 10, marginTop: 2, textAlign: 'center', color: colors.ink },
+  habitChipLabel: {
+    ...typography.caption,
+    fontSize: 10,
+    marginTop: 2,
+    textAlign: 'center',
+    color: LIFESTYLE_PRODUCT ? semantic.text.primary : colors.ink,
+  },
 }));
 
   const router = useRouter();
@@ -167,6 +193,13 @@ export default function CampScreen() {
     [router],
   );
 
+  const homeSectionTitle = (label: string, icon?: LucideIcon) =>
+    LIFESTYLE_PRODUCT ? (
+      <MasterpieceSectionHeader title={label} icon={icon} />
+    ) : (
+      <Text style={styles.sectionTitle}>{label}</Text>
+    );
+
   const shortcutLabel: Record<string, string> = {
     objectives: 'Objectifs',
     habits: 'Habitudes',
@@ -182,7 +215,7 @@ export default function CampScreen() {
       case 'habits':
         return (
           <>
-            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.habits}</Text>
+            {homeSectionTitle(HOME_SECTION_LABELS.habits, LayoutGrid)}
             <View style={styles.habitRow}>
               {HABIT_CATEGORIES.map((c) => (
                 <Pressable
@@ -206,20 +239,21 @@ export default function CampScreen() {
       case 'chronos':
         return showChronoSummaries ? (
           <View style={styles.compactBlock}>
-            <CampChronoSummaries showSectionTitle />
+            {homeSectionTitle(HOME_SECTION_LABELS.chronos, Timer)}
+            <CampChronoSummaries showSectionTitle={!LIFESTYLE_PRODUCT} />
           </View>
         ) : null;
       case 'quick_actions':
         return (
           <>
-            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.quick_actions}</Text>
+            {homeSectionTitle(HOME_SECTION_LABELS.quick_actions, Zap)}
             <LifestyleQuickActions />
           </>
         );
       case 'priorities':
         return (
           <View style={styles.compactBlock}>
-            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.priorities}</Text>
+            {homeSectionTitle(HOME_SECTION_LABELS.priorities, Target)}
             {priorityGoals.length === 0 ? (
               <EmptyState title="Rien à suivre pour l'instant" hint="Ajoute une habitude depuis l'onglet Habitudes." />
             ) : (
@@ -256,13 +290,30 @@ export default function CampScreen() {
           </View>
         );
       case 'missions':
-        return (
+        return LIFESTYLE_PRODUCT ? (
+          <>
+            {homeSectionTitle(HOME_SECTION_LABELS.missions, Target)}
+            <MasterpieceCard>
+              <View style={{ marginBottom: spacing.xs }}>
+                <Body muted>Jusqu&apos;à 3 réclamables</Body>
+              </View>
+              <DailyQuestsBlock onOpenActivity={openDailyFromCamp} />
+            </MasterpieceCard>
+          </>
+        ) : (
           <CollapsibleSection title={HOME_SECTION_LABELS.missions} hint="Jusqu'à 3 réclamables" defaultOpen>
             <DailyQuestsBlock onOpenActivity={openDailyFromCamp} />
           </CollapsibleSection>
         );
       case 'routines':
-        return (
+        return LIFESTYLE_PRODUCT ? (
+          <>
+            {homeSectionTitle(HOME_SECTION_LABELS.routines, Repeat)}
+            <MasterpieceCard>
+              <LifestyleRoutinesPanel compact />
+            </MasterpieceCard>
+          </>
+        ) : (
           <CollapsibleSection title={HOME_SECTION_LABELS.routines} hint="Étapes du jour" defaultOpen>
             <LifestyleRoutinesPanel compact />
           </CollapsibleSection>
@@ -270,28 +321,30 @@ export default function CampScreen() {
       case 'points_today':
         return (
           <>
-            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.points_today}</Text>
-            <LifestylePointsTodayCard />
+            {homeSectionTitle(HOME_SECTION_LABELS.points_today, Star)}
+            <MasterpieceCard>
+              <LifestylePointsTodayCard />
+            </MasterpieceCard>
           </>
         );
       case 'achievements':
         return (
           <View style={styles.compactBlock}>
-            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.achievements}</Text>
+            {homeSectionTitle(HOME_SECTION_LABELS.achievements, Star)}
             <SecondaryLink label="Voir les succès évolutifs" onPress={() => router.push('/achievements/lifestyle')} />
           </View>
         );
       case 'stats_summary':
         return (
           <>
-            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.stats_summary}</Text>
+            {homeSectionTitle(HOME_SECTION_LABELS.stats_summary, BarChart3)}
             <LifestyleStatsSummaryCard />
           </>
         );
       case 'shortcuts':
         return (
           <>
-            <Text style={styles.sectionTitle}>{HOME_SECTION_LABELS.shortcuts}</Text>
+            {homeSectionTitle(HOME_SECTION_LABELS.shortcuts, Link2)}
             <View style={styles.quickRow}>
               {homeLayout.shortcutIds.map((sid) => (
                 <SecondaryLink

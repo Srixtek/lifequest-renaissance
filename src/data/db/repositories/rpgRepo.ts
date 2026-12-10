@@ -7,14 +7,26 @@ import type { CharacterProgress, EquipmentSlot, InventoryItem } from '../../../d
 
 type Conn = Db | SqlRunner;
 
+/** État vide (ex. après réinitialisation volontaire) — évite les crashs restore / empreinte. */
+export const EMPTY_CHARACTER_PROGRESS: CharacterProgress = {
+  level: 0,
+  totalXp: 0,
+  shards: 0,
+  campLevel: 0,
+  storyFlagsJson: '{}',
+};
+
 export async function getCharacter(db: Conn): Promise<CharacterProgress> {
   const r = await db.getFirstAsync<any>('SELECT * FROM character_progress WHERE id = 1');
+  if (!r) {
+    return { ...EMPTY_CHARACTER_PROGRESS };
+  }
   return {
     level: r.level,
     totalXp: r.total_xp,
     shards: r.shards,
     campLevel: r.camp_level,
-    storyFlagsJson: r.story_flags_json,
+    storyFlagsJson: r.story_flags_json ?? '{}',
   };
 }
 

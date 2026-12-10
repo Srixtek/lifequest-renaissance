@@ -1,8 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
-import { Chip, TabScrollView } from './ui';
+import { Target, UserRound, Repeat } from 'lucide-react-native';
+import { TabScrollView } from './ui';
 import { TabWalletTitleBar } from './ux/TabWalletTitleBar';
-import { spacing, typography, useThemedStyles } from './theme';
+import { spacing, typography } from './theme';
+import { MasterpieceSectionHeader } from './masterpiece/MasterpieceSectionHeader';
+import { MasterpieceCard } from './masterpiece/MasterpieceCard';
+import { MasterpieceFilterChip } from './masterpiece/MasterpieceFilterChip';
+import { useMasterpieceThemedStyles } from './masterpiece/semanticTokens';
 import { DailyQuestsBlock } from './DailyQuestsBlock';
 import { PersonalQuestsBlock } from './PersonalQuestsBlock';
 import { WeeklyQuestsBlock } from './WeeklyQuestsBlock';
@@ -16,8 +21,8 @@ type ObjectivesSection = 'missions' | 'personal' | 'routines';
 type MissionFilter = 'all' | 'daily' | 'weekly' | 'other';
 
 export function LifestyleMissionsOverview() {
-  const styles = useThemedStyles((colors) => ({
-    intro: { ...typography.caption, color: colors.muted, marginBottom: spacing.sm },
+  const styles = useMasterpieceThemedStyles((colors, semantic) => ({
+    intro: { ...typography.caption, color: semantic.text.secondary, marginBottom: spacing.sm },
     sectionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.md },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.md },
     sectionTitle: { ...typography.subtitle, color: colors.ink, marginBottom: spacing.xs },
@@ -52,36 +57,58 @@ export function LifestyleMissionsOverview() {
         Missions, objectifs personnels et routines — cartes compactes. Les habitudes se gèrent dans l’onglet Habitudes.
       </Text>
       <View style={styles.sectionRow}>
-        <Chip label="Missions" selected={section === 'missions'} onPress={() => setSection('missions')} />
-        <Chip label="Mes objectifs" selected={section === 'personal'} onPress={() => setSection('personal')} />
-        <Chip label="Routines" selected={section === 'routines'} onPress={() => setSection('routines')} />
+        <MasterpieceFilterChip
+          label="Missions"
+          selected={section === 'missions'}
+          onPress={() => setSection('missions')}
+          testID="objectives-section-missions"
+        />
+        <MasterpieceFilterChip
+          label="Mes objectifs"
+          selected={section === 'personal'}
+          onPress={() => setSection('personal')}
+          testID="objectives-section-personal"
+        />
+        <MasterpieceFilterChip
+          label="Routines"
+          selected={section === 'routines'}
+          onPress={() => setSection('routines')}
+          testID="objectives-section-routines"
+        />
       </View>
 
       {section === 'missions' ? (
         <>
+          <MasterpieceSectionHeader title="Missions" subtitle="Quotidien, hebdo et renouvelables" icon={Target} />
           <View style={styles.chipRow}>
-            <Chip label="Tout" selected={filter === 'all'} onPress={() => setFilter('all')} />
-            <Chip label="Quotidien" selected={filter === 'daily'} onPress={() => setFilter('daily')} />
-            <Chip label="Hebdo" selected={filter === 'weekly'} onPress={() => setFilter('weekly')} />
-            <Chip label="Autres" selected={filter === 'other'} onPress={() => setFilter('other')} />
+            <MasterpieceFilterChip label="Tout" selected={filter === 'all'} onPress={() => setFilter('all')} />
+            <MasterpieceFilterChip label="Quotidien" selected={filter === 'daily'} onPress={() => setFilter('daily')} />
+            <MasterpieceFilterChip label="Hebdo" selected={filter === 'weekly'} onPress={() => setFilter('weekly')} />
+            <MasterpieceFilterChip label="Autres" selected={filter === 'other'} onPress={() => setFilter('other')} />
           </View>
-          {show.daily ? <DailyQuestsBlock onOpenActivity={openDailyActivity} /> : null}
-          {show.weekly ? <WeeklyQuestsBlock onOpenActivity={openDailyActivity} today={today} /> : null}
-          {show.other ? <OtherRenewableQuestsBlock /> : null}
+          <MasterpieceCard>
+            {show.daily ? <DailyQuestsBlock onOpenActivity={openDailyActivity} /> : null}
+            {show.weekly ? <WeeklyQuestsBlock onOpenActivity={openDailyActivity} today={today} /> : null}
+            {show.other ? <OtherRenewableQuestsBlock /> : null}
+          </MasterpieceCard>
         </>
       ) : null}
 
       {section === 'personal' ? (
         <>
-          <Text style={styles.sectionTitle}>Objectifs personnels</Text>
-          <PersonalQuestsBlock />
+          <MasterpieceSectionHeader title="Mes objectifs" subtitle="Engagements personnels" icon={UserRound} />
+          <MasterpieceCard>
+            <PersonalQuestsBlock />
+          </MasterpieceCard>
         </>
       ) : null}
 
       {section === 'routines' ? (
         <>
-          <Text style={styles.sectionTitle}>Routines du jour</Text>
-          <LifestyleRoutinesPanel />
+          <MasterpieceSectionHeader title="Routines" subtitle="Étapes du jour" icon={Repeat} />
+          <MasterpieceCard>
+            <LifestyleRoutinesPanel />
+          </MasterpieceCard>
         </>
       ) : null}
     </TabScrollView>

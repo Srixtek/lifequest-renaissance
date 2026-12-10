@@ -101,23 +101,33 @@ PY
 fi
 
 cd "$ROOT/android"
-GRADLE_ATTEMPTS="${GRADLE_ASSEMBLE_ATTEMPTS:-3}"
+GRADLE_ATTEMPTS="${GRADLE_ASSEMBLE_ATTEMPTS:-6}"
+INIT_SCRIPT="$ROOT/scripts/ci-gradle-init.gradle"
+GRADLE_EXTRA=()
+if [[ -f "$INIT_SCRIPT" ]]; then
+  GRADLE_EXTRA=(-I "$INIT_SCRIPT")
+fi
 attempt=1
 while true; do
-  if ./gradlew assembleRelease --no-daemon; then
+  if ./gradlew assembleRelease --no-daemon "${GRADLE_EXTRA[@]}"; then
     break
   fi
   if (( attempt >= GRADLE_ATTEMPTS )); then
     echo "Gradle assembleRelease failed after $GRADLE_ATTEMPTS attempt(s)" >&2
     exit 1
   fi
-  echo "Gradle assembleRelease failed (attempt $attempt/$GRADLE_ATTEMPTS); warming toolchain plugin and retrying..." >&2
+  echo "Gradle assembleRelease failed (attempt $attempt/$GRADLE_ATTEMPTS); preparing Gradle and retrying..." >&2
   attempt=$((attempt + 1))
-  sleep 15
-  if (( attempt >= 2 )); then
-    GRADLE_FOOJAY_PIN=0.9.0 bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
-  else
+  sleep $((attempt * 18))
+  if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
+    export GRADLE_SKIP_COMPOSITE_WARMUP="${GRADLE_SKIP_COMPOSITE_WARMUP:-$([[ "$attempt" -le 2 ]] && echo 1 || echo 0)}"
     bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
+  elif (( attempt >= 3 )); then
+    GRADLE_STRIP_FOOJAY=1 bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
+  elif (( attempt >= 2 )); then
+    GRADLE_KEEP_FOOJAY=1 GRADLE_FOOJAY_PIN=0.9.0 bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
+  else
+    GRADLE_KEEP_FOOJAY=1 bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
   fi
 done
 

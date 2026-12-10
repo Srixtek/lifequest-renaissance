@@ -73,14 +73,18 @@ export function TabLifestyleTitleBar({ title, leading }: Props) {
           style={styles.chip}
           accessibilityRole="button"
           accessibilityLabel={`Points motivation ${points}`}
+          testID="lifestyle-points-total"
           onPress={() => router.push('/points/history')}
         >
-          <Text style={styles.points}>★ {points}</Text>
+          <Text style={styles.points} testID="lifestyle-points-total-text">
+            ★ {points}
+          </Text>
         </Pressable>
         <Pressable
           style={styles.chip}
           accessibilityRole="button"
           accessibilityLabel="Paramètres"
+          testID="lifestyle-settings-gear"
           onPress={() => router.push('/settings')}
         >
           <Text style={styles.trophy}>⚙</Text>

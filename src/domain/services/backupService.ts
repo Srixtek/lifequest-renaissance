@@ -17,6 +17,9 @@ import { buildProgressionFingerprintFromData } from './progressionSnapshotServic
 
 export { TABLES } from './backupManifest';
 
+/** Évite imports concurrents (gate QA + migrate) — UNIQUE schema_migrations. */
+let importBackupPayloadChain: Promise<unknown> = Promise.resolve();
+
 /** Ordre enfants → parents (FK) pour un vidage sans orphelins. */
 const WIPE_ORDER: readonly string[] = [
   'economy_compensation_traces',
@@ -131,7 +134,8 @@ export async function wipeUserDataTables(db: Db, opts?: WipeUserDataOptions): Pr
         const placeholders = preserveFlags.map(() => '?').join(',');
         await db.runAsync(`DELETE FROM story_flags WHERE key NOT IN (${placeholders})`, ...preserveFlags);
       } else {
-        await db.execAsync(`DELETE FROM ${t}`);
+        // runAsync (not execAsync) — execAsync peut committer la transaction expo-sqlite en cours.
+        await db.runAsync(`DELETE FROM ${t}`);
       }
     } catch (err) {
       if (tolerate && isMissingTableError(err)) continue;
@@ -345,6 +349,7 @@ export async function importBackupPayload(
   manifest: { format?: string; appVersion?: string },
   data: Record<string, any[]>,
 ): Promise<void> {
+  const run = async () => {
   if (manifest.format !== BACKUP_FORMAT) throw new Error('Format de sauvegarde inconnu');
 
   const preMigrations = await db.getAllAsync<{ version: number; applied_at: string }>(
@@ -352,12 +357,12 @@ export async function importBackupPayload(
   );
   const preMaxVersion = preMigrations.reduce((m, r) => Math.max(m, r.version), 0);
 
-  await db.withTransactionAsync(async () => {
+  const applyImport = async (conn: Db) => {
     const skip = new Set<string>();
     if (data.real_action_policy_versions === undefined) {
       skip.add('real_action_policy_versions');
     }
-    await wipeUserDataTables(db, { skipTables: skip, tolerateMissingTables: true });
+    await wipeUserDataTables(conn, { skipTables: skip, tolerateMissingTables: true });
 
     for (const t of TABLES) {
       if (t === 'schema_migrations') continue;
@@ -367,7 +372,7 @@ export async function importBackupPayload(
         const keys = Object.keys(row);
         if (!keys.length) continue;
         const placeholders = keys.map(() => '?').join(',');
-        await db.runAsync(
+        await conn.runAsync(
           `INSERT OR REPLACE INTO ${t} (${keys.join(',')}) VALUES (${placeholders})`,
           ...keys.map((k) => row[k]),
         );
@@ -375,19 +380,23 @@ export async function importBackupPayload(
     }
 
     const backupMigrations = data.schema_migrations ?? [];
+    const migrationsByVersion = new Map<number, { version: number; applied_at: string }>();
     for (const row of backupMigrations) {
-      await db.runAsync(
+      migrationsByVersion.set(row.version, row);
+    }
+    for (const row of migrationsByVersion.values()) {
+      await conn.runAsync(
         `INSERT OR REPLACE INTO schema_migrations (version, applied_at) VALUES (?, ?)`,
         row.version,
         row.applied_at,
       );
     }
 
-    const importedMax = backupMigrations.reduce((m: number, r: { version: number }) => Math.max(m, r.version), 0);
+    const importedMax = [...migrationsByVersion.keys()].reduce((m, v) => Math.max(m, v), 0);
     if (preMaxVersion > importedMax) {
       for (const row of preMigrations) {
         if (row.version > importedMax) {
-          await db.runAsync(
+          await conn.runAsync(
             `INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)`,
             row.version,
             row.applied_at,
@@ -396,19 +405,34 @@ export async function importBackupPayload(
       }
     }
 
-    await db.runAsync(
+    await conn.runAsync(
       `INSERT INTO backup_metadata (id, last_export_at, last_import_at, app_version)
        VALUES (1, NULL, ?, ?)
        ON CONFLICT(id) DO UPDATE SET last_import_at=excluded.last_import_at, app_version=excluded.app_version`,
       new Date().toISOString(),
       manifest.appVersion ?? '0.1.0',
     );
-  });
+  };
+
+  if (typeof db.withExclusiveTransactionAsync === 'function') {
+    await db.withExclusiveTransactionAsync(async (tx) => {
+      await applyImport(tx as Db);
+    });
+  } else {
+    await db.withTransactionAsync(async () => {
+      await applyImport(db);
+    });
+  }
 
   await migrate(db);
   await sportRepo.ensureActivities(db);
   await kingdomRepo.ensureKingdomDefaults(db);
   await reconcileAllHabitProjectionsFromTrackers(db);
+  };
+
+  const next = importBackupPayloadChain.then(run, run);
+  importBackupPayloadChain = next.catch(() => undefined);
+  return next;
 }
 
 /** Full replace import. Caller should export a safety backup first. */

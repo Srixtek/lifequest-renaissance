@@ -26,6 +26,8 @@ export function QuestCard({
   onPress,
   children,
   compact,
+  showHeader = true,
+  embedded = false,
 }: {
   title: string;
   category?: GoalTemplate['category'];
@@ -37,6 +39,10 @@ export function QuestCard({
   onPress?: () => void;
   children?: React.ReactNode;
   compact?: boolean;
+  /** Masque l’en-tête (liste MASTERPIECE fournit MasterpieceListRowContent). */
+  showHeader?: boolean;
+  /** Contenu seul dans une MasterpieceCard parente. */
+  embedded?: boolean;
 }) {
   const palette = useColors();
   const styles = useThemedStyles((c) => ({
@@ -98,35 +104,47 @@ export function QuestCard({
 
   const content = (
     <>
-      <View style={styles.header}>
-        {category ? (
-          <View style={[styles.iconWrap, compact && styles.iconWrapCompact]}>
-            <CategoryIcon category={category} size={compact ? 20 : 26} />
-          </View>
-        ) : null}
-        <View style={styles.headerText}>
-          <Text style={styles.title} numberOfLines={2}>
-            {title}
-          </Text>
-          {targetLabel ? (
-            <Text style={styles.meta} numberOfLines={2}>
-              {targetLabel}
-            </Text>
+      {showHeader ? (
+        <View style={styles.header}>
+          {category ? (
+            <View style={[styles.iconWrap, compact && styles.iconWrapCompact]}>
+              <CategoryIcon category={category} size={compact ? 20 : 26} />
+            </View>
           ) : null}
+          <View style={styles.headerText}>
+            <Text style={styles.title} numberOfLines={2}>
+              {title}
+            </Text>
+            {targetLabel ? (
+              <Text style={styles.meta} numberOfLines={2}>
+                {targetLabel}
+              </Text>
+            ) : null}
+          </View>
+          <View style={[styles.badge, { borderColor: statusColor }]}>
+            <Text style={[styles.badgeText, { color: statusColor }]} numberOfLines={1}>
+              {badgeText}
+            </Text>
+          </View>
         </View>
-        <View style={[styles.badge, { borderColor: statusColor }]}>
-          <Text style={[styles.badgeText, { color: statusColor }]} numberOfLines={1}>
-            {badgeText}
-          </Text>
-        </View>
-      </View>
+      ) : null}
       {valueLabel ? <Text style={styles.value}>Aujourd'hui : {valueLabel}</Text> : null}
       {progress != null ? <ProgressBar progress={progress} height={8} /> : null}
       {children}
     </>
   );
 
-  const cardStyle = [styles.card, compact && styles.cardCompact];
+  const cardStyle = [
+    styles.card,
+    compact && styles.cardCompact,
+    embedded && {
+      marginTop: 0,
+      paddingVertical: 0,
+      paddingHorizontal: 0,
+      borderWidth: 0,
+      backgroundColor: 'transparent' as const,
+    },
+  ];
 
   if (onPress) {
     return (
@@ -135,7 +153,7 @@ export function QuestCard({
         accessibilityRole="button"
         style={({ pressed }) => [...cardStyle, pressed && { opacity: 0.92 }]}
       >
-        <CardFrame frameStyle={styles.frame} stroke={palette.goldDim} />
+        {!embedded ? <CardFrame frameStyle={styles.frame} stroke={palette.goldDim} /> : null}
         {content}
       </Pressable>
     );
@@ -143,7 +161,7 @@ export function QuestCard({
 
   return (
     <View style={cardStyle}>
-      <CardFrame frameStyle={styles.frame} stroke={palette.goldDim} />
+      {!embedded ? <CardFrame frameStyle={styles.frame} stroke={palette.goldDim} /> : null}
       {content}
     </View>
   );

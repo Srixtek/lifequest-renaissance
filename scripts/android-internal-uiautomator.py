@@ -2,6 +2,7 @@
 """Helpers UIAutomator dump pour le smoke Android internal QA."""
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -194,24 +195,258 @@ def assert_any_present(texts: list[str], root: ET.Element | None = None) -> None
 
 TAB_LABELS = {
     'camp': 'Accueil',
+    'habits': 'Habitudes',
+    'objectives': 'Objectifs',
+    'journal': 'Journal',
+    'stats': 'Bilan',
     'goals': 'Quêtes',
     'adventure': 'Royaume',
     'character': 'Héros',
-    'stats': 'Bilan',
 }
+
+HABIT_HUB_CATEGORIES = ('vape', 'alcool', 'sport', 'proches', 'sans_ecran', 'porn', 'divers')
+
+HABIT_HUB_LABELS: dict[str, str] = {
+    'vape': 'Vape',
+    'alcool': 'Alcool',
+    'sport': 'Sport',
+    'proches': 'Proches',
+    'sans_ecran': 'Sans écran',
+    'porn': 'Pornographie',
+    'divers': 'Divers',
+}
+
+DEFAULT_ANDROID_PACKAGE = 'lifequest.renaissance.internalqa'
+
+
+def habit_hub_marker(hay: str, category_id: str) -> bool:
+    """RN testID / accessibilityLabel dans la hiérarchie Android."""
+    dash = f'habit-hub-{category_id}'
+    under = dash.replace('-', '_')
+    tracker = f'habit-tracker-{category_id}'.replace('-', '_')
+    if dash in hay or under in hay or tracker in hay:
+        return True
+    label = HABIT_HUB_LABELS.get(category_id, '')
+    return bool(label and label in hay)
+
+
+def deep_link(path: str) -> None:
+    pkg = os.environ.get('ANDROID_INTERNAL_PACKAGE', DEFAULT_ANDROID_PACKAGE)
+    slug = path.lstrip('/')
+    adb(
+        'shell',
+        'am',
+        'start',
+        '-a',
+        'android.intent.action.VIEW',
+        '-d',
+        f'lifequest://{slug}',
+        '-p',
+        pkg,
+    )
+    time.sleep(4.0)
+
+
+def tracker_marker(hay: str, category_id: str) -> bool:
+    dash = f'habit-tracker-{category_id}'
+    under = dash.replace('-', '_')
+    return dash in hay or under in hay
+
+
+def verify_habit_category(category_id: str) -> bool:
+    deep_link(f'habits?category={category_id}')
+    root = dump_ui(timeout_s=15.0)
+    hay = haystack(root)
+    return tracker_marker(hay, category_id)
+
+
+def assert_habit_trackers() -> None:
+    """Ouvre chaque catégorie depuis le hub (deep link) et vérifie l'écran tracker."""
+    missing: list[str] = []
+    for cat in HABIT_HUB_CATEGORIES:
+        deep_link(f'habits?category={cat}')
+        root = dump_ui(timeout_s=15.0)
+        if not tracker_marker(haystack(root), cat):
+            missing.append(cat)
+    deep_link('habits')
+    if missing:
+        raise RuntimeError(f'Missing habit tracker screens: {missing}')
+
+
+def read_screen_size(root: ET.Element) -> tuple[int, int]:
+    best = (1080, 1920)
+    for node in iter_nodes(root):
+        x1, y1, x2, y2 = node.bounds
+        if x1 == 0 and y1 == 0 and x2 >= 280 and y2 >= 480:
+            return x2, y2
+    return best
+
+
+def vertical_swipe(*, top_frac: float = 0.3, bottom_frac: float = 0.72, duration_ms: int = 420) -> None:
+    """Swipe scroll relatif à la résolution émulateur (ex. 320×640 en CI)."""
+    root = dump_ui(timeout_s=8.0)
+    w, h = read_screen_size(root)
+    x = w // 2
+    y_from = int(h * bottom_frac)
+    y_to = int(h * top_frac)
+    adb(
+        'shell',
+        'input',
+        'swipe',
+        str(x),
+        str(y_from),
+        str(x),
+        str(y_to),
+        str(duration_ms),
+        check=True,
+    )
+    time.sleep(0.85)
+
+
+def assert_habit_hub(*, timeout_s: float = 50.0) -> None:
+    """7 habitudes — accumule les repères sur plusieurs dumps (scroll vertical)."""
+    deadline = time.monotonic() + timeout_s
+    found: set[str] = set()
+    scrolls = 0
+    max_scrolls = 18
+    while time.monotonic() < deadline:
+        root = dump_ui(timeout_s=min(12.0, deadline - time.monotonic()))
+        hay = haystack(root)
+        for cat in HABIT_HUB_CATEGORIES:
+            if habit_hub_marker(hay, cat):
+                found.add(cat)
+        if len(found) == len(HABIT_HUB_CATEGORIES):
+            return
+        if scrolls >= max_scrolls:
+            break
+        scroll_down_habits()
+        scrolls += 1
+    if 'divers' not in found and verify_habit_category('divers'):
+        found.add('divers')
+        deep_link('habits')
+    if len(found) == len(HABIT_HUB_CATEGORIES):
+        deep_link('habits')
+        return
+    missing = [c for c in HABIT_HUB_CATEGORIES if c not in found]
+    raise RuntimeError(f'Missing habit hub markers after scroll: {missing}')
+
+
+def find_tab_node(root: ET.Element, suffix: str) -> Node | None:
+    token = f'tab-{suffix}'.replace('-', '_')
+    for node in iter_nodes(root):
+        if token in node.resource_id or f'tab-{suffix}' in node.resource_id:
+            return node
+        if node.desc == TAB_LABELS.get(suffix, ''):
+            return node
+        if node.text == TAB_LABELS.get(suffix, ''):
+            return node
+    return None
 
 
 def tap_tab(suffix: str) -> None:
+    deadline = time.monotonic() + 12.0
+    while time.monotonic() < deadline:
+        root = dump_ui(timeout_s=10.0)
+        node = find_tab_node(root, suffix)
+        if node:
+            tap_node(node)
+            time.sleep(2.0)
+            return
+        time.sleep(0.8)
     label = TAB_LABELS.get(suffix, suffix)
     node = wait_for(text=label, timeout_s=40.0)
     tap_node(node)
     time.sleep(2.0)
 
 
+SCROLL_VIEW_MARKERS = (
+    'habit-hub-scroll',
+    'lifestyle-settings-scroll',
+)
+
+
+def _swipe_within_bounds(bounds: tuple[int, int, int, int], *, duration_ms: int = 450) -> None:
+    x1, y1, x2, y2 = bounds
+    x = (x1 + x2) // 2
+    y_from = y2 - max(24, (y2 - y1) // 5)
+    y_to = y1 + max(24, (y2 - y1) // 5)
+    adb('shell', 'input', 'swipe', str(x), str(y_from), str(x), str(y_to), str(duration_ms), check=True)
+    time.sleep(0.9)
+
+
 def scroll_down() -> None:
     """Scroll vertical (camp / quêtes dans TabScrollView)."""
-    adb('shell', 'input', 'swipe', '540', '1650', '540', '450', '350', check=True)
-    time.sleep(1.2)
+    vertical_swipe(top_frac=0.28, bottom_frac=0.78, duration_ms=380)
+
+
+def scroll_down_named_scroll_view() -> bool:
+    """Swipe dans un ScrollView repéré par testID (hub habits, Paramètres Lifestyle)."""
+    root = dump_ui(timeout_s=8.0)
+    for node in iter_nodes(root):
+        rid = node.resource_id
+        if any(marker in rid for marker in SCROLL_VIEW_MARKERS):
+            _swipe_within_bounds(node.bounds)
+            return True
+    return False
+
+
+def scroll_down_content() -> None:
+    if not scroll_down_named_scroll_view():
+        scroll_down()
+
+
+def scroll_until_testid(suffix: str, max_swipes: int = 8) -> None:
+    """Scroll vertical jusqu’à ce qu’un resource-id (suffix) apparaisse dans la hiérarchie."""
+    for _ in range(max_swipes):
+        root = dump_ui(timeout_s=10.0)
+        if find_node(root, resource_id=suffix):
+            return
+        scroll_down_content()
+        time.sleep(0.6)
+    raise RuntimeError(f'testID {suffix} introuvable après {max_swipes} scroll(s)')
+
+
+def scroll_down_habits() -> None:
+    """Scroll contenu Habitudes — zone scrollable hub (résolution-agnostique)."""
+    if not scroll_down_named_scroll_view():
+        vertical_swipe(top_frac=0.22, bottom_frac=0.68, duration_ms=450)
+        vertical_swipe(top_frac=0.22, bottom_frac=0.68, duration_ms=450)
+
+
+def input_text(text: str) -> None:
+    safe = text.replace(' ', '%s')
+    adb('shell', 'input', 'text', safe, check=True)
+    time.sleep(0.4)
+
+
+def read_lifestyle_points(timeout_s: float = 20.0) -> int:
+    deadline = time.monotonic() + timeout_s
+    pat = re.compile(r'Points motivation (\d+)')
+    star_pat = re.compile(r'★\s*(\d+)')
+    while time.monotonic() < deadline:
+        root = dump_ui(timeout_s=min(12.0, deadline - time.monotonic()))
+        for node in iter_nodes(root):
+            rid = node.resource_id
+            if rid.endswith('lifestyle-points-total-text') and node.text:
+                m = star_pat.search(node.text)
+                if m:
+                    return int(m.group(1))
+            if rid.endswith('lifestyle-points-total') and node.desc:
+                m = pat.search(node.desc)
+                if m:
+                    return int(m.group(1))
+        for node in iter_nodes(root):
+            for hay in (node.desc, node.text):
+                if not hay:
+                    continue
+                m = pat.search(hay)
+                if m:
+                    return int(m.group(1))
+                m2 = star_pat.search(hay)
+                if m2:
+                    return int(m2.group(1))
+        time.sleep(0.8)
+    raise RuntimeError('Points motivation introuvables dans la hiérarchie UI')
 
 
 def main() -> int:
@@ -220,7 +455,11 @@ def main() -> int:
         wait_for(text=sys.argv[2], timeout_s=float(sys.argv[3]) if len(sys.argv) > 3 else 45.0)
         return 0
     if cmd == 'wait-contains':
-        wait_for(contains=sys.argv[2], timeout_s=float(sys.argv[3]) if len(sys.argv) > 3 else 45.0)
+        timeout = 45.0
+        if len(sys.argv) > 3 and sys.argv[-1].replace('.', '', 1).isdigit():
+            timeout = float(sys.argv[-1])
+        label = sys.argv[2] if len(sys.argv) <= 3 or not sys.argv[-1].replace('.', '', 1).isdigit() else sys.argv[2]
+        wait_for(contains=label, timeout_s=timeout)
         return 0
     if cmd == 'wait-any':
         labels = sys.argv[2:-1] if len(sys.argv) > 3 and sys.argv[-1].replace('.', '', 1).isdigit() else sys.argv[2:]
@@ -239,15 +478,56 @@ def main() -> int:
         node = wait_for(contains=sys.argv[2])
         tap_node(node)
         return 0
+    if cmd == 'wait-testid':
+        suffix = sys.argv[2]
+        timeout = float(sys.argv[3]) if len(sys.argv) > 3 else 45.0
+        wait_for(resource_id=suffix, timeout_s=timeout)
+        return 0
+    if cmd == 'tap-testid':
+        suffix = sys.argv[2]
+        timeout = 45.0
+        if len(sys.argv) > 3 and sys.argv[3].replace('.', '', 1).isdigit():
+            timeout = float(sys.argv[3])
+        node = wait_for(resource_id=suffix, timeout_s=timeout)
+        tap_node(node)
+        return 0
     if cmd == 'tap-tab':
         tap_tab(sys.argv[2])
         return 0
     if cmd == 'scroll-down':
-        scroll_down()
+        scroll_down_content()
+        return 0
+    if cmd == 'scroll-until-testid':
+        suffix = sys.argv[2]
+        max_swipes = int(sys.argv[3]) if len(sys.argv) > 3 else 8
+        scroll_until_testid(suffix, max_swipes=max_swipes)
+        return 0
+    if cmd == 'input-text':
+        input_text(sys.argv[2])
+        return 0
+    if cmd == 'read-points':
+        pts = read_lifestyle_points(timeout_s=float(sys.argv[2]) if len(sys.argv) > 2 else 20.0)
+        print(pts)
+        return 0
+    if cmd == 'tap-text-if-present':
+        try:
+            node = wait_for(text=sys.argv[2], timeout_s=3.0)
+            tap_node(node)
+        except RuntimeError:
+            return 0
         return 0
     if cmd == 'assert-texts':
         texts = sys.argv[2:]
         assert_texts_present(texts)
+        return 0
+    if cmd == 'assert-habit-hub':
+        timeout = 50.0
+        if len(sys.argv) > 2 and sys.argv[2].replace('.', '', 1).isdigit():
+            timeout = float(sys.argv[2])
+        assert_habit_hub(timeout_s=timeout)
+        return 0
+    if cmd == 'assert-habit-trackers':
+        assert_habit_trackers()
         return 0
     if cmd == 'assert-any':
         texts = sys.argv[2:]

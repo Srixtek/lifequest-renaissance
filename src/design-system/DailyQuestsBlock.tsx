@@ -21,6 +21,11 @@ import { dailyActionLabel, resolveDailyOpenRoute, type DailyOpenRoute } from '..
 import { formatDailyPayoutLine, formatQuestClaimResultMessage } from '../domain/services/questPayoutPreview';
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 import { friendlyDbError } from '../utils/dbErrors';
+import {
+  MasterpieceMissionCardShell,
+  useMasterpieceMissionCardStyles,
+} from './masterpiece/MasterpieceMissionCardShell';
+import { useMasterpieceSemanticTokens } from './masterpiece/semanticTokens';
 
 export type { DailyCategoryTarget, DailyOpenRoute } from '../domain/services/dailyQuestNavigation';
 export { resolveDailyOpenRoute } from '../domain/services/dailyQuestNavigation';
@@ -64,18 +69,31 @@ function MissionCard({
   onOpen: () => void;
 }) {
   const palette = useColors();
-  const styles = useCardStyles();
+  const legacyStyles = useCardStyles();
+  const mpStyles = useMasterpieceMissionCardStyles();
+  const semantic = useMasterpieceSemanticTokens();
+  const styles = LIFESTYLE_PRODUCT ? mpStyles : legacyStyles;
   const t = card.template;
   const badge = badgeTone(palette)[card.state];
+  const badgeColor = LIFESTYLE_PRODUCT
+    ? ({
+        offered: semantic.text.secondary,
+        active: semantic.accent.interactive,
+        ready: semantic.accent.reward,
+        claimed: semantic.feedback.success,
+        failed: semantic.feedback.warning,
+        expired: semantic.text.secondary,
+      }[card.state] ?? semantic.text.secondary)
+    : badge.color;
   const off = card.state === 'expired' || card.state === 'failed';
-  return (
-    <View style={[styles.card, off && styles.cardOff]}>
+  const body = (
+    <>
       <View style={styles.cardHead}>
         <Text style={styles.cardTitle} numberOfLines={2}>
           {t.title}
         </Text>
-        <View style={[styles.badge, { borderColor: badge.color }]}>
-          <Text style={[styles.badgeText, { color: badge.color }]}>{badge.label}</Text>
+        <View style={[styles.badge, { borderColor: badgeColor }]}>
+          <Text style={[styles.badgeText, { color: badgeColor }]}>{badge.label}</Text>
         </View>
       </View>
       <Text style={styles.instruction} numberOfLines={2}>
@@ -91,7 +109,7 @@ function MissionCard({
         <Text style={styles.reward}>
           {card.state === 'claimed'
             ? card.creditedGold && card.creditedGold > 0
-              ? `+${card.creditedGold} or`
+              ? `+${card.creditedGold} ${LIFESTYLE_PRODUCT ? 'pts' : 'or'}`
               : LIFESTYLE_PRODUCT
                 ? 'Terminée (plafond points atteint)'
                 : 'Terminée (plafond or atteint)'
@@ -121,14 +139,22 @@ function MissionCard({
       ) : null}
       {card.state === 'ready' ? (
         <Button
-          label={card.payout && card.payout.totalGold > 0 ? `Réclamer · +${card.payout.totalGold} or` : 'Terminer la mission'}
+          label={
+            card.payout && card.payout.totalGold > 0
+              ? `Réclamer · +${card.payout.totalGold} ${LIFESTYLE_PRODUCT ? 'pts' : 'or'}`
+              : 'Terminer la mission'
+          }
           onPress={onClaim}
           disabled={busy}
           compact
         />
       ) : null}
-    </View>
+    </>
   );
+  if (LIFESTYLE_PRODUCT) {
+    return <MasterpieceMissionCardShell dimmed={off}>{body}</MasterpieceMissionCardShell>;
+  }
+  return <View style={[legacyStyles.card, off && legacyStyles.cardOff]}>{body}</View>;
 }
 
 function useCardStyles() {

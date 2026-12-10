@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Text } from 'react-native';
-import { Body, Button, Field } from './ui';
+import { Body, Button } from './ui';
+import { MasterpieceField } from './masterpiece/MasterpieceField';
 import { spacing, useThemedStyles } from './theme';
 import { getDb } from '../data/db/client';
 import { exportBackup } from '../domain/services/backupService';
@@ -12,14 +13,31 @@ import {
 import { markBackupExportedForAchievements } from '../domain/services/lifestyleAchievementService';
 import { useAppStore } from '../state/appStore';
 import { useRouter } from 'expo-router';
+import { isLifestyleQaGateRestoreEnabled } from '../config/lifestyleQaGate';
+import {
+  rememberQaGateDataSnapshot,
+  rememberQaGateExportUri,
+  rememberQaGatePointsSnapshot,
+} from '../domain/services/lifestyleQaGatePersistence';
+import { LifestyleQaGateRestoreButton } from './LifestyleQaGateRestoreButton';
+import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
+import { useMasterpieceThemedStyles } from './masterpiece/semanticTokens';
 
-export function DataManagementSettingsSection() {
+type Props = { embedded?: boolean };
+
+export function DataManagementSettingsSection({ embedded = false }: Props) {
   const styles = useThemedStyles((colors) => ({
     section: { color: colors.ember, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm },
     err: { color: colors.danger, marginTop: spacing.sm },
     msg: { color: colors.success, marginTop: spacing.sm },
     warn: { color: colors.muted, marginTop: spacing.xs, marginBottom: spacing.sm },
   }));
+  const mpStyles = useMasterpieceThemedStyles((_colors, semantic) => ({
+    err: { color: semantic.feedback.danger, marginTop: spacing.sm },
+    msg: { color: semantic.feedback.success, marginTop: spacing.sm },
+    warn: { color: semantic.text.secondary, marginTop: spacing.xs, marginBottom: spacing.sm },
+  }));
+  const feedback = LIFESTYLE_PRODUCT && embedded ? mpStyles : styles;
   const router = useRouter();
   const clearAfterVoluntaryReset = useAppStore((s) => s.clearAfterVoluntaryReset);
   const recoveryBlocked = useAppStore((s) => s.recoveryBlocked);
@@ -36,6 +54,12 @@ export function DataManagementSettingsSection() {
       const db = await getDb();
       const { uri } = await exportBackup(db);
       await markBackupExportedForAchievements(db);
+      if (isLifestyleQaGateRestoreEnabled()) {
+        await rememberQaGateExportUri(uri);
+        const total = useAppStore.getState().lifestylePointsTotal;
+        await rememberQaGatePointsSnapshot(total);
+        await rememberQaGateDataSnapshot(db);
+      }
       setExportUri(uri);
       setMsg(`Sauvegarde exportée : ${uri}`);
       return true;
@@ -113,30 +137,46 @@ export function DataManagementSettingsSection() {
 
   return (
     <>
-      <Text style={styles.section}>Gestion des données</Text>
+      {!embedded ? <Text style={styles.section}>Gestion des données</Text> : null}
       <Body muted>
         Exporte une sauvegarde avant d’effacer. Pour tout réinitialiser, tape {LIFESTYLE_RESET_CONFIRM_PHRASE} (majuscules
         et accents optionnels).
       </Body>
-      {exportUri ? <Text style={styles.warn}>Dernière export : {exportUri}</Text> : null}
-      <Button label="Exporter une sauvegarde" onPress={runExportPrompt} disabled={busy} compact />
-      <Field
+      {exportUri ? <Text style={feedback.warn}>Dernière export : {exportUri}</Text> : null}
+      <Button
+        label="Exporter une sauvegarde"
+        testID="lifestyle-export-backup"
+        onPress={runExportPrompt}
+        disabled={busy}
+        compact
+      />
+      <MasterpieceField
         value={confirm}
         onChangeText={setConfirm}
         placeholder={LIFESTYLE_RESET_CONFIRM_PHRASE}
         accessibilityLabel="Confirmation réinitialisation"
+        testID="lifestyle-reset-confirm-field"
         autoCapitalize="characters"
         editable={!busy}
       />
       <Button
         label={busy ? 'Réinitialisation…' : 'Effacer définitivement'}
         variant="danger"
+        testID="lifestyle-reset-execute"
         onPress={() => void performReset()}
         disabled={!canReset}
       />
+      <LifestyleQaGateRestoreButton />
       <Button label="Voir les conséquences" variant="ghost" onPress={confirmResetDialog} disabled={busy} compact />
-      {err ? <Text style={styles.err}>{err}</Text> : null}
-      {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+      {err ? <Text style={feedback.err}>{err}</Text> : null}
+      {msg ? (
+        <Text
+          style={feedback.msg}
+          testID={msg.startsWith('Sauvegarde exportée') ? 'lifestyle-backup-export-ack' : undefined}
+        >
+          {msg}
+        </Text>
+      ) : null}
     </>
   );
 }

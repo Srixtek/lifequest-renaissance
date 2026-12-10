@@ -13,6 +13,7 @@ on:
       - v1/lifestyle-04-r2
       - v1/lifestyle-04-r3
       - v1/lifestyle-04-r4
+      - v1/lifestyle-05-masterpiece
     paths-ignore:
       - 'internal/**'
   workflow_dispatch:
@@ -26,8 +27,8 @@ env:
   EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
   INTERNAL_QA_PACKAGE: lifequest.renaissance.internalqa
   INTERNAL_QA_APP_NAME: LifeQuest Internal QA
-  INTERNAL_QA_VERSION_CODE_LIFESTYLE: '1114'
-  INTERNAL_QA_VERSION_NAME_LIFESTYLE: 0.2.0-lifestyle.4-r4-qa
+  INTERNAL_QA_VERSION_CODE_LIFESTYLE: '1115'
+  INTERNAL_QA_VERSION_NAME_LIFESTYLE: 0.2.0-lifestyle.5-masterpiece-qa
   INTERNAL_QA_VERSION_CODE_11F: '1106'
   INTERNAL_QA_VERSION_NAME_11F: 0.2.0-11f-qa
   ANDROID_INTERNAL_PACKAGE: lifequest.renaissance.internalqa
@@ -120,6 +121,20 @@ jobs:
         env:
           JEST_LIFESTYLE_PRODUCT: '1'
 
+      - name: Lifestyle 05 MASTERPIECE tests
+        if: github.ref_name == 'v1/lifestyle-05-masterpiece'
+        run: npm test -- --ci --testPathPatterns=v1-lifestyle-05
+        env:
+          JEST_LIFESTYLE_PRODUCT: '1'
+          EXPO_PUBLIC_LIFESTYLE_QA_RESTORE: '1'
+          EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
+
+      - name: Lifestyle 05 gate M0 bloquant (Jest)
+        if: github.ref_name == 'v1/lifestyle-05-masterpiece'
+        run: npm test -- --ci --testPathPatterns=v1-lifestyle-05-m0-gate
+        env:
+          JEST_LIFESTYLE_PRODUCT: '1'
+
       - name: Apply internal QA overlay (ephemeral, not committed)
         run: |
           node <<'NODE'
@@ -140,7 +155,8 @@ jobs:
             ref === 'v1/lifestyle-04-r' ||
             ref === 'v1/lifestyle-04-r2' ||
             ref === 'v1/lifestyle-04-r3' ||
-            ref === 'v1/lifestyle-04-r4';
+            ref === 'v1/lifestyle-04-r4' ||
+            ref === 'v1/lifestyle-05-masterpiece';
           const versionName = lifestyle
             ? (process.env.INTERNAL_QA_VERSION_NAME_LIFESTYLE || '0.2.0-lifestyle.1-qa')
             : (process.env.INTERNAL_QA_VERSION_NAME_11F || '0.2.0-11f-qa');
@@ -171,6 +187,7 @@ jobs:
         env:
           EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
           EXPO_PUBLIC_LIFESTYLE_PRODUCT: '1'
+          EXPO_PUBLIC_LIFESTYLE_QA_RESTORE: '1'
 
       - name: Verify APK package
         run: |
@@ -319,7 +336,7 @@ jobs:
 
   publish-internal-qa-release:
     needs: [build-internal-apk, emulator-smoke]
-    if: github.ref == 'refs/heads/v1/lifestyle-01' || github.ref == 'refs/heads/v1/lifestyle-02' || github.ref == 'refs/heads/v1/lifestyle-03' || github.ref == 'refs/heads/v1/lifestyle-04' || github.ref == 'refs/heads/v1/lifestyle-04-r' || github.ref == 'refs/heads/v1/lifestyle-04-r2' || github.ref == 'refs/heads/v1/lifestyle-04-r3' || github.ref == 'refs/heads/v1/lifestyle-04-r4'
+    if: github.ref == 'refs/heads/v1/lifestyle-01' || github.ref == 'refs/heads/v1/lifestyle-02' || github.ref == 'refs/heads/v1/lifestyle-03' || github.ref == 'refs/heads/v1/lifestyle-04' || github.ref == 'refs/heads/v1/lifestyle-04-r' || github.ref == 'refs/heads/v1/lifestyle-04-r2' || github.ref == 'refs/heads/v1/lifestyle-04-r3' || github.ref == 'refs/heads/v1/lifestyle-04-r4' || github.ref == 'refs/heads/v1/lifestyle-05-masterpiece'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -365,7 +382,7 @@ jobs:
           APK_NAME="lifequest-internalqa-v${INTERNAL_QA_VERSION_NAME}.apk"
           NOTES="$(mktemp)"
           {
-            echo "Checkpoint **LIFESTYLE 04-R4** — \`${INTERNAL_QA_VERSION_NAME}\`."
+            echo "Checkpoint **LIFESTYLE 05 MASTERPIECE — jalon M1** — \`${INTERNAL_QA_VERSION_NAME}\`."
             echo ""
             echo "| Champ | Valeur |"
             echo "|-------|--------|"
@@ -374,6 +391,14 @@ jobs:
             echo "| versionCode | **${INTERNAL_QA_VERSION_CODE}** |"
             echo "| Signing | Release QA debug |"
             echo "| SQLite | \`lifequest-internal-qa.db\` + seed synthétique |"
+            echo ""
+            echo "### Nouveau (M1 livré)"
+            echo "- Tokens sémantiques **6 thèmes** ; composants Card / Header / MetricTile / FilterChip / Field / ListRow / cartes missions."
+            echo "- Adoption visible **5 onglets** (Accueil, Objectifs, Journal, Bilan, Paramètres) + hub 7 habitudes."
+            echo "- Smoke émulateur **GOAL 1–10** + gate M0 Jest sur ce build."
+            echo ""
+            echo "### Encore hérité R4 (M2+)"
+            echo "- Chronos Accueil profonds, enveloppes **7 trackers** par nature, bilan **SVG** complet, succès/historique étoiles enrichis."
             echo ""
             echo "SHA-256:"
             echo '```'

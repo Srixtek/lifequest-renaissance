@@ -140,6 +140,8 @@ type TabScrollViewProps = {
   contentContainerStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
   scrollRef?: React.RefObject<{ scrollTo: (options: { y: number; animated?: boolean }) => void } | null>;
+  /** testID du ScrollView (smoke émulateur — ex. habit-hub-scroll). */
+  scrollTestID?: string;
 } & Omit<ScrollViewProps, 'children' | 'contentContainerStyle' | 'style'>;
 
 /** Onglets : inset haut fixe hors scroll (barre d’état) + marge bas pour la tab bar. */
@@ -151,6 +153,7 @@ export function TabScrollView({
   contentContainerStyle,
   style,
   scrollRef,
+  scrollTestID,
   ...scrollProps
 }: TabScrollViewProps) {
   const insets = useSafeAreaInsets();
@@ -166,6 +169,7 @@ export function TabScrollView({
     <Screen style={screenPad}>
       {header}
       <ScrollView
+        testID={scrollTestID}
         ref={scrollRef as never}
         style={[{ flex: 1 }, style]}
         contentContainerStyle={[
@@ -197,14 +201,30 @@ export function BrandTitle({ subtitle }: { subtitle?: string }) {
   );
 }
 
-export function Title({ children }: { children: React.ReactNode }) {
+export function Title({ children, testID }: { children: React.ReactNode; testID?: string }) {
   const styles = useUiStyles();
-  return <Text style={styles.title}>{children}</Text>;
+  return (
+    <Text style={styles.title} testID={testID}>
+      {children}
+    </Text>
+  );
 }
 
-export function Body({ children, muted }: { children: React.ReactNode; muted?: boolean }) {
+export function Body({
+  children,
+  muted,
+  testID,
+}: {
+  children: React.ReactNode;
+  muted?: boolean;
+  testID?: string;
+}) {
   const styles = useUiStyles();
-  return <Text style={[styles.body, muted && styles.muted]}>{children}</Text>;
+  return (
+    <Text testID={testID} style={[styles.body, muted && styles.muted]}>
+      {children}
+    </Text>
+  );
 }
 
 export function SectionTitle({ children, accent }: { children: React.ReactNode; accent?: boolean }) {
@@ -218,17 +238,23 @@ export function Button({
   variant = 'primary',
   disabled,
   compact,
+  testID,
+  accessibilityLabel,
 }: {
   label: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'neutral';
   disabled?: boolean;
   compact?: boolean;
+  testID?: string;
+  accessibilityLabel?: string;
 }) {
   const styles = useUiStyles();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      testID={testID}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
@@ -279,14 +305,47 @@ export function SecondaryLink({
   );
 }
 
-export function Field(props: TextInputProps) {
+function syncFieldTextFromNative(
+  onChangeText: TextInputProps['onChangeText'],
+  text: string | undefined,
+): void {
+  if (typeof text === 'string' && onChangeText) {
+    onChangeText(text);
+  }
+}
+
+type FieldProps = TextInputProps & { nativeInputRef?: React.Ref<React.ComponentRef<typeof TextInput>> };
+
+export function Field({
+  onChangeText,
+  onBlur,
+  onChange,
+  onEndEditing,
+  style,
+  nativeInputRef,
+  ...props
+}: FieldProps) {
   const styles = useUiStyles();
   const colors = useColors();
   return (
     <TextInput
+      ref={nativeInputRef}
       placeholderTextColor={colors.muted}
       {...props}
-      style={[styles.input, props.style]}
+      onChangeText={onChangeText}
+      onChange={(e) => {
+        syncFieldTextFromNative(onChangeText, e.nativeEvent.text);
+        onChange?.(e);
+      }}
+      onEndEditing={(e) => {
+        syncFieldTextFromNative(onChangeText, e.nativeEvent.text);
+        onEndEditing?.(e);
+      }}
+      onBlur={(e) => {
+        syncFieldTextFromNative(onChangeText, (e.nativeEvent as { text?: string }).text);
+        onBlur?.(e);
+      }}
+      style={[styles.input, style]}
     />
   );
 }

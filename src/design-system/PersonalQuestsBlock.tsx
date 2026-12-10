@@ -3,6 +3,10 @@ import { Text, View } from 'react-native';
 import { Body, Button, Chip } from './ui';
 import { spacing, useThemedStyles } from './theme';
 import { CollapsibleSection } from './CollapsibleSection';
+import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
+import { MasterpieceCard } from './masterpiece/MasterpieceCard';
+import { MasterpieceFilterChip } from './masterpiece/MasterpieceFilterChip';
+import { MasterpieceListRowContent } from './masterpiece/MasterpieceListRow';
 import { PersonalQuestCreateForm } from './PersonalQuestCreateForm';
 import { getDb } from '../data/db/client';
 import {
@@ -62,9 +66,19 @@ export function PersonalQuestsBlock() {
     <CollapsibleSection title="Quêtes personnelles" hint={`${rows.length}`} open={open} onOpenChange={setOpen}>
       <Body muted>Ponctuelles, récurrentes ou permanentes — même carnet que les quêtes renouvelables.</Body>
       <View style={styles.row}>
-        {FILTERS.map((f) => (
-          <Chip key={f.id} label={f.label} selected={filter === f.id} onPress={() => setFilter(f.id)} />
-        ))}
+        {FILTERS.map((f) =>
+          LIFESTYLE_PRODUCT ? (
+            <MasterpieceFilterChip
+              key={f.id}
+              label={f.label}
+              selected={filter === f.id}
+              onPress={() => setFilter(f.id)}
+              testID={`personal-quest-filter-${f.id}`}
+            />
+          ) : (
+            <Chip key={f.id} label={f.label} selected={filter === f.id} onPress={() => setFilter(f.id)} />
+          ),
+        )}
       </View>
       {msg ? <Body>{msg}</Body> : null}
       <Button
@@ -82,15 +96,19 @@ export function PersonalQuestsBlock() {
           }}
         />
       ) : null}
-      {rows.map(({ definition: d, activeInstance: inst, completedCount }) => (
-        <View key={d.id} style={styles.card}>
-          <Text style={styles.title}>{d.title}</Text>
-          <Body muted>
-            {d.kind} · {d.validationKind} · {d.difficulty}
-            {completedCount > 0 ? ` · ${completedCount} réussite(s)` : ''}
-            {inst ? ` · carte ${inst.status}` : ''}
-            {d.status === 'paused' ? ' · en pause' : ''}
-          </Body>
+      {rows.map(({ definition: d, activeInstance: inst, completedCount }) => {
+        const subtitle = [
+          d.kind,
+          d.validationKind,
+          d.difficulty,
+          completedCount > 0 ? `${completedCount} réussite(s)` : null,
+          inst ? `carte ${inst.status}` : null,
+          d.status === 'paused' ? 'en pause' : null,
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        const body = (
+          <>
           {!inst && d.status === 'active' ? (
             <Button
               label="Activer"
@@ -200,8 +218,24 @@ export function PersonalQuestsBlock() {
               />
             </>
           ) : null}
-        </View>
-      ))}
+          </>
+        );
+        if (LIFESTYLE_PRODUCT) {
+          return (
+            <MasterpieceCard key={d.id}>
+              <MasterpieceListRowContent title={d.title} subtitle={subtitle} />
+              {body}
+            </MasterpieceCard>
+          );
+        }
+        return (
+          <View key={d.id} style={styles.card}>
+            <Text style={styles.title}>{d.title}</Text>
+            <Body muted>{subtitle}</Body>
+            {body}
+          </View>
+        );
+      })}
     </CollapsibleSection>
   );
 }

@@ -1,4 +1,4 @@
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, useGlobalSearchParams, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
@@ -8,6 +8,7 @@ import { useAppStore } from '@/src/state/appStore';
 import { useColors } from '@/src/design-system/theme';
 import { ThemeProvider } from '@/src/design-system/ThemeProvider';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
+import { isOnboardingGateRestoreHold, isQaGateRestoreDeepLinkActive } from '@/src/config/lifestyleQaGate';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -109,6 +110,13 @@ export default function RootLayout() {
   const bootstrap = useAppStore((s) => s.bootstrap);
   const router = useRouter();
   const segments = useSegments();
+  const searchParams = useGlobalSearchParams<{ qaStep?: string | string[]; qaRestore?: string | string[] }>();
+  const qaStepParam = Array.isArray(searchParams.qaStep) ? searchParams.qaStep[0] : searchParams.qaStep;
+  const qaRestoreParam = Array.isArray(searchParams.qaRestore)
+    ? searchParams.qaRestore[0]
+    : searchParams.qaRestore;
+  const qaOnboardingGateRestore =
+    qaStepParam === 'restore' || qaRestoreParam === '1' || isQaGateRestoreDeepLinkActive();
   const colors = useColors();
 
   useEffect(() => {
@@ -125,9 +133,12 @@ export default function RootLayout() {
     if (!profile?.onboardingDone && !inOnboarding) {
       router.replace(LIFESTYLE_PRODUCT ? '/onboarding/lifestyle' : '/onboarding');
     } else if (profile?.onboardingDone && inOnboarding) {
-      router.replace('/(tabs)/camp');
+      // Laisse l’écran gate QA afficher conforme avant navigation (smoke + utilisateur).
+      if (!qaOnboardingGateRestore && !isOnboardingGateRestoreHold()) {
+        router.replace('/(tabs)/camp');
+      }
     }
-  }, [ready, profile, segments, router]);
+  }, [ready, profile, segments, router, qaOnboardingGateRestore]);
 
   const visualQaCaptureBuild = process.env.EXPO_PUBLIC_VISUAL_QA === '1';
   if (!ready && !visualQaCaptureBuild) {
