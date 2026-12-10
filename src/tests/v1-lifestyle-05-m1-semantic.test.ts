@@ -43,4 +43,16 @@ describeIf('LIFESTYLE 05 M1 — tokens sémantiques', () => {
     const journal = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/journal.tsx'), 'utf8');
     expect(journal).toMatch(/MasterpieceFilterChip/);
   });
+
+  test('adoption Paramètres (M1 tranche 3)', () => {
+    const settings = fs.readFileSync(path.join(__dirname, '../../app/settings/index.tsx'), 'utf8');
+    expect(settings).toMatch(/MasterpieceSettingsBlock/);
+    expect(settings).toMatch(/embedded/);
+    expect(settings).toMatch(/lifestyle-settings-scroll/);
+    expect(settings).toMatch(/BackupSettingsSection embedded/);
+    const theme = fs.readFileSync(path.join(__dirname, '../design-system/ThemeAppearanceSection.tsx'), 'utf8');
+    expect(theme).toMatch(/semantic\.accent\.reward/);
+    const backup = fs.readFileSync(path.join(__dirname, '../design-system/BackupSettingsSection.tsx'), 'utf8');
+    expect(backup).toMatch(/testID="lifestyle-backup-export"/);
+  });
 });

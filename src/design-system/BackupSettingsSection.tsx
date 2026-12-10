@@ -17,6 +17,7 @@ import {
 import { useAppStore } from '../state/appStore';
 import { markBackupExportedForAchievements } from '../domain/services/lifestyleAchievementService';
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
+import { useMasterpieceThemedStyles } from './masterpiece/semanticTokens';
 import { isLifestyleQaGateRestoreEnabled } from '../config/lifestyleQaGate';
 import {
   rememberQaGateDataSnapshot,
@@ -24,13 +25,21 @@ import {
   rememberQaGatePointsSnapshot,
 } from '../domain/services/lifestyleQaGatePersistence';
 
-export function BackupSettingsSection() {
+type Props = { embedded?: boolean };
+
+export function BackupSettingsSection({ embedded = false }: Props) {
   const styles = useThemedStyles((colors) => ({
     section: { color: colors.ember, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm },
     msg: { color: colors.success, marginTop: spacing.md },
     warn: { color: colors.ember, marginTop: spacing.sm },
     err: { color: colors.danger, marginTop: spacing.sm },
   }));
+  const mpStyles = useMasterpieceThemedStyles((_colors, semantic) => ({
+    msg: { color: semantic.feedback.success, marginTop: spacing.md },
+    warn: { color: semantic.accent.interactive, marginTop: spacing.sm },
+    err: { color: semantic.feedback.danger, marginTop: spacing.sm },
+  }));
+  const feedback = LIFESTYLE_PRODUCT && embedded ? mpStyles : styles;
 
   const refresh = useAppStore((s) => s.refresh);
   const [msg, setMsg] = useState<string | null>(null);
@@ -97,7 +106,7 @@ export function BackupSettingsSection() {
 
   return (
     <>
-      <Text style={styles.section}>Sauvegardes & intégrité</Text>
+      {!embedded ? <Text style={styles.section}>Sauvegardes & intégrité</Text> : null}
       <Body muted>
         Export `.lqbackup` (manifest v2 + SHA-256). Auto-sauvegardes locales : 7 jours, 4 semaines, 3 pré-migration.
         Données uniquement sur l&apos;appareil.
@@ -110,7 +119,7 @@ export function BackupSettingsSection() {
         </Body>
       ) : null}
       {integrity && !integrity.ok ? (
-        <Text style={styles.warn}>{integrity.issues.map((i) => i.message).join(' · ')}</Text>
+        <Text style={feedback.warn}>{integrity.issues.map((i) => i.message).join(' · ')}</Text>
       ) : null}
 
       {autoSlots.length > 0 ? (
@@ -218,13 +227,13 @@ export function BackupSettingsSection() {
 
       {msg ? (
         <Text
-          style={styles.msg}
+          style={feedback.msg}
           testID={msg.startsWith('Export ') ? 'lifestyle-backup-export-ack' : undefined}
         >
           {msg}
         </Text>
       ) : null}
-      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {err ? <Text style={feedback.err}>{err}</Text> : null}
     </>
   );
 }
