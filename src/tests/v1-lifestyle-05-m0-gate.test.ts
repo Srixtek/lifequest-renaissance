@@ -230,6 +230,24 @@ describeIf('LIFESTYLE 05 — gate M0 renforcé', () => {
     }
   });
 
+  test('5ter. restore gate — efface flag reset volontaire après succès', () => {
+    const src = fs.readFileSync(
+      path.join(__dirname, '../domain/services/lifestyleQaGatePersistence.ts'),
+      'utf8',
+    );
+    expect(src).toMatch(/DELETE FROM story_flags WHERE key = \?.*VOLUNTARY_RESET_FLAG/s);
+  });
+
+  test('5quater. onboarding gate — refresh profil résilient avant camp', () => {
+    const src = fs.readFileSync(
+      path.join(__dirname, '../design-system/useLifestyleQaGateRestore.ts'),
+      'utf8',
+    );
+    expect(src).toMatch(/refreshProfileAfterGateRestore/);
+    expect(src).toMatch(/profile\?\.onboardingDone/);
+    expect(src).toMatch(/setQaGateRestoreDeepLinkActive\(false\)/);
+  });
+
   test('6. bouton gate QA isolé (pas de restauration QA si flag off)', () => {
     process.env.EXPO_PUBLIC_ANDROID_INTERNAL_QA = '1';
     process.env.EXPO_PUBLIC_LIFESTYLE_QA_RESTORE = '0';

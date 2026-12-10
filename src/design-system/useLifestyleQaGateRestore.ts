@@ -4,8 +4,10 @@ import { restoreQaGateLastExport, getQaGateExportUri } from '../domain/services/
 import {
   isLifestyleQaGateRestoreEnabled,
   setOnboardingGateRestoreHold,
+  setQaGateRestoreDeepLinkActive,
 } from '../config/lifestyleQaGate';
 import { isAndroidInternalQaBuild } from '../data/db/dbIdentity';
+import * as profileRepo from '../data/db/repositories/profileRepo';
 import { useAppStore } from '../state/appStore';
 
 export type QaGateRestoreOutcome =
@@ -36,6 +38,21 @@ export function useLifestyleQaGateRestore(fromOnboarding?: boolean) {
   }, [fromOnboarding, refresh]);
 }
 
+/** Rafraîchit le store jusqu’à profil restauré (évite refresh() no-op après invalidation séquence). */
+export async function refreshProfileAfterGateRestore(refresh: () => Promise<void>): Promise<void> {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    await refresh();
+    if (useAppStore.getState().profile?.onboardingDone) return;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  const db = await getDb();
+  const profile = await profileRepo.getProfile(db);
+  if (!profile?.onboardingDone) {
+    throw new Error('Gate QA : profil restauré sans onboardingDone — navigation camp refusée.');
+  }
+  await refresh();
+}
+
 /** Après succès UI onboarding — refresh, délai smoke, puis camp. */
 export async function finishQaGateRestoreFromOnboarding(
   message: string,
@@ -49,8 +66,9 @@ export async function finishQaGateRestoreFromOnboarding(
       const holdMs = isAndroidInternalQaBuild() ? 28000 : 3200;
       await new Promise((resolve) => setTimeout(resolve, holdMs));
     }
-    await refresh();
+    await refreshProfileAfterGateRestore(refresh);
     if (message.includes('conforme')) {
+      setQaGateRestoreDeepLinkActive(false);
       router.replace('/(tabs)/camp');
     }
   } finally {

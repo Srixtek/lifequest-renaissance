@@ -8,6 +8,7 @@ import {
   lifestyleMasterpieceSnapshotsEqual,
   type LifestyleMasterpieceSnapshot,
 } from './lifestyleMasterpieceDataSnapshot';
+import { VOLUNTARY_RESET_FLAG } from './lifestyleDataResetService';
 
 const EXPORT_URI_KEY = 'lifestyle_qa_gate_last_export_uri';
 const STABLE_QA_BACKUP_NAME = 'lifestyle-qa-gate-latest.lqbackup';
@@ -97,6 +98,7 @@ async function restoreQaGateLastExportInner(db: Db): Promise<{ ok: boolean; mess
       message: `Gate QA : snapshot données divergent (points ${after.pointsTotal} vs ${expected.pointsTotal}).`,
     };
   }
+  await db.runAsync(`DELETE FROM story_flags WHERE key = ?`, VOLUNTARY_RESET_FLAG);
   return {
     ok: true,
     message: 'Gate QA : restauration conforme (points, succès, profil, compteurs).',
