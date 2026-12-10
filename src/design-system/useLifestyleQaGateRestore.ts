@@ -1,7 +1,11 @@
 import { useCallback } from 'react';
 import { getDb } from '../data/db/client';
 import { restoreQaGateLastExport, getQaGateExportUri } from '../domain/services/lifestyleQaGatePersistence';
-import { isLifestyleQaGateRestoreEnabled } from '../config/lifestyleQaGate';
+import {
+  isLifestyleQaGateRestoreEnabled,
+  setOnboardingGateRestoreHold,
+} from '../config/lifestyleQaGate';
+import { isAndroidInternalQaBuild } from '../data/db/dbIdentity';
 import { useAppStore } from '../state/appStore';
 
 export type QaGateRestoreOutcome =
@@ -38,10 +42,18 @@ export async function finishQaGateRestoreFromOnboarding(
   refresh: () => Promise<void>,
   router: { replace: (href: string) => void },
 ): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 600));
-  await refresh();
-  if (message.includes('conforme')) {
-    await new Promise((resolve) => setTimeout(resolve, 3200));
-    router.replace('/(tabs)/camp');
+  setOnboardingGateRestoreHold(true);
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    if (message.includes('conforme')) {
+      const holdMs = isAndroidInternalQaBuild() ? 20000 : 3200;
+      await new Promise((resolve) => setTimeout(resolve, holdMs));
+    }
+    await refresh();
+    if (message.includes('conforme')) {
+      router.replace('/(tabs)/camp');
+    }
+  } finally {
+    setOnboardingGateRestoreHold(false);
   }
 }

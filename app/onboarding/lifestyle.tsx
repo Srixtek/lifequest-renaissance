@@ -20,6 +20,7 @@ import { useAppStore } from '@/src/state/appStore';
 import { secureRestoreFromUri, validateBackupOnStaging, parseBackupFile } from '@/src/domain/services/secureRestoreService';
 import { isAndroidInternalQaBuild } from '@/src/data/db/dbIdentity';
 import { isLifestyleQaGateRestoreEnabled } from '@/src/config/lifestyleQaGate';
+import { wasVoluntaryReset } from '@/src/domain/services/lifestyleDataResetService';
 import { LifestyleQaGateRestoreButton } from '@/src/design-system/LifestyleQaGateRestoreButton';
 import {
   finishQaGateRestoreFromOnboarding,
@@ -63,10 +64,18 @@ export default function LifestyleOnboardingScreen() {
   }));
   const runQaGateRestore = useLifestyleQaGateRestore(true);
   const qaGateAutoRan = useRef(false);
-  const shouldAutoQaGateRestore =
-    isLifestyleQaGateRestoreEnabled() && (qaRestoreParam === '1' || qaStepParam === 'restore');
-
   const [step, setStep] = useState(initialOnboardingStep);
+  const [afterVoluntaryReset, setAfterVoluntaryReset] = useState(false);
+
+  useEffect(() => {
+    void getDb().then(async (db) => setAfterVoluntaryReset(await wasVoluntaryReset(db)));
+  }, []);
+
+  const shouldAutoQaGateRestore =
+    isLifestyleQaGateRestoreEnabled() &&
+    (qaRestoreParam === '1' ||
+      qaStepParam === 'restore' ||
+      (afterVoluntaryReset && step === 2));
   const [pseudo, setPseudo] = useState('');
   const [dayStartHour, setDayStartHour] = useState('4');
   const [selected, setSelected] = useState<string[]>([...LIFESTYLE_ONBOARDING_HABIT_TEMPLATE_IDS]);
@@ -254,8 +263,8 @@ export default function LifestyleOnboardingScreen() {
         ) : null}
 
         {step === 2 ? (
-          <>
-            <Title testID="lifestyle-onboarding-restore-step">Apparence & sauvegarde</Title>
+          <View testID="lifestyle-onboarding-restore-step">
+            <Title>Apparence & sauvegarde</Title>
             {gateRestoreMsg ? (
               <Text
                 style={styles.gateOk}
@@ -284,7 +293,7 @@ export default function LifestyleOnboardingScreen() {
             <Body muted>Tu peux restaurer une sauvegarde .lqbackup maintenant ou plus tard dans Paramètres.</Body>
             <Button label="Restaurer une sauvegarde" onPress={() => void pickRestore()} disabled={busy} compact />
             {restoreMsg ? <Body muted>{restoreMsg}</Body> : null}
-          </>
+          </View>
         ) : null}
 
         {error ? <Text style={styles.err}>{error}</Text> : null}

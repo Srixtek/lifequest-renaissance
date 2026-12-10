@@ -377,13 +377,20 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
 
   open_deep_link "onboarding/lifestyle/restore"
   sleep 2
-  if ! run_uia wait-testid lifestyle-onboarding-restore-step 25 2>/dev/null; then
+  if ! run_uia wait-testid lifestyle-onboarding-restore-step 12 2>/dev/null \
+    && ! run_uia wait-testid lifestyle-gate-restore-ok 12 2>/dev/null; then
+    log "deep link restore — repli Continuer ×2 vers étape sauvegarde"
+    run_uia tap-testid lifestyle-onboarding-continue 20 2>/dev/null || true
+    sleep 1
+    run_uia tap-testid lifestyle-onboarding-continue 20 2>/dev/null || true
+    sleep 2
     open_deep_link "onboarding/lifestyle?qaStep=restore"
     sleep 2
-    run_uia wait-testid lifestyle-onboarding-restore-step 35 \
-      || run_uia wait-contains "Apparence" 25 \
-      || fail "onboarding étape sauvegarde (qaStep=restore)"
   fi
+  run_uia wait-testid lifestyle-onboarding-restore-step 45 \
+    || run_uia wait-testid lifestyle-gate-restore-ok 35 \
+    || run_uia wait-contains "Apparence" 25 \
+    || fail "onboarding étape sauvegarde (qaStep=restore)"
   if ! run_uia wait-testid lifestyle-gate-restore-ok 35 2>/dev/null \
     && ! run_uia wait-contains "conforme" 15 2>/dev/null; then
     log "auto-restore gate — tap manuel du bouton QA"

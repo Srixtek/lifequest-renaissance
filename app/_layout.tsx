@@ -8,6 +8,7 @@ import { useAppStore } from '@/src/state/appStore';
 import { useColors } from '@/src/design-system/theme';
 import { ThemeProvider } from '@/src/design-system/ThemeProvider';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
+import { isOnboardingGateRestoreHold } from '@/src/config/lifestyleQaGate';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -132,7 +133,7 @@ export default function RootLayout() {
       router.replace(LIFESTYLE_PRODUCT ? '/onboarding/lifestyle' : '/onboarding');
     } else if (profile?.onboardingDone && inOnboarding) {
       // Laisse l’écran gate QA afficher conforme avant navigation (smoke + utilisateur).
-      if (!qaOnboardingGateRestore) {
+      if (!qaOnboardingGateRestore && !isOnboardingGateRestoreHold()) {
         router.replace('/(tabs)/camp');
       }
     }
