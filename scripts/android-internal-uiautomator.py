@@ -359,9 +359,40 @@ def tap_tab(suffix: str) -> None:
     time.sleep(2.0)
 
 
+SCROLL_VIEW_MARKERS = (
+    'habit-hub-scroll',
+    'lifestyle-settings-scroll',
+)
+
+
+def _swipe_within_bounds(bounds: tuple[int, int, int, int], *, duration_ms: int = 450) -> None:
+    x1, y1, x2, y2 = bounds
+    x = (x1 + x2) // 2
+    y_from = y2 - max(24, (y2 - y1) // 5)
+    y_to = y1 + max(24, (y2 - y1) // 5)
+    adb('shell', 'input', 'swipe', str(x), str(y_from), str(x), str(y_to), str(duration_ms), check=True)
+    time.sleep(0.9)
+
+
 def scroll_down() -> None:
     """Scroll vertical (camp / quêtes dans TabScrollView)."""
     vertical_swipe(top_frac=0.28, bottom_frac=0.78, duration_ms=380)
+
+
+def scroll_down_named_scroll_view() -> bool:
+    """Swipe dans un ScrollView repéré par testID (hub habits, Paramètres Lifestyle)."""
+    root = dump_ui(timeout_s=8.0)
+    for node in iter_nodes(root):
+        rid = node.resource_id
+        if any(marker in rid for marker in SCROLL_VIEW_MARKERS):
+            _swipe_within_bounds(node.bounds)
+            return True
+    return False
+
+
+def scroll_down_content() -> None:
+    if not scroll_down_named_scroll_view():
+        scroll_down()
 
 
 def scroll_until_testid(suffix: str, max_swipes: int = 8) -> None:
@@ -370,28 +401,14 @@ def scroll_until_testid(suffix: str, max_swipes: int = 8) -> None:
         root = dump_ui(timeout_s=10.0)
         if find_node(root, resource_id=suffix):
             return
-        scroll_down()
+        scroll_down_content()
         time.sleep(0.6)
     raise RuntimeError(f'testID {suffix} introuvable après {max_swipes} scroll(s)')
 
 
 def scroll_down_habits() -> None:
     """Scroll contenu Habitudes — zone scrollable hub (résolution-agnostique)."""
-    root = dump_ui(timeout_s=8.0)
-    target_bounds: tuple[int, int, int, int] | None = None
-    for node in iter_nodes(root):
-        rid = node.resource_id
-        if 'habit-hub-scroll' in rid:
-            target_bounds = node.bounds
-            break
-    if target_bounds:
-        x1, y1, x2, y2 = target_bounds
-        x = (x1 + x2) // 2
-        y_from = y2 - max(24, (y2 - y1) // 5)
-        y_to = y1 + max(24, (y2 - y1) // 5)
-        adb('shell', 'input', 'swipe', str(x), str(y_from), str(x), str(y_to), '450', check=True)
-        time.sleep(0.9)
-    else:
+    if not scroll_down_named_scroll_view():
         vertical_swipe(top_frac=0.22, bottom_frac=0.68, duration_ms=450)
         vertical_swipe(top_frac=0.22, bottom_frac=0.68, duration_ms=450)
 
@@ -478,7 +495,7 @@ def main() -> int:
         tap_tab(sys.argv[2])
         return 0
     if cmd == 'scroll-down':
-        scroll_down()
+        scroll_down_content()
         return 0
     if cmd == 'scroll-until-testid':
         suffix = sys.argv[2]
