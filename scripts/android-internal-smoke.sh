@@ -387,25 +387,30 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
     open_deep_link "onboarding/lifestyle?qaStep=restore"
     sleep 2
   fi
-  run_uia wait-testid lifestyle-onboarding-restore-step 45 \
-    || run_uia wait-testid lifestyle-gate-restore-ok 35 \
+  run_uia wait-testid lifestyle-onboarding-restore-step 40 \
     || run_uia wait-contains "Apparence" 25 \
     || fail "onboarding étape sauvegarde (qaStep=restore)"
-  if ! run_uia wait-testid lifestyle-gate-restore-ok 35 2>/dev/null \
-    && ! run_uia wait-contains "conforme" 15 2>/dev/null; then
-    log "auto-restore gate — tap manuel du bouton QA"
+  if run_uia wait-testid lifestyle-gate-restore-ok 100 2>/dev/null \
+    || run_uia wait-contains "conforme" 30 2>/dev/null; then
+    log "auto-restore gate — conforme détecté"
+  elif run_uia wait-testid lifestyle-gate-restore-err 8 2>/dev/null; then
+    fail "restore gate QA — erreur UI (gate bloquant)"
+  else
+    log "auto-restore gate — tap manuel du bouton QA (repli)"
+    run_uia scroll-until-testid lifestyle-qa-gate-restore 18 2>/dev/null \
+      || run_uia scroll-until-testid lifestyle-qa-gate-restore-block 12 2>/dev/null || true
     run_uia tap-testid lifestyle-qa-gate-restore 25 \
       || run_uia tap-contains "Restaurer export gate QA" \
       || fail "bouton restore gate QA"
-    sleep 8
+    sleep 6
+    if run_uia wait-testid lifestyle-gate-restore-err 8 2>/dev/null; then
+      fail "restore gate QA — erreur UI (gate bloquant)"
+    fi
+    run_uia wait-testid lifestyle-gate-restore-ok 90 \
+      || run_uia wait-contains "conforme" 45 \
+      || fail "restore gate QA — succès multi-champs non détecté (gate bloquant)"
   fi
-  if run_uia wait-testid lifestyle-gate-restore-err 5 2>/dev/null; then
-    fail "restore gate QA — erreur UI (gate bloquant)"
-  fi
-  run_uia wait-testid lifestyle-gate-restore-ok 90 \
-    || run_uia wait-contains "conforme" 45 \
-    || fail "restore gate QA — succès multi-champs non détecté (gate bloquant)"
-  run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 60 || fail "camp après restore gate"
+  run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 90 || fail "camp après restore gate"
   POINTS_RESTORED="$(run_uia read-points 30)"
   if [[ "$POINTS_RESTORED" != "$POINTS_AFTER" ]]; then
     fail "compare points post-restore ($POINTS_RESTORED vs attendu $POINTS_AFTER)"

@@ -65,17 +65,6 @@ export default function LifestyleOnboardingScreen() {
   const runQaGateRestore = useLifestyleQaGateRestore(true);
   const qaGateAutoRan = useRef(false);
   const [step, setStep] = useState(initialOnboardingStep);
-  const [afterVoluntaryReset, setAfterVoluntaryReset] = useState(false);
-
-  useEffect(() => {
-    void getDb().then(async (db) => setAfterVoluntaryReset(await wasVoluntaryReset(db)));
-  }, []);
-
-  const shouldAutoQaGateRestore =
-    isLifestyleQaGateRestoreEnabled() &&
-    (qaRestoreParam === '1' ||
-      qaStepParam === 'restore' ||
-      (afterVoluntaryReset && step === 2));
   const [pseudo, setPseudo] = useState('');
   const [dayStartHour, setDayStartHour] = useState('4');
   const [selected, setSelected] = useState<string[]>([...LIFESTYLE_ONBOARDING_HABIT_TEMPLATE_IDS]);
@@ -101,7 +90,6 @@ export default function LifestyleOnboardingScreen() {
   };
 
   const goToRestoreStep = useCallback(() => {
-    if (!isLifestyleQaGateRestoreEnabled()) return;
     setStep(2);
   }, []);
 
@@ -132,9 +120,14 @@ export default function LifestyleOnboardingScreen() {
   }, [goToRestoreStep, router]);
 
   useEffect(() => {
-    if (!shouldAutoQaGateRestore || step !== 2 || qaGateAutoRan.current) return;
-    qaGateAutoRan.current = true;
+    if (step !== 2 || qaGateAutoRan.current || !isLifestyleQaGateRestoreEnabled()) return;
     void (async () => {
+      const db = await getDb();
+      const voluntary = await wasVoluntaryReset(db);
+      const shouldRun =
+        qaRestoreParam === '1' || qaStepParam === 'restore' || voluntary;
+      if (!shouldRun || qaGateAutoRan.current) return;
+      qaGateAutoRan.current = true;
       await new Promise((resolve) => setTimeout(resolve, 700));
       setGateRestoreErr(null);
       setGateRestoreMsg(null);
@@ -150,7 +143,7 @@ export default function LifestyleOnboardingScreen() {
         setGateRestoreErr(e instanceof Error ? e.message : 'Restauration gate impossible');
       }
     })();
-  }, [shouldAutoQaGateRestore, step, runQaGateRestore, refresh, router]);
+  }, [step, qaRestoreParam, qaStepParam, runQaGateRestore, refresh, router]);
 
   const finish = async () => {
     if (recoveryBlocked) {
@@ -285,9 +278,6 @@ export default function LifestyleOnboardingScreen() {
                 {gateRestoreErr}
               </Text>
             ) : null}
-            {isLifestyleQaGateRestoreEnabled() ? (
-              <LifestyleQaGateRestoreButton fromOnboarding />
-            ) : null}
             <ThemeAppearanceSection />
             <FeedbackPrefsSection />
             <Body muted>Tu peux restaurer une sauvegarde .lqbackup maintenant ou plus tard dans Paramètres.</Body>
@@ -299,6 +289,11 @@ export default function LifestyleOnboardingScreen() {
         {error ? <Text style={styles.err}>{error}</Text> : null}
       </ScrollView>
       <View style={{ paddingBottom: Math.max(insets.bottom, spacing.md) }}>
+        {step === 2 && isLifestyleQaGateRestoreEnabled() ? (
+          <View testID="lifestyle-qa-gate-restore-block">
+            <LifestyleQaGateRestoreButton fromOnboarding />
+          </View>
+        ) : null}
         {step < 2 ? (
           <Button
             label="Continuer"
