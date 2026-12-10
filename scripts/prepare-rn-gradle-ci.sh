@@ -59,42 +59,64 @@ gradle_init_args() {
   fi
 }
 
-fetch_kotlin_jvm_artifacts() {
-  local ver="${1:-2.2.0}"
-  local portal_base="https://plugins.gradle.org/m2/org/jetbrains/kotlin/jvm/org.jetbrains.kotlin.jvm.gradle.plugin"
-  local mc_base="https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/${ver}"
-  curl -fsSL "$portal_base/$ver/org.jetbrains.kotlin.jvm.gradle.plugin-$ver.pom" -o "/tmp/kotlin-jvm-${ver}.pom"
-  curl -fsSL "$portal_base/$ver/org.jetbrains.kotlin.jvm.gradle.plugin-$ver.jar" -o "/tmp/kotlin-jvm-${ver}.jar"
-  curl -fsSL "$mc_base/kotlin-gradle-plugin-${ver}.pom" -o "/tmp/kotlin-gradle-plugin-${ver}.pom"
-  curl -fsSL "$mc_base/kotlin-gradle-plugin-${ver}.jar" -o "/tmp/kotlin-gradle-plugin-${ver}.jar"
+curl_http_get() {
+  local url="$1"
+  local out="$2"
+  curl -sS -o "$out" -w '%{http_code}' "$url" 2>/dev/null || echo "000"
 }
 
-ensure_kotlin_jvm_plugin() {
+# Portal plugin markers expose a POM only (no .jar at plugins.gradle.org/m2/...).
+fetch_kotlin_jvm_artifacts() {
   local ver="${1:-2.2.0}"
-  local attempt
-  for attempt in 1 2 3 4 5; do
-    if fetch_kotlin_jvm_artifacts "$ver"; then
-      echo "kotlin-jvm plugin $ver artifacts reachable (portal + maven central)"
-      return 0
-    fi
-    echo "kotlin-jvm $ver warmup attempt $attempt failed, retrying..." >&2
-    sleep $((attempt * 5))
-  done
+  local portal_pom="https://plugins.gradle.org/m2/org/jetbrains/kotlin/jvm/org.jetbrains.kotlin.jvm.gradle.plugin/${ver}/org.jetbrains.kotlin.jvm.gradle.plugin-${ver}.pom"
+  local mc_pom="https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/${ver}/kotlin-gradle-plugin-${ver}.pom"
+  local code
+  code="$(curl_http_get "$portal_pom" "/tmp/kotlin-jvm-${ver}.pom")"
+  if [[ "$code" == "200" ]]; then
+    echo "kotlin-jvm plugin $ver portal POM reachable"
+    curl_http_get "$mc_pom" "/tmp/kotlin-gradle-plugin-${ver}.pom" >/dev/null || true
+    return 0
+  fi
+  if [[ "$code" == "429" ]]; then
+    echo "kotlin-jvm portal POM rate-limited (429)" >&2
+    return 2
+  fi
+  echo "kotlin-jvm portal POM HTTP $code (expected 200)" >&2
   return 1
 }
 
-warm_rn_composite_build() {
+# Best-effort DNS/cache warmup — must not fail CI when portal flakes (Gradle may still resolve).
+ensure_kotlin_jvm_plugin() {
   local ver="${1:-2.2.0}"
+  local attempt
+  for attempt in 1 2 3; do
+    local rc=0
+    fetch_kotlin_jvm_artifacts "$ver" || rc=$?
+    if [[ "$rc" -eq 0 ]]; then
+      return 0
+    fi
+    if [[ "$rc" -eq 2 ]]; then
+      local wait_s=$((attempt * 20))
+      echo "kotlin-jvm $ver prefetch 429 — backing off ${wait_s}s" >&2
+      sleep "$wait_s"
+    else
+      sleep $((attempt * 8))
+    fi
+  done
+  echo "WARN: kotlin-jvm $ver prefetch best-effort failed; continuing to Gradle warmup" >&2
+  return 0
+}
+
+warm_rn_composite_build() {
   local plugin_root="$ROOT/node_modules/@react-native/gradle-plugin"
   if [[ ! -x "$plugin_root/gradlew" ]]; then
-    echo "Missing $plugin_root/gradlew" >&2
-    return 1
+    echo "WARN: missing $plugin_root/gradlew — skip composite warmup" >&2
+    return 0
   fi
   # shellcheck disable=SC2207
   local init_args=($(gradle_init_args))
   local attempt
-  for attempt in 1 2 3 4 5; do
-    ensure_kotlin_jvm_plugin "$ver" || true
+  for attempt in 1 2 3; do
     if (
       cd "$plugin_root"
       ./gradlew help --no-daemon -q "${init_args[@]}" </dev/null
@@ -103,9 +125,10 @@ warm_rn_composite_build() {
       return 0
     fi
     echo "RN gradle-plugin composite warmup attempt $attempt failed" >&2
-    sleep $((attempt * 8))
+    sleep $((attempt * 12))
   done
-  return 1
+  echo "WARN: composite gradlew help failed; assembleRelease may still succeed" >&2
+  return 0
 }
 
 # Optional JDK toolchain provisioning; not required when the runner already has a JDK (GHA).
@@ -126,7 +149,7 @@ if [[ "${GITHUB_ACTIONS:-}" == "true" && "${GRADLE_KEEP_FOOJAY:-}" != "1" ]]; th
   strip_foojay_plugin
   KOTLIN_PIN="${GRADLE_KOTLIN_JVM_PIN:-2.2.0}"
   ensure_kotlin_jvm_plugin "$KOTLIN_PIN"
-  warm_rn_composite_build "$KOTLIN_PIN"
+  warm_rn_composite_build
   exit 0
 fi
 
