@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as FileSystem from 'expo-file-system/legacy';
 import type { Db } from '../../data/db/client';
+import { isAndroidInternalQaBuild } from '../../data/db/dbIdentity';
 import { secureRestoreFromUri } from './secureRestoreService';
 import {
   buildLifestyleMasterpieceSnapshot,
@@ -8,11 +10,25 @@ import {
 } from './lifestyleMasterpieceDataSnapshot';
 
 const EXPORT_URI_KEY = 'lifestyle_qa_gate_last_export_uri';
+const STABLE_QA_BACKUP_NAME = 'lifestyle-qa-gate-latest.lqbackup';
 const POINTS_SNAPSHOT_KEY = 'lifestyle_qa_gate_points_snapshot';
 const DATA_SNAPSHOT_KEY = 'lifestyle_qa_gate_data_snapshot_v1';
 
 export async function rememberQaGateExportUri(uri: string): Promise<void> {
-  await AsyncStorage.setItem(EXPORT_URI_KEY, uri);
+  let stored = uri;
+  if (isAndroidInternalQaBuild()) {
+    const dir = FileSystem.documentDirectory;
+    if (dir) {
+      const stable = `${dir}${STABLE_QA_BACKUP_NAME}`;
+      try {
+        await FileSystem.copyAsync({ from: uri, to: stable });
+        stored = stable;
+      } catch {
+        stored = uri;
+      }
+    }
+  }
+  await AsyncStorage.setItem(EXPORT_URI_KEY, stored);
 }
 
 export async function getQaGateExportUri(): Promise<string | null> {
@@ -48,25 +64,29 @@ export async function getQaGateDataSnapshot(): Promise<LifestyleMasterpieceSnaps
 export async function restoreQaGateLastExport(db: Db): Promise<{ ok: boolean; message: string }> {
   const uri = await getQaGateExportUri();
   if (!uri) {
-    return { ok: false, message: 'Aucune export mémorisée pour le gate QA.' };
+    return { ok: false, message: 'Gate QA : aucune export mémorisée — exportez depuis Paramètres.' };
+  }
+  const info = await FileSystem.getInfoAsync(uri);
+  if (!info.exists) {
+    return { ok: false, message: 'Gate QA : fichier export introuvable sur l’appareil.' };
   }
   const expected = await getQaGateDataSnapshot();
+  if (!expected) {
+    return { ok: false, message: 'Gate QA : snapshot export manquant — réexportez depuis Paramètres.' };
+  }
   const result = await secureRestoreFromUri(db, uri);
   if (!result.ok) {
     return result;
   }
-  if (expected) {
-    const after = await buildLifestyleMasterpieceSnapshot(db);
-    if (!lifestyleMasterpieceSnapshotsEqual(expected, after)) {
-      return {
-        ok: false,
-        message: `Gate QA : snapshot données divergent (points ${after.pointsTotal} vs ${expected.pointsTotal}).`,
-      };
-    }
+  const after = await buildLifestyleMasterpieceSnapshot(db);
+  if (!lifestyleMasterpieceSnapshotsEqual(expected, after)) {
     return {
-      ok: true,
-      message: 'Gate QA : restauration conforme (points, succès, profil, compteurs).',
+      ok: false,
+      message: `Gate QA : snapshot données divergent (points ${after.pointsTotal} vs ${expected.pointsTotal}).`,
     };
   }
-  return result;
+  return {
+    ok: true,
+    message: 'Gate QA : restauration conforme (points, succès, profil, compteurs).',
+  };
 }

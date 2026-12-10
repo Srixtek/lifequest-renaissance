@@ -35,7 +35,11 @@ const TEMPLATE_TO_CATEGORY: Record<string, string> = {
 export default function LifestyleOnboardingScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { qaStep } = useLocalSearchParams<{ qaStep?: string }>();
+  const params = useLocalSearchParams<{ qaStep?: string; qaRestore?: string }>();
+  const qaStepParam = Array.isArray(params.qaStep) ? params.qaStep[0] : params.qaStep;
+  const qaRestoreParam = Array.isArray(params.qaRestore) ? params.qaRestore[0] : params.qaRestore;
+  const initialOnboardingStep =
+    isLifestyleQaGateRestoreEnabled() && qaStepParam === 'restore' ? 2 : 0;
   const refresh = useAppStore((s) => s.refresh);
   const recoveryBlocked = useAppStore((s) => s.recoveryBlocked);
   const styles = useThemedStyles((colors) => ({
@@ -53,7 +57,7 @@ export default function LifestyleOnboardingScreen() {
     err: { ...typography.caption, color: colors.danger, marginTop: spacing.sm },
   }));
 
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(initialOnboardingStep);
   const [pseudo, setPseudo] = useState('');
   const [dayStartHour, setDayStartHour] = useState('4');
   const [selected, setSelected] = useState<string[]>([...LIFESTYLE_ONBOARDING_HABIT_TEMPLATE_IDS]);
@@ -77,10 +81,10 @@ export default function LifestyleOnboardingScreen() {
   };
 
   useEffect(() => {
-    if (isLifestyleQaGateRestoreEnabled() && qaStep === 'restore') {
+    if (isLifestyleQaGateRestoreEnabled() && qaStepParam === 'restore') {
       setStep(2);
     }
-  }, [qaStep]);
+  }, [qaStepParam]);
 
   const finish = async () => {
     if (recoveryBlocked) {
@@ -194,7 +198,12 @@ export default function LifestyleOnboardingScreen() {
         {step === 2 ? (
           <>
             <Title testID="lifestyle-onboarding-restore-step">Apparence & sauvegarde</Title>
-            {isLifestyleQaGateRestoreEnabled() ? <LifestyleQaGateRestoreButton fromOnboarding /> : null}
+            {isLifestyleQaGateRestoreEnabled() ? (
+              <LifestyleQaGateRestoreButton
+                fromOnboarding
+                autoRun={qaRestoreParam === '1'}
+              />
+            ) : null}
             <ThemeAppearanceSection />
             <FeedbackPrefsSection />
             <Body muted>Tu peux restaurer une sauvegarde .lqbackup maintenant ou plus tard dans Paramètres.</Body>

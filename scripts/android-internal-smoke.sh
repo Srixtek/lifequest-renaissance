@@ -375,27 +375,18 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/16-m0-onboarding.png"
   goal 9 PASS "reset Paramètres (sans pm clear) → onboarding"
 
-  open_deep_link "onboarding/lifestyle?qaStep=restore"
-  sleep 3
-  if ! run_uia wait-testid lifestyle-onboarding-restore-step 20 2>/dev/null; then
-    log "deep link qaStep=restore absent — navigation Continuer ×2"
-    run_uia tap-testid lifestyle-onboarding-continue 25 || run_uia tap-contains "Continuer" || fail "onboarding étape 1"
-    sleep 1
-    for _ in 1 2 3; do run_uia scroll-down 2>/dev/null || true; done
-    run_uia tap-testid lifestyle-onboarding-continue 25 || run_uia tap-contains "Continuer" || fail "onboarding étape 2"
-    sleep 2
-    run_uia wait-testid lifestyle-onboarding-restore-step 30 \
-      || run_uia wait-contains "Apparence" 30 \
-      || fail "onboarding étape sauvegarde"
+  open_deep_link "onboarding/lifestyle?qaStep=restore&qaRestore=1"
+  sleep 4
+  run_uia wait-testid lifestyle-onboarding-restore-step 45 \
+    || run_uia wait-contains "Apparence" 45 \
+    || fail "onboarding étape sauvegarde (qaStep=restore)"
+  if run_uia wait-testid lifestyle-gate-restore-err 8 2>/dev/null; then
+    fail "restore gate QA — erreur UI (gate bloquant)"
   fi
-  run_uia scroll-until-testid lifestyle-qa-gate-restore 14 2>/dev/null \
-    || { for _ in 1 2 3 4 5 6; do run_uia scroll-down 2>/dev/null || true; done; }
-  run_uia tap-testid lifestyle-qa-gate-restore 25 || run_uia tap-contains "Restaurer export gate QA" || fail "bouton restore gate QA"
-  sleep 8
-  run_uia wait-testid lifestyle-gate-restore-ok 90 \
-    || run_uia wait-contains "conforme" 90 \
+  run_uia wait-testid lifestyle-gate-restore-ok 120 \
+    || run_uia wait-contains "conforme" 30 \
     || fail "restore gate QA — succès multi-champs non détecté (gate bloquant)"
-  run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 45 || fail "camp après restore gate"
+  run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 60 || fail "camp après restore gate"
   POINTS_RESTORED="$(run_uia read-points 30)"
   if [[ "$POINTS_RESTORED" != "$POINTS_AFTER" ]]; then
     fail "compare points post-restore ($POINTS_RESTORED vs attendu $POINTS_AFTER)"
