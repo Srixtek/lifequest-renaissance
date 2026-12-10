@@ -21,6 +21,10 @@ import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import { SecondaryLink } from '@/src/design-system/ui';
 import { MasterpieceFilterChip } from '@/src/design-system/masterpiece/MasterpieceFilterChip';
 import { MasterpieceMetricTile } from '@/src/design-system/masterpiece/MasterpieceMetricTile';
+import {
+  useMasterpieceSemanticTokens,
+  useMasterpieceThemedStyles,
+} from '@/src/design-system/masterpiece/semanticTokens';
 import { getDb } from '@/src/data/db/client';
 import { HABIT_CATEGORIES, HABIT_CATEGORY_BY_ID } from '@/src/data/content/habitCategories';
 import type { HabitCategoryId } from '@/src/domain/models/types';
@@ -104,7 +108,49 @@ export default function StatsScreen() {
   actionTitle: { color: colors.ink, fontWeight: '600' },
 }));
 
+  const mpStyles = useMasterpieceThemedStyles((colors, semantic) => ({
+    kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
+    kpiTile: {
+      width: '48%',
+      minHeight: 72,
+      padding: spacing.sm,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: semantic.border.subtle,
+      backgroundColor: semantic.surface.canvas,
+    },
+    kpiTilePressed: { opacity: 0.88 },
+    kpiTileLabel: { color: semantic.text.secondary, fontSize: 11, fontWeight: '600' },
+    kpiTileMetric: { color: semantic.text.primary, fontWeight: '700', marginTop: 4, fontSize: 15 },
+    kpiTileHint: { color: semantic.text.secondary, fontSize: 10, marginTop: 2 },
+    section: { color: semantic.accent.interactive, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm },
+    chipRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.sm },
+    card: {
+      marginTop: spacing.sm,
+      padding: spacing.md,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: semantic.border.subtle,
+      backgroundColor: semantic.surface.elevated,
+    },
+    cardTitle: { color: semantic.text.primary, fontWeight: '700', marginBottom: 4 },
+    kpiRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
+    kpiVal: {
+      color: semantic.text.primary,
+      fontWeight: '700',
+      flexShrink: 1,
+      textAlign: 'right',
+      maxWidth: '58%',
+    },
+    actionRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm, alignItems: 'flex-start' },
+    actionSym: { fontSize: 18 },
+    actionTitle: { color: semantic.text.primary, fontWeight: '600' },
+  }));
+
+  const s = LIFESTYLE_PRODUCT ? mpStyles : styles;
+
   const palette = useColors();
+  const semantic = useMasterpieceSemanticTokens();
   const goals = useAppStore((s) => s.goals);
   const today = useAppStore((s) => s.today);
   const initialYm = parseYearMonth(today);
@@ -130,8 +176,8 @@ export default function StatsScreen() {
 
   const accent = useMemo(() => {
     if (categoryFilter) return HABIT_CATEGORY_BY_ID[categoryFilter].color;
-    return palette.ember;
-  }, [categoryFilter, palette.ember]);
+    return LIFESTYLE_PRODUCT ? semantic.accent.interactive : palette.ember;
+  }, [categoryFilter, palette.ember, semantic.accent.interactive]);
 
   const periodAnchor = useMemo(
     () => bilanPeriodAnchor(period, monthYear, month, selectedDate),
@@ -225,40 +271,65 @@ export default function StatsScreen() {
 
       <BilanViewTabs value={viewTab} onChange={setViewTab} />
       <PeriodSelector value={period} onChange={setPeriod} />
-      <View style={[styles.chipRow, { marginTop: spacing.xs }]}>
-        <Chip
-          label="Toutes"
-          selected={categoryFilter == null}
-          onPress={() => {
-            setCategoryFilter(null);
-            setEvolutionMetric(null);
-          }}
-        />
-        {HABIT_CATEGORIES.map((c) => (
-          <Chip
-            key={c.id}
-            label={c.label}
-            leading={<HabitCategoryIcon categoryId={c.id} size={16} color={c.color} />}
-            selected={categoryFilter === c.id}
+      <View style={[s.chipRow, { marginTop: spacing.xs }]}>
+        {LIFESTYLE_PRODUCT ? (
+          <MasterpieceFilterChip
+            label="Toutes"
+            selected={categoryFilter == null}
             onPress={() => {
-              setCategoryFilter(c.id);
+              setCategoryFilter(null);
+              setEvolutionMetric(null);
+            }}
+            testID="bilan-category-all"
+          />
+        ) : (
+          <Chip
+            label="Toutes"
+            selected={categoryFilter == null}
+            onPress={() => {
+              setCategoryFilter(null);
               setEvolutionMetric(null);
             }}
           />
-        ))}
+        )}
+        {HABIT_CATEGORIES.map((c) =>
+          LIFESTYLE_PRODUCT ? (
+            <MasterpieceFilterChip
+              key={c.id}
+              label={c.label}
+              selected={categoryFilter === c.id}
+              onPress={() => {
+                setCategoryFilter(c.id);
+                setEvolutionMetric(null);
+              }}
+              testID={`bilan-category-${c.id}`}
+            />
+          ) : (
+            <Chip
+              key={c.id}
+              label={c.label}
+              leading={<HabitCategoryIcon categoryId={c.id} size={16} color={c.color} />}
+              selected={categoryFilter === c.id}
+              onPress={() => {
+                setCategoryFilter(c.id);
+                setEvolutionMetric(null);
+              }}
+            />
+          ),
+        )}
       </View>
 
       {LIFESTYLE_PRODUCT ? (
         <>
-          <Text style={styles.section}>Succès</Text>
+          <Text style={s.section}>Succès</Text>
           <SecondaryLink label="Voir les succès évolutifs (étoiles)" onPress={() => router.push('/achievements/lifestyle')} />
         </>
       ) : null}
 
       {evolutionMetricChoices.length > 1 ? (
         <>
-          <Text style={styles.section}>Métrique d&apos;évolution</Text>
-          <View style={styles.chipRow}>
+          <Text style={s.section}>Métrique d&apos;évolution</Text>
+          <View style={s.chipRow}>
             {evolutionMetricChoices.map((id) =>
               LIFESTYLE_PRODUCT ? (
                 <MasterpieceFilterChip
@@ -290,15 +361,15 @@ export default function StatsScreen() {
         <>
           <StatCard title={"Vue d'ensemble"} accentColor={accent}>
             {overview.map((k) => (
-              <View key={k.label} style={styles.kpiRow}>
+              <View key={k.label} style={s.kpiRow}>
                 <Body muted>{k.label}</Body>
-                <Text style={styles.kpiVal}>{k.value}</Text>
+                <Text style={s.kpiVal}>{k.value}</Text>
               </View>
             ))}
           </StatCard>
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>7 catégories — indicateurs période</Text>
-            <View style={styles.kpiGrid}>
+          <View style={s.card}>
+            <Text style={s.cardTitle}>7 catégories — indicateurs période</Text>
+            <View style={s.kpiGrid}>
               {periodOverviewKpis.map((line) => (
                 <MasterpieceMetricTile
                   key={line.categoryId}
@@ -323,11 +394,11 @@ export default function StatsScreen() {
             </View>
           </View>
           {personnelKpi ? (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Personnel</Text>
-              <View style={styles.kpiRow}>
+            <View style={s.card}>
+              <Text style={s.cardTitle}>Personnel</Text>
+              <View style={s.kpiRow}>
                 <Body muted>{personnelKpi.label}</Body>
-                <Text style={styles.kpiVal}>{personnelKpi.value}</Text>
+                <Text style={s.kpiVal}>{personnelKpi.value}</Text>
               </View>
             </View>
           ) : null}
@@ -337,8 +408,8 @@ export default function StatsScreen() {
             accent={accent}
             mode="line"
           />
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Records</Text>
+          <View style={s.card}>
+            <Text style={s.cardTitle}>Records</Text>
             <BilanRecordGrid records={records} />
           </View>
         </>
@@ -346,7 +417,7 @@ export default function StatsScreen() {
 
       {viewTab === 'calendar' ? (
         <>
-          <Text style={styles.section}>Calendrier</Text>
+          <Text style={s.section}>Calendrier</Text>
           <CalendarLegend />
           <MonthlyCalendar
             year={monthYear}
@@ -361,15 +432,15 @@ export default function StatsScreen() {
               setMonth(m);
             }}
           />
-          <Text style={styles.section}>Jour — {selectedDate}</Text>
+          <Text style={s.section}>Jour — {selectedDate}</Text>
           {dayActions.length === 0 ? (
             <Body muted>Aucune action ce jour.</Body>
           ) : (
             dayActions.map((a, i) => (
-              <View key={`${a.title}-${i}`} style={styles.actionRow}>
-                <Text style={styles.actionSym}>{a.symbol}</Text>
+              <View key={`${a.title}-${i}`} style={s.actionRow}>
+                <Text style={s.actionSym}>{a.symbol}</Text>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.actionTitle}>{a.title}</Text>
+                  <Text style={s.actionTitle}>{a.title}</Text>
                   <Body muted>{a.detail}</Body>
                 </View>
               </View>
@@ -408,8 +479,8 @@ export default function StatsScreen() {
             mode="bar"
           />
           {records.length > 0 ? (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Records vs période</Text>
+            <View style={s.card}>
+              <Text style={s.cardTitle}>Records vs période</Text>
               <BilanRecordGrid
                 records={records}
                 categoryLabel={

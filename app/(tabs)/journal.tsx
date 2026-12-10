@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { Body, Button, Chip, Field, TabScrollView } from '@/src/design-system/ui';
+import { Body, Button, Chip, TabScrollView } from '@/src/design-system/ui';
+import { MasterpieceField } from '@/src/design-system/masterpiece/MasterpieceField';
 import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
 import { spacing, useThemedStyles } from '@/src/design-system/theme';
 import { getDb } from '@/src/data/db/client';
@@ -144,7 +145,7 @@ export default function JournalTabScreen() {
               <Text style={styles.navBtn}>−7 j</Text>
             </Pressable>
           </View>
-          <Field value={search} onChangeText={setSearch} placeholder="Rechercher dans la journée…" />
+          <MasterpieceField value={search} onChangeText={setSearch} placeholder="Rechercher dans la journée…" />
           <View style={styles.chipRow}>
             {JOURNAL_FILTERS.map(({ key, label }) =>
               LIFESTYLE_PRODUCT ? (
@@ -179,7 +180,7 @@ export default function JournalTabScreen() {
 
       <MasterpieceSectionHeader title="Notes du jour" subtitle="Facultatif — données locales" icon={BookOpen} />
       <MasterpieceCard>
-      <Field
+      <MasterpieceField
         nativeInputRef={journalInputRef}
         value={body}
         onChangeText={(t) => {

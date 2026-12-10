@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Text } from 'react-native';
-import { Body, Button, Field } from './ui';
+import { Body, Button } from './ui';
+import { MasterpieceField } from './masterpiece/MasterpieceField';
 import { spacing, useThemedStyles } from './theme';
 import { getDb } from '../data/db/client';
 import { exportBackup } from '../domain/services/backupService';
@@ -149,7 +150,7 @@ export function DataManagementSettingsSection({ embedded = false }: Props) {
         disabled={busy}
         compact
       />
-      <Field
+      <MasterpieceField
         value={confirm}
         onChangeText={setConfirm}
         placeholder={LIFESTYLE_RESET_CONFIRM_PHRASE}

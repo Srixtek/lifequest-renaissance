@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Body, Button, Chip, Field } from './ui';
+import { Body, Button, Chip } from './ui';
+import { MasterpieceField } from './masterpiece/MasterpieceField';
+import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
+import { Field } from './ui';
 import { colors, spacing, typography } from './theme';
 import { getDb } from '@/src/data/db/client';
 import { HABIT_CATEGORY_BY_ID, HABIT_CATEGORY_PICKER } from '@/src/data/content/habitCategories';
@@ -56,9 +59,11 @@ export function CustomHabitForm({ onCreated }: { onCreated: () => Promise<void> 
     }
   };
 
+  const Input = LIFESTYLE_PRODUCT ? MasterpieceField : Field;
+
   return (
     <View>
-      <Field value={title} onChangeText={setTitle} placeholder="Nom de l'habitude" accessibilityLabel="Nom" />
+      <Input value={title} onChangeText={setTitle} placeholder="Nom de l'habitude" accessibilityLabel="Nom" />
 
       <Text style={styles.label}>Catégorie</Text>
       <View style={styles.row}>
@@ -87,9 +92,9 @@ export function CustomHabitForm({ onCreated }: { onCreated: () => Promise<void> 
         ))}
       </View>
 
-      <Field value={unit} onChangeText={setUnit} placeholder="Unité (facultatif)" accessibilityLabel="Unité" />
+      <Input value={unit} onChangeText={setUnit} placeholder="Unité (facultatif)" accessibilityLabel="Unité" />
       {kindRequiresNumericTarget(kind) ? (
-        <Field
+        <Input
           value={target}
           onChangeText={setTarget}
           placeholder={customCreationTargetPlaceholder(kind)}

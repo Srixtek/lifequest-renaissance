@@ -44,6 +44,18 @@ describeIf('LIFESTYLE 05 M1 — tokens sémantiques', () => {
     expect(journal).toMatch(/MasterpieceFilterChip/);
   });
 
+  test('M1.4 MasterpieceField', () => {
+    const mpDir = path.join(__dirname, '../design-system/masterpiece');
+    const field = fs.readFileSync(path.join(mpDir, 'MasterpieceField.tsx'), 'utf8');
+    expect(field).toMatch(/semantic\.surface\.inset/);
+    const journal = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/journal.tsx'), 'utf8');
+    expect(journal).toMatch(/MasterpieceField/);
+    expect(journal).toMatch(/lifestyle-journal-body/);
+    const stats = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/stats.tsx'), 'utf8');
+    expect(stats).toMatch(/useMasterpieceThemedStyles/);
+    expect(stats).toMatch(/bilan-category-/);
+  });
+
   test('adoption Paramètres (M1 tranche 3)', () => {
     const settings = fs.readFileSync(path.join(__dirname, '../../app/settings/index.tsx'), 'utf8');
     expect(settings).toMatch(/MasterpieceSettingsBlock/);

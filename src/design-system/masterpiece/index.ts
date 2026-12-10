@@ -16,3 +16,4 @@ export {
 export { MasterpieceListRow } from './MasterpieceListRow';
 export { MasterpieceFilterChip } from './MasterpieceFilterChip';
 export { MasterpieceSettingsBlock } from './MasterpieceSettingsBlock';
+export { MasterpieceField } from './MasterpieceField';
