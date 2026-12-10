@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, Text, type TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Body, Button, Chip, Field, TabScrollView } from '@/src/design-system/ui';
 import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
@@ -36,6 +36,8 @@ export default function JournalTabScreen() {
 
   const [body, setBody] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
+  const bodyDraftRef = useRef('');
+  const journalInputRef = useRef<TextInput>(null);
   const [viewDate, setViewDate] = useState(today);
   const [search, setSearch] = useState('');
   const [dayEntries, setDayEntries] = useState<JournalDayEntry[]>([]);
@@ -149,8 +151,12 @@ export default function JournalTabScreen() {
       <MasterpieceSectionHeader title="Notes du jour" subtitle="Facultatif — données locales" icon={BookOpen} />
       <MasterpieceCard>
       <Field
+        nativeInputRef={journalInputRef}
         value={body}
-        onChangeText={setBody}
+        onChangeText={(t) => {
+          setBody(t);
+          bodyDraftRef.current = t;
+        }}
         placeholder="Ce qui s'est passé…"
         testID="lifestyle-journal-body"
         multiline
@@ -164,10 +170,11 @@ export default function JournalTabScreen() {
             setMsg('Écriture bloquée — journal de restauration illisible.');
             return;
           }
-          if (!body.trim()) return;
-          const db = await getDb();
-          const text = body.trim();
+          journalInputRef.current?.blur();
+          await new Promise((resolve) => setTimeout(resolve, 200));
+          const text = (body.trim() || bodyDraftRef.current.trim());
           if (!text) return;
+          const db = await getDb();
           await addJournalEntry(db, viewDate, text, null);
           try {
             await flushLifestyleAchievementEvaluation(db);

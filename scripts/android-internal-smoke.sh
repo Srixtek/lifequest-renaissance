@@ -273,13 +273,14 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   run_uia scroll-until-testid lifestyle-journal-save 12 2>/dev/null || true
   run_uia tap-testid lifestyle-journal-body 10 2>/dev/null || run_uia tap-contains "Ce qui" 2>/dev/null || true
   run_uia input-text "Note%sgate%ssmoke%slifestyle05" 2>/dev/null || adb_timeout shell input text "Note%sgate%ssmoke" || fail "saisie journal M0"
-  # Saisie ADB : synchroniser l’état React (Field contrôlé) via blur avant Enregistrer.
-  adb_timeout shell input keyevent 111 2>/dev/null || true
-  run_uia tap-contains "Notes du jour" 2>/dev/null || run_uia tap-testid tab-lifestyle-title-bar 3 2>/dev/null || true
-  sleep 0.6
+  # Saisie ADB : onEndEditing/onChange (Field) + blur avant Enregistrer.
+  run_uia tap-contains "données locales" 2>/dev/null || run_uia tap-contains "Facultatif" 2>/dev/null || true
+  sleep 1
   run_uia tap-testid lifestyle-journal-save 20 || run_uia tap-contains "Enregistrer" || fail "journal — bouton Enregistrer"
-  run_uia wait-testid lifestyle-journal-save-ack 30 \
-    || run_uia wait-contains "Entrée enregistrée" 10 \
+  sleep 1
+  run_uia scroll-until-testid lifestyle-journal-save-ack 6 2>/dev/null || true
+  run_uia wait-testid lifestyle-journal-save-ack 35 \
+    || run_uia wait-contains "Entrée enregistrée" 12 \
     || fail "journal — entrée non confirmée"
   sleep 1
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/12-m0-journal.png"

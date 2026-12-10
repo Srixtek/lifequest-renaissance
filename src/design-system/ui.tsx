@@ -301,22 +301,47 @@ export function SecondaryLink({
   );
 }
 
-export function Field({ onChangeText, onBlur, ...props }: TextInputProps) {
+function syncFieldTextFromNative(
+  onChangeText: TextInputProps['onChangeText'],
+  text: string | undefined,
+): void {
+  if (typeof text === 'string' && onChangeText) {
+    onChangeText(text);
+  }
+}
+
+type FieldProps = TextInputProps & { nativeInputRef?: React.Ref<TextInput> };
+
+export function Field({
+  onChangeText,
+  onBlur,
+  onChange,
+  onEndEditing,
+  style,
+  nativeInputRef,
+  ...props
+}: FieldProps) {
   const styles = useUiStyles();
   const colors = useColors();
   return (
     <TextInput
+      ref={nativeInputRef}
       placeholderTextColor={colors.muted}
       {...props}
       onChangeText={onChangeText}
+      onChange={(e) => {
+        syncFieldTextFromNative(onChangeText, e.nativeEvent.text);
+        onChange?.(e);
+      }}
+      onEndEditing={(e) => {
+        syncFieldTextFromNative(onChangeText, e.nativeEvent.text);
+        onEndEditing?.(e);
+      }}
       onBlur={(e) => {
-        const nativeText = (e.nativeEvent as { text?: string }).text;
-        if (nativeText != null && onChangeText) {
-          onChangeText(nativeText);
-        }
+        syncFieldTextFromNative(onChangeText, (e.nativeEvent as { text?: string }).text);
         onBlur?.(e);
       }}
-      style={[styles.input, props.style]}
+      style={[styles.input, style]}
     />
   );
 }
