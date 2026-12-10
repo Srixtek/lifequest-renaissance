@@ -1,0 +1,11 @@
+// CI: explicit plugin repos when Gradle Plugin Portal resolution flakes (Kotlin JVM 2.2.x).
+settingsEvaluated { settings ->
+  settings.pluginManagement {
+    repositories {
+      mavenCentral()
+      maven { url 'https://plugins.gradle.org/m2/' }
+      google()
+      gradlePluginPortal()
+    }
+  }
+}

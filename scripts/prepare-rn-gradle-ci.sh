@@ -52,17 +52,58 @@ pin_foojay_version() {
   fi
 }
 
+gradle_init_args() {
+  local init="$ROOT/scripts/ci-gradle-init.gradle"
+  if [[ -f "$init" ]]; then
+    echo "-I" "$init"
+  fi
+}
+
+fetch_kotlin_jvm_artifacts() {
+  local ver="${1:-2.2.0}"
+  local portal_base="https://plugins.gradle.org/m2/org/jetbrains/kotlin/jvm/org.jetbrains.kotlin.jvm.gradle.plugin"
+  local mc_base="https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/${ver}"
+  curl -fsSL "$portal_base/$ver/org.jetbrains.kotlin.jvm.gradle.plugin-$ver.pom" -o "/tmp/kotlin-jvm-${ver}.pom"
+  curl -fsSL "$portal_base/$ver/org.jetbrains.kotlin.jvm.gradle.plugin-$ver.jar" -o "/tmp/kotlin-jvm-${ver}.jar"
+  curl -fsSL "$mc_base/kotlin-gradle-plugin-${ver}.pom" -o "/tmp/kotlin-gradle-plugin-${ver}.pom"
+  curl -fsSL "$mc_base/kotlin-gradle-plugin-${ver}.jar" -o "/tmp/kotlin-gradle-plugin-${ver}.jar"
+}
+
 ensure_kotlin_jvm_plugin() {
   local ver="${1:-2.2.0}"
-  local base="https://plugins.gradle.org/m2/org/jetbrains/kotlin/jvm/org.jetbrains.kotlin.jvm.gradle.plugin"
   local attempt
   for attempt in 1 2 3 4 5; do
-    if curl -fsSL "$base/$ver/org.jetbrains.kotlin.jvm.gradle.plugin-$ver.pom" -o "/tmp/kotlin-jvm-${ver}.pom"; then
-      echo "kotlin-jvm plugin $ver reachable"
+    if fetch_kotlin_jvm_artifacts "$ver"; then
+      echo "kotlin-jvm plugin $ver artifacts reachable (portal + maven central)"
       return 0
     fi
     echo "kotlin-jvm $ver warmup attempt $attempt failed, retrying..." >&2
     sleep $((attempt * 5))
+  done
+  return 1
+}
+
+warm_rn_composite_build() {
+  local ver="${1:-2.2.0}"
+  local plugin_root="$ROOT/node_modules/@react-native/gradle-plugin"
+  if [[ ! -x "$plugin_root/gradlew" ]]; then
+    echo "Missing $plugin_root/gradlew" >&2
+    return 1
+  fi
+  # shellcheck disable=SC2207
+  local init_args=($(gradle_init_args))
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    ensure_kotlin_jvm_plugin "$ver" || true
+    if (
+      cd "$plugin_root"
+      ./gradlew help --no-daemon -q "${init_args[@]}" </dev/null
+    ); then
+      echo "RN @react-native/gradle-plugin composite warmup OK (attempt $attempt)"
+      return 0
+    fi
+    echo "RN gradle-plugin composite warmup attempt $attempt failed" >&2
+    sleep $((attempt * 8))
   done
   return 1
 }
@@ -83,6 +124,9 @@ fi
 # GHA often serves the foojay POM to curl while Gradle Plugin Portal resolution still fails.
 if [[ "${GITHUB_ACTIONS:-}" == "true" && "${GRADLE_KEEP_FOOJAY:-}" != "1" ]]; then
   strip_foojay_plugin
+  KOTLIN_PIN="${GRADLE_KOTLIN_JVM_PIN:-2.2.0}"
+  ensure_kotlin_jvm_plugin "$KOTLIN_PIN"
+  warm_rn_composite_build "$KOTLIN_PIN"
   exit 0
 fi
 

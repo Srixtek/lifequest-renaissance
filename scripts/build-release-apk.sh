@@ -101,10 +101,15 @@ PY
 fi
 
 cd "$ROOT/android"
-GRADLE_ATTEMPTS="${GRADLE_ASSEMBLE_ATTEMPTS:-3}"
+GRADLE_ATTEMPTS="${GRADLE_ASSEMBLE_ATTEMPTS:-5}"
+INIT_SCRIPT="$ROOT/scripts/ci-gradle-init.gradle"
+GRADLE_EXTRA=()
+if [[ -f "$INIT_SCRIPT" ]]; then
+  GRADLE_EXTRA=(-I "$INIT_SCRIPT")
+fi
 attempt=1
 while true; do
-  if ./gradlew assembleRelease --no-daemon; then
+  if ./gradlew assembleRelease --no-daemon "${GRADLE_EXTRA[@]}"; then
     break
   fi
   if (( attempt >= GRADLE_ATTEMPTS )); then
@@ -113,8 +118,10 @@ while true; do
   fi
   echo "Gradle assembleRelease failed (attempt $attempt/$GRADLE_ATTEMPTS); preparing Gradle and retrying..." >&2
   attempt=$((attempt + 1))
-  sleep 15
-  if (( attempt >= 3 )); then
+  sleep $((attempt * 12))
+  if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
+    bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
+  elif (( attempt >= 3 )); then
     GRADLE_STRIP_FOOJAY=1 bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
   elif (( attempt >= 2 )); then
     GRADLE_KEEP_FOOJAY=1 GRADLE_FOOJAY_PIN=0.9.0 bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
