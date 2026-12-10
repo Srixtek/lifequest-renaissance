@@ -19,19 +19,42 @@ import { addDays } from '@/src/domain/rules/dates';
 import { WeekCalendar } from '@/src/design-system/WeekCalendar';
 import { MasterpieceSectionHeader } from '@/src/design-system/masterpiece/MasterpieceSectionHeader';
 import { MasterpieceCard } from '@/src/design-system/masterpiece/MasterpieceCard';
+import { MasterpieceFilterChip } from '@/src/design-system/masterpiece/MasterpieceFilterChip';
+import { useMasterpieceSemanticTokens } from '@/src/design-system/masterpiece/semanticTokens';
 import { BookOpen } from 'lucide-react-native';
+
+const JOURNAL_FILTERS: { key: keyof JournalDayFilters; label: string }[] = [
+  { key: 'includeTrackers', label: 'Activités' },
+  { key: 'includeMissions', label: 'Missions' },
+  { key: 'includeRoutines', label: 'Routines' },
+  { key: 'includePoints', label: 'Points' },
+  { key: 'includeCorrections', label: 'Corrections' },
+  { key: 'includeAchievements', label: 'Succès' },
+  { key: 'includeNotes', label: 'Notes' },
+];
 
 export default function JournalTabScreen() {
   const today = useAppStore((s) => s.today);
   const recoveryBlocked = useAppStore((s) => s.recoveryBlocked);
+  const semantic = useMasterpieceSemanticTokens();
   const styles = useThemedStyles((colors) => ({
-    row: { marginTop: spacing.sm, padding: spacing.sm, borderRadius: 10, borderWidth: 1, borderColor: colors.line },
-    title: { color: colors.ink, fontWeight: '600' },
-    detail: { color: colors.muted, marginTop: 4 },
+    row: {
+      marginTop: spacing.sm,
+      padding: spacing.sm,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: LIFESTYLE_PRODUCT ? semantic.border.subtle : colors.line,
+      backgroundColor: LIFESTYLE_PRODUCT ? semantic.surface.card : undefined,
+    },
+    title: { color: LIFESTYLE_PRODUCT ? semantic.text.primary : colors.ink, fontWeight: '600' },
+    detail: { color: LIFESTYLE_PRODUCT ? semantic.text.secondary : colors.muted, marginTop: 4 },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginVertical: spacing.sm },
     navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: spacing.sm },
-    navBtn: { color: colors.ember, fontWeight: '700' },
-    dayLabel: { color: colors.ink, fontWeight: '700' },
+    navBtn: {
+      color: LIFESTYLE_PRODUCT ? semantic.accent.interactive : colors.ember,
+      fontWeight: '700',
+    },
+    dayLabel: { color: LIFESTYLE_PRODUCT ? semantic.text.primary : colors.ink, fontWeight: '700' },
   }));
 
   const [body, setBody] = useState('');
@@ -123,13 +146,19 @@ export default function JournalTabScreen() {
           </View>
           <Field value={search} onChangeText={setSearch} placeholder="Rechercher dans la journée…" />
           <View style={styles.chipRow}>
-            <Chip label="Activités" selected={filters.includeTrackers} onPress={() => toggleFilter('includeTrackers')} />
-            <Chip label="Missions" selected={filters.includeMissions} onPress={() => toggleFilter('includeMissions')} />
-            <Chip label="Routines" selected={filters.includeRoutines} onPress={() => toggleFilter('includeRoutines')} />
-            <Chip label="Points" selected={filters.includePoints} onPress={() => toggleFilter('includePoints')} />
-            <Chip label="Corrections" selected={filters.includeCorrections} onPress={() => toggleFilter('includeCorrections')} />
-            <Chip label="Succès" selected={filters.includeAchievements} onPress={() => toggleFilter('includeAchievements')} />
-            <Chip label="Notes" selected={filters.includeNotes} onPress={() => toggleFilter('includeNotes')} />
+            {JOURNAL_FILTERS.map(({ key, label }) =>
+              LIFESTYLE_PRODUCT ? (
+                <MasterpieceFilterChip
+                  key={key}
+                  label={label}
+                  selected={filters[key]}
+                  onPress={() => toggleFilter(key)}
+                  testID={`journal-filter-${key}`}
+                />
+              ) : (
+                <Chip key={key} label={label} selected={filters[key]} onPress={() => toggleFilter(key)} />
+              ),
+            )}
           </View>
           {filtered.length === 0 ? (
             <Body muted>Rien à afficher pour cette journée et ces filtres.</Body>

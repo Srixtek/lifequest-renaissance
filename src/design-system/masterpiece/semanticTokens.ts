@@ -1,7 +1,10 @@
 import { useMemo } from 'react';
+import { StyleSheet, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
 import { getThemeColors, THEME_CATALOG, type ThemeColors, type ThemeId } from '../themePalettes';
 import { useThemeStore } from '../../state/themeStore';
 import { MASTERPIECE_THEME_IDS } from './tokens';
+
+type NamedStyles<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle };
 
 /** Rôles couleur MASTERPIECE — indépendants des noms fantasy (`ember`, `emerald`, …). */
 export type MasterpieceSemanticTokens = {
@@ -89,6 +92,19 @@ export function buildMasterpieceSemanticTokens(themeId: ThemeId): MasterpieceSem
 export function useMasterpieceSemanticTokens(): MasterpieceSemanticTokens {
   const themeId = useThemeStore((s) => s.themeId);
   return useMemo(() => buildMasterpieceSemanticTokens(themeId), [themeId]);
+}
+
+/** Styles camp / objectifs — palette + rôles sémantiques (M1). */
+export function useMasterpieceThemedStyles<T extends NamedStyles<T>>(
+  factory: (colors: ThemeColors, semantic: MasterpieceSemanticTokens) => T,
+): T {
+  const themeId = useThemeStore((s) => s.themeId);
+  const semantic = useMemo(() => buildMasterpieceSemanticTokens(themeId), [themeId]);
+  return useMemo(() => {
+    const sem = buildMasterpieceSemanticTokens(themeId);
+    return StyleSheet.create(factory(getThemeColors(themeId), sem));
+    // factory stable par convention (styles statiques au module)
+  }, [themeId]);
 }
 
 /** Vérifie que les 6 thèmes exposent tous les rôles (Jest / CI). */

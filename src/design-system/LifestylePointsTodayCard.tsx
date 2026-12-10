@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Body } from './ui';
-import { spacing, typography, useThemedStyles } from './theme';
+import { spacing, typography } from './theme';
+import { useMasterpieceThemedStyles } from './masterpiece/semanticTokens';
 import { getDb } from '../data/db/client';
 import { useAppStore } from '../state/appStore';
 import * as lifestylePointsRepo from '../data/db/repositories/lifestylePointsRepo';
 import { localDateWithDayStart } from '../domain/rules/dates';
 
 export function LifestylePointsTodayCard() {
-  const styles = useThemedStyles((colors) => ({
+  const styles = useMasterpieceThemedStyles((_colors, semantic) => ({
     row: {
       flexDirection: 'row',
       alignItems: 'baseline',
       gap: spacing.sm,
       marginTop: spacing.xs,
     },
-    val: { ...typography.title, color: colors.gold, fontWeight: '800' },
+    val: { ...typography.title, color: semantic.accent.rewardBright, fontWeight: '800' },
   }));
   const profile = useAppStore((s) => s.profile);
   const today = useAppStore((s) => s.today);

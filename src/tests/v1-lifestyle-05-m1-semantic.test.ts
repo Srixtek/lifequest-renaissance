@@ -30,4 +30,17 @@ describeIf('LIFESTYLE 05 M1 — tokens sémantiques', () => {
     );
     expect(fs.readFileSync(path.join(dir, 'MasterpieceCard.tsx'), 'utf8')).toMatch(/semantic\.surface/);
   });
+
+  test('adoption Accueil / Objectifs / Journal', () => {
+    const camp = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/camp.tsx'), 'utf8');
+    expect(camp).toMatch(/useMasterpieceSemanticTokens/);
+    expect(camp).toMatch(/semantic\.border\.subtle/);
+    const objectives = fs.readFileSync(
+      path.join(__dirname, '../design-system/LifestyleMissionsOverview.tsx'),
+      'utf8',
+    );
+    expect(objectives).toMatch(/MasterpieceFilterChip/);
+    const journal = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/journal.tsx'), 'utf8');
+    expect(journal).toMatch(/MasterpieceFilterChip/);
+  });
 });

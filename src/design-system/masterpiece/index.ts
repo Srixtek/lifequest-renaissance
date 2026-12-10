@@ -9,6 +9,7 @@ export { masterpieceRhythm, masterpieceElevation, MASTERPIECE_THEME_IDS } from '
 export {
   buildMasterpieceSemanticTokens,
   useMasterpieceSemanticTokens,
+  useMasterpieceThemedStyles,
   assertAllMasterpieceSemanticThemes,
   type MasterpieceSemanticTokens,
 } from './semanticTokens';
