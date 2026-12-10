@@ -8,7 +8,7 @@ import { useAppStore } from '@/src/state/appStore';
 import { useColors } from '@/src/design-system/theme';
 import { ThemeProvider } from '@/src/design-system/ThemeProvider';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
-import { isOnboardingGateRestoreHold } from '@/src/config/lifestyleQaGate';
+import { isOnboardingGateRestoreHold, isQaGateRestoreDeepLinkActive } from '@/src/config/lifestyleQaGate';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -115,7 +115,8 @@ export default function RootLayout() {
   const qaRestoreParam = Array.isArray(searchParams.qaRestore)
     ? searchParams.qaRestore[0]
     : searchParams.qaRestore;
-  const qaOnboardingGateRestore = qaStepParam === 'restore' || qaRestoreParam === '1';
+  const qaOnboardingGateRestore =
+    qaStepParam === 'restore' || qaRestoreParam === '1' || isQaGateRestoreDeepLinkActive();
   const colors = useColors();
 
   useEffect(() => {

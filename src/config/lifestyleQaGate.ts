@@ -15,3 +15,14 @@ export function setOnboardingGateRestoreHold(active: boolean): void {
 export function isOnboardingGateRestoreHold(): boolean {
   return onboardingGateRestoreHold;
 }
+
+/** Deep link M0 — garde onboarding si les query params Expo arrivent en retard. */
+let qaGateRestoreDeepLinkActive = false;
+
+export function setQaGateRestoreDeepLinkActive(active: boolean): void {
+  qaGateRestoreDeepLinkActive = active;
+}
+
+export function isQaGateRestoreDeepLinkActive(): boolean {
+  return qaGateRestoreDeepLinkActive;
+}

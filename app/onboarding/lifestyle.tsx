@@ -19,7 +19,10 @@ import { getDb } from '@/src/data/db/client';
 import { useAppStore } from '@/src/state/appStore';
 import { secureRestoreFromUri, validateBackupOnStaging, parseBackupFile } from '@/src/domain/services/secureRestoreService';
 import { isAndroidInternalQaBuild } from '@/src/data/db/dbIdentity';
-import { isLifestyleQaGateRestoreEnabled } from '@/src/config/lifestyleQaGate';
+import {
+  isLifestyleQaGateRestoreEnabled,
+  setQaGateRestoreDeepLinkActive,
+} from '@/src/config/lifestyleQaGate';
 import { wasVoluntaryReset } from '@/src/domain/services/lifestyleDataResetService';
 import { LifestyleQaGateRestoreButton } from '@/src/design-system/LifestyleQaGateRestoreButton';
 import {
@@ -73,6 +76,7 @@ export default function LifestyleOnboardingScreen() {
   const [restoreMsg, setRestoreMsg] = useState<string | null>(null);
   const [gateRestoreMsg, setGateRestoreMsg] = useState<string | null>(null);
   const [gateRestoreErr, setGateRestoreErr] = useState<string | null>(null);
+  const [gateRestorePending, setGateRestorePending] = useState(false);
 
   const habitOptions = useMemo(
     () =>
@@ -94,10 +98,18 @@ export default function LifestyleOnboardingScreen() {
   }, []);
 
   useEffect(() => {
-    if (qaStepParam === 'restore') {
+    if (qaStepParam === 'restore' || qaRestoreParam === '1') {
+      setQaGateRestoreDeepLinkActive(true);
+      qaGateAutoRan.current = false;
       goToRestoreStep();
     }
-  }, [qaStepParam, goToRestoreStep]);
+  }, [qaStepParam, qaRestoreParam, goToRestoreStep]);
+
+  useEffect(() => {
+    return () => {
+      setQaGateRestoreDeepLinkActive(false);
+    };
+  }, []);
 
   useEffect(() => {
     const qaFromUrl = (url: string) => {
@@ -108,7 +120,7 @@ export default function LifestyleOnboardingScreen() {
     };
     const onUrl = ({ url }: { url: string }) => {
       if (!qaFromUrl(url)) return;
-      router.replace('/onboarding/lifestyle?qaStep=restore');
+      router.replace('/onboarding/lifestyle?qaStep=restore&qaRestore=1');
       qaGateAutoRan.current = false;
       goToRestoreStep();
     };
@@ -131,16 +143,20 @@ export default function LifestyleOnboardingScreen() {
       await new Promise((resolve) => setTimeout(resolve, 700));
       setGateRestoreErr(null);
       setGateRestoreMsg(null);
+      setGateRestorePending(true);
       try {
         const result = await runQaGateRestore();
         if (result.ok) {
           setGateRestoreMsg(result.message);
+          await new Promise((resolve) => setTimeout(resolve, 500));
           await finishQaGateRestoreFromOnboarding(result.message, refresh, router);
         } else {
           setGateRestoreErr(result.message);
         }
       } catch (e) {
         setGateRestoreErr(e instanceof Error ? e.message : 'Restauration gate impossible');
+      } finally {
+        setGateRestorePending(false);
       }
     })();
   }, [step, qaRestoreParam, qaStepParam, runQaGateRestore, refresh, router]);
@@ -258,25 +274,26 @@ export default function LifestyleOnboardingScreen() {
         {step === 2 ? (
           <View testID="lifestyle-onboarding-restore-step">
             <Title>Apparence & sauvegarde</Title>
+            {gateRestorePending ? (
+              <View
+                testID="lifestyle-gate-restore-pending"
+                accessibilityLabel="Restauration gate QA en cours"
+              />
+            ) : null}
             {gateRestoreMsg ? (
-              <Text
-                style={styles.gateOk}
+              <View
                 testID={
                   gateRestoreMsg.includes('conforme') ? 'lifestyle-gate-restore-ok' : undefined
                 }
                 accessibilityLabel={gateRestoreMsg}
               >
-                {gateRestoreMsg}
-              </Text>
+                <Text style={styles.gateOk}>{gateRestoreMsg}</Text>
+              </View>
             ) : null}
             {gateRestoreErr ? (
-              <Text
-                style={styles.err}
-                testID="lifestyle-gate-restore-err"
-                accessibilityLabel={gateRestoreErr}
-              >
-                {gateRestoreErr}
-              </Text>
+              <View testID="lifestyle-gate-restore-err" accessibilityLabel={gateRestoreErr}>
+                <Text style={styles.err}>{gateRestoreErr}</Text>
+              </View>
             ) : null}
             <ThemeAppearanceSection />
             <FeedbackPrefsSection />
@@ -290,7 +307,10 @@ export default function LifestyleOnboardingScreen() {
       </ScrollView>
       <View style={{ paddingBottom: Math.max(insets.bottom, spacing.md) }}>
         {step === 2 && isLifestyleQaGateRestoreEnabled() ? (
-          <View testID="lifestyle-qa-gate-restore-block">
+          <View
+            testID="lifestyle-qa-gate-restore-block"
+            accessibilityLabel="Bloc restauration gate QA"
+          >
             <LifestyleQaGateRestoreButton fromOnboarding />
           </View>
         ) : null}

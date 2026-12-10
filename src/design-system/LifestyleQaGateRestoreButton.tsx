@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import { Body, Button } from './ui';
 import { spacing, useThemedStyles } from './theme';
 import { isLifestyleQaGateRestoreEnabled } from '../config/lifestyleQaGate';
@@ -38,6 +38,7 @@ export function LifestyleQaGateRestoreButton({ fromOnboarding }: Props) {
       }
       setMsg(result.message);
       if (fromOnboarding) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
         await finishQaGateRestoreFromOnboarding(result.message, refresh, router);
       }
     } catch (e) {
@@ -63,18 +64,17 @@ export function LifestyleQaGateRestoreButton({ fromOnboarding }: Props) {
         onPress={() => void execute()}
       />
       {msg ? (
-        <Text
-          style={styles.msg}
+        <View
           testID={msg.includes('conforme') ? 'lifestyle-gate-restore-ok' : 'lifestyle-gate-restore-msg'}
           accessibilityLabel={msg}
         >
-          {msg}
-        </Text>
+          <Text style={styles.msg}>{msg}</Text>
+        </View>
       ) : null}
       {err ? (
-        <Text style={styles.err} testID="lifestyle-gate-restore-err" accessibilityLabel={err}>
-          {err}
-        </Text>
+        <View testID="lifestyle-gate-restore-err" accessibilityLabel={err}>
+          <Text style={styles.err}>{err}</Text>
+        </View>
       ) : null}
     </>
   );

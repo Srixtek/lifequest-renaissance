@@ -1,3 +1,5 @@
+import { setQaGateRestoreDeepLinkActive } from '@/src/config/lifestyleQaGate';
+
 /**
  * Normalise les deep links Android (ex. lifequest://settings → /settings).
  */
@@ -11,7 +13,8 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     return query ? `/settings?${query}` : '/settings';
   }
   if (bare === 'onboarding/lifestyle/restore') {
-    return '/onboarding/lifestyle?qaStep=restore';
+    setQaGateRestoreDeepLinkActive(true);
+    return '/onboarding/lifestyle?qaStep=restore&qaRestore=1';
   }
   if (bare === 'onboarding/lifestyle' || bare === 'onboarding/lifestyle/index') {
     return query ? `/onboarding/lifestyle?${query}` : '/onboarding/lifestyle';

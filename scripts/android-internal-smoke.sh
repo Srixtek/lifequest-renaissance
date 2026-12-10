@@ -375,30 +375,54 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/16-m0-onboarding.png"
   goal 9 PASS "reset Paramètres (sans pm clear) → onboarding"
 
+  m0_wait_gate_restore_success() {
+    local waited=0
+    local max_s=120
+    while (( waited < max_s )); do
+      if run_uia wait-testid lifestyle-gate-restore-ok 3 2>/dev/null \
+        || run_uia wait-contains "conforme" 3 2>/dev/null; then
+        log "auto-restore gate — conforme détecté"
+        return 0
+      fi
+      if run_uia wait-testid lifestyle-gate-restore-err 3 2>/dev/null; then
+        fail "restore gate QA — erreur UI (gate bloquant)"
+      fi
+      local pts=""
+      pts="$(run_uia read-points 4 2>/dev/null || true)"
+      if [[ -n "$pts" && "$pts" == "$POINTS_AFTER" ]]; then
+        if run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 4 2>/dev/null; then
+          log "auto-restore gate — camp + points $pts (succès avant UI gate)"
+          return 0
+        fi
+      fi
+      sleep 2
+      waited=$((waited + 2))
+    done
+    return 1
+  }
+
   open_deep_link "onboarding/lifestyle/restore"
   sleep 2
   if ! run_uia wait-testid lifestyle-onboarding-restore-step 12 2>/dev/null \
-    && ! run_uia wait-testid lifestyle-gate-restore-ok 12 2>/dev/null; then
+    && ! run_uia wait-testid lifestyle-gate-restore-ok 12 2>/dev/null \
+    && ! run_uia wait-testid lifestyle-qa-gate-restore-block 12 2>/dev/null; then
     log "deep link restore — repli Continuer ×2 vers étape sauvegarde"
     run_uia tap-testid lifestyle-onboarding-continue 20 2>/dev/null || true
     sleep 1
     run_uia tap-testid lifestyle-onboarding-continue 20 2>/dev/null || true
     sleep 2
-    open_deep_link "onboarding/lifestyle?qaStep=restore"
+    open_deep_link "onboarding/lifestyle?qaStep=restore&qaRestore=1"
     sleep 2
   fi
   run_uia wait-testid lifestyle-onboarding-restore-step 40 \
+    || run_uia wait-testid lifestyle-qa-gate-restore-block 25 \
     || run_uia wait-contains "Apparence" 25 \
     || fail "onboarding étape sauvegarde (qaStep=restore)"
-  if run_uia wait-testid lifestyle-gate-restore-ok 100 2>/dev/null \
-    || run_uia wait-contains "conforme" 30 2>/dev/null; then
-    log "auto-restore gate — conforme détecté"
-  elif run_uia wait-testid lifestyle-gate-restore-err 8 2>/dev/null; then
-    fail "restore gate QA — erreur UI (gate bloquant)"
-  else
+  if ! m0_wait_gate_restore_success; then
     log "auto-restore gate — tap manuel du bouton QA (repli)"
-    run_uia scroll-until-testid lifestyle-qa-gate-restore 18 2>/dev/null \
-      || run_uia scroll-until-testid lifestyle-qa-gate-restore-block 12 2>/dev/null || true
+    run_uia wait-testid lifestyle-qa-gate-restore-block 20 2>/dev/null \
+      || run_uia wait-testid lifestyle-onboarding-restore-step 15 2>/dev/null \
+      || fail "écran restore gate — bloc QA absent"
     run_uia tap-testid lifestyle-qa-gate-restore 25 \
       || run_uia tap-contains "Restaurer export gate QA" \
       || fail "bouton restore gate QA"
@@ -406,8 +430,7 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
     if run_uia wait-testid lifestyle-gate-restore-err 8 2>/dev/null; then
       fail "restore gate QA — erreur UI (gate bloquant)"
     fi
-    run_uia wait-testid lifestyle-gate-restore-ok 90 \
-      || run_uia wait-contains "conforme" 45 \
+    m0_wait_gate_restore_success \
       || fail "restore gate QA — succès multi-champs non détecté (gate bloquant)"
   fi
   run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 90 || fail "camp après restore gate"

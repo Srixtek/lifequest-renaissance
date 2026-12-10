@@ -44,9 +44,9 @@ export async function finishQaGateRestoreFromOnboarding(
 ): Promise<void> {
   setOnboardingGateRestoreHold(true);
   try {
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    await new Promise((resolve) => setTimeout(resolve, 900));
     if (message.includes('conforme')) {
-      const holdMs = isAndroidInternalQaBuild() ? 20000 : 3200;
+      const holdMs = isAndroidInternalQaBuild() ? 28000 : 3200;
       await new Promise((resolve) => setTimeout(resolve, holdMs));
     }
     await refresh();
