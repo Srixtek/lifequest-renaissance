@@ -70,18 +70,28 @@ fetch_kotlin_jvm_artifacts() {
   local ver="${1:-2.2.0}"
   local portal_pom="https://plugins.gradle.org/m2/org/jetbrains/kotlin/jvm/org.jetbrains.kotlin.jvm.gradle.plugin/${ver}/org.jetbrains.kotlin.jvm.gradle.plugin-${ver}.pom"
   local mc_pom="https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/${ver}/kotlin-gradle-plugin-${ver}.pom"
-  local code
-  code="$(curl_http_get "$portal_pom" "/tmp/kotlin-jvm-${ver}.pom")"
-  if [[ "$code" == "200" ]]; then
+  local portal_code mc_code
+  portal_code="$(curl_http_get "$portal_pom" "/tmp/kotlin-jvm-${ver}.pom")"
+  mc_code="$(curl_http_get "$mc_pom" "/tmp/kotlin-gradle-plugin-${ver}.pom")"
+  if [[ "$portal_code" == "200" ]]; then
     echo "kotlin-jvm plugin $ver portal POM reachable"
-    curl_http_get "$mc_pom" "/tmp/kotlin-gradle-plugin-${ver}.pom" >/dev/null || true
-    return 0
-  fi
-  if [[ "$code" == "429" ]]; then
+  elif [[ "$portal_code" == "429" ]]; then
     echo "kotlin-jvm portal POM rate-limited (429)" >&2
     return 2
   fi
-  echo "kotlin-jvm portal POM HTTP $code (expected 200)" >&2
+  if [[ "$mc_code" == "200" ]]; then
+    echo "kotlin-gradle-plugin $ver Maven Central POM reachable"
+    return 0
+  fi
+  if [[ "$mc_code" == "429" ]]; then
+    echo "kotlin-gradle-plugin POM rate-limited (429)" >&2
+    return 2
+  fi
+  if curl -fsSL "$mc_pom" -o "/tmp/kotlin-gradle-plugin-${ver}.pom" 2>/dev/null; then
+    echo "kotlin-gradle-plugin $ver Maven Central POM reachable (curl retry)"
+    return 0
+  fi
+  echo "kotlin prefetch failed (portal HTTP $portal_code, central HTTP $mc_code)" >&2
   return 1
 }
 
@@ -108,6 +118,10 @@ ensure_kotlin_jvm_plugin() {
 }
 
 warm_rn_composite_build() {
+  if [[ "${GRADLE_SKIP_COMPOSITE_WARMUP:-}" == "1" ]]; then
+    echo "SKIP: composite gradlew warmup (GRADLE_SKIP_COMPOSITE_WARMUP=1)"
+    return 0
+  fi
   local plugin_root="$ROOT/node_modules/@react-native/gradle-plugin"
   if [[ ! -x "$plugin_root/gradlew" ]]; then
     echo "WARN: missing $plugin_root/gradlew — skip composite warmup" >&2
@@ -116,7 +130,7 @@ warm_rn_composite_build() {
   # shellcheck disable=SC2207
   local init_args=($(gradle_init_args))
   local attempt
-  for attempt in 1 2 3; do
+  for attempt in 1 2; do
     if (
       cd "$plugin_root"
       ./gradlew help --no-daemon -q "${init_args[@]}" </dev/null
@@ -124,10 +138,11 @@ warm_rn_composite_build() {
       echo "RN @react-native/gradle-plugin composite warmup OK (attempt $attempt)"
       return 0
     fi
-    echo "RN gradle-plugin composite warmup attempt $attempt failed" >&2
-    sleep $((attempt * 12))
+    echo "WARN: RN gradle-plugin composite warmup attempt $attempt failed (non-blocking)" >&2
+    ensure_kotlin_jvm_plugin "${GRADLE_KOTLIN_JVM_PIN:-2.2.0}"
+    sleep $((attempt * 15))
   done
-  echo "WARN: composite gradlew help failed; assembleRelease may still succeed" >&2
+  echo "WARN: composite gradlew help skipped after retries; assemble uses ci-gradle-init resolutionStrategy" >&2
   return 0
 }
 

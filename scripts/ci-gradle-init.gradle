@@ -1,9 +1,19 @@
-// CI: explicit plugin repos when Gradle Plugin Portal resolution flakes (Kotlin JVM 2.2.x).
+// CI: Kotlin JVM plugin portal flakes — resolve via Maven Central module + explicit repos.
 settingsEvaluated { settings ->
   settings.pluginManagement {
+    resolutionStrategy {
+      eachPlugin { details ->
+        if (details.requested.id.id == 'org.jetbrains.kotlin.jvm') {
+          details.useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${details.requested.version}")
+        }
+        if (details.requested.id.id == 'org.jetbrains.kotlin.android') {
+          details.useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${details.requested.version}")
+        }
+      }
+    }
     repositories {
       mavenCentral()
-      maven { url 'https://plugins.gradle.org/m2/' }
+      maven { url = uri('https://plugins.gradle.org/m2/') }
       google()
       gradlePluginPortal()
     }

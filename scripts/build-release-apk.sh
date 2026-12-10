@@ -101,7 +101,7 @@ PY
 fi
 
 cd "$ROOT/android"
-GRADLE_ATTEMPTS="${GRADLE_ASSEMBLE_ATTEMPTS:-5}"
+GRADLE_ATTEMPTS="${GRADLE_ASSEMBLE_ATTEMPTS:-6}"
 INIT_SCRIPT="$ROOT/scripts/ci-gradle-init.gradle"
 GRADLE_EXTRA=()
 if [[ -f "$INIT_SCRIPT" ]]; then
@@ -118,8 +118,9 @@ while true; do
   fi
   echo "Gradle assembleRelease failed (attempt $attempt/$GRADLE_ATTEMPTS); preparing Gradle and retrying..." >&2
   attempt=$((attempt + 1))
-  sleep $((attempt * 12))
+  sleep $((attempt * 18))
   if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
+    export GRADLE_SKIP_COMPOSITE_WARMUP="${GRADLE_SKIP_COMPOSITE_WARMUP:-$([[ "$attempt" -le 2 ]] && echo 1 || echo 0)}"
     bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
   elif (( attempt >= 3 )); then
     GRADLE_STRIP_FOOJAY=1 bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
