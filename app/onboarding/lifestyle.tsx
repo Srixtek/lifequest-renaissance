@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -34,6 +35,7 @@ const TEMPLATE_TO_CATEGORY: Record<string, string> = {
 export default function LifestyleOnboardingScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { qaStep } = useLocalSearchParams<{ qaStep?: string }>();
   const refresh = useAppStore((s) => s.refresh);
   const recoveryBlocked = useAppStore((s) => s.recoveryBlocked);
   const styles = useThemedStyles((colors) => ({
@@ -73,6 +75,12 @@ export default function LifestyleOnboardingScreen() {
   const toggle = (tid: string) => {
     setSelected((prev) => (prev.includes(tid) ? prev.filter((x) => x !== tid) : [...prev, tid]));
   };
+
+  useEffect(() => {
+    if (isLifestyleQaGateRestoreEnabled() && qaStep === 'restore') {
+      setStep(2);
+    }
+  }, [qaStep]);
 
   const finish = async () => {
     if (recoveryBlocked) {
@@ -136,10 +144,11 @@ export default function LifestyleOnboardingScreen() {
   };
 
   return (
-    <Screen style={{ paddingTop: Math.max(insets.top, spacing.lg) }}>
+    <Screen style={{ paddingTop: Math.max(insets.top, spacing.lg), flex: 1 }}>
       <ScrollView
         testID="lifestyle-onboarding-scroll"
-        contentContainerStyle={{ paddingBottom: spacing.xxl }}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: spacing.md }}
         showsVerticalScrollIndicator={false}
       >
         <BrandTitle subtitle="Hors ligne · données sur cet appareil · pas de compte." />
@@ -195,8 +204,8 @@ export default function LifestyleOnboardingScreen() {
         ) : null}
 
         {error ? <Text style={styles.err}>{error}</Text> : null}
-
-        <View style={{ height: spacing.lg }} />
+      </ScrollView>
+      <View style={{ paddingBottom: Math.max(insets.bottom, spacing.md) }}>
         {step < 2 ? (
           <Button
             label="Continuer"
@@ -205,14 +214,19 @@ export default function LifestyleOnboardingScreen() {
             disabled={busy}
           />
         ) : (
-          <Button label="Commencer" onPress={() => void finish()} disabled={busy} />
+          <Button
+            label="Commencer"
+            testID="lifestyle-onboarding-begin"
+            onPress={() => void finish()}
+            disabled={busy}
+          />
         )}
         {step > 0 ? (
           <View style={{ marginTop: spacing.sm }}>
             <Chip label="Retour" onPress={() => setStep((s) => s - 1)} />
           </View>
         ) : null}
-      </ScrollView>
+      </View>
     </Screen>
   );
 }

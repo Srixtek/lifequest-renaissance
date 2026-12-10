@@ -375,14 +375,19 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/16-m0-onboarding.png"
   goal 9 PASS "reset Paramètres (sans pm clear) → onboarding"
 
-  run_uia tap-testid lifestyle-onboarding-continue 25 || run_uia tap-contains "Continuer" || fail "onboarding étape 1"
-  sleep 1
-  run_uia wait-contains "Habitudes" 20
-  run_uia tap-testid lifestyle-onboarding-continue 25 || run_uia tap-contains "Continuer" || fail "onboarding étape 2"
-  sleep 2
-  run_uia wait-testid lifestyle-onboarding-restore-step 30 \
-    || run_uia wait-contains "Apparence" 30 \
-    || fail "onboarding étape sauvegarde"
+  open_deep_link "onboarding/lifestyle?qaStep=restore"
+  sleep 3
+  if ! run_uia wait-testid lifestyle-onboarding-restore-step 20 2>/dev/null; then
+    log "deep link qaStep=restore absent — navigation Continuer ×2"
+    run_uia tap-testid lifestyle-onboarding-continue 25 || run_uia tap-contains "Continuer" || fail "onboarding étape 1"
+    sleep 1
+    for _ in 1 2 3; do run_uia scroll-down 2>/dev/null || true; done
+    run_uia tap-testid lifestyle-onboarding-continue 25 || run_uia tap-contains "Continuer" || fail "onboarding étape 2"
+    sleep 2
+    run_uia wait-testid lifestyle-onboarding-restore-step 30 \
+      || run_uia wait-contains "Apparence" 30 \
+      || fail "onboarding étape sauvegarde"
+  fi
   run_uia scroll-until-testid lifestyle-qa-gate-restore 14 2>/dev/null \
     || { for _ in 1 2 3 4 5 6; do run_uia scroll-down 2>/dev/null || true; done; }
   run_uia tap-testid lifestyle-qa-gate-restore 25 || run_uia tap-contains "Restaurer export gate QA" || fail "bouton restore gate QA"

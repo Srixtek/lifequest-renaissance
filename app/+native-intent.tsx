@@ -5,9 +5,13 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
   const raw = (path ?? '').trim();
   if (!raw) return path;
 
-  const bare = raw.replace(/^[^:]+:\/\//, '').replace(/^\//, '').split('?')[0];
+  const stripped = raw.replace(/^[^:]+:\/\//, '').replace(/^\//, '');
+  const [bare, query] = stripped.split('?', 2);
   if (bare === 'settings' || bare === 'settings/index') {
-    return '/settings';
+    return query ? `/settings?${query}` : '/settings';
+  }
+  if (bare === 'onboarding/lifestyle' || bare === 'onboarding/lifestyle/index') {
+    return query ? `/onboarding/lifestyle?${query}` : '/onboarding/lifestyle';
   }
 
   return path;
