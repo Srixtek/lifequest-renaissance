@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { Body, Button, Field, Screen, Title } from '@/src/design-system/ui';
 import { spacing } from '@/src/design-system/theme';
