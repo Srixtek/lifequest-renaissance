@@ -96,18 +96,30 @@ tap_tab_or_route() {
     return 0
   fi
   log "tap-tab ${tab} indisponible — deep link"
+  open_deep_link "$tab"
   if [[ "$tab" == "journal" ]]; then
-    # lifequest://journal → journal/index (legacy). Préférer l’onglet (tabs)/journal.
-    open_deep_link "camp"
-    sleep 3
-    if run_uia tap-testid tab-journal 20 2>/dev/null || run_uia tap-tab journal 45 2>/dev/null; then
-      sleep 2
-      return 0
-    fi
-    open_deep_link "(tabs)/journal"
+    sleep 4
+  fi
+}
+
+# Journal Lifestyle (onglet tabs) — M0 / testID lifestyle-journal-*.
+open_lifestyle_journal_tab() {
+  if run_uia tap-tab journal 30 2>/dev/null; then
+    sleep 2
+  else
+    log "M0 journal — deep link lifequest://journal (redirect Lifestyle tabs)"
+    open_deep_link "journal"
+    sleep 5
+  fi
+  if run_uia wait-testid lifestyle-journal-body 12 2>/dev/null; then
     return 0
   fi
-  open_deep_link "$tab"
+  log "M0 journal — secours deep link (tabs)/journal"
+  open_deep_link "(tabs)/journal"
+  sleep 4
+  run_uia wait-testid lifestyle-journal-body 25 \
+    || run_uia wait-contains "Notes du jour" 15 \
+    || fail "journal Lifestyle (onglet tabs)"
 }
 
 launch_app() {
@@ -254,8 +266,7 @@ goal 5 PASS "écran succès évolutifs accessible"
 if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   log "=== M0 GATE — intégrité étoiles & reset Paramètres ==="
 
-  tap_tab_or_route journal
-  run_uia wait-testid lifestyle-journal-body 30 || run_uia wait-contains "Notes du jour" 20 || fail "journal Lifestyle (onglet tabs)"
+  open_lifestyle_journal_tab
   run_uia scroll-until-testid lifestyle-journal-save 12 2>/dev/null || true
   run_uia tap-testid lifestyle-journal-body 10 2>/dev/null || run_uia tap-contains "Ce qui" 2>/dev/null || true
   run_uia input-text "Note%sgate%ssmoke%slifestyle05" 2>/dev/null || adb_timeout shell input text "Note%sgate%ssmoke" || fail "saisie journal M0"

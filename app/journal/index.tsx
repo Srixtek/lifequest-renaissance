@@ -1,16 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Body, Button, Field, Screen, Title } from '@/src/design-system/ui';
 import { spacing } from '@/src/design-system/theme';
 import { getDb } from '@/src/data/db/client';
 import { addJournalEntry } from '@/src/domain/services/toolsService';
 import { flushLifestyleAchievementEvaluation } from '@/src/domain/services/lifestyleAchievementEvalSchedule';
 import { useAppStore } from '@/src/state/appStore';
+import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 
 export default function JournalScreen() {
+  const router = useRouter();
   const today = useAppStore((s) => s.today);
   const [body, setBody] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (LIFESTYLE_PRODUCT) {
+      router.replace('/(tabs)/journal');
+    }
+  }, [router]);
+
+  if (LIFESTYLE_PRODUCT) {
+    return <View style={{ flex: 1 }} />;
+  }
 
   return (
     <Screen>
