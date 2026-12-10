@@ -1,11 +1,11 @@
 # LIFESTYLE 05 MASTERPIECE — Rapport checkpoints
 
-> **Qualification** : **QA avec réserves** — M0 gate Jest vert ; build APK `1930bea` en cours ; smoke émulateur + M1–M6 substantiels en cours. **Pas de release 1115** tant que transformation perceptible incomplète.
+> **Qualification** : **QA avec réserves** — M0 Jest vert ; smoke GOAL 1–9 vert @ `5aa812a` ; GOAL 10 corrigé routing @ `a2a38a1` (CI en cours). **Pas de release 1115** tant que M1–M6 incomplets.
 
 | | |
 |--|--|
 | Branche | `v1/lifestyle-05-masterpiece` |
-| HEAD | correctif scroll 320×640 + assert-habit-trackers (post-`3b5725f`) |
+| HEAD | `a2a38a1` — deep link onboarding restore + defer redirect gate |
 | PR | [**#95**](https://github.com/Srixtek/lifequest-renaissance/pull/95) |
 | Audit M0 | `internal/masterpiece-product-audit.md` |
 
@@ -36,7 +36,9 @@ Store : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/mission
 
 **Correctif :** `testID` `habit-hub-root` / `habit-hub-<cat>` ; `assert-habit-hub` (scroll + repères) ; onglets Lifestyle dans uiautomator. Goals M0 6–10 inchangés.
 
-**`495203d` smoke :** 6/7 marqueurs visibles en un frame ; `divers` 7e carte — scroll insuffisant + assert ne cumulait pas les frames. Fix suivant : cumul `found`, `scroll_down_habits`, deep link `habits?category=divers`, `tab-habits` testID.
+**Audit artefacts `495203d` (job 148692485122) :** `failure-ui.xml` @ **320×640** — `habit-hub-vape`…`habit-hub-porn` présents, **`habit-hub-divers` hors dump** (sous le scroll, produit OK). Swipes 1080p invalides en CI. Store : `mission-lifestyle-05-smoke-goal3-audit-48407862164.md` + `media/.../smoke-48407862164-*`.
+
+**Correctif :** scroll résolution-relative + `habit-hub-scroll` ; cumul markers ; **`assert-habit-trackers`** (7× `habit-tracker-{id}`) sans réduire l’exigence hub.
 
 ## Matrice : nouveau MASTERPIECE vs hérité R4
 
