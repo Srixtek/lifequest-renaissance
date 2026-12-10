@@ -10,8 +10,9 @@ import {
 import { lifestyleAchievementStarPoints } from '../domain/economy/lifestyleAchievementStarPolicy';
 import { lifestylePointsLedgerKey } from '../domain/services/lifestylePointsService';
 import { lifestyleAchievementStarLedgerSuffix } from '../domain/economy/lifestyleAchievementStarPolicy';
-import { exportBackupPayload, importBackupPayload } from '../domain/services/backupService';
+import { exportBackupPayload, importBackupPayload, wipeUserDataTables } from '../domain/services/backupService';
 import { validateBackupOnStaging } from '../domain/services/secureRestoreService';
+import { buildProgressionFingerprint } from '../domain/services/progressionSnapshotService';
 import { sha256HexUtf8 } from '../domain/services/backupDigest';
 import {
   buildLifestyleMasterpieceSnapshot,
@@ -161,6 +162,20 @@ describeIf('LIFESTYLE 05 — gate M0 renforcé', () => {
     } finally {
       t1.close();
       t2.close();
+    }
+  });
+
+  test('5bis. DB vidée (post-reset) — empreinte + export sécurité sans crash level null', async () => {
+    const t = await openNodeSqliteDb();
+    try {
+      await wipeUserDataTables(t.db);
+      const emptyFp = await buildProgressionFingerprint(t.db);
+      expect(emptyFp.level).toBe(0);
+      expect(emptyFp.totalXp).toBe(0);
+      expect(emptyFp.shardBalance).toBe(0);
+      await expect(exportBackupPayload(t.db, 'gate-safety-empty')).resolves.toBeDefined();
+    } finally {
+      t.close();
     }
   });
 
