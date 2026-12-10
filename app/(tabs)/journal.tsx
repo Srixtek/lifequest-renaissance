@@ -152,6 +152,7 @@ export default function JournalTabScreen() {
         value={body}
         onChangeText={setBody}
         placeholder="Ce qui s'est passé…"
+        testID="lifestyle-journal-body"
         multiline
         style={{ minHeight: 140, textAlignVertical: 'top' }}
       />
@@ -165,15 +166,25 @@ export default function JournalTabScreen() {
           }
           if (!body.trim()) return;
           const db = await getDb();
-          await addJournalEntry(db, viewDate, body.trim(), null);
-          await flushLifestyleAchievementEvaluation(db);
-          await useAppStore.getState().refresh();
+          const text = body.trim();
+          if (!text) return;
+          await addJournalEntry(db, viewDate, text, null);
+          try {
+            await flushLifestyleAchievementEvaluation(db);
+            await useAppStore.getState().refresh();
+          } catch (err) {
+            console.warn('[journal] post-save sync', err);
+          }
           setBody('');
           setMsg('Entrée enregistrée.');
           await reload();
         }}
       />
-      {msg ? <Body muted>{msg}</Body> : null}
+      {msg ? (
+        <Body muted testID="lifestyle-journal-save-ack">
+          {msg}
+        </Body>
+      ) : null}
       </MasterpieceCard>
     </TabScrollView>
   );

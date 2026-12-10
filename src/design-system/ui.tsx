@@ -206,9 +206,21 @@ export function Title({ children }: { children: React.ReactNode }) {
   return <Text style={styles.title}>{children}</Text>;
 }
 
-export function Body({ children, muted }: { children: React.ReactNode; muted?: boolean }) {
+export function Body({
+  children,
+  muted,
+  testID,
+}: {
+  children: React.ReactNode;
+  muted?: boolean;
+  testID?: string;
+}) {
   const styles = useUiStyles();
-  return <Text style={[styles.body, muted && styles.muted]}>{children}</Text>;
+  return (
+    <Text testID={testID} style={[styles.body, muted && styles.muted]}>
+      {children}
+    </Text>
+  );
 }
 
 export function SectionTitle({ children, accent }: { children: React.ReactNode; accent?: boolean }) {
@@ -289,13 +301,21 @@ export function SecondaryLink({
   );
 }
 
-export function Field(props: TextInputProps) {
+export function Field({ onChangeText, onBlur, ...props }: TextInputProps) {
   const styles = useUiStyles();
   const colors = useColors();
   return (
     <TextInput
       placeholderTextColor={colors.muted}
       {...props}
+      onChangeText={onChangeText}
+      onBlur={(e) => {
+        const nativeText = (e.nativeEvent as { text?: string }).text;
+        if (nativeText != null && onChangeText) {
+          onChangeText(nativeText);
+        }
+        onBlur?.(e);
+      }}
       style={[styles.input, props.style]}
     />
   );
