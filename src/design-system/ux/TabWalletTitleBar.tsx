@@ -84,6 +84,7 @@ export function TabLifestyleTitleBar({ title, leading }: Props) {
           style={styles.chip}
           accessibilityRole="button"
           accessibilityLabel="Paramètres"
+          testID="lifestyle-settings-gear"
           onPress={() => router.push('/settings')}
         >
           <Text style={styles.trophy}>⚙</Text>

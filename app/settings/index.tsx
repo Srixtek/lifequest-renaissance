@@ -21,8 +21,8 @@ export default function SettingsScreen() {
   const refresh = useAppStore((s) => s.refresh);
 
   return (
-    <TabScrollView safeTop>
-        <Body muted>
+    <TabScrollView safeTop scrollTestID="lifestyle-settings-scroll">
+        <Body muted testID="lifestyle-settings-screen">
           {profile?.pseudo} · fuseau {profile?.timezone} · jour à partir de {profile?.dayStartHour}h
         </Body>
 
