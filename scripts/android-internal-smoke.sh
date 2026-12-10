@@ -97,12 +97,10 @@ tap_tab_or_route() {
   fi
   log "tap-tab ${tab} indisponible — deep link"
   local path="$tab"
-  case "$tab" in
-    camp|habits|objectives|journal|stats)
-      # lifequest://journal sinon résout journal/index (legacy), pas l’onglet Lifestyle.
-      path="(tabs)/${tab}"
-      ;;
-  esac
+  if [[ "$tab" == "journal" ]]; then
+    # lifequest://journal → journal/index (legacy). Onglet Lifestyle : (tabs)/journal.
+    path="(tabs)/journal"
+  fi
   open_deep_link "$path"
 }
 
