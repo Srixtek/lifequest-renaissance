@@ -26,6 +26,7 @@ import { LifestyleQuickActions } from '@/src/design-system/LifestyleQuickActions
 import { LifestyleRoutinesPanel } from '@/src/design-system/LifestyleRoutinesPanel';
 import { LifestylePointsTodayCard } from '@/src/design-system/LifestylePointsTodayCard';
 import { MasterpieceCard } from '@/src/design-system/masterpiece/MasterpieceCard';
+import { MasterpieceHomeHero } from '@/src/design-system/masterpiece/MasterpieceHomeHero';
 import { MasterpieceSectionHeader } from '@/src/design-system/masterpiece/MasterpieceSectionHeader';
 import type { LucideIcon } from 'lucide-react-native';
 import { BarChart3, LayoutGrid, Link2, Repeat, Star, Target, Timer, Zap } from 'lucide-react-native';
@@ -216,22 +217,43 @@ export default function CampScreen() {
         return (
           <>
             {homeSectionTitle(HOME_SECTION_LABELS.habits, LayoutGrid)}
-            <View style={styles.habitRow}>
-              {HABIT_CATEGORIES.map((c) => (
-                <Pressable
-                  key={c.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={c.label}
-                  onPress={() => router.push(habitsCategoryHref(c.id))}
-                  style={({ pressed }) => [styles.habitChip, pressed && { opacity: 0.85 }]}
-                >
-                  <HabitCategoryIcon categoryId={c.id} size={22} color={c.color} />
-                  <Text style={styles.habitChipLabel} numberOfLines={1}>
-                    {c.label}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
+            {LIFESTYLE_PRODUCT ? (
+              <MasterpieceCard>
+                <View style={styles.habitRow}>
+                  {HABIT_CATEGORIES.map((c) => (
+                    <Pressable
+                      key={c.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={c.label}
+                      onPress={() => router.push(habitsCategoryHref(c.id))}
+                      style={({ pressed }) => [styles.habitChip, pressed && { opacity: 0.85 }]}
+                    >
+                      <HabitCategoryIcon categoryId={c.id} size={22} color={c.color} />
+                      <Text style={styles.habitChipLabel} numberOfLines={1}>
+                        {c.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </MasterpieceCard>
+            ) : (
+              <View style={styles.habitRow}>
+                {HABIT_CATEGORIES.map((c) => (
+                  <Pressable
+                    key={c.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={c.label}
+                    onPress={() => router.push(habitsCategoryHref(c.id))}
+                    style={({ pressed }) => [styles.habitChip, pressed && { opacity: 0.85 }]}
+                  >
+                    <HabitCategoryIcon categoryId={c.id} size={22} color={c.color} />
+                    <Text style={styles.habitChipLabel} numberOfLines={1}>
+                      {c.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
           </>
         );
       case 'what_now':
@@ -388,20 +410,38 @@ export default function CampScreen() {
       flushHorizontal
       header={<TabWalletTitleBar title="Accueil" />}
     >
-        <View>
-          <View style={styles.heroOverlay}>
-            <Text style={styles.dateLine}>
-              {todayLabel
-                ? new Date(`${todayLabel}T12:00:00`).toLocaleDateString('fr-FR', {
-                    weekday: 'long',
-                    day: 'numeric',
-                    month: 'long',
-                  })
-                : localDateWithDayStart(new Date(), profile?.dayStartHour ?? 4, profile?.timezone)}
-            </Text>
-            <Text style={styles.pseudo}>{profile?.pseudo ?? 'Bienvenue'}</Text>
-            <Text style={styles.welcomeLine}>Habitudes, objectifs et journal — hors ligne</Text>
-          </View>
+        <View testID="lifestyle-camp-scroll">
+          {LIFESTYLE_PRODUCT ? (
+            <MasterpieceHomeHero
+              dateLabel={
+                todayLabel
+                  ? new Date(`${todayLabel}T12:00:00`).toLocaleDateString('fr-FR', {
+                      weekday: 'long',
+                      day: 'numeric',
+                      month: 'long',
+                    })
+                  : String(
+                      localDateWithDayStart(new Date(), profile?.dayStartHour ?? 4, profile?.timezone),
+                    )
+              }
+              pseudo={profile?.pseudo ?? 'Bienvenue'}
+              tagline="Chronos, missions et priorités du jour — hors ligne"
+            />
+          ) : (
+            <View style={styles.heroOverlay}>
+              <Text style={styles.dateLine}>
+                {todayLabel
+                  ? new Date(`${todayLabel}T12:00:00`).toLocaleDateString('fr-FR', {
+                      weekday: 'long',
+                      day: 'numeric',
+                      month: 'long',
+                    })
+                  : localDateWithDayStart(new Date(), profile?.dayStartHour ?? 4, profile?.timezone)}
+              </Text>
+              <Text style={styles.pseudo}>{profile?.pseudo ?? 'Bienvenue'}</Text>
+              <Text style={styles.welcomeLine}>Habitudes, objectifs et journal — hors ligne</Text>
+            </View>
+          )}
         </View>
 
         {lifestyleSections

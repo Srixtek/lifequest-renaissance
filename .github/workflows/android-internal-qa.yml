@@ -27,8 +27,8 @@ env:
   EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
   INTERNAL_QA_PACKAGE: lifequest.renaissance.internalqa
   INTERNAL_QA_APP_NAME: LifeQuest Internal QA
-  INTERNAL_QA_VERSION_CODE_LIFESTYLE: '1115'
-  INTERNAL_QA_VERSION_NAME_LIFESTYLE: 0.2.0-lifestyle.5-masterpiece-qa
+  INTERNAL_QA_VERSION_CODE_LIFESTYLE: '1116'
+  INTERNAL_QA_VERSION_NAME_LIFESTYLE: 0.2.0-lifestyle.5-masterpiece-m2-qa
   INTERNAL_QA_VERSION_CODE_11F: '1106'
   INTERNAL_QA_VERSION_NAME_11F: 0.2.0-11f-qa
   ANDROID_INTERNAL_PACKAGE: lifequest.renaissance.internalqa
@@ -382,7 +382,7 @@ jobs:
           APK_NAME="lifequest-internalqa-v${INTERNAL_QA_VERSION_NAME}.apk"
           NOTES="$(mktemp)"
           {
-            echo "Checkpoint **LIFESTYLE 05 MASTERPIECE — jalon M1** — \`${INTERNAL_QA_VERSION_NAME}\`."
+            echo "Checkpoint **LIFESTYLE 05 MASTERPIECE — jalon M2 Accueil** — \`${INTERNAL_QA_VERSION_NAME}\`."
             echo ""
             echo "| Champ | Valeur |"
             echo "|-------|--------|"
@@ -392,13 +392,13 @@ jobs:
             echo "| Signing | Release QA debug |"
             echo "| SQLite | \`lifequest-internal-qa.db\` + seed synthétique |"
             echo ""
-            echo "### Nouveau (M1 livré)"
-            echo "- Tokens sémantiques **6 thèmes** ; composants Card / Header / MetricTile / FilterChip / Field / ListRow / cartes missions."
-            echo "- Adoption visible **5 onglets** (Accueil, Objectifs, Journal, Bilan, Paramètres) + hub 7 habitudes."
-            echo "- Smoke émulateur **GOAL 1–10** + gate M0 Jest sur ce build."
+            echo "### Nouveau (M2 Accueil)"
+            echo "- **Chronos** Accueil : projection palier (anneau SVG + frise compacte), actions start/terminer/récupérer/annuler inchangées côté services."
+            echo "- En-tête \`MasterpieceHomeHero\`, actions rapides **FilterChip**, hub 7 habitudes en carte DS."
+            echo "- M1 inchangé : tokens 6 thèmes, 5 onglets DS ; smoke **GOAL 1–10** + gate M0 Jest sur ce build."
             echo ""
-            echo "### Encore hérité R4 (M2+)"
-            echo "- Chronos Accueil profonds, enveloppes **7 trackers** par nature, bilan **SVG** complet, succès/historique étoiles enrichis."
+            echo "### Encore hérité R4 (M3+)"
+            echo "- Enveloppes **7 trackers** par nature, bilan **SVG** complet, calendrier/journal avancé, succès/historique étoiles enrichis."
             echo ""
             echo "SHA-256:"
             echo '```'

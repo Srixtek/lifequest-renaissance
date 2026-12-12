@@ -1,6 +1,6 @@
 # LIFESTYLE 05 MASTERPIECE — Rapport checkpoints
 
-> **Qualification** : **M0 fermé** — smoke GOAL 1–10 vert CI. **M1–M6 en cours** — pas de release 1115 tant que transformation perceptible incomplète.
+> **Qualification** : **M0 fermé** — smoke GOAL 1–10. **M1 jalon 1115 publié**. **M2 Accueil livré** — release **1116** au vert CI.
 
 | | |
 |--|--|
@@ -25,7 +25,7 @@ Correctifs clés : transactions restore post-wipe (`0890329`) ; visibilité gate
 |------|---|---------------------|----------|------|
 | **M0** | **100%** | Gate Jest + smoke 1–10 ; QA restore isolé ; snapshots multi-champs | Ledger étoiles R3/R4 | **OK** @ `f18fd25` |
 | **M1** | 52% | `semanticTokens` 6 thèmes ; `MasterpieceListRow` / `MasterpieceFilterChip` ; adoption Card/Header/MetricTile/Bilan KPIs | Palettes thèmes | Captures device H |
-| **M2** | 58% | SectionHeader Lucide Accueil ; MasterpieceCard points | Accueil layout, chronos | Multi-chronos E2E |
+| **M2** | **~95%** | Hero DS, chronos projection SVG+frise, FilterChip actions, hub carte | Trackers profonds (M3) | CI smoke + release **1116** |
 | **M3** | 52% | Hub ListRow sémantique | 7 trackers logique | Shell tracker par nature |
 | **M4** | 50% | Notes Journal MASTERPIECE | Semaine 7j, agrégats | Calendrier commun |
 | **M5** | 58% | KPI Bilan DS + sparkline historique | Charts bilan | SVG bilan complet |
@@ -48,7 +48,12 @@ Store bilan : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/docs/missi
 
 ## Release
 
-**Non publiée** — vc **1115** / `v0.2.0-lifestyle.5-masterpiece-qa` après M1–M6 ~70 %+ et APK direct attaché à la release GitHub.
+| Jalon | versionCode | Tag | Statut |
+|-------|-------------|-----|--------|
+| M1 | **1115** | `v0.2.0-lifestyle.5-masterpiece-qa` | **Publiée** |
+| M2 | **1116** | `v0.2.0-lifestyle.5-masterpiece-m2-qa` | CI post-push M2 |
+
+**M2** : APK direct sur GitHub release quand workflow Internal QA vert (notes = nouveau Accueil vs hérité).
 
 ## Checklist manuel (M1 tranche 1)
 

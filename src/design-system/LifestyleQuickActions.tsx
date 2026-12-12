@@ -1,7 +1,10 @@
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { spacing, typography, useThemedStyles } from './theme';
+import { spacing, useThemedStyles } from './theme';
 import { habitsCategoryHref } from '../navigation/lifestyleTabPaths';
+import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
+import { MasterpieceFilterChip } from './masterpiece/MasterpieceFilterChip';
+import { MasterpieceCard } from './masterpiece/MasterpieceCard';
 
 const QUICK_ACTIONS = [
   { id: 'proches_call', label: 'Appel proche', href: habitsCategoryHref('proches') + '&action=quick_call' },
@@ -14,34 +17,27 @@ const QUICK_ACTIONS = [
 ] as const;
 
 export function LifestyleQuickActions() {
-  const styles = useThemedStyles((colors) => ({
+  const styles = useThemedStyles(() => ({
     row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
-    chip: {
-      paddingHorizontal: spacing.sm,
-      paddingVertical: spacing.xs,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: colors.lineBright,
-      backgroundColor: colors.card,
-      minHeight: 40,
-      justifyContent: 'center',
-    },
-    label: { ...typography.caption, color: colors.ink, fontWeight: '600' },
   }));
   const router = useRouter();
 
-  return (
-    <View style={styles.row}>
+  const chips = (
+    <View style={styles.row} testID="lifestyle-quick-actions">
       {QUICK_ACTIONS.map((a) => (
-        <Pressable
+        <MasterpieceFilterChip
           key={a.id}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.chip, pressed && { opacity: 0.85 }]}
+          testID={`lifestyle-quick-action-${a.id}`}
+          label={a.label}
           onPress={() => router.push(a.href as never)}
-        >
-          <Text style={styles.label}>{a.label}</Text>
-        </Pressable>
+        />
       ))}
     </View>
   );
+
+  if (LIFESTYLE_PRODUCT) {
+    return <MasterpieceCard style={{ marginBottom: spacing.sm }}>{chips}</MasterpieceCard>;
+  }
+
+  return chips;
 }

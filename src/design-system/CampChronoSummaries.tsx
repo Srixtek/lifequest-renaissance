@@ -41,6 +41,12 @@ import {
 import { notifyChronoGoldClaim } from '../domain/services/rewardNotificationBridge';
 import { friendlyDbError } from '../utils/dbErrors';
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
+import {
+  computeCampChronoProjection,
+  type CampChronoProjection,
+} from '../domain/services/campChronoProjection';
+import { MasterpieceCampChronoCard } from './masterpiece/MasterpieceCampChronoCard';
+import { MasterpieceCard } from './masterpiece/MasterpieceCard';
 
 type CardKind = 'vape' | 'porn' | 'alcohol' | 'screen' | 'challenge';
 
@@ -55,9 +61,31 @@ type ChronoCard = {
   challengeSessionId?: string;
   challengeType?: ChallengeType;
   pendingClaims: number;
+  stepsPending: number;
+  claimedSteps: Record<number, number>;
+  targetDurationSec: number | null;
   claimSessionId?: string;
   activeSessionId?: string;
 };
+
+type DisplayRow = ChronoCard & { tickLabel: string; projection: CampChronoProjection | null };
+
+function enrichDisplayRow(card: ChronoCard, nowMs: number): DisplayRow {
+  const tickLabel =
+    card.kind === 'screen' && !card.startedAt
+      ? 'Chrono disponible'
+      : formatRow(card, nowMs);
+  const projection = computeCampChronoProjection({
+    kind: card.kind,
+    startedAt: card.startedAt,
+    nowMs,
+    stepsPending: card.stepsPending,
+    claimedSteps: card.claimedSteps,
+    timeFormat: card.format,
+    targetDurationSec: card.targetDurationSec,
+  });
+  return { ...card, tickLabel, projection };
+}
 
 function lifestylePointsFromClaim(r: { lifestylePoints?: number }): number | undefined {
   return typeof r.lifestylePoints === 'number' && r.lifestylePoints > 0 ? r.lifestylePoints : undefined;
@@ -121,7 +149,7 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
   const goals = useAppStore((s) => s.goals);
   const refresh = useAppStore((s) => s.refresh);
   const [cards, setCards] = useState<ChronoCard[]>([]);
-  const [display, setDisplay] = useState<ChronoCard[]>([]);
+  const [display, setDisplay] = useState<DisplayRow[]>([]);
   const [tickLive, setTickLive] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [msgs, setMsgs] = useState<Record<string, string>>({});
@@ -137,6 +165,7 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
     if (vapeAbst) {
       const dash = await getVapeTrackerDashboard(db);
       const claim = dash.claims.find((c) => c.stepsPending > 0);
+      const pendingClaims = dash.claims.reduce((s, c) => s + c.stepsPending, 0);
       next.push({
         id: 'vape',
         label: 'Vape abstinence',
@@ -145,7 +174,10 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
         startedAt: dash.active?.startedAt ?? null,
         format: 'vape',
         tickLabel: '',
-        pendingClaims: dash.claims.reduce((s, c) => s + c.stepsPending, 0),
+        pendingClaims,
+        stepsPending: pendingClaims,
+        claimedSteps: dash.activeClaimedSteps,
+        targetDurationSec: null,
         claimSessionId: claim?.sessionId,
         activeSessionId: dash.active?.id,
       });
@@ -156,6 +188,7 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
     if (pornAbst) {
       const dash = await getPornTrackerDashboard(db);
       const claim = dash.claims.find((c) => c.stepsPending > 0);
+      const pendingClaims = dash.claims.reduce((s, c) => s + c.stepsPending, 0);
       next.push({
         id: 'porn',
         label: 'Sans pornographie',
@@ -164,7 +197,10 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
         startedAt: dash.active?.startedAt ?? null,
         format: 'vape',
         tickLabel: '',
-        pendingClaims: dash.claims.reduce((s, c) => s + c.stepsPending, 0),
+        pendingClaims,
+        stepsPending: pendingClaims,
+        claimedSteps: dash.activeClaimedSteps,
+        targetDurationSec: null,
         claimSessionId: claim?.sessionId,
         activeSessionId: dash.active?.id,
       });
@@ -174,6 +210,7 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
     if (alcoholGoal) {
       const dash = await getAlcoholAbstinenceDashboard(db);
       const claim = dash.claims.find((c) => c.stepsPending > 0);
+      const pendingClaims = dash.claims.reduce((s, c) => s + c.stepsPending, 0);
       next.push({
         id: 'alcohol',
         label: 'Abstinence alcool',
@@ -182,7 +219,10 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
         startedAt: dash.active?.startedAt ?? null,
         format: 'alcohol',
         tickLabel: '',
-        pendingClaims: dash.claims.reduce((s, c) => s + c.stepsPending, 0),
+        pendingClaims,
+        stepsPending: pendingClaims,
+        claimedSteps: dash.activeClaimedSteps,
+        targetDurationSec: null,
         claimSessionId: claim?.sessionId,
         activeSessionId: dash.active?.id,
       });
@@ -200,6 +240,9 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
         format: 'vape',
         tickLabel: running ? '' : 'Chrono disponible',
         pendingClaims: 0,
+        stepsPending: 0,
+        claimedSteps: {},
+        targetDurationSec: running?.targetDurationSec ?? 30 * 60,
         challengeSessionId: running?.id,
         challengeType: 'no_screen',
       });
@@ -220,6 +263,9 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
         format: cs.type === 'no_vape' || cs.type === 'no_porn' ? 'vape' : 'alcohol',
         tickLabel: '',
         pendingClaims: 0,
+        stepsPending: 0,
+        claimedSteps: {},
+        targetDurationSec: cs.targetDurationSec,
         challengeSessionId: cs.id,
         challengeType: cs.type,
       });
@@ -237,13 +283,7 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
   );
 
   useEffect(() => {
-    const staticRows = cards.map((r) => ({
-      ...r,
-      tickLabel:
-        r.kind === 'screen' && !r.startedAt
-          ? 'Chrono disponible'
-          : formatRow(r, Date.now()),
-    }));
+    const staticRows = cards.map((r) => enrichDisplayRow(r, Date.now()));
     if (!tickLive) {
       setDisplay(staticRows);
       return undefined;
@@ -254,16 +294,7 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
       return undefined;
     }
     const tick = () => {
-      const now = Date.now();
-      setDisplay(
-        cards.map((r) => ({
-          ...r,
-          tickLabel:
-            r.kind === 'screen' && !r.startedAt
-              ? 'Chrono disponible'
-              : formatRow(r, now),
-        })),
-      );
+      setDisplay(cards.map((r) => enrichDisplayRow(r, Date.now())));
     };
     tick();
     const id = setInterval(tick, 1000);
@@ -412,14 +443,47 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
       ? display.filter((r) => !!r.startedAt || r.pendingClaims > 0)
       : display;
 
-  if (visibleRows.length === 0) return null;
+  if (visibleRows.length === 0) {
+    if (!LIFESTYLE_PRODUCT) return null;
+    return (
+      <View style={styles.block} testID="camp-chronos-empty">
+        <MasterpieceCard>
+          <Body muted>
+            Aucun chrono actif ni palier en attente. Démarre un suivi depuis les actions rapides ou Habitudes.
+          </Body>
+        </MasterpieceCard>
+      </View>
+    );
+  }
 
   return (
-    <View style={styles.block}>
+    <View style={styles.block} testID="camp-chronos-block">
       {showSectionTitle ? <Text style={styles.title}>Chronos actifs</Text> : null}
-      {visibleRows.map((r) => {
+      {visibleRows.map((r, index) => {
         const busy = busyId === r.id;
         const active = !!r.startedAt;
+        if (LIFESTYLE_PRODUCT) {
+          return (
+            <MasterpieceCampChronoCard
+              key={r.id}
+              testID={`camp-chrono-${r.id}`}
+              label={r.label}
+              category={r.category}
+              tickLabel={r.tickLabel}
+              timeFormat={r.format}
+              active={active}
+              pendingClaims={r.pendingClaims}
+              projection={r.projection}
+              busy={busy}
+              msg={msgs[r.id] ?? null}
+              enteringDelayMs={index * 40}
+              onStart={() => void handleStart(r)}
+              onTerminate={() => void handleTerminate(r)}
+              onClaim={() => void handleClaim(r)}
+              onCancel={() => void handleCancel(r)}
+            />
+          );
+        }
         return (
           <View key={r.id} style={styles.card}>
             <View style={styles.cardMain}>
