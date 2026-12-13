@@ -78,10 +78,12 @@ resolve_launch_component() {
 
 open_deep_link() {
   local path="${1#/}"
-  log "Deep link lifequest://${path}"
-  adb_timeout shell am start -a android.intent.action.VIEW \
-    -d "lifequest://${path}" \
-    -p "$PACKAGE" >/dev/null 2>&1 || true
+  local uri="lifequest://${path}"
+  # adb shell interprète « & » hors guillemets device → query truncatée (ex. qaBody perdu).
+  local uri_sq="${uri//\'/\'\\\'\'}"
+  log "Deep link ${uri}"
+  adb_timeout shell "am start -a android.intent.action.VIEW -d '${uri_sq}' -p '${PACKAGE}'" \
+    >/dev/null 2>&1 || true
   sleep 4
 }
 
@@ -309,9 +311,10 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   sleep 0.5
   log "M0 journal — QA commit (gate internal) saveNote"
   open_deep_link "journal/index?qaJournalCommit=1&qaBody=${J_ENC}"
-  sleep 4
+  sleep 2
   run_uia tap-testid tab-journal 15 2>/dev/null || true
-  sleep 1
+  sleep 2
+  run_uia wait-testid lifestyle-journal-note-day-hint 20 2>/dev/null || true
   run_uia scroll-until-testid lifestyle-journal-save-ack 14 2>/dev/null \
     || run_uia scroll-until-testid lifestyle-journal-add-note 14 2>/dev/null \
     || true

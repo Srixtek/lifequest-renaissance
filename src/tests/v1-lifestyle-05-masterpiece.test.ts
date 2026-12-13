@@ -54,6 +54,7 @@ describeIf('LIFESTYLE 05 MASTERPIECE — M0 gate & produit', () => {
     expect(smoke).toMatch(/goal 10 PASS/);
     expect(smoke).toMatch(/onboarding\/lifestyle\/restore/);
     expect(smoke).toMatch(/journal\/index\?qaJournalCommit=1/);
+    expect(smoke).toMatch(/adb shell interprète « & »/);
     const journalIndex = fs.readFileSync(path.join(__dirname, '../../app/journal/index.tsx'), 'utf8');
     expect(journalIndex).toMatch(/qaJournalCommit/);
     expect(journalIndex).toMatch(/stashQaJournalCommitBody/);

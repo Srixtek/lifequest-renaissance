@@ -70,7 +70,11 @@ export function JournalNoteSheet({
     const text = captureNative(nativeText);
     if (!text) return;
     try {
-      await onSave(text);
+      const result = await onSave(text);
+      if (result === false) {
+        setSaveAck('Enregistrement impossible.');
+        return;
+      }
       setSaveAck('Entrée enregistrée.');
       setTimeout(() => {
         setSaveAck(null);
