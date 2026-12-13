@@ -39,6 +39,9 @@ import type { ActivityIntent } from '../domain/services/dailyQuestNavigation';
 import { addDays } from '../domain/rules/dates';
 import { createId } from '../utils/id';
 import { friendlyDbError } from '../utils/dbErrors';
+import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
+import { TrackerHero, TrackerPrimaryAction, TrackerProgressSummary } from './masterpiece/trackers';
+import { Phone } from 'lucide-react-native';
 
 function formatWhen(iso: string, timeZone?: string): string {
   const d = new Date(iso);
@@ -396,30 +399,60 @@ export function ProchesTracker({ intent }: { intent?: ActivityIntent | null } = 
 
   return (
     <View>
-      <FantasyPanel accent>
-        <Text style={styles.kicker}>Appels · semaine en cours</Text>
-        <Text
-          style={styles.big}
-          accessibilityLabel={`${dash.weekCallCount} appel${dash.weekCallCount > 1 ? 's' : ''} cette semaine${goal != null ? ` sur ${goal}` : ''}`}
-        >
-          {dash.weekCallCount}
-          {goal != null ? ` / ${goal}` : ''}
-        </Text>
-        {goal != null ? (
-          <ProgressBar
-            progress={progress}
-            label={dash.weekCallCount >= goal ? 'Objectif atteint' : `Encore ${goal - dash.weekCallCount}`}
+      {LIFESTYLE_PRODUCT ? (
+        <TrackerHero testID="habit-tracker-proches-experience" kicker="Proches" icon={Phone} subtitle="Contacts favoris et appels — hors ligne">
+          <TrackerProgressSummary
+            testID="habit-tracker-proches-metrics"
+            metrics={[
+              {
+                id: 'week',
+                label: 'Appels (sem.)',
+                value: goal != null ? `${dash.weekCallCount}/${goal}` : String(dash.weekCallCount),
+              },
+              {
+                id: 'people',
+                label: 'Personnes',
+                value: String(dash.weekDistinctContacts),
+              },
+              {
+                id: 'favorites',
+                label: 'Contacts actifs',
+                value: String(activeContacts.length),
+              },
+            ]}
           />
-        ) : null}
-        <Text style={styles.small}>
-          {dash.weekDistinctContacts} personne{dash.weekDistinctContacts > 1 ? 's' : ''} différente{dash.weekDistinctContacts > 1 ? 's' : ''}
-          {delta != null ? ` · semaine passée : ${dash.previousWeekCallCount}` : ''}
-        </Text>
-        <View style={styles.rowTop}>
-          <Button label="J'ai appelé un proche" onPress={openAdd} disabled={busy} />
-        </View>
-        {msg ? <Text style={styles.msg}>{msg}</Text> : null}
-      </FantasyPanel>
+          <TrackerPrimaryAction
+            testID="habit-tracker-proches-actions"
+            actions={[{ id: 'call', label: "Déclarer un appel", onPress: openAdd, disabled: busy }]}
+          />
+          {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+        </TrackerHero>
+      ) : (
+        <FantasyPanel accent>
+          <Text style={styles.kicker}>Appels · semaine en cours</Text>
+          <Text
+            style={styles.big}
+            accessibilityLabel={`${dash.weekCallCount} appel${dash.weekCallCount > 1 ? 's' : ''} cette semaine${goal != null ? ` sur ${goal}` : ''}`}
+          >
+            {dash.weekCallCount}
+            {goal != null ? ` / ${goal}` : ''}
+          </Text>
+          {goal != null ? (
+            <ProgressBar
+              progress={progress}
+              label={dash.weekCallCount >= goal ? 'Objectif atteint' : `Encore ${goal - dash.weekCallCount}`}
+            />
+          ) : null}
+          <Text style={styles.small}>
+            {dash.weekDistinctContacts} personne{dash.weekDistinctContacts > 1 ? 's' : ''} différente{dash.weekDistinctContacts > 1 ? 's' : ''}
+            {delta != null ? ` · semaine passée : ${dash.previousWeekCallCount}` : ''}
+          </Text>
+          <View style={styles.rowTop}>
+            <Button label="J'ai appelé un proche" onPress={openAdd} disabled={busy} />
+          </View>
+          {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+        </FantasyPanel>
+      )}
 
       {dash.recentContacts.length > 0 ? (
         <FantasyPanel>

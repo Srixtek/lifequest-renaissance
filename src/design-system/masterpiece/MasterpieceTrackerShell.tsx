@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import { MasterpieceCard } from './MasterpieceCard';
 import { MasterpieceSectionHeader } from './MasterpieceSectionHeader';
 import { HabitCategoryIcon } from '../HabitCategoryIcon';
 import { spacing } from '../theme';
@@ -23,7 +22,7 @@ export function MasterpieceTrackerShell({ title, subtitle, categoryId, accentCol
         subtitle={subtitle ?? 'Suivi dédié · données locales'}
         trailing={<HabitCategoryIcon categoryId={categoryId} size={28} color={accentColor} />}
       />
-      <MasterpieceCard>{children}</MasterpieceCard>
+      {children}
     </View>
   );
 }

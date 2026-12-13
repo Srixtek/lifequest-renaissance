@@ -156,6 +156,8 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
     habitCategory?: string | string[];
     category?: string | string[];
     mode?: string | string[];
+    action?: string | string[];
+    activityId?: string | string[];
   }>();
   const paramInstanceId = useMemo(() => {
     const raw = params.instanceId;
@@ -168,6 +170,16 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
     if (!id) return null;
     return HABIT_CATEGORY_BY_ID[id as HabitCategoryId] ? (id as HabitCategoryId) : null;
   }, [params.habitCategory, params.category]);
+  const paramAction = useMemo(() => {
+    const raw = params.action;
+    const a = Array.isArray(raw) ? raw[0] : raw;
+    if (a === 'call' || a === 'session' || a === 'pick' || a === 'zero_day' || a === 'quick_call') return a === 'quick_call' ? 'call' : a;
+    return null;
+  }, [params.action]);
+  const paramActivityId = useMemo(() => {
+    const raw = params.activityId;
+    return Array.isArray(raw) ? raw[0] : raw;
+  }, [params.activityId]);
   const [visualHighlightId, setVisualHighlightId] = useState<string | null>(null);
   const [otherQuestsOpen, setOtherQuestsOpen] = useState(false);
   const scrollRef = useRef<{ scrollTo: (options: { y: number; animated?: boolean }) => void } | null>(null);
@@ -217,6 +229,14 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
       if (paramHabitCategory) {
         setMode('habitudes');
         setCategoryId(paramHabitCategory);
+        if (paramAction === 'call' || paramAction === 'session' || paramAction === 'pick') {
+          setActivityIntent({
+            target: paramHabitCategory as ActivityIntent['target'],
+            action: paramAction,
+            activityId: paramActivityId,
+            nonce: Date.now(),
+          });
+        }
         return undefined;
       }
       if (paramInstanceId) {
@@ -228,7 +248,7 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
         return () => clearTimeout(t);
       }
       return undefined;
-    }, [paramInstanceId, paramHabitCategory]),
+    }, [paramInstanceId, paramHabitCategory, paramAction, paramActivityId]),
   );
 
   const [activityIntent, setActivityIntent] = useState<ActivityIntent | null>(null);

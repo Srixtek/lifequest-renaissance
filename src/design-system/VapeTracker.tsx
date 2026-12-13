@@ -25,8 +25,10 @@ import {
 import { formatChallengeHms } from '../domain/rules/challengeDuration';
 import {
   claimOfferTexts,
+  compactTierTimeline,
   formatDuration,
   safeElapsedSec,
+  stepLabel,
   stepsReached,
   VAPE_STEP_GOLD,
 } from '../domain/rules/vapeMain';
@@ -37,7 +39,13 @@ import * as profileRepo from '../data/db/repositories/profileRepo';
 import { TrackerMonthCalendarSection, vapeMonthVisuals } from './TrackerMonthCalendarSection';
 import { TrackerDayDetailBlock } from './TrackerDayDetailBlock';
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
-
+import { AbstinenceTrackerExperience } from './masterpiece/trackers';
+import {
+  chipsToFallbackRail,
+  milestoneRailNodes,
+  milestoneRailNodesFromClaimedSteps,
+  type MilestoneRailNode,
+} from '../domain/rules/abstinenceMilestone';
 function formatWhen(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
@@ -386,75 +394,128 @@ export function VapeTracker({ abstinenceMode = false }: { abstinenceMode?: boole
   const cravingRemaining = dash.craving ? Math.max(0, dash.craving.targetSec - safeElapsedSec(dash.craving.startedAt, nowMs).sec) : 0;
   const cravingElapsed = dash.craving ? safeElapsedSec(dash.craving.startedAt, nowMs).sec : 0;
 
-  return (
-    <View>
-      <AbstinenceChronoPanel
-        kind="vape"
-        active={!!active}
-        timerHms={formatChallengeHms(elapsed)}
-        elapsedSec={elapsed}
-        recordShown={recordShown}
-        recordDefinitive={recordDefinitive}
-        clockAnomaly={!!activeElapsed?.anomaly}
-        next={dash.next}
-        stepGold={VAPE_STEP_GOLD}
-        stepsPending={activeClaim?.stepsPending ?? 0}
-        creditableNow={activeClaim?.creditableGold ?? 0}
-        onStart={() => void start()}
-        busy={busy}
-        msg={msg}
-        claimedByStep={new Map(
-          Object.entries(dash.activeClaimedSteps).map(([k, v]) => [Number(k), Number(v)]),
-        )}
-        onClaimAll={
-          activeClaim && activeClaim.stepsPending > 0
-            ? () => void claim(activeClaim.sessionId)
-            : undefined
-        }
-        onMilestonePress={(step) => {
-          if (!activeClaim) return;
-          void run(async () => {
-            const db = await getDb();
-            const r = await claimVapeRewards(db, {
-              confirmed: true,
-              sessionId: activeClaim.sessionId,
-              onlyStep: step,
-            });
-            if (r.ok) {
-              setMsg(r.message);
-              notifyChronoGoldClaim('💨', 'Palier vape', r.grantedGold, {
+  const claimedByStep = new Map(
+    Object.entries(dash.activeClaimedSteps).map(([k, v]) => [Number(k), Number(v)]),
+  );
+  const stepsPending = activeClaim?.stepsPending ?? 0;
+  let lifestyleRail: MilestoneRailNode[] = [];
+  if (LIFESTYLE_PRODUCT && abstinenceMode && active && !activeElapsed?.anomaly) {
+    if (claimedByStep.size > 0) {
+      lifestyleRail = milestoneRailNodesFromClaimedSteps(stepsReached(elapsed), claimedByStep, {
+        label: stepLabel,
+        maxNodes: 7,
+      });
+    } else if (stepsPending > 0) {
+      lifestyleRail = milestoneRailNodes(elapsed, stepsPending, { maxNodes: 7 });
+    } else {
+      lifestyleRail = chipsToFallbackRail(compactTierTimeline(elapsed));
+    }
+  }
+
+  const milestoneClaim = (step: number) => {
+    if (!activeClaim) return;
+    void run(async () => {
+      const db = await getDb();
+      const r = await claimVapeRewards(db, {
+        confirmed: true,
+        sessionId: activeClaim.sessionId,
+        onlyStep: step,
+      });
+      if (r.ok) {
+        setMsg(r.message);
+        notifyChronoGoldClaim('💨', 'Palier vape', r.grantedGold, {
           capReached: r.capReached,
           detail: r.message,
           grossGold: r.grossGold,
           debtAbsorbed: r.debtAbsorbed,
           lifestylePoints: r.lifestylePoints,
         });
-            } else if (r.code === 'nothing_to_claim') setMsg('Ce palier est déjà validé ou pas encore atteint.');
-            else setMsg('Validation impossible pour ce palier.');
-          });
-        }}
-      />
+      } else if (r.code === 'nothing_to_claim') setMsg('Ce palier est déjà validé ou pas encore atteint.');
+      else setMsg('Validation impossible pour ce palier.');
+    });
+  };
 
-      {active ? (
-        <View style={styles.actions}>
-          <View style={styles.actionCell}>
-            <Button
-              label="Terminer"
-              variant="neutral"
-              onPress={() => void (abstinenceMode ? terminerVoluntary() : vaped())}
-              disabled={busy}
-            />
-          </View>
-          <View style={styles.actionCell}>
-            <Button
-              label="J'ai raté"
-              variant="ghost"
-              onPress={() => void cancelActive()}
-              disabled={busy}
-            />
-          </View>
-        </View>
-      ) : null}
+  return (
+    <View>
+      {LIFESTYLE_PRODUCT && abstinenceMode ? (
+        <AbstinenceTrackerExperience
+          testID="habit-tracker-vape-experience"
+          kicker={active ? 'Sans vapoter depuis' : 'Vape — abstinence'}
+          idleTitle="Démarre quand tu es prêt · progression continue"
+          timerHms={formatChallengeHms(elapsed)}
+          active={!!active}
+          progress={dash.next?.progress ?? 0}
+          nextPalierLabel={dash.next?.label}
+          remainingLabel={dash.next ? formatDuration(dash.next.remainingSec) : undefined}
+          recordShown={recordShown}
+          recordDefinitive={recordDefinitive}
+          recordFormatted={formatDuration(recordShown)}
+          stepsPending={stepsPending}
+          creditableNow={activeClaim?.creditableGold ?? 0}
+          clockAnomaly={!!activeElapsed?.anomaly}
+          railNodes={lifestyleRail}
+          busy={busy}
+          msg={msg}
+          onStart={() => void start()}
+          onClaimAll={
+            activeClaim && stepsPending > 0 ? () => void claim(activeClaim.sessionId) : undefined
+          }
+          onMilestonePress={milestoneClaim}
+          primaryActions={[
+            {
+              id: 'end',
+              label: 'Terminer',
+              variant: 'neutral',
+              onPress: () => void terminerVoluntary(),
+            },
+            { id: 'miss', label: "J'ai raté", variant: 'ghost', onPress: () => void cancelActive() },
+          ]}
+        />
+      ) : (
+        <>
+          <AbstinenceChronoPanel
+            kind="vape"
+            active={!!active}
+            timerHms={formatChallengeHms(elapsed)}
+            elapsedSec={elapsed}
+            recordShown={recordShown}
+            recordDefinitive={recordDefinitive}
+            clockAnomaly={!!activeElapsed?.anomaly}
+            next={dash.next}
+            stepGold={VAPE_STEP_GOLD}
+            stepsPending={stepsPending}
+            creditableNow={activeClaim?.creditableGold ?? 0}
+            onStart={() => void start()}
+            busy={busy}
+            msg={msg}
+            claimedByStep={claimedByStep}
+            onClaimAll={
+              activeClaim && stepsPending > 0 ? () => void claim(activeClaim.sessionId) : undefined
+            }
+            onMilestonePress={milestoneClaim}
+          />
+          {active ? (
+            <View style={styles.actions}>
+              <View style={styles.actionCell}>
+                <Button
+                  label="Terminer"
+                  variant="neutral"
+                  onPress={() => void (abstinenceMode ? terminerVoluntary() : vaped())}
+                  disabled={busy}
+                />
+              </View>
+              <View style={styles.actionCell}>
+                <Button
+                  label="J'ai raté"
+                  variant="ghost"
+                  onPress={() => void cancelActive()}
+                  disabled={busy}
+                />
+              </View>
+            </View>
+          ) : null}
+        </>
+      )}
       {active && !dash.craving ? (
         <Button label="Repousser une envie" variant="secondary" onPress={() => setCravingChoice(true)} disabled={busy} />
       ) : null}

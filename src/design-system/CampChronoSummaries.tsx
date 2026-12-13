@@ -251,7 +251,10 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
     const running = await challengeSessionRepo.listAllRunning(db);
     for (const cs of running) {
       if (cs.type === 'no_screen') continue;
-      const label = CHALLENGE_TYPE_LABELS[cs.type] ?? cs.type;
+      const label =
+        cs.type === 'sport' && cs.sportActivityId === 'walking'
+          ? 'Marche'
+          : CHALLENGE_TYPE_LABELS[cs.type] ?? cs.type;
       const cat: HabitCategoryId =
         cs.type === 'sport' ? 'sport' : cs.type === 'no_porn' ? 'personnel' : 'vape';
       next.push({
