@@ -59,6 +59,14 @@ gradle_init_args() {
   fi
 }
 
+install_gradle_init_script() {
+  local init="$ROOT/scripts/ci-gradle-init.gradle"
+  [[ -f "$init" ]] || return 0
+  mkdir -p "$HOME/.gradle/init.d"
+  cp "$init" "$HOME/.gradle/init.d/lifequest-ci.gradle"
+  echo "Installed Gradle init script at ~/.gradle/init.d/lifequest-ci.gradle"
+}
+
 MAVEN_CENTRAL_MIRROR="${MAVEN_CENTRAL_MIRROR:-https://cache-redirector.jetbrains.com/repo1.maven.org/maven2}"
 
 curl_http_get() {
@@ -106,13 +114,17 @@ warm_kotlin_gradle_into_m2() {
   local ver="${1:-2.2.0}"
   m2_install_artifact org.jetbrains.kotlin kotlin-gradle-plugin "$ver" pom || return 1
   m2_install_artifact org.jetbrains.kotlin kotlin-gradle-plugin "$ver" jar || return 1
+  m2_install_artifact org.jetbrains.kotlin kotlin-gradle-plugins-bom "$ver" pom || return 1
   # Plugin resolution pulls these before settings plugins apply.
   local extra=(
     kotlin-gradle-plugin-api
     kotlin-gradle-plugin-model
     kotlin-gradle-plugin-idea
+    kotlin-compiler-embeddable
+    kotlin-compiler-runner
     kotlin-tooling-core
     kotlin-util-io
+    kotlin-gradle-plugins-bom
   )
   local a
   for a in "${extra[@]}"; do
@@ -225,6 +237,7 @@ fi
 
 # GHA often serves the foojay POM to curl while Gradle Plugin Portal resolution still fails.
 if [[ "${GITHUB_ACTIONS:-}" == "true" && "${GRADLE_KEEP_FOOJAY:-}" != "1" ]]; then
+  install_gradle_init_script
   strip_foojay_plugin
   KOTLIN_PIN="${GRADLE_KOTLIN_JVM_PIN:-2.2.0}"
   ensure_kotlin_jvm_plugin "$KOTLIN_PIN"

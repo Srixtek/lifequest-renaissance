@@ -182,7 +182,9 @@ jobs:
       - name: Cache Kotlin Gradle plugin (Maven local)
         uses: actions/cache@v4
         with:
-          path: ~/.m2/repository/org/jetbrains/kotlin
+          path: |
+            ~/.m2/repository/org/jetbrains/kotlin
+            ~/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin
           key: kotlin-gradle-m2-${{ env.INTERNAL_QA_VERSION_CODE_LIFESTYLE }}-2.2.0-${{ hashFiles('package-lock.json') }}
           restore-keys: |
             kotlin-gradle-m2-${{ env.INTERNAL_QA_VERSION_CODE_LIFESTYLE }}-2.2.0-
