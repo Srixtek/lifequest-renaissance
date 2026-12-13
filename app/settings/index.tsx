@@ -82,7 +82,7 @@ export default function SettingsScreen() {
 
   if (LIFESTYLE_PRODUCT) {
     return (
-      <TabScrollView safeTop scrollTestID="lifestyle-settings-scroll">
+      <TabScrollView scrollTestID="lifestyle-settings-scroll">
         {profileLine}
         <LifestyleSection title="Profil" icon={UserRound}>
           {profilBody}

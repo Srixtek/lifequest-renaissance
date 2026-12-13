@@ -92,20 +92,18 @@ open_settings_screen() {
   local uri
   for uri in settings "settings/index" "/settings"; do
     open_deep_link "$uri"
-    if run_uia wait-testid lifestyle-settings-screen 12 2>/dev/null; then
-      return 0
-    fi
-    if run_uia wait-contains "Sauvegardes" 10 2>/dev/null; then
+    if run_uia wait-testid lifestyle-settings-screen 25 2>/dev/null; then
       return 0
     fi
   done
   log "Deep link Paramètres inefficace — bouton ⚙ Accueil"
+  open_deep_link "camp"
+  sleep 2
   run_uia tap-testid lifestyle-settings-gear 25 \
     || run_uia tap-contains "Paramètres" \
     || fail "ouvrir Paramètres"
-  sleep 3
-  run_uia wait-testid lifestyle-settings-screen 25 \
-    || run_uia wait-contains "Sauvegardes" 25 \
+  sleep 2
+  run_uia wait-testid lifestyle-settings-screen 40 \
     || fail "écran Paramètres introuvable"
 }
 
@@ -369,14 +367,24 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   goal 7 PASS "reopen + persistance points"
 
   open_settings_screen
-  run_uia scroll-until-testid lifestyle-backup-export 22 2>/dev/null \
-    || { for _ in 1 2 3 4 5 6 7 8; do run_uia scroll-down 2>/dev/null || true; done; }
-  run_uia tap-testid lifestyle-backup-export 25 \
+  sleep 1
+  run_uia scroll-reset-settings 12 2>/dev/null || true
+  run_uia wait-contains "Profil" 20 2>/dev/null || run_uia wait-testid lifestyle-settings-screen 20 2>/dev/null || true
+  run_uia scroll-until-contains "Sauvegardes" 30 2>/dev/null || true
+  run_uia scroll-until-testid lifestyle-backup-export 28 2>/dev/null \
+    || run_uia scroll-until-testid lifestyle-export-backup 18 2>/dev/null \
+    || run_uia scroll-until-contains "Exporter la sauvegarde" 16 2>/dev/null \
+    || run_uia scroll-until-contains "Exporter une sauvegarde" 14 \
+    || fail "export sauvegarde — bouton hors écran"
+  run_uia tap-testid lifestyle-backup-export 25 2>/dev/null \
+    || run_uia tap-testid lifestyle-export-backup 25 2>/dev/null \
     || run_uia tap-contains "Exporter la sauvegarde" \
+    || run_uia tap-contains "Exporter une sauvegarde" \
     || fail "export sauvegarde — bouton"
   sleep 4
   run_uia scroll-until-testid lifestyle-backup-export-ack 10 2>/dev/null || true
   run_uia wait-testid lifestyle-backup-export-ack 35 \
+    || run_uia wait-contains "Sauvegarde exportée" 20 \
     || run_uia wait-contains "Export " 15 \
     || fail "export sauvegarde — succès UI non détecté (gate bloquant)"
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/15-m0-export.png"

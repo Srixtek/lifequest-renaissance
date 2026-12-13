@@ -390,9 +390,40 @@ def scroll_down_named_scroll_view() -> bool:
     return False
 
 
+def scroll_up_within_bounds(bounds: tuple[int, int, int, int], *, duration_ms: int = 450) -> None:
+    x1, y1, x2, y2 = bounds
+    x = (x1 + x2) // 2
+    y_from = y1 + max(24, (y2 - y1) // 5)
+    y_to = y2 - max(24, (y2 - y1) // 5)
+    adb('shell', 'input', 'swipe', str(x), str(y_from), str(x), str(y_to), str(duration_ms), check=True)
+    time.sleep(0.9)
+
+
+def scroll_up_named_scroll_view() -> bool:
+    """Glisse vers le bas pour ramener le contenu repoussé au-dessus du viewport (Paramètres)."""
+    root = dump_ui(timeout_s=8.0)
+    for node in iter_nodes(root):
+        rid = node.resource_id
+        if any(marker in rid for marker in SCROLL_VIEW_MARKERS):
+            scroll_up_within_bounds(node.bounds)
+            return True
+    return False
+
+
 def scroll_down_content() -> None:
     if not scroll_down_named_scroll_view():
         scroll_down()
+
+
+def scroll_up_content() -> None:
+    if not scroll_up_named_scroll_view():
+        vertical_swipe(top_frac=0.22, bottom_frac=0.78, duration_ms=380)
+
+
+def scroll_reset_settings_top(*, max_swipes: int = 10) -> None:
+    for _ in range(max_swipes):
+        scroll_up_content()
+        time.sleep(0.35)
 
 
 def scroll_until_testid(suffix: str, max_swipes: int = 8) -> None:
@@ -404,6 +435,17 @@ def scroll_until_testid(suffix: str, max_swipes: int = 8) -> None:
         scroll_down_content()
         time.sleep(0.6)
     raise RuntimeError(f'testID {suffix} introuvable après {max_swipes} scroll(s)')
+
+
+def scroll_until_contains(needle: str, max_swipes: int = 10) -> None:
+    """Scroll jusqu’à ce qu’un libellé apparaisse (Paramètres longs, sections repoussées)."""
+    for _ in range(max_swipes):
+        root = dump_ui(timeout_s=10.0)
+        if needle in haystack(root):
+            return
+        scroll_down_content()
+        time.sleep(0.6)
+    raise RuntimeError(f'UI « {needle} » introuvable après {max_swipes} scroll(s)')
 
 
 def scroll_down_habits() -> None:
@@ -530,10 +572,22 @@ def main() -> int:
     if cmd == 'scroll-down':
         scroll_down_content()
         return 0
+    if cmd == 'scroll-up':
+        scroll_up_content()
+        return 0
+    if cmd == 'scroll-reset-settings':
+        max_swipes = int(sys.argv[2]) if len(sys.argv) > 2 else 10
+        scroll_reset_settings_top(max_swipes=max_swipes)
+        return 0
     if cmd == 'scroll-until-testid':
         suffix = sys.argv[2]
         max_swipes = int(sys.argv[3]) if len(sys.argv) > 3 else 8
         scroll_until_testid(suffix, max_swipes=max_swipes)
+        return 0
+    if cmd == 'scroll-until-contains':
+        needle = sys.argv[2]
+        max_swipes = int(sys.argv[3]) if len(sys.argv) > 3 else 10
+        scroll_until_contains(needle, max_swipes=max_swipes)
         return 0
     if cmd == 'input-text':
         input_text(sys.argv[2])
