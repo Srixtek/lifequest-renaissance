@@ -156,7 +156,11 @@ export default function JournalTabScreen() {
       setMsg('Écriture bloquée — journal de restauration illisible.');
       return;
     }
-    if (!selectedDate) return;
+    const dayKey = selectedDate ?? today;
+    if (!dayKey) {
+      setMsg('Date du journal indisponible.');
+      return;
+    }
     if (!text) {
       setMsg('Saisissez une note avant d’enregistrer.');
       return;
@@ -165,10 +169,9 @@ export default function JournalTabScreen() {
     try {
       const db = await getDb();
       if (noteEditId) await updateJournalEntry(db, noteEditId, text);
-      else await addJournalEntry(db, selectedDate, text, null);
+      else await addJournalEntry(db, dayKey, text, null);
       await flushLifestyleAchievementEvaluation(db);
       await refresh();
-      setNoteOpen(false);
       setNoteEditId(null);
       setMsg('Entrée enregistrée.');
       await reloadDay();

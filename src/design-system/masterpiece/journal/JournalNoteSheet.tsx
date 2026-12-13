@@ -29,6 +29,7 @@ export function JournalNoteSheet({
 }: Props) {
   const semantic = useMasterpieceSemanticTokens();
   const [body, setBody] = useState(initialBody);
+  const [saveAck, setSaveAck] = useState<string | null>(null);
   const draftRef = useRef(initialBody);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const styles = useThemedStyles(() => ({
@@ -49,6 +50,7 @@ export function JournalNoteSheet({
     if (visible) {
       setBody(initialBody);
       draftRef.current = initialBody;
+      setSaveAck(null);
     }
   }, [visible, initialBody]);
 
@@ -78,13 +80,27 @@ export function JournalNoteSheet({
               testID="lifestyle-journal-save"
               disabled={busy}
               onPress={() => {
-                inputRef.current?.blur();
-                setTimeout(() => {
-                  void onSave(body.trim() || draftRef.current.trim());
-                }, 350);
+                const run = async () => {
+                  inputRef.current?.blur();
+                  await new Promise((r) => setTimeout(r, 350));
+                  const text = body.trim() || draftRef.current.trim();
+                  if (!text) return;
+                  await onSave(text);
+                  setSaveAck('Entrée enregistrée.');
+                  setTimeout(() => {
+                    setSaveAck(null);
+                    onClose();
+                  }, 900);
+                };
+                void run();
               }}
             />
             <Button label="Fermer" variant="ghost" onPress={onClose} disabled={busy} />
+            {saveAck ? (
+              <Text style={styles.hint} testID="lifestyle-journal-save-ack">
+                {saveAck}
+              </Text>
+            ) : null}
             {editId && onDelete ? (
               <Button label="Supprimer" variant="secondary" disabled={busy} onPress={() => void onDelete()} />
             ) : null}
