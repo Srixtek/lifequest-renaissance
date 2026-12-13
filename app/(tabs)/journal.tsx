@@ -192,27 +192,33 @@ export default function JournalTabScreen() {
     [recoveryBlocked, selectedDate, today, noteEditId, refresh, reloadDay, reloadMarkers],
   );
 
+  const tryQaJournalCommit = useCallback(async () => {
+    if (!LIFESTYLE_PRODUCT || !isLifestyleQaGateRestoreEnabled() || qaJournalCommitDone.current || !today) {
+      return;
+    }
+    const stashed = takeQaJournalCommitBody();
+    const flag = Array.isArray(params.qaJournalCommit) ? params.qaJournalCommit[0] : params.qaJournalCommit;
+    const rawParam = Array.isArray(params.qaBody) ? params.qaBody[0] : params.qaBody;
+    const decoded =
+      stashed ??
+      (flag === '1' && rawParam ? decodeURIComponent(String(rawParam).replace(/\+/g, ' ')) : null);
+    if (!decoded) return;
+    setNoteOpen(false);
+    const ok = await saveNote(decoded);
+    if (!ok) return;
+    qaJournalCommitDone.current = true;
+    router.setParams({ qaJournalCommit: undefined, qaBody: undefined } as Record<string, undefined>);
+  }, [today, params.qaJournalCommit, params.qaBody, saveNote]);
+
   useFocusEffect(
     useCallback(() => {
-      if (!LIFESTYLE_PRODUCT || !isLifestyleQaGateRestoreEnabled() || qaJournalCommitDone.current) return;
-      if (!today) return;
-      const stashed = takeQaJournalCommitBody();
-      const flag = Array.isArray(params.qaJournalCommit) ? params.qaJournalCommit[0] : params.qaJournalCommit;
-      const rawParam = Array.isArray(params.qaBody) ? params.qaBody[0] : params.qaBody;
-      const decoded = stashed
-        ?? (flag === '1' && rawParam
-          ? decodeURIComponent(String(rawParam).replace(/\+/g, ' '))
-          : null);
-      if (!decoded) return;
-      setNoteOpen(false);
-      void (async () => {
-        const ok = await saveNote(decoded);
-        if (!ok) return;
-        qaJournalCommitDone.current = true;
-        router.setParams({ qaJournalCommit: undefined, qaBody: undefined } as Record<string, undefined>);
-      })();
-    }, [today, params.qaJournalCommit, params.qaBody, saveNote]),
+      void tryQaJournalCommit();
+    }, [tryQaJournalCommit]),
   );
+
+  useEffect(() => {
+    void tryQaJournalCommit();
+  }, [tryQaJournalCommit]);
 
   const deleteNote = async () => {
     if (!noteEditId) return;

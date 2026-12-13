@@ -8,6 +8,7 @@ import { addJournalEntry } from '@/src/domain/services/toolsService';
 import { flushLifestyleAchievementEvaluation } from '@/src/domain/services/lifestyleAchievementEvalSchedule';
 import { useAppStore } from '@/src/state/appStore';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
+import { isLifestyleQaGateRestoreEnabled, stashQaJournalCommitBody } from '@/src/config/lifestyleQaGate';
 
 export default function JournalScreen() {
   const today = useAppStore((s) => s.today);
@@ -21,6 +22,9 @@ export default function JournalScreen() {
     const qaBody = Array.isArray(params.qaBody) ? params.qaBody[0] : params.qaBody;
     if (commit) q.set('qaJournalCommit', commit);
     if (qaBody) q.set('qaBody', qaBody);
+    if (isLifestyleQaGateRestoreEnabled() && commit === '1' && qaBody) {
+      stashQaJournalCommitBody(decodeURIComponent(String(qaBody).replace(/\+/g, ' ')));
+    }
     const qs = q.toString();
     return <Redirect href={qs ? `/(tabs)/journal?${qs}` : '/(tabs)/journal'} />;
   }
