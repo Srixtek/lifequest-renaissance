@@ -1,4 +1,4 @@
-import { setQaGateRestoreDeepLinkActive } from '@/src/config/lifestyleQaGate';
+import { setQaGateRestoreDeepLinkActive, stashQaJournalCommitBody } from '@/src/config/lifestyleQaGate';
 
 /**
  * Normalise les deep links Android (ex. lifequest://settings → /settings).
@@ -20,6 +20,13 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     return query ? `/onboarding/lifestyle?${query}` : '/onboarding/lifestyle';
   }
   if (bare === 'journal' || bare === 'journal/index') {
+    if (query) {
+      const qs = new URLSearchParams(query);
+      if (qs.get('qaJournalCommit') === '1') {
+        const body = qs.get('qaBody');
+        if (body) stashQaJournalCommitBody(decodeURIComponent(body.replace(/\+/g, ' ')));
+      }
+    }
     return query ? `/(tabs)/journal?${query}` : '/(tabs)/journal';
   }
 

@@ -26,3 +26,18 @@ export function setQaGateRestoreDeepLinkActive(active: boolean): void {
 export function isQaGateRestoreDeepLinkActive(): boolean {
   return qaGateRestoreDeepLinkActive;
 }
+
+/** Deep link M0 journal — corps de note si les query params Expo arrivent en retard. */
+let qaJournalCommitBody: string | null = null;
+
+export function stashQaJournalCommitBody(body: string): void {
+  if (!isLifestyleQaGateRestoreEnabled()) return;
+  const t = body.trim().replace(/,+$/g, '');
+  qaJournalCommitBody = t.length ? t : null;
+}
+
+export function takeQaJournalCommitBody(): string | null {
+  const v = qaJournalCommitBody;
+  qaJournalCommitBody = null;
+  return v;
+}

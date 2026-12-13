@@ -309,7 +309,9 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   sleep 0.5
   log "M0 journal — QA commit (gate internal) saveNote"
   open_deep_link "journal?qaJournalCommit=1&qaBody=${J_ENC}"
-  sleep 3
+  sleep 4
+  run_uia tap-testid tab-journal 15 2>/dev/null || true
+  sleep 1
   run_uia scroll-until-testid lifestyle-journal-save-ack 14 2>/dev/null \
     || run_uia scroll-until-testid lifestyle-journal-add-note 14 2>/dev/null \
     || true

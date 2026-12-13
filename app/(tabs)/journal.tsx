@@ -10,7 +10,10 @@ import { addJournalEntry, deleteJournalEntry, updateJournalEntry } from '@/src/d
 import { flushLifestyleAchievementEvaluation } from '@/src/domain/services/lifestyleAchievementEvalSchedule';
 import { useAppStore } from '@/src/state/appStore';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
-import { isLifestyleQaGateRestoreEnabled } from '@/src/config/lifestyleQaGate';
+import {
+  isLifestyleQaGateRestoreEnabled,
+  takeQaJournalCommitBody,
+} from '@/src/config/lifestyleQaGate';
 import {
   aggregateJournalActivityCounts,
   aggregateJournalDaySummary,
@@ -192,11 +195,15 @@ export default function JournalTabScreen() {
   useFocusEffect(
     useCallback(() => {
       if (!LIFESTYLE_PRODUCT || !isLifestyleQaGateRestoreEnabled() || qaJournalCommitDone.current) return;
+      if (!today) return;
+      const stashed = takeQaJournalCommitBody();
       const flag = Array.isArray(params.qaJournalCommit) ? params.qaJournalCommit[0] : params.qaJournalCommit;
-      if (flag !== '1') return;
-      const raw = Array.isArray(params.qaBody) ? params.qaBody[0] : params.qaBody;
-      if (!raw || !today) return;
-      const decoded = decodeURIComponent(String(raw).replace(/\+/g, ' '));
+      const rawParam = Array.isArray(params.qaBody) ? params.qaBody[0] : params.qaBody;
+      const decoded = stashed
+        ?? (flag === '1' && rawParam
+          ? decodeURIComponent(String(rawParam).replace(/\+/g, ' '))
+          : null);
+      if (!decoded) return;
       setNoteOpen(false);
       void (async () => {
         const ok = await saveNote(decoded);

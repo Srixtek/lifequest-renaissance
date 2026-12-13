@@ -12,8 +12,15 @@ describeIf('LIFESTYLE 05 MASTERPIECE — M0 gate & produit', () => {
     process.env.EXPO_PUBLIC_ANDROID_INTERNAL_QA = '1';
     process.env.EXPO_PUBLIC_LIFESTYLE_QA_RESTORE = '1';
     jest.resetModules();
-    const { isLifestyleQaGateRestoreEnabled: enabled } = require('../config/lifestyleQaGate');
+    const {
+      isLifestyleQaGateRestoreEnabled: enabled,
+      stashQaJournalCommitBody,
+      takeQaJournalCommitBody,
+    } = require('../config/lifestyleQaGate');
     expect(enabled()).toBe(true);
+    stashQaJournalCommitBody('smoke-note');
+    expect(takeQaJournalCommitBody()).toBe('smoke-note');
+    expect(takeQaJournalCommitBody()).toBeNull();
     process.env.EXPO_PUBLIC_LIFESTYLE_QA_RESTORE = '0';
     jest.resetModules();
     const { isLifestyleQaGateRestoreEnabled: off } = require('../config/lifestyleQaGate');
