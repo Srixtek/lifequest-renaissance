@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import type { ComponentRef } from 'react';
+import { Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { MasterpieceField } from '../MasterpieceField';
 import { Button } from '../../ui';
 import { spacing, typography, useThemedStyles } from '../../theme';
@@ -29,6 +30,7 @@ export function JournalNoteSheet({
   const semantic = useMasterpieceSemanticTokens();
   const [body, setBody] = useState(initialBody);
   const draftRef = useRef(initialBody);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const styles = useThemedStyles(() => ({
     backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
     sheet: {
@@ -55,8 +57,11 @@ export function JournalNoteSheet({
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
           <Text style={styles.title}>{editId ? 'Modifier la note' : 'Ajouter une note'}</Text>
-          <Text style={styles.hint}>Journée : {localDate}</Text>
+          <Text style={styles.hint} testID="lifestyle-journal-note-day-hint">
+            Journée : {localDate}
+          </Text>
           <MasterpieceField
+            nativeInputRef={inputRef}
             value={body}
             onChangeText={(t) => {
               setBody(t);
@@ -72,7 +77,12 @@ export function JournalNoteSheet({
               label="Enregistrer"
               testID="lifestyle-journal-save"
               disabled={busy}
-              onPress={() => void onSave((body.trim() || draftRef.current.trim()))}
+              onPress={() => {
+                inputRef.current?.blur();
+                setTimeout(() => {
+                  void onSave(body.trim() || draftRef.current.trim());
+                }, 150);
+              }}
             />
             <Button label="Fermer" variant="ghost" onPress={onClose} disabled={busy} />
             {editId && onDelete ? (

@@ -156,7 +156,11 @@ export default function JournalTabScreen() {
       setMsg('Écriture bloquée — journal de restauration illisible.');
       return;
     }
-    if (!text || !selectedDate) return;
+    if (!selectedDate) return;
+    if (!text) {
+      setMsg('Saisissez une note avant d’enregistrer.');
+      return;
+    }
     setBusy(true);
     try {
       const db = await getDb();
