@@ -2,10 +2,11 @@
 
 > Dernière mission livrée : **M4 Journal** (vc **1118** après CI verte).
 
-### CI M4
+### CI M4 (en cours)
 
-- Run initial `49130670632` @ `43cc9af` : échec **build APK** — Maven Central **429** sur `kotlin-gradle-plugin:2.2.0` (pas une régression M4).
-- Correctif : redirecteur JetBrains + prefetch `~/.m2`, cache GHA, skip warmup composite, backoff assemble.
+- Code M4 : `43cc9af`. Correctifs CI/smoke : `07270c2`.
+- Build OK sur `0e6f212` ; smoke M0 journal en cours de stabilisation (modale + saisie émulateur).
+- Release cible `v0.2.0-lifestyle.5-masterpiece-m4-qa` vc **1118** après run CI verte complète.
 
 | | |
 |--|--|
