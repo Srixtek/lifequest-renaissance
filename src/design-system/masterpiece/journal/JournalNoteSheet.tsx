@@ -63,8 +63,9 @@ export function JournalNoteSheet({
             Journée : {localDate}
           </Text>
           <MasterpieceField
+            key={`${localDate}:${editId ?? 'new'}:${initialBody}`}
             nativeInputRef={inputRef}
-            value={body}
+            defaultValue={initialBody}
             onChangeText={(t) => {
               setBody(t);
               draftRef.current = t;
@@ -83,8 +84,8 @@ export function JournalNoteSheet({
                 const run = async () => {
                   inputRef.current?.blur();
                   await new Promise((r) => setTimeout(r, 350));
-                  const text = (body.trim() || draftRef.current.trim()).replace(/^[,.\s]+|[,.\s]+$/g, '');
-                  if (!text || text === ',') return;
+                  const text = (draftRef.current.trim() || body.trim()).replace(/,+$/g, '');
+                  if (!text) return;
                   await onSave(text);
                   setSaveAck('Entrée enregistrée.');
                   setTimeout(() => {
