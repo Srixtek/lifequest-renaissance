@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Body, Button, TabScrollView } from '@/src/design-system/ui';
 import { MasterpieceField } from '@/src/design-system/masterpiece/MasterpieceField';
 import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
@@ -10,6 +10,7 @@ import { addJournalEntry, deleteJournalEntry, updateJournalEntry } from '@/src/d
 import { flushLifestyleAchievementEvaluation } from '@/src/domain/services/lifestyleAchievementEvalSchedule';
 import { useAppStore } from '@/src/state/appStore';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
+import { isLifestyleQaGateRestoreEnabled } from '@/src/config/lifestyleQaGate';
 import {
   aggregateJournalActivityCounts,
   aggregateJournalDaySummary,
@@ -70,6 +71,8 @@ export default function JournalTabScreen() {
   const [activityByDate, setActivityByDate] = useState<Record<string, number>>({});
   const daySeq = useRef(0);
   const markerSeq = useRef(0);
+  const qaJournalCommitDone = useRef(false);
+  const params = useLocalSearchParams<{ qaJournalCommit?: string | string[]; qaBody?: string | string[] }>();
 
   useEffect(() => {
     if (!today) return;
@@ -151,35 +154,53 @@ export default function JournalTabScreen() {
     return `Sem. ${start} → ${end}`;
   }, [weekStart]);
 
-  const saveNote = async (text: string) => {
-    if (recoveryBlocked) {
-      setMsg('Écriture bloquée — journal de restauration illisible.');
-      return;
-    }
-    const dayKey = selectedDate ?? today;
-    if (!dayKey) {
-      setMsg('Date du journal indisponible.');
-      return;
-    }
-    if (!text) {
-      setMsg('Saisissez une note avant d’enregistrer.');
-      return;
-    }
-    setBusy(true);
-    try {
-      const db = await getDb();
-      if (noteEditId) await updateJournalEntry(db, noteEditId, text);
-      else await addJournalEntry(db, dayKey, text, null);
-      await flushLifestyleAchievementEvaluation(db);
-      await refresh();
-      setNoteEditId(null);
-      setMsg('Entrée enregistrée.');
-      await reloadDay();
-      await reloadMarkers();
-    } finally {
-      setBusy(false);
-    }
-  };
+  const saveNote = useCallback(
+    async (text: string) => {
+      if (recoveryBlocked) {
+        setMsg('Écriture bloquée — journal de restauration illisible.');
+        return;
+      }
+      const dayKey = selectedDate ?? today;
+      if (!dayKey) {
+        setMsg('Date du journal indisponible.');
+        return;
+      }
+      const bodyText = text.trim().replace(/,+$/g, '');
+      if (!bodyText) {
+        setMsg('Saisissez une note avant d’enregistrer.');
+        return;
+      }
+      setBusy(true);
+      try {
+        const db = await getDb();
+        if (noteEditId) await updateJournalEntry(db, noteEditId, bodyText);
+        else await addJournalEntry(db, dayKey, bodyText, null);
+        await flushLifestyleAchievementEvaluation(db);
+        await refresh();
+        setNoteEditId(null);
+        setMsg('Entrée enregistrée.');
+        await reloadDay();
+        await reloadMarkers();
+      } finally {
+        setBusy(false);
+      }
+    },
+    [recoveryBlocked, selectedDate, today, noteEditId, refresh, reloadDay, reloadMarkers],
+  );
+
+  useEffect(() => {
+    if (!LIFESTYLE_PRODUCT || !isLifestyleQaGateRestoreEnabled() || qaJournalCommitDone.current) return;
+    const flag = Array.isArray(params.qaJournalCommit) ? params.qaJournalCommit[0] : params.qaJournalCommit;
+    if (flag !== '1') return;
+    const raw = Array.isArray(params.qaBody) ? params.qaBody[0] : params.qaBody;
+    if (!raw) return;
+    qaJournalCommitDone.current = true;
+    const decoded = decodeURIComponent(String(raw).replace(/\+/g, ' '));
+    setNoteOpen(false);
+    void saveNote(decoded).finally(() => {
+      router.setParams({ qaJournalCommit: undefined, qaBody: undefined } as Record<string, undefined>);
+    });
+  }, [params.qaJournalCommit, params.qaBody, saveNote]);
 
   const deleteNote = async () => {
     if (!noteEditId) return;

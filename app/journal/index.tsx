@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Redirect } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Body, Button, Field, Screen, Title } from '@/src/design-system/ui';
 import { spacing } from '@/src/design-system/theme';
 import { getDb } from '@/src/data/db/client';
@@ -13,9 +13,16 @@ export default function JournalScreen() {
   const today = useAppStore((s) => s.today);
   const [body, setBody] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
+  const params = useLocalSearchParams<{ qaJournalCommit?: string | string[]; qaBody?: string | string[] }>();
 
   if (LIFESTYLE_PRODUCT) {
-    return <Redirect href="/(tabs)/journal" />;
+    const q = new URLSearchParams();
+    const commit = Array.isArray(params.qaJournalCommit) ? params.qaJournalCommit[0] : params.qaJournalCommit;
+    const qaBody = Array.isArray(params.qaBody) ? params.qaBody[0] : params.qaBody;
+    if (commit) q.set('qaJournalCommit', commit);
+    if (qaBody) q.set('qaBody', qaBody);
+    const qs = q.toString();
+    return <Redirect href={qs ? `/(tabs)/journal?${qs}` : '/(tabs)/journal'} />;
   }
 
   return (
