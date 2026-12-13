@@ -25,7 +25,7 @@ Correctifs clés : transactions restore post-wipe (`0890329`) ; visibilité gate
 |------|---|---------------------|----------|------|
 | **M0** | **100%** | Gate Jest + smoke 1–10 ; QA restore isolé ; snapshots multi-champs | Ledger étoiles R3/R4 | **OK** @ `f18fd25` |
 | **M1** | 52% | `semanticTokens` 6 thèmes ; `MasterpieceListRow` / `MasterpieceFilterChip` ; adoption Card/Header/MetricTile/Bilan KPIs | Palettes thèmes | Captures device H |
-| **M2** | **~95%** | Hero DS, chronos projection SVG+frise, FilterChip actions, hub carte | Trackers profonds (M3) | CI smoke + release **1116** |
+| **M2** | **100%** | Hero DS, chronos projection SVG+frise, FilterChip actions, hub carte | Trackers profonds (M3) | **OK** CI [49042668085](https://github.com/Srixtek/lifequest-renaissance/actions/runs/49042668085) · release **1116** |
 | **M3** | 52% | Hub ListRow sémantique | 7 trackers logique | Shell tracker par nature |
 | **M4** | 50% | Notes Journal MASTERPIECE | Semaine 7j, agrégats | Calendrier commun |
 | **M5** | 58% | KPI Bilan DS + sparkline historique | Charts bilan | SVG bilan complet |
@@ -51,7 +51,7 @@ Store bilan : `/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/docs/missi
 | Jalon | versionCode | Tag | Statut |
 |-------|-------------|-----|--------|
 | M1 | **1115** | `v0.2.0-lifestyle.5-masterpiece-qa` | **Publiée** |
-| M2 | **1116** | `v0.2.0-lifestyle.5-masterpiece-m2-qa` | CI post-push M2 |
+| M2 | **1116** | [v0.2.0-lifestyle.5-masterpiece-m2-qa](https://github.com/Srixtek/lifequest-renaissance/releases/tag/v0.2.0-lifestyle.5-masterpiece-m2-qa) | **Publiée** (SHA `23102f8e…`) |
 
 **M2** : APK direct sur GitHub release quand workflow Internal QA vert (notes = nouveau Accueil vs hérité).
 
