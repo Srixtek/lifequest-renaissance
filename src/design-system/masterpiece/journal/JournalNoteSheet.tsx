@@ -54,6 +54,33 @@ export function JournalNoteSheet({
     }
   }, [visible, initialBody]);
 
+  const normalizeDraft = (raw: string) => raw.trim().replace(/,+$/g, '');
+
+  const captureNative = (raw?: string) => {
+    if (typeof raw === 'string' && raw.length > 0) {
+      const t = normalizeDraft(raw);
+      draftRef.current = t;
+      setBody(t);
+      return t;
+    }
+    return normalizeDraft(draftRef.current || body);
+  };
+
+  const persistDraft = async (nativeText?: string) => {
+    const text = captureNative(nativeText);
+    if (!text) return;
+    try {
+      await onSave(text);
+      setSaveAck('Entrée enregistrée.');
+      setTimeout(() => {
+        setSaveAck(null);
+        onClose();
+      }, 900);
+    } catch {
+      setSaveAck('Enregistrement impossible.');
+    }
+  };
+
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
@@ -70,9 +97,20 @@ export function JournalNoteSheet({
               setBody(t);
               draftRef.current = t;
             }}
+            onEndEditing={(e) => {
+              captureNative(e.nativeEvent.text);
+            }}
+            onBlur={(e) => {
+              captureNative((e.nativeEvent as { text?: string }).text);
+            }}
             placeholder="Ce qui s'est passé…"
             testID="lifestyle-journal-body"
             multiline
+            blurOnSubmit
+            returnKeyType="done"
+            onSubmitEditing={(e) => {
+              void persistDraft(e.nativeEvent.text);
+            }}
             style={{ minHeight: 120, textAlignVertical: 'top' }}
           />
           <View style={styles.actions}>
@@ -83,15 +121,8 @@ export function JournalNoteSheet({
               onPress={() => {
                 const run = async () => {
                   inputRef.current?.blur();
-                  await new Promise((r) => setTimeout(r, 350));
-                  const text = (draftRef.current.trim() || body.trim()).replace(/,+$/g, '');
-                  if (!text) return;
-                  await onSave(text);
-                  setSaveAck('Entrée enregistrée.');
-                  setTimeout(() => {
-                    setSaveAck(null);
-                    onClose();
-                  }, 900);
+                  await new Promise((r) => setTimeout(r, 450));
+                  await persistDraft();
                 };
                 void run();
               }}

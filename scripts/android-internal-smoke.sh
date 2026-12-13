@@ -300,6 +300,7 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
     || fail "saisie journal M0"
   sleep 1
   run_uia tap-testid lifestyle-journal-save 20 || run_uia tap-contains "Enregistrer" || fail "journal — bouton Enregistrer"
+  adb_timeout shell input keyevent 66 2>/dev/null || true
   run_uia wait-testid lifestyle-journal-save-ack 45 \
     || run_uia wait-contains "Entrée enregistrée" 20 \
     || fail "journal — entrée non confirmée"
