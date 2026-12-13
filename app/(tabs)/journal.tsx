@@ -188,19 +188,21 @@ export default function JournalTabScreen() {
     [recoveryBlocked, selectedDate, today, noteEditId, refresh, reloadDay, reloadMarkers],
   );
 
-  useEffect(() => {
-    if (!LIFESTYLE_PRODUCT || !isLifestyleQaGateRestoreEnabled() || qaJournalCommitDone.current) return;
-    const flag = Array.isArray(params.qaJournalCommit) ? params.qaJournalCommit[0] : params.qaJournalCommit;
-    if (flag !== '1') return;
-    const raw = Array.isArray(params.qaBody) ? params.qaBody[0] : params.qaBody;
-    if (!raw) return;
-    qaJournalCommitDone.current = true;
-    const decoded = decodeURIComponent(String(raw).replace(/\+/g, ' '));
-    setNoteOpen(false);
-    void saveNote(decoded).finally(() => {
-      router.setParams({ qaJournalCommit: undefined, qaBody: undefined } as Record<string, undefined>);
-    });
-  }, [params.qaJournalCommit, params.qaBody, saveNote]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!LIFESTYLE_PRODUCT || !isLifestyleQaGateRestoreEnabled() || qaJournalCommitDone.current) return;
+      const flag = Array.isArray(params.qaJournalCommit) ? params.qaJournalCommit[0] : params.qaJournalCommit;
+      if (flag !== '1') return;
+      const raw = Array.isArray(params.qaBody) ? params.qaBody[0] : params.qaBody;
+      if (!raw) return;
+      qaJournalCommitDone.current = true;
+      const decoded = decodeURIComponent(String(raw).replace(/\+/g, ' '));
+      setNoteOpen(false);
+      void saveNote(decoded).finally(() => {
+        router.setParams({ qaJournalCommit: undefined, qaBody: undefined } as Record<string, undefined>);
+      });
+    }, [params.qaJournalCommit, params.qaBody, saveNote]),
+  );
 
   const deleteNote = async () => {
     if (!noteEditId) return;

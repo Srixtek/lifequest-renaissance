@@ -300,8 +300,8 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
     || fail "saisie journal M0"
   sleep 1
   run_uia tap-testid lifestyle-journal-save 20 || run_uia tap-contains "Enregistrer" || fail "journal — bouton Enregistrer"
-  if ! run_uia wait-testid lifestyle-journal-save-ack 18 2>/dev/null \
-    && ! run_uia wait-contains "Entrée enregistrée" 8 2>/dev/null; then
+  if ! run_uia wait-testid lifestyle-journal-save-ack 12 2>/dev/null \
+    && ! run_uia wait-contains "Entrée enregistrée" 6 2>/dev/null; then
     log "M0 journal — repli QA (texte natif modale → saveNote)"
     J_BODY="$(run_uia read-testid-text lifestyle-journal-body 12 2>/dev/null | sed 's/,$//')"
     if [[ -z "$J_BODY" ]]; then
@@ -312,10 +312,13 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
     sleep 0.5
     open_deep_link "journal?qaJournalCommit=1&qaBody=${J_ENC}"
     sleep 2
-    run_uia wait-testid lifestyle-journal-save-ack 45 \
-      || run_uia wait-contains "Entrée enregistrée" 20 \
-      || fail "journal — entrée non confirmée (repli QA)"
   fi
+  run_uia scroll-until-testid lifestyle-journal-save-ack 14 2>/dev/null \
+    || run_uia scroll-until-testid lifestyle-journal-add-note 14 2>/dev/null \
+    || true
+  run_uia wait-testid lifestyle-journal-save-ack 40 \
+    || run_uia wait-contains "Entrée enregistrée" 20 \
+    || fail "journal — entrée non confirmée"
   sleep 1
   sleep 1
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/12-m0-journal.png"
