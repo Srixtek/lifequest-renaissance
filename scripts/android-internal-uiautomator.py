@@ -419,6 +419,16 @@ def input_text(text: str) -> None:
     time.sleep(0.4)
 
 
+def paste_into_testid(suffix: str, text: str, timeout_s: float = 30.0) -> None:
+    """Colle du texte dans un champ (RN onChangeText) — plus fiable que input text seul."""
+    adb('shell', 'cmd', 'clipboard', 'set-text', text, check=True)
+    node = wait_for(resource_id=suffix, timeout_s=timeout_s)
+    tap_node(node)
+    time.sleep(0.35)
+    adb('shell', 'input', 'keyevent', '279', check=True)
+    time.sleep(0.5)
+
+
 def read_lifestyle_points(timeout_s: float = 20.0) -> int:
     deadline = time.monotonic() + timeout_s
     pat = re.compile(r'Points motivation (\d+)')
@@ -504,6 +514,12 @@ def main() -> int:
         return 0
     if cmd == 'input-text':
         input_text(sys.argv[2])
+        return 0
+    if cmd == 'paste-into-testid':
+        suffix = sys.argv[2]
+        payload = sys.argv[3]
+        timeout = float(sys.argv[4]) if len(sys.argv) > 4 else 30.0
+        paste_into_testid(suffix, payload, timeout_s=timeout)
         return 0
     if cmd == 'read-points':
         pts = read_lifestyle_points(timeout_s=float(sys.argv[2]) if len(sys.argv) > 2 else 20.0)

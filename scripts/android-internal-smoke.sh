@@ -296,15 +296,15 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   open_lifestyle_journal_tab
   run_uia tap-testid lifestyle-journal-add-note 15 2>/dev/null || run_uia scroll-until-testid lifestyle-journal-add-note 12 2>/dev/null || true
   run_uia tap-testid lifestyle-journal-add-note 12 2>/dev/null || true
-  run_uia tap-testid lifestyle-journal-body 10 2>/dev/null || run_uia tap-contains "Ce qui" 2>/dev/null || true
-  run_uia input-text "Note%sgate%ssmoke%slifestyle05" 2>/dev/null || adb_timeout shell input text "Note%sgate%ssmoke" || fail "saisie journal M0"
-  # Saisie ADB : Field sync via onBlur/onEndEditing — blur sur l’indicateur de journée (modale M4).
+  run_uia paste-into-testid lifestyle-journal-body "Note gate smoke lifestyle05" 25 \
+    || fail "saisie journal M0 (presse-papiers)"
   run_uia tap-testid lifestyle-journal-note-day-hint 8 2>/dev/null \
     || run_uia tap-contains "Journée" 2>/dev/null \
-    || run_uia tap-contains "Ajouter une note" 2>/dev/null \
     || true
   sleep 1
   run_uia tap-testid lifestyle-journal-save 20 || run_uia tap-contains "Enregistrer" || fail "journal — bouton Enregistrer"
+  sleep 2
+  run_uia tap-contains "Fermer" 3 2>/dev/null || true
   sleep 1
   run_uia scroll-until-testid lifestyle-journal-save-ack 6 2>/dev/null || true
   run_uia wait-testid lifestyle-journal-save-ack 35 \

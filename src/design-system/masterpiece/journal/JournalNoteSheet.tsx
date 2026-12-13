@@ -81,7 +81,7 @@ export function JournalNoteSheet({
                 inputRef.current?.blur();
                 setTimeout(() => {
                   void onSave(body.trim() || draftRef.current.trim());
-                }, 150);
+                }, 350);
               }}
             />
             <Button label="Fermer" variant="ghost" onPress={onClose} disabled={busy} />
