@@ -59,17 +59,73 @@ gradle_init_args() {
   fi
 }
 
+MAVEN_CENTRAL_MIRROR="${MAVEN_CENTRAL_MIRROR:-https://cache-redirector.jetbrains.com/repo1.maven.org/maven2}"
+
 curl_http_get() {
   local url="$1"
   local out="$2"
-  curl -sS -o "$out" -w '%{http_code}' "$url" 2>/dev/null || echo "000"
+  curl -sS -L -o "$out" -w '%{http_code}' "$url" 2>/dev/null || echo "000"
+}
+
+# Install one Maven artifact into ~/.m2 so Gradle can resolve kotlin plugins offline-first.
+m2_install_artifact() {
+  local group="$1"
+  local artifact="$2"
+  local ver="$3"
+  local ext="${4:-jar}"
+  local gpath="${group//.//}"
+  local dir="$HOME/.m2/repository/$gpath/$artifact/$ver"
+  local base="$MAVEN_CENTRAL_MIRROR/$gpath/$artifact/$ver"
+  local file="$artifact-$ver.$ext"
+  mkdir -p "$dir"
+  if [[ -s "$dir/$file" ]]; then
+    return 0
+  fi
+  local attempt code
+  for attempt in 1 2 3 4 5 6 7 8; do
+    code="$(curl_http_get "$base/$file" "$dir/$file")"
+    if [[ "$code" == "200" && -s "$dir/$file" ]]; then
+      if [[ "$ext" == "jar" ]]; then
+        curl_http_get "$base/$artifact-$ver.pom" "$dir/$artifact-$ver.pom" >/dev/null || true
+      fi
+      return 0
+    fi
+    if [[ "$code" == "429" ]]; then
+      local wait_s=$((attempt * 25))
+      echo "m2 prefetch $group:$artifact:$ver 429 — sleep ${wait_s}s" >&2
+      sleep "$wait_s"
+    else
+      sleep $((attempt * 6))
+    fi
+  done
+  echo "m2 prefetch failed $group:$artifact:$ver (last HTTP $code)" >&2
+  return 1
+}
+
+warm_kotlin_gradle_into_m2() {
+  local ver="${1:-2.2.0}"
+  m2_install_artifact org.jetbrains.kotlin kotlin-gradle-plugin "$ver" pom || return 1
+  m2_install_artifact org.jetbrains.kotlin kotlin-gradle-plugin "$ver" jar || return 1
+  # Plugin resolution pulls these before settings plugins apply.
+  local extra=(
+    kotlin-gradle-plugin-api
+    kotlin-gradle-plugin-model
+    kotlin-gradle-plugin-idea
+    kotlin-tooling-core
+    kotlin-util-io
+  )
+  local a
+  for a in "${extra[@]}"; do
+    m2_install_artifact org.jetbrains.kotlin "$a" "$ver" jar || return 1
+  done
+  echo "kotlin $ver Gradle plugin artifacts warmed in ~/.m2"
 }
 
 # Portal plugin markers expose a POM only (no .jar at plugins.gradle.org/m2/...).
 fetch_kotlin_jvm_artifacts() {
   local ver="${1:-2.2.0}"
   local portal_pom="https://plugins.gradle.org/m2/org/jetbrains/kotlin/jvm/org.jetbrains.kotlin.jvm.gradle.plugin/${ver}/org.jetbrains.kotlin.jvm.gradle.plugin-${ver}.pom"
-  local mc_pom="https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/${ver}/kotlin-gradle-plugin-${ver}.pom"
+  local mc_pom="${MAVEN_CENTRAL_MIRROR}/org/jetbrains/kotlin/kotlin-gradle-plugin/${ver}/kotlin-gradle-plugin-${ver}.pom"
   local portal_code mc_code
   portal_code="$(curl_http_get "$portal_pom" "/tmp/kotlin-jvm-${ver}.pom")"
   mc_code="$(curl_http_get "$mc_pom" "/tmp/kotlin-gradle-plugin-${ver}.pom")"
@@ -99,20 +155,28 @@ fetch_kotlin_jvm_artifacts() {
 ensure_kotlin_jvm_plugin() {
   local ver="${1:-2.2.0}"
   local attempt
-  for attempt in 1 2 3; do
+  local require="${GRADLE_REQUIRE_KOTLIN_PREFETCH:-}"
+  for attempt in 1 2 3 4 5 6 7 8; do
     local rc=0
+    if warm_kotlin_gradle_into_m2 "$ver"; then
+      return 0
+    fi
     fetch_kotlin_jvm_artifacts "$ver" || rc=$?
     if [[ "$rc" -eq 0 ]]; then
       return 0
     fi
     if [[ "$rc" -eq 2 ]]; then
-      local wait_s=$((attempt * 20))
+      local wait_s=$((attempt * 25))
       echo "kotlin-jvm $ver prefetch 429 — backing off ${wait_s}s" >&2
       sleep "$wait_s"
     else
-      sleep $((attempt * 8))
+      sleep $((attempt * 10))
     fi
   done
+  if [[ "$require" == "1" || "${GITHUB_ACTIONS:-}" == "true" ]]; then
+    echo "ERROR: kotlin-jvm $ver prefetch failed; refusing to continue (rate limit / Maven flake)" >&2
+    return 1
+  fi
   echo "WARN: kotlin-jvm $ver prefetch best-effort failed; continuing to Gradle warmup" >&2
   return 0
 }
@@ -164,7 +228,11 @@ if [[ "${GITHUB_ACTIONS:-}" == "true" && "${GRADLE_KEEP_FOOJAY:-}" != "1" ]]; th
   strip_foojay_plugin
   KOTLIN_PIN="${GRADLE_KOTLIN_JVM_PIN:-2.2.0}"
   ensure_kotlin_jvm_plugin "$KOTLIN_PIN"
-  warm_rn_composite_build
+  if [[ "${GRADLE_SKIP_COMPOSITE_WARMUP:-1}" != "1" ]]; then
+    warm_rn_composite_build
+  else
+    echo "SKIP: composite gradlew warmup (default on GITHUB_ACTIONS)"
+  fi
   exit 0
 fi
 

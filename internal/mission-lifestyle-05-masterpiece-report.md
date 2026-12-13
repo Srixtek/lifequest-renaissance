@@ -1,35 +1,32 @@
 # LIFESTYLE 05 MASTERPIECE — Rapport checkpoints
 
-> **Qualification** : **M0–M3 jalons publiés**. Dernière release : **M3 trackers** · vc **1117** · CI [49112216857](https://github.com/Srixtek/lifequest-renaissance/actions/runs/49112216857).
+> Dernière mission livrée : **M4 Journal** (vc **1118** après CI verte).
+
+### CI M4
+
+- Run initial `49130670632` @ `43cc9af` : échec **build APK** — Maven Central **429** sur `kotlin-gradle-plugin:2.2.0` (pas une régression M4).
+- Correctif : redirecteur JetBrains + prefetch `~/.m2`, cache GHA, skip warmup composite, backoff assemble.
 
 | | |
 |--|--|
 | Branche | `v1/lifestyle-05-masterpiece` |
-| HEAD | [`8c18fd9`](https://github.com/Srixtek/lifequest-renaissance/commit/8c18fd9) |
 | PR | [**#95**](https://github.com/Srixtek/lifequest-renaissance/pull/95) |
 
-## M3 — Trackers (release 1117)
+## M4 — Journal & calendriers
 
-| | |
-|--|--|
-| Release | [v0.2.0-lifestyle.5-masterpiece-m3-qa](https://github.com/Srixtek/lifequest-renaissance/releases/tag/v0.2.0-lifestyle.5-masterpiece-m3-qa) |
-| APK SHA-256 | `e34b822e4464e75e2223559dc6ae71eca5efd70e504f3a1cc595bb1e3875a493` |
-| Tests | `v1-lifestyle-05-*` **41/41** (dont `v1-lifestyle-05-m3-trackers.test.ts`) |
+- Calendrier commun `masterpiece/calendar/*` (semaine lun–dim, mois, légende, navigation).
+- `app/(tabs)/journal.tsx` refondu : vue semaine/mois, résumé jour, `JournalTimeline`, filtres panneau, notes modale (`lifestyle-journal-*` smoke M0).
+- `journalProjection.ts` + agrégation intervalle ; `JournalWeekGlance` sur Accueil (section bilan).
+- Tests `v1-lifestyle-05-m4-journal.test.ts`.
 
-Livré : composants `masterpiece/trackers/*`, expériences intérieures 7 trackers, `lifestyleQuickActionService`, shell sans carte imbriquée. Réserves : refonte cartes objectifs/routines (K–L) et galerie captures device — voir rapport store Project Agent.
+## Jalons précédents
 
-## M2 — Accueil (release 1116)
-
-CI [49042668085](https://github.com/Srixtek/lifequest-renaissance/actions/runs/49042668085) · APK SHA `23102f8e40aaa017d0ea126974f079ebf7ff39bf098cb49fb4b86531eb20e318`.
-
-## M1 — DS (release 1115)
-
-Release [v0.2.0-lifestyle.5-masterpiece-qa](https://github.com/Srixtek/lifequest-renaissance/releases/tag/v0.2.0-lifestyle.5-masterpiece-qa).
-
-## M0 — gate
-
-Smoke GOAL 1–10 bloquant ; Jest `v1-lifestyle-05-m0-gate.test.ts`.
+| Jalon | Release | vc |
+|-------|---------|-----|
+| M3 Trackers | `v0.2.0-lifestyle.5-masterpiece-m3-qa` | 1117 |
+| M2 Accueil | `v0.2.0-lifestyle.5-masterpiece-m2-qa` | 1116 |
+| M1 DS | `v0.2.0-lifestyle.5-masterpiece-qa` | 1115 |
 
 ## Suite
 
-**M4+** : bilan SVG, journal/calendrier avancé — non démarré sur cette branche.
+**M5** Bilan — hors périmètre M4.

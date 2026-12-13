@@ -118,10 +118,15 @@ while true; do
   fi
   echo "Gradle assembleRelease failed (attempt $attempt/$GRADLE_ATTEMPTS); preparing Gradle and retrying..." >&2
   attempt=$((attempt + 1))
-  sleep $((attempt * 18))
   if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
-    export GRADLE_SKIP_COMPOSITE_WARMUP="${GRADLE_SKIP_COMPOSITE_WARMUP:-$([[ "$attempt" -le 2 ]] && echo 1 || echo 0)}"
-    bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
+    sleep $((attempt * 45))
+  else
+    sleep $((attempt * 18))
+  fi
+  if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
+    export GRADLE_SKIP_COMPOSITE_WARMUP=1
+    export GRADLE_REQUIRE_KOTLIN_PREFETCH=1
+    bash "$ROOT/scripts/prepare-rn-gradle-ci.sh"
   elif (( attempt >= 3 )); then
     GRADLE_STRIP_FOOJAY=1 bash "$ROOT/scripts/prepare-rn-gradle-ci.sh" || true
   elif (( attempt >= 2 )); then

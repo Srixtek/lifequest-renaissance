@@ -179,8 +179,20 @@ jobs:
           INTERNAL_QA_PACKAGE: ${{ env.INTERNAL_QA_PACKAGE }}
           INTERNAL_QA_VERSION_CODE: ${{ env.INTERNAL_QA_VERSION_CODE }}
 
+      - name: Cache Kotlin Gradle plugin (Maven local)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/jetbrains/kotlin
+          key: kotlin-gradle-m2-${{ env.INTERNAL_QA_VERSION_CODE_LIFESTYLE }}-2.2.0-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            kotlin-gradle-m2-${{ env.INTERNAL_QA_VERSION_CODE_LIFESTYLE }}-2.2.0-
+            kotlin-gradle-m2-2.2.0-
+
       - name: Prepare React Native Gradle toolchain
         run: bash scripts/prepare-rn-gradle-ci.sh
+        env:
+          GRADLE_SKIP_COMPOSITE_WARMUP: '1'
+          GRADLE_REQUIRE_KOTLIN_PREFETCH: '1'
 
       - name: Build internal QA APK (debug signing)
         run: npm run build:apk
