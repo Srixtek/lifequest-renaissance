@@ -296,11 +296,8 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   open_lifestyle_journal_tab
   run_uia tap-testid lifestyle-journal-add-note 15 2>/dev/null || run_uia scroll-until-testid lifestyle-journal-add-note 12 2>/dev/null || true
   run_uia tap-testid lifestyle-journal-add-note 12 2>/dev/null || true
-  run_uia paste-into-testid lifestyle-journal-body "Note gate smoke lifestyle05" 25 \
-    || fail "saisie journal M0 (presse-papiers)"
-  run_uia tap-testid lifestyle-journal-note-day-hint 8 2>/dev/null \
-    || run_uia tap-contains "Journée" 2>/dev/null \
-    || true
+  run_uia fill-testid lifestyle-journal-body Notegatesmoke05 lifestyle-journal-note-day-hint 25 \
+    || fail "saisie journal M0"
   sleep 1
   run_uia tap-testid lifestyle-journal-save 20 || run_uia tap-contains "Enregistrer" || fail "journal — bouton Enregistrer"
   run_uia wait-testid lifestyle-journal-save-ack 45 \

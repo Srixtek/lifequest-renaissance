@@ -420,13 +420,31 @@ def input_text(text: str) -> None:
 
 
 def paste_into_testid(suffix: str, text: str, timeout_s: float = 30.0) -> None:
-    """Colle du texte dans un champ (RN onChangeText) — plus fiable que input text seul."""
-    adb('shell', 'cmd', 'clipboard', 'set-text', text, check=True)
+    """Remplit un testID via saisie ADB native puis blur (Field sync onBlur → RN state)."""
+    fill_testid(suffix, text, blur_suffix='lifestyle-journal-note-day-hint', timeout_s=timeout_s)
+
+
+def fill_testid(
+    suffix: str,
+    text: str,
+    blur_suffix: str | None = None,
+    timeout_s: float = 30.0,
+) -> None:
     node = wait_for(resource_id=suffix, timeout_s=timeout_s)
     tap_node(node)
+    time.sleep(0.3)
+    for _ in range(12):
+        adb('shell', 'input', 'keyevent', '67')
+    safe = text.replace(' ', '%s')
+    adb('shell', 'input', 'text', safe, check=True)
+    time.sleep(0.45)
+    if blur_suffix:
+        try:
+            blur = wait_for(resource_id=blur_suffix, timeout_s=10.0)
+            tap_node(blur)
+        except RuntimeError:
+            pass
     time.sleep(0.35)
-    adb('shell', 'input', 'keyevent', '279', check=True)
-    time.sleep(0.5)
 
 
 def read_lifestyle_points(timeout_s: float = 20.0) -> int:
@@ -520,6 +538,13 @@ def main() -> int:
         payload = sys.argv[3]
         timeout = float(sys.argv[4]) if len(sys.argv) > 4 else 30.0
         paste_into_testid(suffix, payload, timeout_s=timeout)
+        return 0
+    if cmd == 'fill-testid':
+        suffix = sys.argv[2]
+        payload = sys.argv[3]
+        blur = sys.argv[4] if len(sys.argv) > 4 else None
+        timeout = float(sys.argv[5]) if len(sys.argv) > 5 else 30.0
+        fill_testid(suffix, payload, blur_suffix=blur, timeout_s=timeout)
         return 0
     if cmd == 'read-points':
         pts = read_lifestyle_points(timeout_s=float(sys.argv[2]) if len(sys.argv) > 2 else 20.0)

@@ -83,8 +83,8 @@ export function JournalNoteSheet({
                 const run = async () => {
                   inputRef.current?.blur();
                   await new Promise((r) => setTimeout(r, 350));
-                  const text = body.trim() || draftRef.current.trim();
-                  if (!text) return;
+                  const text = (body.trim() || draftRef.current.trim()).replace(/^[,.\s]+|[,.\s]+$/g, '');
+                  if (!text || text === ',') return;
                   await onSave(text);
                   setSaveAck('Entrée enregistrée.');
                   setTimeout(() => {
