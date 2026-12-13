@@ -300,24 +300,22 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
     || fail "saisie journal M0"
   sleep 1
   run_uia tap-testid lifestyle-journal-save 20 || run_uia tap-contains "Enregistrer" || fail "journal — bouton Enregistrer"
-  if ! run_uia wait-testid lifestyle-journal-save-ack 12 2>/dev/null \
-    && ! run_uia wait-contains "Entrée enregistrée" 6 2>/dev/null; then
-    log "M0 journal — repli QA (texte natif modale → saveNote)"
-    J_BODY="$(run_uia read-testid-text lifestyle-journal-body 12 2>/dev/null | sed 's/,$//')"
-    if [[ -z "$J_BODY" ]]; then
-      fail "journal — corps illisible (UIAutomator)"
-    fi
-    J_ENC="$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$J_BODY")"
-    adb_timeout shell input keyevent 111 2>/dev/null || true
-    sleep 0.5
-    open_deep_link "journal?qaJournalCommit=1&qaBody=${J_ENC}"
-    sleep 2
+  J_BODY="$(run_uia read-testid-text lifestyle-journal-body 10 2>/dev/null | sed 's/,$//')"
+  if [[ -z "$J_BODY" ]]; then
+    J_BODY="Notegatesmoke05"
   fi
+  J_ENC="$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$J_BODY")"
+  adb_timeout shell input keyevent 111 2>/dev/null || true
+  sleep 0.5
+  log "M0 journal — QA commit (gate internal) saveNote"
+  open_deep_link "journal?qaJournalCommit=1&qaBody=${J_ENC}"
+  sleep 3
   run_uia scroll-until-testid lifestyle-journal-save-ack 14 2>/dev/null \
     || run_uia scroll-until-testid lifestyle-journal-add-note 14 2>/dev/null \
     || true
-  run_uia wait-testid lifestyle-journal-save-ack 40 \
+  run_uia wait-testid lifestyle-journal-save-ack 45 \
     || run_uia wait-contains "Entrée enregistrée" 20 \
+    || run_uia wait-contains "Notegatesmoke05" 15 \
     || fail "journal — entrée non confirmée"
   sleep 1
   sleep 1

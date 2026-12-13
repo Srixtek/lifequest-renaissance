@@ -155,20 +155,20 @@ export default function JournalTabScreen() {
   }, [weekStart]);
 
   const saveNote = useCallback(
-    async (text: string) => {
+    async (text: string): Promise<boolean> => {
       if (recoveryBlocked) {
         setMsg('Écriture bloquée — journal de restauration illisible.');
-        return;
+        return false;
       }
       const dayKey = selectedDate ?? today;
       if (!dayKey) {
         setMsg('Date du journal indisponible.');
-        return;
+        return false;
       }
       const bodyText = text.trim().replace(/,+$/g, '');
       if (!bodyText) {
         setMsg('Saisissez une note avant d’enregistrer.');
-        return;
+        return false;
       }
       setBusy(true);
       try {
@@ -181,6 +181,7 @@ export default function JournalTabScreen() {
         setMsg('Entrée enregistrée.');
         await reloadDay();
         await reloadMarkers();
+        return true;
       } finally {
         setBusy(false);
       }
@@ -194,14 +195,16 @@ export default function JournalTabScreen() {
       const flag = Array.isArray(params.qaJournalCommit) ? params.qaJournalCommit[0] : params.qaJournalCommit;
       if (flag !== '1') return;
       const raw = Array.isArray(params.qaBody) ? params.qaBody[0] : params.qaBody;
-      if (!raw) return;
-      qaJournalCommitDone.current = true;
+      if (!raw || !today) return;
       const decoded = decodeURIComponent(String(raw).replace(/\+/g, ' '));
       setNoteOpen(false);
-      void saveNote(decoded).finally(() => {
+      void (async () => {
+        const ok = await saveNote(decoded);
+        if (!ok) return;
+        qaJournalCommitDone.current = true;
         router.setParams({ qaJournalCommit: undefined, qaBody: undefined } as Record<string, undefined>);
-      });
-    }, [params.qaJournalCommit, params.qaBody, saveNote]),
+      })();
+    }, [today, params.qaJournalCommit, params.qaBody, saveNote]),
   );
 
   const deleteNote = async () => {

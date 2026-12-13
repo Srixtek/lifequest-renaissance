@@ -13,7 +13,7 @@ type Props = {
   initialBody?: string;
   editId?: string | null;
   onClose: () => void;
-  onSave: (body: string) => Promise<void>;
+  onSave: (body: string) => Promise<void | boolean>;
   onDelete?: () => Promise<void>;
 };
 
