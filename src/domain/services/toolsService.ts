@@ -88,6 +88,14 @@ export async function addJournalEntry(db: Db, localDate: string, body: string, m
   );
 }
 
+export async function updateJournalEntry(db: Db, id: string, body: string): Promise<void> {
+  await db.runAsync(`UPDATE journal_entries SET body = ? WHERE id = ?`, body, id);
+}
+
+export async function deleteJournalEntry(db: Db, id: string): Promise<void> {
+  await db.runAsync(`DELETE FROM journal_entries WHERE id = ?`, id);
+}
+
 export async function listCoping(db: Db) {
   return db.getAllAsync<any>('SELECT * FROM coping_sessions ORDER BY created_at DESC LIMIT 50');
 }

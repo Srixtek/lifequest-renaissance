@@ -137,6 +137,8 @@ open_lifestyle_journal_tab() {
   }
   sleep 2
   run_uia wait-any "Journal" "Notes du jour" 20 2>/dev/null || true
+  run_uia scroll-until-testid lifestyle-journal-add-note 12 2>/dev/null || true
+  run_uia tap-testid lifestyle-journal-add-note 12 2>/dev/null || true
   run_uia scroll-until-testid lifestyle-journal-body 18 2>/dev/null \
     || run_uia scroll-until-testid lifestyle-journal-save 18 2>/dev/null \
     || {
@@ -292,7 +294,8 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   log "=== M0 GATE — intégrité étoiles & reset Paramètres ==="
 
   open_lifestyle_journal_tab
-  run_uia scroll-until-testid lifestyle-journal-save 12 2>/dev/null || true
+  run_uia tap-testid lifestyle-journal-add-note 15 2>/dev/null || run_uia scroll-until-testid lifestyle-journal-add-note 12 2>/dev/null || true
+  run_uia tap-testid lifestyle-journal-add-note 12 2>/dev/null || true
   run_uia tap-testid lifestyle-journal-body 10 2>/dev/null || run_uia tap-contains "Ce qui" 2>/dev/null || true
   run_uia input-text "Note%sgate%ssmoke%slifestyle05" 2>/dev/null || adb_timeout shell input text "Note%sgate%ssmoke" || fail "saisie journal M0"
   # Saisie ADB : onEndEditing/onChange (Field) + blur avant Enregistrer.

@@ -31,6 +31,7 @@ import { MasterpieceSectionHeader } from '@/src/design-system/masterpiece/Master
 import type { LucideIcon } from 'lucide-react-native';
 import { BarChart3, LayoutGrid, Link2, Repeat, Star, Target, Timer, Zap } from 'lucide-react-native';
 import { LifestyleStatsSummaryCard } from '@/src/design-system/LifestyleStatsSummaryCard';
+import { JournalWeekGlance } from '@/src/design-system/masterpiece/journal/JournalWeekGlance';
 import {
   DEFAULT_HOME_LAYOUT,
   HOME_SECTION_LABELS,
@@ -361,6 +362,7 @@ export default function CampScreen() {
           <>
             {homeSectionTitle(HOME_SECTION_LABELS.stats_summary, BarChart3)}
             <LifestyleStatsSummaryCard />
+            {todayLabel ? <JournalWeekGlance today={todayLabel} /> : null}
           </>
         );
       case 'shortcuts':

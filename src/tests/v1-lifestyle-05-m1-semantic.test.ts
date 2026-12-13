@@ -73,7 +73,11 @@ describeIf('LIFESTYLE 05 M1 — tokens sémantiques', () => {
     expect(field).toMatch(/semantic\.surface\.inset/);
     const journal = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/journal.tsx'), 'utf8');
     expect(journal).toMatch(/MasterpieceField/);
-    expect(journal).toMatch(/lifestyle-journal-body/);
+    const noteSheet = fs.readFileSync(
+      path.join(__dirname, '../design-system/masterpiece/journal/JournalNoteSheet.tsx'),
+      'utf8',
+    );
+    expect(noteSheet).toMatch(/lifestyle-journal-body/);
     const stats = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/stats.tsx'), 'utf8');
     expect(stats).toMatch(/useMasterpieceThemedStyles/);
     expect(stats).toMatch(/bilan-category-/);

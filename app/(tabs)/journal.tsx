@@ -1,228 +1,307 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { Body, Button, Chip, TabScrollView } from '@/src/design-system/ui';
+import { Body, Button, TabScrollView } from '@/src/design-system/ui';
 import { MasterpieceField } from '@/src/design-system/masterpiece/MasterpieceField';
 import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
 import { spacing, useThemedStyles } from '@/src/design-system/theme';
 import { getDb } from '@/src/data/db/client';
-import { addJournalEntry } from '@/src/domain/services/toolsService';
+import { addJournalEntry, deleteJournalEntry, updateJournalEntry } from '@/src/domain/services/toolsService';
 import { flushLifestyleAchievementEvaluation } from '@/src/domain/services/lifestyleAchievementEvalSchedule';
 import { useAppStore } from '@/src/state/appStore';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import {
-  aggregateJournalDay,
+  aggregateJournalActivityCounts,
+  aggregateJournalDaySummary,
+  aggregateJournalDayTimeline,
   DEFAULT_JOURNAL_DAY_FILTERS,
-  type JournalDayEntry,
   type JournalDayFilters,
+  type JournalDaySummary,
+  type JournalTimelineEvent,
 } from '@/src/domain/services/journalDayAggregateService';
 import { addDays } from '@/src/domain/rules/dates';
-import { WeekCalendar } from '@/src/design-system/WeekCalendar';
-import { MasterpieceSectionHeader } from '@/src/design-system/masterpiece/MasterpieceSectionHeader';
-import { MasterpieceCard } from '@/src/design-system/masterpiece/MasterpieceCard';
+import { weekBoundsMondaySunday } from '@/src/domain/rules/weeklyTracking';
+import { lastDayOfMonth, monthTitleFr, parseYearMonth, shiftMonth } from '@/src/domain/rules/bilanCalendar';
+import {
+  CalendarLegend,
+  CalendarNavigation,
+  DaySummary,
+  MasterpieceMonthCalendar,
+  MasterpieceWeekCalendar,
+} from '@/src/design-system/masterpiece/calendar';
 import { MasterpieceFilterChip } from '@/src/design-system/masterpiece/MasterpieceFilterChip';
+import { MasterpieceSectionHeader } from '@/src/design-system/masterpiece/MasterpieceSectionHeader';
 import { useMasterpieceSemanticTokens } from '@/src/design-system/masterpiece/semanticTokens';
+import { JournalTimeline } from '@/src/design-system/masterpiece/journal/JournalTimeline';
+import { JournalNoteSheet } from '@/src/design-system/masterpiece/journal/JournalNoteSheet';
+import { JournalFiltersSheet } from '@/src/design-system/masterpiece/journal/JournalFiltersSheet';
 import { BookOpen } from 'lucide-react-native';
 
-const JOURNAL_FILTERS: { key: keyof JournalDayFilters; label: string }[] = [
-  { key: 'includeTrackers', label: 'Activités' },
-  { key: 'includeMissions', label: 'Missions' },
-  { key: 'includeRoutines', label: 'Routines' },
-  { key: 'includePoints', label: 'Points' },
-  { key: 'includeCorrections', label: 'Corrections' },
-  { key: 'includeAchievements', label: 'Succès' },
-  { key: 'includeNotes', label: 'Notes' },
-];
+function countActiveFilters(filters: JournalDayFilters): number {
+  return Object.values(filters).filter(Boolean).length;
+}
 
 export default function JournalTabScreen() {
   const today = useAppStore((s) => s.today);
   const recoveryBlocked = useAppStore((s) => s.recoveryBlocked);
+  const refresh = useAppStore((s) => s.refresh);
   const semantic = useMasterpieceSemanticTokens();
-  const styles = useThemedStyles((colors) => ({
-    row: {
-      marginTop: spacing.sm,
-      padding: spacing.sm,
-      borderRadius: 10,
-      borderWidth: 1,
-      borderColor: LIFESTYLE_PRODUCT ? semantic.border.subtle : colors.line,
-      backgroundColor: LIFESTYLE_PRODUCT ? semantic.surface.card : undefined,
-    },
-    title: { color: LIFESTYLE_PRODUCT ? semantic.text.primary : colors.ink, fontWeight: '600' },
-    detail: { color: LIFESTYLE_PRODUCT ? semantic.text.secondary : colors.muted, marginTop: 4 },
-    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginVertical: spacing.sm },
-    navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: spacing.sm },
-    navBtn: {
-      color: LIFESTYLE_PRODUCT ? semantic.accent.interactive : colors.ember,
-      fontWeight: '700',
-    },
-    dayLabel: { color: LIFESTYLE_PRODUCT ? semantic.text.primary : colors.ink, fontWeight: '700' },
+  const styles = useThemedStyles(() => ({
+    modeRow: { flexDirection: 'row', gap: spacing.xs, marginBottom: spacing.sm },
+    muted: { color: semantic.text.secondary },
+    ack: { marginTop: spacing.sm },
   }));
 
-  const [body, setBody] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
-  const bodyDraftRef = useRef('');
-  const journalInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const [viewDate, setViewDate] = useState(today);
+  const [selectedDate, setSelectedDate] = useState(today);
+  const [weekStart, setWeekStart] = useState(() => weekBoundsMondaySunday(today ?? '2020-01-01').start);
+  const [viewMode, setViewMode] = useState<'week' | 'month'>('week');
+  const [monthYear, setMonthYear] = useState(() => parseYearMonth(today ?? '2020-01-01'));
   const [search, setSearch] = useState('');
-  const [dayEntries, setDayEntries] = useState<JournalDayEntry[]>([]);
   const [filters, setFilters] = useState<JournalDayFilters>(DEFAULT_JOURNAL_DAY_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [noteEditId, setNoteEditId] = useState<string | null>(null);
+  const [noteInitial, setNoteInitial] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const [timeline, setTimeline] = useState<JournalTimelineEvent[]>([]);
+  const [summary, setSummary] = useState<JournalDaySummary | null>(null);
+  const [activityByDate, setActivityByDate] = useState<Record<string, number>>({});
+  const daySeq = useRef(0);
+  const markerSeq = useRef(0);
 
   useEffect(() => {
-    setViewDate(today);
+    if (!today) return;
+    setSelectedDate(today);
+    setWeekStart(weekBoundsMondaySunday(today).start);
+    setMonthYear(parseYearMonth(today));
   }, [today]);
 
-  const reload = useCallback(async () => {
-    if (!LIFESTYLE_PRODUCT || !viewDate) return;
+  useEffect(() => {
+    const { start, end } = weekBoundsMondaySunday(weekStart);
+    if (selectedDate < start || selectedDate > end) {
+      setWeekStart(weekBoundsMondaySunday(selectedDate).start);
+    }
+  }, [selectedDate, weekStart]);
+
+  const rangeForMarkers = useMemo(() => {
+    if (viewMode === 'week') {
+      const { start, end } = weekBoundsMondaySunday(weekStart);
+      return { start, end };
+    }
+    const { year: y, month: m } = monthYear;
+    const start = `${y}-${String(m).padStart(2, '0')}-01`;
+    const end = lastDayOfMonth(y, m);
+    return { start, end };
+  }, [viewMode, weekStart, monthYear]);
+
+  const reloadDay = useCallback(async () => {
+    if (!LIFESTYLE_PRODUCT || !selectedDate) return;
+    const seq = ++daySeq.current;
     const db = await getDb();
-    setDayEntries(await aggregateJournalDay(db, viewDate, filters));
-  }, [viewDate, filters]);
+    const [tl, sum] = await Promise.all([
+      aggregateJournalDayTimeline(db, selectedDate, filters),
+      aggregateJournalDaySummary(db, selectedDate, filters),
+    ]);
+    if (seq !== daySeq.current) return;
+    setTimeline(tl);
+    setSummary(sum);
+  }, [selectedDate, filters]);
+
+  const reloadMarkers = useCallback(async () => {
+    if (!LIFESTYLE_PRODUCT || !rangeForMarkers.start) return;
+    const seq = ++markerSeq.current;
+    const db = await getDb();
+    const counts = await aggregateJournalActivityCounts(
+      db,
+      rangeForMarkers.start,
+      rangeForMarkers.end,
+      filters,
+    );
+    if (seq !== markerSeq.current) return;
+    setActivityByDate(counts);
+  }, [rangeForMarkers, filters]);
 
   useFocusEffect(
     useCallback(() => {
-      void reload();
-    }, [reload]),
+      void reloadDay();
+      void reloadMarkers();
+    }, [reloadDay, reloadMarkers]),
   );
 
   useEffect(() => {
-    void reload();
-  }, [reload]);
-
-  const toggleFilter = (key: keyof JournalDayFilters) => {
-    setFilters((f) => ({ ...f, [key]: !f[key] }));
-  };
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const base = q
-      ? dayEntries.filter(
-          (e) => e.title.toLowerCase().includes(q) || (e.detail ?? '').toLowerCase().includes(q),
-        )
-      : dayEntries;
-    return [...base].sort((a, b) => {
-      const ta = a.at ? Date.parse(a.at) : 0;
-      const tb = b.at ? Date.parse(b.at) : 0;
-      if (ta !== tb) return tb - ta;
-      return a.title.localeCompare(b.title, 'fr');
-    });
-  }, [dayEntries, search]);
-
-  const [weekActivity, setWeekActivity] = useState<Record<string, number>>({});
+    void reloadDay();
+  }, [reloadDay]);
 
   useEffect(() => {
-    if (!LIFESTYLE_PRODUCT || !viewDate) return;
-    let cancelled = false;
-    void (async () => {
+    void reloadMarkers();
+  }, [reloadMarkers]);
+
+  const filteredTimeline = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return timeline;
+    return timeline.filter(
+      (e) => e.title.toLowerCase().includes(q) || (e.subtitle ?? '').toLowerCase().includes(q),
+    );
+  }, [timeline, search]);
+
+  const weekTitle = useMemo(() => {
+    const { start, end } = weekBoundsMondaySunday(weekStart);
+    return `Sem. ${start} → ${end}`;
+  }, [weekStart]);
+
+  const saveNote = async (text: string) => {
+    if (recoveryBlocked) {
+      setMsg('Écriture bloquée — journal de restauration illisible.');
+      return;
+    }
+    if (!text || !selectedDate) return;
+    setBusy(true);
+    try {
       const db = await getDb();
-      const activity: Record<string, number> = {};
-      for (let i = -3; i <= 3; i += 1) {
-        const d = addDays(viewDate, i);
-        const entries = await aggregateJournalDay(db, d, filters);
-        activity[d] = entries.length;
-      }
-      if (!cancelled) setWeekActivity(activity);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [viewDate, filters]);
+      if (noteEditId) await updateJournalEntry(db, noteEditId, text);
+      else await addJournalEntry(db, selectedDate, text, null);
+      await flushLifestyleAchievementEvaluation(db);
+      await refresh();
+      setNoteOpen(false);
+      setNoteEditId(null);
+      setMsg('Entrée enregistrée.');
+      await reloadDay();
+      await reloadMarkers();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const deleteNote = async () => {
+    if (!noteEditId) return;
+    setBusy(true);
+    try {
+      const db = await getDb();
+      await deleteJournalEntry(db, noteEditId);
+      await refresh();
+      setNoteOpen(false);
+      setNoteEditId(null);
+      setMsg('Note supprimée.');
+      await reloadDay();
+      await reloadMarkers();
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <TabScrollView header={<TabWalletTitleBar title="Journal" />}>
       {LIFESTYLE_PRODUCT ? (
         <>
-          <WeekCalendar
-            today={today}
-            selectedDate={viewDate}
-            onSelectDate={setViewDate}
-            activityByDate={weekActivity}
-          />
-          <View style={styles.navRow}>
-            <Pressable accessibilityRole="button" onPress={() => setViewDate(today)}>
-              <Text style={styles.navBtn}>Aujourd’hui</Text>
-            </Pressable>
-            <Text style={styles.dayLabel}>{viewDate}</Text>
-            <Pressable accessibilityRole="button" onPress={() => setViewDate((d) => addDays(d, -7))}>
-              <Text style={styles.navBtn}>−7 j</Text>
-            </Pressable>
+          <MasterpieceSectionHeader title="Chronologie" subtitle="Semaine · mois · journée" icon={BookOpen} />
+          <View style={styles.modeRow}>
+            <MasterpieceFilterChip
+              label="Semaine"
+              selected={viewMode === 'week'}
+              onPress={() => setViewMode('week')}
+              testID="journal-view-week"
+            />
+            <MasterpieceFilterChip
+              label="Mois"
+              selected={viewMode === 'month'}
+              onPress={() => setViewMode('month')}
+              testID="journal-view-month"
+            />
+            <MasterpieceFilterChip
+              label={`Filtres (${countActiveFilters(filters)})`}
+              selected={filtersOpen}
+              onPress={() => setFiltersOpen(true)}
+              testID="journal-filters-open"
+            />
           </View>
-          <MasterpieceField value={search} onChangeText={setSearch} placeholder="Rechercher dans la journée…" />
-          <View style={styles.chipRow}>
-            {JOURNAL_FILTERS.map(({ key, label }) =>
-              LIFESTYLE_PRODUCT ? (
-                <MasterpieceFilterChip
-                  key={key}
-                  label={label}
-                  selected={filters[key]}
-                  onPress={() => toggleFilter(key)}
-                  testID={`journal-filter-${key}`}
-                />
-              ) : (
-                <Chip key={key} label={label} selected={filters[key]} onPress={() => toggleFilter(key)} />
-              ),
-            )}
-          </View>
-          {filtered.length === 0 ? (
-            <Body muted>Rien à afficher pour cette journée et ces filtres.</Body>
+
+          {viewMode === 'week' ? (
+            <>
+              <CalendarNavigation
+                title={weekTitle}
+                onPrevious={() => setWeekStart((w) => addDays(w, -7))}
+                onNext={() => setWeekStart((w) => addDays(w, 7))}
+                onToday={() => today && (setSelectedDate(today), setWeekStart(weekBoundsMondaySunday(today).start))}
+                testID="journal-week-nav"
+              />
+              <MasterpieceWeekCalendar
+                today={today ?? selectedDate}
+                weekAnchor={weekStart}
+                selectedDate={selectedDate}
+                onSelectDate={setSelectedDate}
+                activityByDate={activityByDate}
+              />
+            </>
           ) : (
-            filtered.map((e) => (
-              <View key={e.id} style={styles.row}>
-                <Text style={styles.title}>{e.title}</Text>
-                {e.detail ? <Text style={styles.detail}>{e.detail}</Text> : null}
-                {e.at ? <Text style={styles.detail}>{new Date(e.at).toLocaleTimeString('fr-FR')}</Text> : null}
-              </View>
-            ))
+            <>
+              <CalendarNavigation
+                title={monthTitleFr(monthYear.year, monthYear.month)}
+                onPrevious={() => setMonthYear((m) => shiftMonth(m.year, m.month, -1))}
+                onNext={() => setMonthYear((m) => shiftMonth(m.year, m.month, 1))}
+                onToday={() => today && (setSelectedDate(today), setMonthYear(parseYearMonth(today)))}
+                testID="journal-month-nav"
+              />
+              <MasterpieceMonthCalendar
+                year={monthYear.year}
+                month={monthYear.month}
+                today={today ?? selectedDate}
+                selectedDate={selectedDate}
+                activityByDate={activityByDate}
+                onSelectDate={(d) => {
+                  setSelectedDate(d);
+                  setMonthYear(parseYearMonth(d));
+                }}
+              />
+            </>
           )}
-          <View style={{ height: spacing.lg }} />
+          <CalendarLegend />
+
+          {summary ? <DaySummary localDate={selectedDate} summary={summary} /> : null}
+
+          <MasterpieceField value={search} onChangeText={setSearch} placeholder="Rechercher dans la journée…" />
+          <JournalTimeline events={filteredTimeline} />
+
+          <View style={{ height: spacing.md }} />
+          <Button
+            label="Ajouter une note"
+            testID="lifestyle-journal-add-note"
+            onPress={() => {
+              setNoteEditId(null);
+              setNoteInitial('');
+              setNoteOpen(true);
+            }}
+          />
+          {msg ? (
+            <View style={styles.ack}>
+              <Body muted testID="lifestyle-journal-save-ack">
+                {msg}
+              </Body>
+            </View>
+          ) : null}
         </>
       ) : (
         <Body muted>Chronologie Lifestyle : onglet actif uniquement en produit Lifestyle.</Body>
       )}
 
-      <MasterpieceSectionHeader title="Notes du jour" subtitle="Facultatif — données locales" icon={BookOpen} />
-      <MasterpieceCard>
-      <MasterpieceField
-        nativeInputRef={journalInputRef}
-        value={body}
-        onChangeText={(t) => {
-          setBody(t);
-          bodyDraftRef.current = t;
-        }}
-        placeholder="Ce qui s'est passé…"
-        testID="lifestyle-journal-body"
-        multiline
-        style={{ minHeight: 140, textAlignVertical: 'top' }}
+      <JournalNoteSheet
+        visible={noteOpen}
+        localDate={selectedDate}
+        busy={busy}
+        initialBody={noteInitial}
+        editId={noteEditId}
+        onClose={() => setNoteOpen(false)}
+        onSave={saveNote}
+        onDelete={noteEditId ? deleteNote : undefined}
       />
-      <Button
-        label="Enregistrer"
-        testID="lifestyle-journal-save"
-        onPress={async () => {
-          if (recoveryBlocked) {
-            setMsg('Écriture bloquée — journal de restauration illisible.');
-            return;
-          }
-          journalInputRef.current?.blur();
-          await new Promise((resolve) => setTimeout(resolve, 200));
-          const text = (body.trim() || bodyDraftRef.current.trim());
-          if (!text) return;
-          const db = await getDb();
-          await addJournalEntry(db, viewDate, text, null);
-          try {
-            await flushLifestyleAchievementEvaluation(db);
-            await useAppStore.getState().refresh();
-          } catch (err) {
-            console.warn('[journal] post-save sync', err);
-          }
-          setBody('');
-          setMsg('Entrée enregistrée.');
-          await reload();
-        }}
+      <JournalFiltersSheet
+        visible={filtersOpen}
+        filters={filters}
+        activeCount={countActiveFilters(filters)}
+        onChange={setFilters}
+        onClose={() => setFiltersOpen(false)}
       />
-      {msg ? (
-        <Body muted testID="lifestyle-journal-save-ack">
-          {msg}
-        </Body>
-      ) : null}
-      </MasterpieceCard>
     </TabScrollView>
   );
 }

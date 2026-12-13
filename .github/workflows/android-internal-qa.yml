@@ -27,8 +27,8 @@ env:
   EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
   INTERNAL_QA_PACKAGE: lifequest.renaissance.internalqa
   INTERNAL_QA_APP_NAME: LifeQuest Internal QA
-  INTERNAL_QA_VERSION_CODE_LIFESTYLE: '1117'
-  INTERNAL_QA_VERSION_NAME_LIFESTYLE: 0.2.0-lifestyle.5-masterpiece-m3-qa
+  INTERNAL_QA_VERSION_CODE_LIFESTYLE: '1118'
+  INTERNAL_QA_VERSION_NAME_LIFESTYLE: 0.2.0-lifestyle.5-masterpiece-m4-qa
   INTERNAL_QA_VERSION_CODE_11F: '1106'
   INTERNAL_QA_VERSION_NAME_11F: 0.2.0-11f-qa
   ANDROID_INTERNAL_PACKAGE: lifequest.renaissance.internalqa
@@ -382,7 +382,7 @@ jobs:
           APK_NAME="lifequest-internalqa-v${INTERNAL_QA_VERSION_NAME}.apk"
           NOTES="$(mktemp)"
           {
-            echo "Checkpoint **LIFESTYLE 05 MASTERPIECE — jalon M3 Trackers** — \`${INTERNAL_QA_VERSION_NAME}\`."
+            echo "Checkpoint **LIFESTYLE 05 MASTERPIECE — jalon M4 Journal** — \`${INTERNAL_QA_VERSION_NAME}\`."
             echo ""
             echo "| Champ | Valeur |"
             echo "|-------|--------|"
@@ -392,13 +392,13 @@ jobs:
             echo "| Signing | Release QA debug |"
             echo "| SQLite | \`lifequest-internal-qa.db\` + seed synthétique |"
             echo ""
-            echo "### Nouveau (M3 Trackers)"
-            echo "- **7 trackers** refondus en expériences MASTERPIECE (hero, métriques, actions primaires, anneau/timer, rails abstinence vape/porn)."
-            echo "- Actions rapides Accueil branchées (zéro alcool confirmé, marche, sans écran, intents proches/divers)."
-            echo "- M2 inchangé : chronos Accueil, \`MasterpieceHomeHero\` ; M0 gate + smoke **GOAL 1–10**."
+            echo "### Nouveau (M4 Journal)"
+            echo "- **Journal** refondu : calendrier semaine (lun–dim) / mois, résumé jour, chronologie \`JournalTimeline\`, filtres panneau, notes en feuille modale."
+            echo "- Calendrier commun MASTERPIECE, déduplication chronologie / étoiles, aperçu semaine Accueil."
+            echo "- M3 trackers + M0 gate smoke **GOAL 1–10** (note → \`first_journal\`)."
             echo ""
-            echo "### Suite (M4+)"
-            echo "- Bilan **SVG** approfondi, journal/calendrier avancé, succès étoiles enrichis par tracker."
+            echo "### Suite (M5+)"
+            echo "- Refonte approfondie **Bilan** et visuels SVG journal."
             echo ""
             echo "SHA-256:"
             echo '```'

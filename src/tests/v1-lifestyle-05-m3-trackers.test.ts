@@ -111,7 +111,7 @@ describeIf('LIFESTYLE 05 M3 — refonte intérieure 7 trackers', () => {
     expect(routines).toMatch(/listTodayRoutines/);
   });
 
-  test('CI M3 — versionCode ≥ 1117', () => {
+  test('CI M3 — versionCode historique ≥ 1117 (jalon publié)', () => {
     const wf = fs.readFileSync(
       path.join(__dirname, '../../.github/workflows/android-internal-qa.yml'),
       'utf8',
@@ -119,7 +119,6 @@ describeIf('LIFESTYLE 05 M3 — refonte intérieure 7 trackers', () => {
     const m = wf.match(/INTERNAL_QA_VERSION_CODE_LIFESTYLE: '(\d+)'/);
     expect(m).not.toBeNull();
     expect(Number(m![1])).toBeGreaterThanOrEqual(1117);
-    expect(wf).toMatch(/masterpiece-m3-qa/);
   });
 
   (nodeSqliteAvailable() ? test : test.skip)('quickAlcoholZeroDay — enregistre un jour sans alcool', async () => {
