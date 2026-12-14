@@ -36,7 +36,7 @@ describeIf('LIFESTYLE 05 M4 — journal & calendrier', () => {
         title: '+5 points',
         detail: 'sport session',
         at: '2024-06-01T10:01:00Z',
-        evidenceKey: 'sport:s1',
+        evidenceKey: 'sport_session:s1',
       },
     ];
     const events = projectJournalEntries(raw);
@@ -76,7 +76,7 @@ describeIf('LIFESTYLE 05 M4 — journal & calendrier', () => {
     );
     const m = wf.match(/INTERNAL_QA_VERSION_CODE_LIFESTYLE: '(\d+)'/);
     expect(Number(m![1])).toBeGreaterThanOrEqual(1118);
-    expect(wf).toMatch(/masterpiece-m4-qa/);
+    expect(wf).toMatch(/masterpiece-m[45]-qa/);
   });
 
   (nodeSqliteAvailable() ? test : test.skip)('marqueurs semaine — comptage par intervalle', async () => {

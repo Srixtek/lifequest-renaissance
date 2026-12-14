@@ -27,8 +27,8 @@ env:
   EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
   INTERNAL_QA_PACKAGE: lifequest.renaissance.internalqa
   INTERNAL_QA_APP_NAME: LifeQuest Internal QA
-  INTERNAL_QA_VERSION_CODE_LIFESTYLE: '1118'
-  INTERNAL_QA_VERSION_NAME_LIFESTYLE: 0.2.0-lifestyle.5-masterpiece-m4-qa
+  INTERNAL_QA_VERSION_CODE_LIFESTYLE: '1119'
+  INTERNAL_QA_VERSION_NAME_LIFESTYLE: 0.2.0-lifestyle.5-masterpiece-m5-qa
   INTERNAL_QA_VERSION_CODE_11F: '1106'
   INTERNAL_QA_VERSION_NAME_11F: 0.2.0-11f-qa
   ANDROID_INTERNAL_PACKAGE: lifequest.renaissance.internalqa
@@ -396,7 +396,7 @@ jobs:
           APK_NAME="lifequest-internalqa-v${INTERNAL_QA_VERSION_NAME}.apk"
           NOTES="$(mktemp)"
           {
-            echo "Checkpoint **LIFESTYLE 05 MASTERPIECE — jalon M4 Journal** — \`${INTERNAL_QA_VERSION_NAME}\`."
+            echo "Checkpoint **LIFESTYLE 05 MASTERPIECE — jalon M5 Bilan & succès** — \`${INTERNAL_QA_VERSION_NAME}\`."
             echo ""
             echo "| Champ | Valeur |"
             echo "|-------|--------|"
@@ -406,13 +406,14 @@ jobs:
             echo "| Signing | Release QA debug |"
             echo "| SQLite | \`lifequest-internal-qa.db\` + seed synthétique |"
             echo ""
-            echo "### Nouveau (M4 Journal)"
-            echo "- **Journal** refondu : calendrier semaine (lun–dim) / mois, résumé jour, chronologie \`JournalTimeline\`, filtres panneau, notes en feuille modale."
-            echo "- Calendrier commun MASTERPIECE, déduplication chronologie / étoiles, aperçu semaine Accueil."
-            echo "- M3 trackers + M0 gate smoke **GOAL 1–10** (note → \`first_journal\`)."
+            echo "### Nouveau (M5)"
+            echo "- Intégrité **journalProjection** (étoiles uniques, activités tracker)."
+            echo "- Moteur succès : métrique \`points_total\` hors récompenses de paliers ; récompenses stables par id."
+            echo "- Tests M5 (100→110 claim, pas de boucle points)."
+            echo "- Hérite M4 Journal, M3 trackers, M0 gate **GOAL 1–10**."
             echo ""
-            echo "### Suite (M5+)"
-            echo "- Refonte approfondie **Bilan** et visuels SVG journal."
+            echo "### Suite (M6+)"
+            echo "- Refonte objectifs / routines (M6-R)."
             echo ""
             echo "SHA-256:"
             echo '```'

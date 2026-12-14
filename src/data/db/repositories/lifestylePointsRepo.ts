@@ -41,6 +41,15 @@ export async function getTotalPoints(db: Conn): Promise<number> {
   return Number(row?.s ?? 0);
 }
 
+/** Points issus des actions admissibles — hors récompenses de succès (évite boucle points_total). */
+export async function getActivityPointsTotal(db: Conn): Promise<number> {
+  const row = await db.getFirstAsync<{ s: number | null }>(
+    `SELECT COALESCE(SUM(amount), 0) AS s FROM lifestyle_points_ledger
+     WHERE evidence_key IS NULL OR evidence_key NOT LIKE 'lifestyle-achievement:%'`,
+  );
+  return Number(row?.s ?? 0);
+}
+
 export async function sumPointsSince(db: Conn, fromIso: string): Promise<number> {
   const row = await db.getFirstAsync<{ s: number | null }>(
     `SELECT COALESCE(SUM(amount), 0) AS s FROM lifestyle_points_ledger WHERE occurred_at >= ?`,

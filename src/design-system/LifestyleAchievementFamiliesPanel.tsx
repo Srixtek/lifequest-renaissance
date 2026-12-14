@@ -12,7 +12,7 @@ import {
   achievementStarTierIndex,
   type LifestyleAchievementFamily,
 } from '../domain/services/lifestyleAchievementService';
-import { lifestyleAchievementStarPoints } from '../domain/economy/lifestyleAchievementStarPolicy';
+import { lifestyleAchievementStarPointsForAchievement } from '../domain/economy/lifestyleAchievementStarPolicy';
 import type { LifestyleAchievementDef } from '../data/content/lifestyleAchievementsCatalog';
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 import { flushLifestyleAchievementEvaluation } from '../domain/services/lifestyleAchievementEvalSchedule';
@@ -79,7 +79,7 @@ export function LifestyleAchievementFamiliesPanel() {
     try {
       const db = await getDb();
       const ok = await claimLifestyleAchievementStars(db, def.id);
-      const pts = lifestyleAchievementStarPoints(achievementStarTierIndex(def.id));
+      const pts = lifestyleAchievementStarPointsForAchievement(def.id);
       setMsg(
         ok
           ? `Étoile récupérée : ${def.title}${pts > 0 ? ` (+${pts} pts)` : ''}`
@@ -109,7 +109,7 @@ export function LifestyleAchievementFamiliesPanel() {
             label={
               busyId === def.id
                 ? '…'
-                : `Récupérer +${lifestyleAchievementStarPoints(achievementStarTierIndex(def.id))} pts`
+                : `Récupérer +${lifestyleAchievementStarPointsForAchievement(def.id)} pts`
             }
             compact
             testID={`lifestyle-claim-star-${def.id}`}

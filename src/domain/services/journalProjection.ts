@@ -15,29 +15,37 @@ function parsePointsAmount(title: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
-function evidenceHints(entry: JournalDayEntry): string[] {
-  const hints: string[] = [entry.id];
-  if (entry.detail) hints.push(entry.detail);
-  return hints;
+function evidenceKeysForPrimary(primary: JournalDayEntry): string[] {
+  const keys = new Set<string>();
+  if (primary.kind === 'tracker') {
+    const [cat, lineId] = primary.id.split(':', 2);
+    if (lineId) {
+      keys.add(primary.id);
+      keys.add(`${cat}_session:${lineId}`);
+      keys.add(`sport_session:${lineId}`);
+    }
+  } else if (primary.kind === 'achievement') {
+    keys.add(primary.id);
+    keys.add(`lifestyle-achievement:${primary.id}`);
+  } else if (primary.kind === 'mission') {
+    keys.add(primary.id);
+    if (primary.id.startsWith('pq:')) {
+      const histId = primary.id.slice(3);
+      keys.add(`personal-quest:${histId}`);
+    }
+  } else if (primary.kind === 'routine') {
+    keys.add(primary.id);
+    keys.add(`routine:${primary.id}`);
+  }
+  return [...keys];
 }
 
 function pointLinksPrimary(point: JournalDayEntry, primary: JournalDayEntry): boolean {
-  if (point.kind !== 'points') return false;
-  const key = point.detail ?? '';
-  const idem = point.id;
-  const ev = point.evidenceKey ?? '';
-  if (ev && evidenceHints(primary).some((h) => ev.includes(h) || h.includes(ev))) return true;
-  if (primary.kind === 'tracker') {
-    const [, lineId] = primary.id.split(':');
-    if (lineId && (key.includes(lineId) || idem.includes(lineId))) return true;
-  }
-  if (primary.kind === 'mission' && (key.includes(primary.id) || idem.includes(primary.id))) return true;
-  if (primary.kind === 'achievement') {
-    const ach = primary.id.replace(/^.*:/, '');
-    if (key.includes(ach) || idem.includes(ach) || idem.includes(`lifestyle-achievement:${ach}`)) return true;
-  }
-  if (primary.kind === 'routine' && (key.includes(primary.id) || idem.includes(primary.id))) return true;
-  return false;
+  if (point.kind !== 'points' || !point.evidenceKey) return false;
+  const ev = point.evidenceKey.trim();
+  if (!ev) return false;
+  const keys = evidenceKeysForPrimary(primary);
+  return keys.includes(ev);
 }
 
 /** Regroupe les entrées brutes en événements chronologiques sans double comptage des étoiles. */
@@ -49,7 +57,7 @@ export function projectJournalEntries(raw: JournalDayEntry[]): JournalTimelineEv
   const events: JournalTimelineEvent[] = [];
 
   for (const p of primaries) {
-    const linked = points.filter((pt) => pointLinksPrimary(pt, p));
+    const linked = points.filter((pt) => !usedPointIds.has(pt.id) && pointLinksPrimary(pt, p));
     let stars = 0;
     const related: string[] = [];
     for (const pt of linked) {
@@ -118,14 +126,15 @@ export function summarizeTimeline(events: JournalTimelineEvent[]): {
   let notesCount = 0;
   for (const e of events) {
     if (e.kind === 'note') notesCount += 1;
-    else activityCount += 1;
+    else if (e.kind === 'tracker') activityCount += 1;
     if (e.kind === 'mission') missionsCount += 1;
     if (e.kind === 'routine') routinesCount += 1;
-    if (e.stars) starsEarned += e.stars;
-    else if (e.kind === 'points' && e.stars) starsEarned += e.stars;
-    else if (e.kind === 'points') {
+    if (e.kind === 'points') {
       const m = parsePointsAmount(e.title);
-      if (m) starsEarned += m;
+      if (m != null) starsEarned += m;
+      else if (e.stars) starsEarned += e.stars;
+    } else if (e.stars) {
+      starsEarned += e.stars;
     }
   }
   return { activityCount, starsEarned, missionsCount, routinesCount, notesCount };

@@ -10,10 +10,10 @@ import {
 } from '../../data/content/lifestyleAchievementsCatalog';
 import { LIFESTYLE_PRODUCT } from '../../config/lifestyleProduct';
 import * as achievementsRepo from '../../data/db/repositories/lifestyleAchievementsRepo';
-import { getLifestylePointsTotal } from './lifestylePointsService';
+import { getLifestylePointsFromActivities } from './lifestylePointsService';
 import { creditLifestyleAchievementStarInTx } from './lifestyleAchievementStarClaim';
 import {
-  lifestyleAchievementStarPoints,
+  lifestyleAchievementStarPointsForAchievement,
   LIFESTYLE_ACHIEVEMENT_STAR_SCALE_VERSION,
 } from '../economy/lifestyleAchievementStarPolicy';
 import { requestLifestylePointsSync } from './lifestylePointsUiSync';
@@ -157,7 +157,7 @@ async function metricValue(db: Conn, metric: string): Promise<number> {
         `SELECT COUNT(*) AS v FROM porn_main_sessions WHERE status = 'closed' AND end_reason = 'voluntary'`,
       );
     case 'points_total':
-      return getLifestylePointsTotal(db);
+      return getLifestylePointsFromActivities(db);
     case 'screen_success':
       return scalarNumber(
         db,
@@ -290,8 +290,7 @@ export function achievementStarTierIndex(achievementId: string): number {
 export async function claimLifestyleAchievementStars(db: Db, achievementId: string): Promise<boolean> {
   if (!LIFESTYLE_PRODUCT) return false;
   if (!LIFESTYLE_ACHIEVEMENT_BY_ID[achievementId]) return false;
-  const tierIndex = achievementStarTierIndex(achievementId);
-  const starPoints = lifestyleAchievementStarPoints(tierIndex);
+  const starPoints = lifestyleAchievementStarPointsForAchievement(achievementId);
   let claimed = false;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const row = await tx.getFirstAsync<{ stars_claimed_at: string | null }>(

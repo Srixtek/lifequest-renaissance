@@ -7,7 +7,7 @@ import {
   claimLifestyleAchievementStars,
   evaluateLifestyleAchievements,
 } from '../domain/services/lifestyleAchievementService';
-import { lifestyleAchievementStarPoints } from '../domain/economy/lifestyleAchievementStarPolicy';
+import { lifestyleAchievementStarPointsForAchievement } from '../domain/economy/lifestyleAchievementStarPolicy';
 import { lifestylePointsLedgerKey } from '../domain/services/lifestylePointsService';
 import { lifestyleAchievementStarLedgerSuffix } from '../domain/economy/lifestyleAchievementStarPolicy';
 import { exportBackupPayload, importBackupPayload, wipeUserDataTables } from '../domain/services/backupService';
@@ -27,7 +27,7 @@ const describeIf = run && nodeSqliteAvailable() ? describe : describe.skip;
 describeIf('LIFESTYLE 05 — gate M0 renforcé', () => {
   const prevLife = process.env.EXPO_PUBLIC_LIFESTYLE_PRODUCT;
   const achievementId = 'first_journal';
-  const expectedStarPts = lifestyleAchievementStarPoints(0);
+  const expectedStarPts = lifestyleAchievementStarPointsForAchievement(achievementId);
 
   beforeAll(() => {
     process.env.EXPO_PUBLIC_LIFESTYLE_PRODUCT = '1';
