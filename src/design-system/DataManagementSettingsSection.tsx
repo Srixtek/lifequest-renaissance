@@ -153,6 +153,14 @@ export function DataManagementSettingsSection({ embedded = false }: Props) {
       <MasterpieceField
         value={confirm}
         onChangeText={setConfirm}
+        onEndEditing={(e) => {
+          const t = e.nativeEvent.text?.trim();
+          if (t) setConfirm(t);
+        }}
+        onBlur={(e) => {
+          const t = (e.nativeEvent as { text?: string }).text?.trim();
+          if (t) setConfirm(t);
+        }}
         placeholder={LIFESTYLE_RESET_CONFIRM_PHRASE}
         accessibilityLabel="Confirmation réinitialisation"
         testID="lifestyle-reset-confirm-field"
