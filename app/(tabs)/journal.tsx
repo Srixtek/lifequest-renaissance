@@ -12,6 +12,7 @@ import { useAppStore } from '@/src/state/appStore';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import {
   isLifestyleQaGateRestoreEnabled,
+  stashQaJournalCommitBody,
   takeQaJournalCommitBody,
 } from '@/src/config/lifestyleQaGate';
 import {
@@ -205,7 +206,10 @@ export default function JournalTabScreen() {
     if (!decoded) return;
     setNoteOpen(false);
     const ok = await saveNote(decoded);
-    if (!ok) return;
+    if (!ok) {
+      stashQaJournalCommitBody(decoded);
+      return;
+    }
     qaJournalCommitDone.current = true;
     router.setParams({ qaJournalCommit: undefined, qaBody: undefined } as Record<string, undefined>);
   }, [today, params.qaJournalCommit, params.qaBody, saveNote]);

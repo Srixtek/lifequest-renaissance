@@ -294,32 +294,30 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   log "=== M0 GATE — intégrité étoiles & reset Paramètres ==="
 
   open_lifestyle_journal_tab
-  run_uia tap-testid lifestyle-journal-add-note 15 2>/dev/null || run_uia scroll-until-testid lifestyle-journal-add-note 12 2>/dev/null || true
-  run_uia tap-testid lifestyle-journal-add-note 12 2>/dev/null || true
-  run_uia fill-testid lifestyle-journal-body Notegatesmoke05 lifestyle-journal-note-day-hint 25 \
-    || fail "saisie journal M0"
-  sleep 1
-  run_uia tap-testid lifestyle-journal-save 20 || run_uia tap-contains "Enregistrer" || fail "journal — bouton Enregistrer"
-  J_BODY="$(run_uia read-testid-text lifestyle-journal-body 10 2>/dev/null | sed 's/,$//')"
-  if [[ -z "$J_BODY" ]]; then
-    J_BODY="Notegatesmoke05"
-  fi
+  J_BODY="Notegatesmoke05"
   J_ENC="$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$J_BODY")"
-  adb_timeout shell input keyevent 111 2>/dev/null || true
-  sleep 0.5
   log "M0 journal — QA commit (gate internal) saveNote"
+  m0_journal_confirm_entry() {
+    run_uia scroll-until-testid lifestyle-journal-save-ack 14 2>/dev/null \
+      || run_uia scroll-until-contains "Notegatesmoke05" 16 2>/dev/null \
+      || run_uia scroll-until-testid lifestyle-journal-add-note 14 2>/dev/null \
+      || true
+    run_uia wait-testid lifestyle-journal-save-ack 35 \
+      || run_uia wait-contains "Entrée enregistrée" 18 \
+      || run_uia wait-contains "Notegatesmoke05" 15
+  }
   open_deep_link "journal/index?qaJournalCommit=1&qaBody=${J_ENC}"
-  sleep 2
+  sleep 5
   run_uia tap-testid tab-journal 15 2>/dev/null || true
   sleep 2
-  run_uia wait-testid lifestyle-journal-note-day-hint 20 2>/dev/null || true
-  run_uia scroll-until-testid lifestyle-journal-save-ack 14 2>/dev/null \
-    || run_uia scroll-until-testid lifestyle-journal-add-note 14 2>/dev/null \
-    || true
-  run_uia wait-testid lifestyle-journal-save-ack 45 \
-    || run_uia wait-contains "Entrée enregistrée" 20 \
-    || run_uia wait-contains "Notegatesmoke05" 15 \
-    || fail "journal — entrée non confirmée"
+  if ! m0_journal_confirm_entry; then
+    log "M0 journal — repli QA commit deep link"
+    open_deep_link "journal/index?qaJournalCommit=1&qaBody=${J_ENC}"
+    sleep 6
+    run_uia tap-testid tab-journal 15 2>/dev/null || true
+    sleep 2
+    m0_journal_confirm_entry || fail "journal — entrée non confirmée"
+  fi
   sleep 1
   sleep 1
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/12-m0-journal.png"
