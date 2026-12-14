@@ -9,7 +9,6 @@ import {
   claimLifestyleAchievementStars,
   getAchievementProgress,
   listLifestyleAchievementFamilies,
-  achievementStarTierIndex,
   type LifestyleAchievementFamily,
 } from '../domain/services/lifestyleAchievementService';
 import { lifestyleAchievementStarPointsForAchievement } from '../domain/economy/lifestyleAchievementStarPolicy';
