@@ -138,7 +138,7 @@ export function DataManagementSettingsSection({ embedded = false }: Props) {
   return (
     <>
       {!embedded ? <Text style={styles.section}>Gestion des données</Text> : null}
-      <Body muted>
+      <Body muted testID="lifestyle-reset-confirm-hint">
         Exporte une sauvegarde avant d’effacer. Pour tout réinitialiser, tape {LIFESTYLE_RESET_CONFIRM_PHRASE} (majuscules
         et accents optionnels).
       </Body>

@@ -389,17 +389,14 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   goal 8 PASS "export .lqbackup (UI Paramètres)"
 
   adb_timeout shell input keyevent 111 2>/dev/null || true
-  sleep 0.5
-  if ! run_uia wait-testid lifestyle-settings-screen 10 2>/dev/null; then
-    log "M0 reset — retour Paramètres après export"
-    open_settings_screen
-    sleep 1
-  fi
-  run_uia scroll-reset-settings 10 2>/dev/null || true
-  run_uia scroll-until-contains "Gestion des données" 28 2>/dev/null \
-    || run_uia scroll-until-testid lifestyle-reset-confirm-field 20 \
+  sleep 0.8
+  run_uia scroll-reset-settings 14 2>/dev/null || true
+  run_uia scroll-until-contains "Export & réinitialisation" 26 2>/dev/null \
+    || run_uia scroll-until-contains "Gestion des données" 22 2>/dev/null \
     || fail "reset — section Gestion des données"
-  run_uia fill-testid lifestyle-reset-confirm-field REINITIALISER lifestyle-settings-screen 30 \
+  run_uia scroll-until-testid lifestyle-reset-confirm-field 16 2>/dev/null \
+    || fail "reset — champ confirmation"
+  run_uia fill-testid lifestyle-reset-confirm-field REINITIALISER lifestyle-reset-confirm-hint 35 \
     || fail "saisie REINITIALISER"
   sleep 0.8
   run_uia scroll-until-testid lifestyle-reset-execute 14 2>/dev/null || true
