@@ -15,8 +15,15 @@ import {
   weekdayMaskForDays,
 } from '../domain/services/lifestyleRoutineService';
 import * as routinesRepo from '../data/db/repositories/lifestyleRoutinesRepo';
-import { buildProgressionFingerprint } from '../domain/services/progressionSnapshotService';
+import {
+  buildProgressionFingerprint,
+  progressionFingerprintsEqual,
+} from '../domain/services/progressionSnapshotService';
 import { LATEST_SCHEMA_VERSION } from '../data/db/client';
+import {
+  assertFixtureNonEmpty,
+  seedLifestyleRedemptionFixture,
+} from './helpers/lifestyleRedemptionFixture';
 
 const run = process.env.JEST_LIFESTYLE_PRODUCT === '1';
 const describeIf = run && nodeSqliteAvailable() ? describe : describe.skip;
@@ -88,13 +95,16 @@ describeIf('LIFESTYLE 05 M7 — final stabilisation', () => {
     }
   });
 
-  test('upgrade données — empreinte progression stable sur même DB', async () => {
+  test('upgrade données — fixture non vide puis empreinte stable (pas double snapshot vide)', async () => {
     const t = await openNodeSqliteDb();
     try {
+      const stats = await seedLifestyleRedemptionFixture(t.db);
+      assertFixtureNonEmpty(stats);
       const before = await buildProgressionFingerprint(t.db);
+      expect(before.goalCount).toBeGreaterThan(0);
+      expect(before.pseudo).toBe('Fixture90j');
       const after = await buildProgressionFingerprint(t.db);
-      expect(before.contentSha256).toBe(after.contentSha256);
-      expect(before.schemaMaxVersion).toBe(after.schemaMaxVersion);
+      expect(progressionFingerprintsEqual(before, after)).toBe(true);
     } finally {
       t.close();
     }

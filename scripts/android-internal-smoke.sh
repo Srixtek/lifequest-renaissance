@@ -200,11 +200,17 @@ if [[ -n "$PRIOR_APK" && -f "$PRIOR_APK" ]]; then
   run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 90 || fail "camp après install-over"
   POINTS_POST="$(run_uia read-points 30)"
   log "Points après upgrade: ${POINTS_POST:-?}"
-  if [[ -n "$POINTS_PRE" && -n "$POINTS_POST" && "$POINTS_PRE" != "$POINTS_POST" ]]; then
+  if [[ -z "$POINTS_PRE" || -z "$POINTS_POST" ]]; then
+    fail "upgrade GOAL U1 — lecture points vide (UI ou registre)"
+  fi
+  if [[ "$POINTS_PRE" == "0" && "$POINTS_POST" == "0" ]]; then
+    fail "upgrade GOAL U1 — solde 0→0 insuffisant (données réelles requises sur APK précédent)"
+  fi
+  if [[ "$POINTS_PRE" != "$POINTS_POST" ]]; then
     fail "upgrade — solde points changé ($POINTS_PRE → $POINTS_POST)"
   fi
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/00-upgrade-after.png"
-  goal "U1" PASS "install-over prior → M7 sans perte points"
+  goal "U1" PASS "install-over prior → M7 sans perte points ($POINTS_PRE)"
   UPGRADE_SKIP_FRESH_INSTALL=1
 fi
 
