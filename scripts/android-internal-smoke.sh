@@ -149,6 +149,54 @@ open_lifestyle_journal_tab() {
     }
 }
 
+m0_journal_confirm_entry() {
+  run_uia scroll-until-testid lifestyle-journal-save-ack 14 2>/dev/null \
+    || run_uia scroll-until-contains "Notegatesmoke05" 16 2>/dev/null \
+    || run_uia scroll-until-testid lifestyle-journal-add-note 14 2>/dev/null \
+    || true
+  run_uia wait-testid lifestyle-journal-save-ack 35 \
+    || run_uia wait-contains "Entrée enregistrée" 18 \
+    || run_uia wait-contains "Notegatesmoke05" 15
+}
+
+# Données réelles sur l'APK précédent (évite faux positif upgrade 0→0 sans affaiblir GOAL U1).
+m0_seed_journal_and_claim_star() {
+  local body="${1:-Notegatesmoke05}"
+  local enc
+  enc="$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$body")"
+  log "GOAL U1 — seed journal + claim étoile sur build précédente"
+  open_lifestyle_journal_tab
+  open_deep_link "journal/index?qaJournalCommit=1&qaBody=${enc}"
+  sleep 5
+  run_uia tap-testid tab-journal 15 2>/dev/null || true
+  sleep 2
+  if ! m0_journal_confirm_entry; then
+    open_deep_link "journal/index?qaJournalCommit=1&qaBody=${enc}"
+    sleep 6
+    run_uia tap-testid tab-journal 15 2>/dev/null || true
+    sleep 2
+    m0_journal_confirm_entry || fail "GOAL U1 seed — journal non confirmé"
+  fi
+  adb_timeout shell input keyevent 111 2>/dev/null || true
+  sleep 0.5
+  open_deep_link "achievements/lifestyle"
+  sleep 3
+  local before after delta
+  before="$(run_uia read-points 25)"
+  run_uia scroll-until-testid lifestyle-claim-star-first_journal 12 \
+    || fail "GOAL U1 seed — bouton claim first_journal absent"
+  run_uia tap-testid lifestyle-claim-star-first_journal 30 || fail "GOAL U1 seed — tap claim"
+  sleep 2
+  after="$(run_uia read-points 25)"
+  delta=$((after - before))
+  if [[ "$delta" -lt 1 ]]; then
+    fail "GOAL U1 seed — claim sans crédit points (avant=$before après=$after)"
+  fi
+  log "GOAL U1 seed terminé — points $before → $after (delta $delta)"
+  open_deep_link "camp"
+  sleep 3
+}
+
 launch_app() {
   local component
   component="$(resolve_launch_component || true)"
@@ -221,7 +269,14 @@ if [[ -n "$PRIOR_APK" && -f "$PRIOR_APK" ]]; then
   sleep 18
   run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" "Profil" 90 || fail "boot camp après APK précédent"
   POINTS_PRE="$(run_uia read-points 30)"
+  if [[ -z "$POINTS_PRE" || "$POINTS_PRE" == "0" ]]; then
+    m0_seed_journal_and_claim_star
+    POINTS_PRE="$(run_uia read-points 30)"
+  fi
   log "Points avant upgrade: ${POINTS_PRE:-?}"
+  if [[ -z "$POINTS_PRE" || "$POINTS_PRE" == "0" ]]; then
+    fail "upgrade GOAL U1 — solde 0→0 insuffisant après seed journal+claim"
+  fi
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/00-upgrade-before.png"
   adb_timeout install -r "$APK" || fail "install-over upgrade M7"
   launch_app
@@ -232,8 +287,8 @@ if [[ -n "$PRIOR_APK" && -f "$PRIOR_APK" ]]; then
   if [[ -z "$POINTS_PRE" || -z "$POINTS_POST" ]]; then
     fail "upgrade GOAL U1 — lecture points vide (UI ou registre)"
   fi
-  if [[ "$POINTS_PRE" == "0" && "$POINTS_POST" == "0" ]]; then
-    fail "upgrade GOAL U1 — solde 0→0 insuffisant (données réelles requises sur APK précédent)"
+  if [[ "$POINTS_PRE" == "0" || "$POINTS_POST" == "0" ]]; then
+    fail "upgrade GOAL U1 — solde nul après seed ou upgrade (PRE=$POINTS_PRE POST=$POINTS_POST)"
   fi
   if [[ "$POINTS_PRE" != "$POINTS_POST" ]]; then
     fail "upgrade — solde points changé ($POINTS_PRE → $POINTS_POST)"
@@ -364,15 +419,6 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   J_BODY="Notegatesmoke05"
   J_ENC="$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$J_BODY")"
   log "M0 journal — QA commit (gate internal) saveNote"
-  m0_journal_confirm_entry() {
-    run_uia scroll-until-testid lifestyle-journal-save-ack 14 2>/dev/null \
-      || run_uia scroll-until-contains "Notegatesmoke05" 16 2>/dev/null \
-      || run_uia scroll-until-testid lifestyle-journal-add-note 14 2>/dev/null \
-      || true
-    run_uia wait-testid lifestyle-journal-save-ack 35 \
-      || run_uia wait-contains "Entrée enregistrée" 18 \
-      || run_uia wait-contains "Notegatesmoke05" 15
-  }
   open_deep_link "journal/index?qaJournalCommit=1&qaBody=${J_ENC}"
   sleep 5
   run_uia tap-testid tab-journal 15 2>/dev/null || true
