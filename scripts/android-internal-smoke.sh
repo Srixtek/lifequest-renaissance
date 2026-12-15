@@ -153,6 +153,8 @@ read_lifestyle_points_wallet() {
   local timeout="${1:-25}"
   open_deep_link "camp"
   sleep 2
+  run_uia tap-tab camp 12 2>/dev/null || true
+  sleep 1
   run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 45 2>/dev/null || true
   run_uia wait-testid lifestyle-points-total-text 30 2>/dev/null \
     || run_uia wait-testid lifestyle-points-total 30 2>/dev/null \
@@ -252,10 +254,10 @@ if [[ -n "$PRIOR_APK" && -f "$PRIOR_APK" ]]; then
   launch_app
   sleep 18
   run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" "Profil" 90 || fail "boot camp après APK précédent"
-  POINTS_PRE="$(run_uia read-points 30)"
+  POINTS_PRE="$(read_lifestyle_points_wallet 30)"
   if [[ -z "$POINTS_PRE" || "$POINTS_PRE" == "0" ]]; then
     m0_seed_journal_and_claim_star "UpgradeU1seed"
-    POINTS_PRE="$(run_uia read-points 30)"
+    POINTS_PRE="$(read_lifestyle_points_wallet 30)"
   fi
   log "Points avant upgrade: ${POINTS_PRE:-?}"
   if [[ -z "$POINTS_PRE" || "$POINTS_PRE" == "0" ]]; then
@@ -266,7 +268,7 @@ if [[ -n "$PRIOR_APK" && -f "$PRIOR_APK" ]]; then
   launch_app
   sleep 15
   run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 90 || fail "camp après install-over"
-  POINTS_POST="$(run_uia read-points 30)"
+  POINTS_POST="$(read_lifestyle_points_wallet 30)"
   log "Points après upgrade: ${POINTS_POST:-?}"
   if [[ -z "$POINTS_PRE" || -z "$POINTS_POST" ]]; then
     fail "upgrade GOAL U1 — lecture points vide (UI ou registre)"

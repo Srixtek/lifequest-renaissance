@@ -495,9 +495,11 @@ def fill_testid(
 
 
 def read_lifestyle_points(timeout_s: float = 20.0) -> int:
+    """Lit le solde ★ via testID / a11y — remonte le scroll si l'en-tête est hors écran."""
     deadline = time.monotonic() + timeout_s
     pat = re.compile(r'Points motivation (\d+)')
     star_pat = re.compile(r'★\s*(\d+)')
+    passes = 0
     while time.monotonic() < deadline:
         root = dump_ui(timeout_s=min(12.0, deadline - time.monotonic()))
         for node in iter_nodes(root):
@@ -520,6 +522,9 @@ def read_lifestyle_points(timeout_s: float = 20.0) -> int:
                 m2 = star_pat.search(hay)
                 if m2:
                     return int(m2.group(1))
+        passes += 1
+        if passes <= 8:
+            scroll_up_content()
         time.sleep(0.8)
     raise RuntimeError('Points motivation introuvables dans la hiérarchie UI')
 
