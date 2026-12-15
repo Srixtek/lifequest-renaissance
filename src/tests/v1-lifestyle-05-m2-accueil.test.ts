@@ -31,7 +31,8 @@ describeIf('LIFESTYLE 05 M2 — Accueil chronos & ergonomie', () => {
     expect(src).toMatch(/computeCampChronoProjection/);
     expect(src).toMatch(/visibleRows/);
     expect(src).toMatch(/pendingClaims > 0/);
-    expect(src).toMatch(/camp-chronos-empty/);
+    expect(src).toMatch(/onHasVisibleContent/);
+    expect(src).toMatch(/visibleRows\.length === 0[\s\S]*return null/);
   });
 
   test('composants M2 — hero, anneau SVG, actions DS', () => {
@@ -56,6 +57,7 @@ describeIf('LIFESTYLE 05 M2 — Accueil chronos & ergonomie', () => {
     const camp = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/camp.tsx'), 'utf8');
     expect(camp).toMatch(/MasterpieceHomeHero/);
     expect(camp).toMatch(/lifestyle-camp-scroll/);
+    expect(camp).toMatch(/chronoSectionVisible/);
   });
 
   test('CI — versionCode M2 > 1115', () => {
