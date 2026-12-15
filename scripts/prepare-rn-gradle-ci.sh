@@ -193,6 +193,44 @@ kotlin_gradle_plugin_in_m2() {
   [[ -s "$HOME/.m2/repository/org/jetbrains/kotlin/kotlin-gradle-plugin/$ver/kotlin-gradle-plugin-$ver.jar" ]]
 }
 
+# RN composite build applies ktfmt on @react-native/gradle-plugin — portal flakes on GHA.
+warm_ktfmt_gradle_plugin() {
+  local ver="${1:-0.22.0}"
+  local marker_dir="$HOME/.m2/repository/com/ncorti/ktfmt/gradle/com.ncorti.ktfmt.gradle.gradle.plugin/$ver"
+  local impl_dir="$HOME/.m2/repository/com/ncorti/ktfmt/gradle/plugin/$ver"
+  mkdir -p "$marker_dir" "$impl_dir"
+  if [[ -s "$impl_dir/plugin-$ver.jar" && -s "$marker_dir/com.ncorti.ktfmt.gradle.gradle.plugin-$ver.pom" ]]; then
+    echo "ktfmt Gradle plugin $ver already in ~/.m2"
+    return 0
+  fi
+  local attempt code
+  for attempt in 1 2 3 4 5 6; do
+    code="$(curl_http_get \
+      "https://plugins.gradle.org/m2/com/ncorti/ktfmt/gradle/com.ncorti.ktfmt.gradle.gradle.plugin/$ver/com.ncorti.ktfmt.gradle.gradle.plugin-$ver.pom" \
+      "$marker_dir/com.ncorti.ktfmt.gradle.gradle.plugin-$ver.pom")"
+    if [[ "$code" == "200" ]]; then
+      curl_http_get \
+        "https://plugins.gradle.org/m2/com/ncorti/ktfmt/gradle/plugin/$ver/plugin-$ver.jar" \
+        "$impl_dir/plugin-$ver.jar" >/dev/null || true
+      curl_http_get \
+        "https://plugins.gradle.org/m2/com/ncorti/ktfmt/gradle/plugin/$ver/plugin-$ver.pom" \
+        "$impl_dir/plugin-$ver.pom" >/dev/null || true
+      if [[ -s "$impl_dir/plugin-$ver.jar" ]]; then
+        echo "ktfmt Gradle plugin $ver warmed in ~/.m2"
+        return 0
+      fi
+    fi
+    sleep $((attempt * 8))
+  done
+  echo "ktfmt Gradle plugin $ver prefetch failed" >&2
+  return 1
+}
+
+ktfmt_gradle_plugin_in_m2() {
+  local ver="${1:-0.22.0}"
+  [[ -s "$HOME/.m2/repository/com/ncorti/ktfmt/gradle/plugin/$ver/plugin-$ver.jar" ]]
+}
+
 # Portal plugin markers expose a POM only (no .jar at plugins.gradle.org/m2/...).
 fetch_kotlin_jvm_artifacts() {
   local ver="${1:-2.2.0}"
@@ -320,6 +358,9 @@ pluginManagement {
       if (requested.id.id == "org.jetbrains.kotlin.jvm") {
         useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
       }
+      if (requested.id.id == "com.ncorti.ktfmt.gradle") {
+        useModule("com.ncorti.ktfmt.gradle:plugin:${requested.version}")
+      }
     }
   }
 }
@@ -348,7 +389,12 @@ if [[ "${GITHUB_ACTIONS:-}" == "true" && "${GRADLE_KEEP_FOOJAY:-}" != "1" ]]; th
   strip_foojay_plugin
   patch_rn_kotlin_plugin_management
   KOTLIN_PIN="${GRADLE_KOTLIN_JVM_PIN:-2.2.0}"
+  KTFMT_PIN="${GRADLE_KTFMT_PIN:-0.22.0}"
   ensure_kotlin_jvm_plugin "$KOTLIN_PIN"
+  if ! warm_ktfmt_gradle_plugin "$KTFMT_PIN"; then
+    echo "ERROR: ktfmt Gradle plugin $KTFMT_PIN prefetch failed (RN composite build)" >&2
+    exit 1
+  fi
   if [[ "${GRADLE_SKIP_COMPOSITE_WARMUP:-0}" != "1" ]]; then
     warm_rn_composite_build
   else

@@ -10,6 +10,9 @@ def lifequestKotlinPluginManagement = { settings ->
         if (details.requested.id.id == 'org.jetbrains.kotlin.android') {
           details.useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${details.requested.version}")
         }
+        if (details.requested.id.id == 'com.ncorti.ktfmt.gradle') {
+          details.useModule("com.ncorti.ktfmt.gradle:plugin:${details.requested.version}")
+        }
       }
     }
     repositories {
