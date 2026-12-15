@@ -128,9 +128,19 @@ warm_kotlin_gradle_into_m2() {
   )
   local a
   for a in "${extra[@]}"; do
-    m2_install_artifact org.jetbrains.kotlin "$a" "$ver" jar || return 1
+    m2_install_artifact org.jetbrains.kotlin "$a" "$ver" jar || true
   done
-  echo "kotlin $ver Gradle plugin artifacts warmed in ~/.m2"
+  if [[ -s "$HOME/.m2/repository/org/jetbrains/kotlin/kotlin-gradle-plugin/$ver/kotlin-gradle-plugin-$ver.jar" ]]; then
+    echo "kotlin $ver Gradle plugin artifacts warmed in ~/.m2"
+    return 0
+  fi
+  echo "kotlin $ver — kotlin-gradle-plugin jar missing in ~/.m2" >&2
+  return 1
+}
+
+kotlin_gradle_plugin_in_m2() {
+  local ver="${1:-2.2.0}"
+  [[ -s "$HOME/.m2/repository/org/jetbrains/kotlin/kotlin-gradle-plugin/$ver/kotlin-gradle-plugin-$ver.jar" ]]
 }
 
 # Portal plugin markers expose a POM only (no .jar at plugins.gradle.org/m2/...).
@@ -170,11 +180,14 @@ ensure_kotlin_jvm_plugin() {
   local require="${GRADLE_REQUIRE_KOTLIN_PREFETCH:-}"
   for attempt in 1 2 3 4 5 6 7 8; do
     local rc=0
-    if warm_kotlin_gradle_into_m2 "$ver"; then
+    if warm_kotlin_gradle_into_m2 "$ver" && kotlin_gradle_plugin_in_m2 "$ver"; then
       return 0
     fi
     fetch_kotlin_jvm_artifacts "$ver" || rc=$?
-    if [[ "$rc" -eq 0 ]]; then
+    if warm_kotlin_gradle_into_m2 "$ver" && kotlin_gradle_plugin_in_m2 "$ver"; then
+      return 0
+    fi
+    if [[ "$rc" -eq 0 ]] && kotlin_gradle_plugin_in_m2 "$ver"; then
       return 0
     fi
     if [[ "$rc" -eq 2 ]]; then
