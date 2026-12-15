@@ -323,16 +323,41 @@ export default function StatsScreen() {
           : 'Consultation uniquement — détails RPG : onglet Héros.'}
       </Body>
 
-      <BilanViewTabs value={viewTab} onChange={setViewTab} />
-      <PeriodSelector
-        value={period}
-        onChange={setPeriod}
-        showCalendarMonth={viewTab === 'calendar'}
+      <BilanViewTabs
+        value={viewTab}
+        onChange={(tab) => {
+          setViewTab(tab);
+          if (tab === 'overview') {
+            setCategoryFilter(null);
+            setEvolutionMetric(null);
+          }
+          if (tab === 'calendar') {
+            setCategoryFilter(null);
+            setEvolutionMetric(null);
+            setPeriod('month');
+          }
+        }}
       />
-      {periodLabel ? <PeriodCoverageBanner label={periodLabel} /> : null}
+      {viewTab !== 'calendar' ? (
+        <>
+          <PeriodSelector value={period} onChange={setPeriod} showCalendarMonth={false} />
+          {periodLabel ? <PeriodCoverageBanner label={periodLabel} /> : null}
+        </>
+      ) : null}
 
       {viewTab === 'category' ? (
         <View style={s.catIconRow}>
+          {LIFESTYLE_PRODUCT ? (
+            <MasterpieceFilterChip
+              label="Toutes"
+              selected={categoryFilter == null}
+              onPress={() => {
+                setCategoryFilter(null);
+                setEvolutionMetric(null);
+              }}
+              testID="bilan-category-all"
+            />
+          ) : null}
           {HABIT_CATEGORIES.map((c) => (
             <MasterpieceFilterChip
               key={c.id}

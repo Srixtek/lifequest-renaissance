@@ -34,8 +34,20 @@ function tierStatus(def: LifestyleAchievementDef, unlocks: UnlockState, satisfie
 
 export function LifestyleAchievementFamiliesPanel() {
   const styles = useThemedStyles((colors) => ({
-    summaryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginVertical: spacing.sm },
-    filterRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.sm },
+    summaryRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.sm,
+      marginTop: spacing.sm,
+      marginBottom: spacing.md,
+    },
+    filterRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.xs,
+      marginBottom: spacing.md,
+      zIndex: 1,
+    },
     family: {
       marginTop: spacing.md,
       padding: spacing.sm,
@@ -48,16 +60,16 @@ export function LifestyleAchievementFamiliesPanel() {
     familyTitle: { ...typography.subtitle, color: colors.ink, marginBottom: spacing.xs, flex: 1 },
     tier: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       justifyContent: 'space-between',
       gap: spacing.sm,
       paddingVertical: spacing.xs,
       borderTopWidth: 1,
       borderTopColor: colors.line,
     },
-    tierTitle: { ...typography.caption, color: colors.ink, flex: 1 },
+    tierTitle: { ...typography.caption, color: colors.ink, flex: 1, flexShrink: 1, minWidth: 0 },
     tierMeta: { ...typography.caption, color: colors.muted },
-    claimBtn: { minWidth: 120 },
+    claimBtn: { flexShrink: 0, maxWidth: '46%' },
     expandHint: { ...typography.caption, color: colors.ember, fontWeight: '700' },
   }));
   const families = useMemo(() => listLifestyleAchievementFamilies(), []);
@@ -156,17 +168,19 @@ export function LifestyleAchievementFamiliesPanel() {
           <Text style={styles.tierMeta}>{st ? def.blurb : progLabel}</Text>
         </View>
         {status === 'claimable' ? (
-          <Button
-            label={
-              busyId === def.id
-                ? '…'
-                : `Récupérer +${lifestyleAchievementStarPointsForAchievement(def.id)} pts`
-            }
-            compact
-            testID={`lifestyle-claim-star-${def.id}`}
-            onPress={() => void onClaim(def)}
-            disabled={busyId != null}
-          />
+          <View style={styles.claimBtn}>
+            <Button
+              label={
+                busyId === def.id
+                  ? '…'
+                  : `Récupérer +${lifestyleAchievementStarPointsForAchievement(def.id)} pts`
+              }
+              compact
+              testID={`lifestyle-claim-star-${def.id}`}
+              onPress={() => void onClaim(def)}
+              disabled={busyId != null}
+            />
+          </View>
         ) : status === 'claimed' ? (
           <Text style={styles.tierMeta}>★ récupérée</Text>
         ) : (

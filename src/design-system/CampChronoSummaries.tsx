@@ -126,9 +126,11 @@ function formatRow(card: Pick<ChronoCard, 'kind' | 'startedAt' | 'format' | 'tic
 
 type Props = {
   showSectionTitle?: boolean;
+  /** Signale si au moins un chrono ou palier est affiché (Lifestyle). */
+  onHasVisibleContent?: (visible: boolean) => void;
 };
 
-export function CampChronoSummaries({ showSectionTitle = false }: Props) {
+export function CampChronoSummaries({ showSectionTitle = false, onHasVisibleContent }: Props) {
   const styles = useThemedStyles((colors) => ({
     block: { marginTop: spacing.sm, marginBottom: spacing.xs },
     title: { ...typography.subtitle, color: colors.ink, marginBottom: spacing.xs, fontSize: 16 },
@@ -485,17 +487,12 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
       ? display.filter((r) => !!r.startedAt || r.pendingClaims > 0)
       : display;
 
+  useEffect(() => {
+    onHasVisibleContent?.(visibleRows.length > 0);
+  }, [onHasVisibleContent, visibleRows.length]);
+
   if (visibleRows.length === 0) {
-    if (!LIFESTYLE_PRODUCT) return null;
-    return (
-      <View style={styles.block} testID="camp-chronos-empty">
-        <MasterpieceCard>
-          <Body muted>
-            Aucun chrono actif ni palier en attente. Démarre un suivi depuis les actions rapides ou Habitudes.
-          </Body>
-        </MasterpieceCard>
-      </View>
-    );
+    return null;
   }
 
   return (

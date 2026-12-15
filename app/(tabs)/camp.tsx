@@ -111,6 +111,7 @@ export default function CampScreen() {
   const [vapeDelayMin, setVapeDelayMin] = useState<number | null>(null);
   const [vapeRunning, setVapeRunning] = useState(false);
   const [homeLayout, setHomeLayout] = useState<LifestyleHomeLayout>(DEFAULT_HOME_LAYOUT);
+  const [chronoSectionVisible, setChronoSectionVisible] = useState(false);
 
   const activeGoals = useMemo(
     () => goals.filter((g) => g.status === 'active'),
@@ -260,12 +261,16 @@ export default function CampScreen() {
       case 'what_now':
         return null;
       case 'chronos':
-        return showChronoSummaries ? (
+        if (!showChronoSummaries) return null;
+        return (
           <View style={styles.compactBlock}>
-            {homeSectionTitle(HOME_SECTION_LABELS.chronos, Timer)}
-            <CampChronoSummaries showSectionTitle={!LIFESTYLE_PRODUCT} />
+            {(!LIFESTYLE_PRODUCT || chronoSectionVisible) ? homeSectionTitle(HOME_SECTION_LABELS.chronos, Timer) : null}
+            <CampChronoSummaries
+              showSectionTitle={!LIFESTYLE_PRODUCT}
+              onHasVisibleContent={LIFESTYLE_PRODUCT ? setChronoSectionVisible : undefined}
+            />
           </View>
-        ) : null;
+        );
       case 'quick_actions':
         return (
           <>

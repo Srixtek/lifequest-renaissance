@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Text, Alert } from 'react-native';
+import { Text, Alert, View } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 import { Body, Button } from './ui';
@@ -17,7 +17,7 @@ import {
 import { useAppStore } from '../state/appStore';
 import { markBackupExportedForAchievements } from '../domain/services/lifestyleAchievementService';
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
-import { useMasterpieceThemedStyles } from './masterpiece/semanticTokens';
+import { useMasterpieceSemanticTokens, useMasterpieceThemedStyles } from './masterpiece/semanticTokens';
 import { isLifestyleQaGateRestoreEnabled } from '../config/lifestyleQaGate';
 import {
   rememberQaGateDataSnapshot,
@@ -40,6 +40,15 @@ export function BackupSettingsSection({ embedded = false }: Props) {
     err: { color: semantic.feedback.danger, marginTop: spacing.sm },
   }));
   const feedback = LIFESTYLE_PRODUCT && embedded ? mpStyles : styles;
+  const semantic = useMasterpieceSemanticTokens();
+  const embeddedText =
+    LIFESTYLE_PRODUCT && embedded
+      ? { color: semantic.text.primary }
+      : undefined;
+  const embeddedMuted =
+    LIFESTYLE_PRODUCT && embedded
+      ? { color: semantic.text.secondary }
+      : undefined;
 
   const refresh = useAppStore((s) => s.refresh);
   const [msg, setMsg] = useState<string | null>(null);
@@ -107,31 +116,55 @@ export function BackupSettingsSection({ embedded = false }: Props) {
   return (
     <>
       {!embedded ? <Text style={styles.section}>Sauvegardes & intégrité</Text> : null}
-      <Body muted>
-        Export `.lqbackup` (manifest v2 + SHA-256). Auto-sauvegardes locales : 7 jours, 4 semaines, 3 pré-migration.
-        Données uniquement sur l&apos;appareil.
-      </Body>
+      {embeddedMuted ? (
+        <Text style={[embeddedMuted, { marginBottom: spacing.sm, lineHeight: 20 }]}>
+          Export `.lqbackup` (manifest v2 + SHA-256). Auto-sauvegardes locales : 7 jours, 4 semaines, 3 pré-migration.
+          Données uniquement sur l&apos;appareil.
+        </Text>
+      ) : (
+        <Body muted>
+          Export `.lqbackup` (manifest v2 + SHA-256). Auto-sauvegardes locales : 7 jours, 4 semaines, 3 pré-migration.
+          Données uniquement sur l&apos;appareil.
+        </Body>
+      )}
 
       {integrity ? (
-        <Body>
+        <Text style={[embeddedText, { marginTop: spacing.sm, fontWeight: '600' }]}>
           Intégrité : {integrity.ok ? 'OK' : `${integrity.issues.length} problème(s)`} · vérifié{' '}
           {new Date(integrity.checkedAt).toLocaleString('fr-FR')}
-        </Body>
+        </Text>
       ) : null}
       {integrity && !integrity.ok ? (
         <Text style={feedback.warn}>{integrity.issues.map((i) => i.message).join(' · ')}</Text>
       ) : null}
 
       {autoSlots.length > 0 ? (
-        <Body muted>
-          Auto : {autoSlots.slice(0, 3).map((s) => `${s.kind} ${s.createdAt.slice(0, 10)}`).join(' · ')}
-          {autoSlots.length > 3 ? ` · +${autoSlots.length - 3}` : ''}
-        </Body>
+        embeddedMuted ? (
+          <Text style={embeddedMuted}>
+            Auto : {autoSlots.slice(0, 3).map((s) => `${s.kind} ${s.createdAt.slice(0, 10)}`).join(' · ')}
+            {autoSlots.length > 3 ? ` · +${autoSlots.length - 3}` : ''}
+          </Text>
+        ) : (
+          <Body muted>
+            Auto : {autoSlots.slice(0, 3).map((s) => `${s.kind} ${s.createdAt.slice(0, 10)}`).join(' · ')}
+            {autoSlots.length > 3 ? ` · +${autoSlots.length - 3}` : ''}
+          </Body>
+        )
+      ) : embeddedMuted ? (
+        <Text style={embeddedMuted}>Aucune auto-sauvegarde locale pour l&apos;instant.</Text>
       ) : (
         <Body muted>Aucune auto-sauvegarde locale pour l&apos;instant.</Body>
       )}
 
-      {busy ? <Body muted>Opération en cours…</Body> : null}
+      {busy ? (
+        embeddedMuted ? (
+          <Text style={embeddedMuted}>Opération en cours…</Text>
+        ) : (
+          <Body muted>Opération en cours…</Body>
+        )
+      ) : null}
+
+      {LIFESTYLE_PRODUCT && embedded ? <View style={{ height: spacing.xs }} /> : null}
 
       <Button
         label="Vérifier l'intégrité"

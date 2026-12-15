@@ -33,7 +33,7 @@ function buildWeekDays(
   for (let i = 0; i < 7; i += 1) {
     const localDate = addDays(start, i);
     const dt = new Date(`${localDate}T12:00:00Z`);
-    const weekdayLabel = dt.toLocaleDateString('fr-FR', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
+    const weekdayLabel = dt.toLocaleDateString('fr-FR', { weekday: 'narrow', timeZone: 'UTC' }).replace('.', '');
     const dom = Number(localDate.split('-')[2]);
     const count = activityByDate?.[localDate] ?? 0;
     const isFuture = localDate > today;
@@ -68,11 +68,13 @@ export function MasterpieceWeekCalendar({
   const semantic = useMasterpieceSemanticTokens();
   const days = buildWeekDays(weekAnchor, today, selectedDate, activityByDate);
   const styles = useThemedStyles(() => ({
-    row: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.xs, marginVertical: spacing.sm },
+    row: { flexDirection: 'row', justifyContent: 'space-between', gap: 4, marginVertical: spacing.sm },
     cell: {
       flex: 1,
+      minWidth: 0,
       alignItems: 'center',
       paddingVertical: spacing.xs,
+      paddingHorizontal: 2,
       borderRadius: 10,
       borderWidth: 1,
       borderColor: semantic.border.subtle,
@@ -81,7 +83,7 @@ export function MasterpieceWeekCalendar({
     },
     cellSelected: { borderColor: semantic.accent.interactive, backgroundColor: semantic.surface.inset },
     cellToday: { borderColor: semantic.feedback.success },
-    dow: { ...typography.caption, fontSize: 10, color: semantic.text.secondary },
+    dow: { ...typography.caption, fontSize: 10, color: semantic.text.secondary, textAlign: 'center' as const },
     num: { ...typography.caption, color: semantic.text.primary, fontWeight: '800', marginTop: 2 },
     dot: { marginTop: 4, borderRadius: 4, backgroundColor: semantic.accent.reward },
   }));
@@ -99,7 +101,9 @@ export function MasterpieceWeekCalendar({
             onPress={() => onSelectDate(d.localDate)}
             style={[styles.cell, d.selected && styles.cellSelected, d.isToday && styles.cellToday]}
           >
-            <Text style={styles.dow}>{d.weekdayLabel}</Text>
+            <Text style={styles.dow} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+              {d.weekdayLabel}
+            </Text>
             <Text style={styles.num}>{d.dayOfMonth}</Text>
             {dotW > 0 ? <View style={[styles.dot, { width: dotW, height: dotW }]} /> : null}
           </Pressable>
