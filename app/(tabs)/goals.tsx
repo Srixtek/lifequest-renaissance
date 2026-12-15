@@ -52,6 +52,7 @@ import { ProchesTracker } from '@/src/design-system/ProchesTracker';
 import { DiversTracker } from '@/src/design-system/DiversTracker';
 import { ScreenFreeTracker } from '@/src/design-system/ScreenFreeTracker';
 import { PersonnelCategoryIntro } from '@/src/design-system/PersonnelCategoryIntro';
+import { CustomHabitForm } from '@/src/design-system/CustomHabitForm';
 import { CategoryHeader } from '@/src/design-system/CategoryHeader';
 import { HabitCategoryIcon } from '@/src/design-system/HabitCategoryIcon';
 import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
@@ -646,12 +647,19 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
 
         {(fixedMode === undefined || fixedMode === 'habitudes') && mode === 'habitudes' && !inCategory ? (
           LIFESTYLE_PRODUCT ? (
+            <>
             <MasterpieceHabitsHub
               categories={DAILY_HABIT_NAV_CATEGORIES}
               goalsByCategory={goalsByCategory}
               activeCountLabel={activeCountLabel}
               onSelect={(id) => setCategoryId(id)}
             />
+            <MasterpieceCard>
+              <Text style={styles.screenTitle}>Habitude personnalisée</Text>
+              <Body muted>Création directe — rangée dans la catégorie choisie (pas seulement Paramètres).</Body>
+              <CustomHabitForm onCreated={refresh} />
+            </MasterpieceCard>
+            </>
           ) : (
           <View style={styles.grid}>
             {DAILY_HABIT_NAV_CATEGORIES.map((c) => {
@@ -761,7 +769,7 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
             hint={
               chronoDefisOpen && !inCategory
                 ? 'Active une habitude avec défi (ex. vape) depuis Habitudes.'
-                : 'Ajoute un modèle guidé depuis l\'écran Habitudes, ou crée la tienne dans Paramètres.'
+                : 'Ajoute un modèle guidé ci-dessous, ou crée une habitude personnalisée sur cet écran.'
             }
           />
         ) : null}

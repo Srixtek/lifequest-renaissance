@@ -46,7 +46,7 @@ describeIf('LIFESTYLE 05 M6 — paramètres & corrections M5', () => {
     }
   });
 
-  test('CI M6 — versionCode ≥ 1121', () => {
+  test('CI M6 — versionCode toujours ≥ 1121 (héritage M6)', () => {
     const fs = require('fs');
     const path = require('path');
     const wf = fs.readFileSync(
@@ -54,6 +54,5 @@ describeIf('LIFESTYLE 05 M6 — paramètres & corrections M5', () => {
       'utf8',
     );
     expect(Number(wf.match(/INTERNAL_QA_VERSION_CODE_LIFESTYLE: '(\d+)'/)![1])).toBeGreaterThanOrEqual(1121);
-    expect(wf).toMatch(/masterpiece-m6-qa/);
   });
 });

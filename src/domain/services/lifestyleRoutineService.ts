@@ -7,6 +7,7 @@ import { assertLifestyleWritesAllowed } from './lifestyleWriteGuard';
 import { verifyRoutineStepProof } from './routineStepProofService';
 
 export type RoutineStepInput = {
+  id?: string;
   stepType: RoutineStepType;
   title: string;
   payload?: Record<string, unknown>;
@@ -83,8 +84,10 @@ export async function updateRoutine(db: Db, routineId: string, input: RoutineInp
     hintTime: input.hintTime ?? null,
     updatedAt: at,
   });
+  const existing = await routinesRepo.listSteps(db, routineId);
+  const existingIds = new Set(existing.map((s) => s.id));
   const steps: LifestyleRoutineStepRow[] = input.steps.map((s, i) => ({
-    id: newId('lrs'),
+    id: s.id && existingIds.has(s.id) ? s.id : newId('lrs'),
     routineId,
     sortOrder: i,
     stepType: s.stepType,
@@ -92,6 +95,22 @@ export async function updateRoutine(db: Db, routineId: string, input: RoutineInp
     payloadJson: JSON.stringify(s.payload ?? {}),
   }));
   await routinesRepo.replaceSteps(db, routineId, steps);
+}
+
+/** Coche automatiquement les étapes dont la preuve métier est déjà satisfaite. */
+export async function applyRoutineAutoProofs(db: Db, localDate: string, weekdayIndex: number): Promise<void> {
+  const rows = await listTodayRoutines(db, localDate, weekdayIndex);
+  for (const { routine, steps, run, doneStepIds } of rows) {
+    const activeRun = run ?? (await getOrStartRun(db, routine.id, localDate));
+    for (const step of steps) {
+      if (doneStepIds.has(step.id)) continue;
+      if (step.stepType === 'confirm') continue;
+      const proof = await verifyRoutineStepProof(db, step, localDate);
+      if (!proof.ok) continue;
+      await completeRoutineStep(db, activeRun.id, step.id, { localDate, step, skipProof: true });
+    }
+    await tryCompleteRoutine(db, activeRun.id, routine.id);
+  }
 }
 
 export async function setRoutineStatus(

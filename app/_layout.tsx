@@ -93,6 +93,15 @@ function RootStack() {
           headerTintColor: colors.ink,
         }}
       />
+      <Stack.Screen
+        name="routines/[routineId]"
+        options={{
+          headerShown: true,
+          title: 'Routine',
+          headerStyle: { backgroundColor: colors.bgElevated },
+          headerTintColor: colors.ink,
+        }}
+      />
       <Stack.Screen name="kingdom/combat" options={{ headerShown: false }} />
       <Stack.Screen name="kingdom/campaign" options={{ headerShown: false }} />
       <Stack.Screen name="kingdom/forge" options={{ headerShown: false }} />

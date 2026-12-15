@@ -148,7 +148,7 @@ export async function insertGoalVersion(db: Conn, version: GoalVersion): Promise
 export async function patchGoalVersion(
   db: Conn,
   versionId: string,
-  patch: { targetValue?: number; weeklyTargetCount?: number },
+  patch: { targetValue?: number; weeklyTargetCount?: number; notes?: string | null },
 ): Promise<void> {
   if (patch.targetValue !== undefined) {
     await db.runAsync('UPDATE goal_versions SET target_value = ? WHERE id = ?', patch.targetValue, versionId);
@@ -159,6 +159,9 @@ export async function patchGoalVersion(
       patch.weeklyTargetCount,
       versionId,
     );
+  }
+  if (patch.notes !== undefined) {
+    await db.runAsync('UPDATE goal_versions SET notes = ? WHERE id = ?', patch.notes, versionId);
   }
 }
 

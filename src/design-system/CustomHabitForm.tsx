@@ -12,6 +12,7 @@ import { createCustomGoal } from '@/src/domain/services/goalCreationService';
 import { kindRequiresNumericTarget } from '@/src/domain/rules/trackingStatus';
 import { customCreationTargetPlaceholder } from '@/src/domain/content/habitPresentation';
 import type { GoalKind, GoalTier, HabitCategoryId } from '@/src/domain/models/types';
+import type { CustomGoalFrequency } from '@/src/domain/services/customGoalSchedule';
 import { friendlyDbError } from '@/src/utils/dbErrors';
 
 const CUSTOM_KINDS: GoalKind[] = ['habit', 'abstinence', 'limit', 'reduce', 'duration', 'quantity'];
@@ -20,14 +21,27 @@ const TIERS: Array<{ id: GoalTier; label: string }> = [
   { id: 'normal', label: 'Normale' },
   { id: 'ambitieux', label: 'Ambitieuse' },
 ];
+const FREQUENCIES: Array<{ id: CustomGoalFrequency; label: string }> = [
+  { id: 'daily', label: 'Quotidien' },
+  { id: 'weekly', label: 'Hebdomadaire' },
+];
 
-export function CustomHabitForm({ onCreated }: { onCreated: () => Promise<void> }) {
+type Props = {
+  onCreated: () => Promise<void>;
+  testID?: string;
+};
+
+export function CustomHabitForm({ onCreated, testID = 'habit-custom-form' }: Props) {
   const [title, setTitle] = useState('');
+  const [icon, setIcon] = useState('✨');
   const [categoryId, setCategoryId] = useState<HabitCategoryId>('divers');
   const [kind, setKind] = useState<GoalKind>('habit');
   const [unit, setUnit] = useState('');
   const [target, setTarget] = useState('');
   const [tier, setTier] = useState<GoalTier>('normal');
+  const [frequency, setFrequency] = useState<CustomGoalFrequency>('daily');
+  const [weeklyTarget, setWeeklyTarget] = useState('2');
+  const [startLocal, setStartLocal] = useState('');
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ text: string; ok: boolean } | null>(null);
   const lock = useRef(false);
@@ -38,7 +52,24 @@ export function CustomHabitForm({ onCreated }: { onCreated: () => Promise<void> 
     setBusy(true);
     try {
       const db = await getDb();
-      const r = await createCustomGoal(db, { title, kind, unit, targetRaw: target, tier, categoryId });
+      const cat = HABIT_CATEGORY_BY_ID[categoryId];
+      const weeklyCount =
+        frequency === 'weekly' && kind === 'habit' ? Number.parseInt(weeklyTarget, 10) : null;
+      const r = await createCustomGoal(db, {
+        title,
+        kind,
+        unit,
+        targetRaw: kindRequiresNumericTarget(kind) ? target : '',
+        tier,
+        categoryId,
+        frequency: kind === 'habit' ? frequency : 'daily',
+        weeklyTargetCount: weeklyCount,
+        startLocal: startLocal.trim() || null,
+        presentation: {
+          icon: icon.trim() || cat.symbol,
+          accentColor: cat.color,
+        },
+      });
       if (!r.ok) {
         setFeedback({ text: r.error, ok: false });
         return;
@@ -46,6 +77,7 @@ export function CustomHabitForm({ onCreated }: { onCreated: () => Promise<void> 
       setTitle('');
       setUnit('');
       setTarget('');
+      setStartLocal('');
       await onCreated();
       setFeedback({
         text: `« ${r.title} » ajoutée dans ${HABIT_CATEGORY_BY_ID[r.categoryId].label}.`,
@@ -62,8 +94,15 @@ export function CustomHabitForm({ onCreated }: { onCreated: () => Promise<void> 
   const Input = LIFESTYLE_PRODUCT ? MasterpieceField : Field;
 
   return (
-    <View>
+    <View testID={testID}>
       <Input value={title} onChangeText={setTitle} placeholder="Nom de l'habitude" accessibilityLabel="Nom" />
+      <Input
+        value={icon}
+        onChangeText={setIcon}
+        placeholder="Icône (emoji)"
+        accessibilityLabel="Icône"
+        maxLength={4}
+      />
 
       <Text style={styles.label}>Catégorie</Text>
       <View style={styles.row}>
@@ -87,10 +126,31 @@ export function CustomHabitForm({ onCreated }: { onCreated: () => Promise<void> 
             onPress={() => {
               setKind(k);
               if (!kindRequiresNumericTarget(k)) setTarget('');
+              if (k !== 'habit') setFrequency('daily');
             }}
           />
         ))}
       </View>
+
+      {kind === 'habit' ? (
+        <>
+          <Text style={styles.label}>Fréquence</Text>
+          <View style={styles.row}>
+            {FREQUENCIES.map((f) => (
+              <Chip key={f.id} label={f.label} selected={frequency === f.id} onPress={() => setFrequency(f.id)} />
+            ))}
+          </View>
+          {frequency === 'weekly' ? (
+            <Input
+              value={weeklyTarget}
+              onChangeText={setWeeklyTarget}
+              placeholder="Objectif / semaine (1–7)"
+              keyboardType="number-pad"
+              accessibilityLabel="Cible hebdomadaire"
+            />
+          ) : null}
+        </>
+      ) : null}
 
       <Input value={unit} onChangeText={setUnit} placeholder="Unité (facultatif)" accessibilityLabel="Unité" />
       {kindRequiresNumericTarget(kind) ? (
@@ -102,8 +162,15 @@ export function CustomHabitForm({ onCreated }: { onCreated: () => Promise<void> 
           accessibilityLabel="Objectif"
         />
       ) : (
-        <Body muted>Pas d&apos;objectif chiffré pour ce type.</Body>
+        <Body muted>Pas d&apos;objectif chiffré pour ce type — validation binaire ou journalière.</Body>
       )}
+
+      <Input
+        value={startLocal}
+        onChangeText={setStartLocal}
+        placeholder="Début (AAAA-MM-JJ, facultatif)"
+        accessibilityLabel="Date de début"
+      />
 
       <Text style={styles.label}>Difficulté de départ</Text>
       <View style={styles.row}>
