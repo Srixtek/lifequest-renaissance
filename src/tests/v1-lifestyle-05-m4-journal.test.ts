@@ -76,7 +76,7 @@ describeIf('LIFESTYLE 05 M4 — journal & calendrier', () => {
     );
     const m = wf.match(/INTERNAL_QA_VERSION_CODE_LIFESTYLE: '(\d+)'/);
     expect(Number(m![1])).toBeGreaterThanOrEqual(1118);
-    expect(wf).toMatch(/masterpiece-m[45]-qa/);
+    expect(wf).toMatch(/masterpiece-m[456]-qa/);
   });
 
   (nodeSqliteAvailable() ? test : test.skip)('marqueurs semaine — comptage par intervalle', async () => {

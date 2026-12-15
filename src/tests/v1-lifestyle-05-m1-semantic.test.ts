@@ -85,10 +85,10 @@ describeIf('LIFESTYLE 05 M1 — tokens sémantiques', () => {
 
   test('adoption Paramètres (M1 tranche 3)', () => {
     const settings = fs.readFileSync(path.join(__dirname, '../../app/settings/index.tsx'), 'utf8');
-    expect(settings).toMatch(/MasterpieceSettingsBlock/);
-    expect(settings).toMatch(/embedded/);
+    const backupPage = fs.readFileSync(path.join(__dirname, '../../app/settings/backup.tsx'), 'utf8');
+    expect(settings).toMatch(/LifestyleSettingsHub/);
     expect(settings).toMatch(/lifestyle-settings-scroll/);
-    expect(settings).toMatch(/BackupSettingsSection embedded/);
+    expect(backupPage).toMatch(/BackupSettingsSection embedded/);
     const theme = fs.readFileSync(path.join(__dirname, '../design-system/ThemeAppearanceSection.tsx'), 'utf8');
     expect(theme).toMatch(/semantic\.accent\.reward/);
     const backup = fs.readFileSync(path.join(__dirname, '../design-system/BackupSettingsSection.tsx'), 'utf8');
