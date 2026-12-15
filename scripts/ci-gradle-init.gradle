@@ -1,5 +1,6 @@
 // CI: Kotlin JVM plugin portal flakes — resolve via Maven Central module + explicit repos.
-settingsEvaluated { settings ->
+// beforeSettings runs before settings.gradle.kts (required for included @react-native/gradle-plugin).
+def lifequestKotlinPluginManagement = { settings ->
   settings.pluginManagement {
     resolutionStrategy {
       eachPlugin { details ->
@@ -12,7 +13,6 @@ settingsEvaluated { settings ->
       }
     }
     repositories {
-      // Fewer Maven Central 429 flakes on GHA (JetBrains redirector).
       maven { url = uri('https://cache-redirector.jetbrains.com/repo1.maven.org/maven2/') }
       mavenLocal()
       mavenCentral()
@@ -22,3 +22,6 @@ settingsEvaluated { settings ->
     }
   }
 }
+
+beforeSettings { settings -> lifequestKotlinPluginManagement(settings) }
+settingsEvaluated { settings -> lifequestKotlinPluginManagement(settings) }

@@ -59,6 +59,56 @@ gradle_init_args() {
   fi
 }
 
+# Patch RN composite settings so Kotlin resolves from mavenLocal + Central (GHA plugin portal flakes).
+patch_rn_kotlin_plugin_management() {
+  local marker="lifequest-ci-kotlin-resolution"
+  if grep -q "$marker" "$RN_SETTINGS" 2>/dev/null; then
+    return 0
+  fi
+  python3 - "$RN_SETTINGS" "$marker" <<'PY'
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+marker = sys.argv[2]
+text = path.read_text()
+if marker in text:
+    sys.exit(0)
+
+block = f'''pluginManagement {{
+  // {marker}
+  repositories {{
+    maven {{ url = uri("https://cache-redirector.jetbrains.com/repo1.maven.org/maven2/") }}
+    mavenLocal()
+    mavenCentral()
+    google()
+    gradlePluginPortal()
+  }}
+  resolutionStrategy {{
+    eachPlugin {{
+      if (
+        requested.id.id == "org.jetbrains.kotlin.jvm" ||
+        requested.id.id == "org.jetbrains.kotlin.android"
+      ) {{
+        useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${{requested.version}}")
+      }}
+    }}
+  }}
+}}
+'''
+
+import re
+
+pat = re.compile(r"pluginManagement\s*\{.*?\n\}\n", re.DOTALL)
+if not pat.search(text):
+    print(f"pluginManagement block not found in {path}", file=sys.stderr)
+    sys.exit(1)
+text = pat.sub(block + "\n", text, count=1)
+path.write_text(text)
+print(f"Patched Kotlin pluginManagement in {path}")
+PY
+}
+
 install_gradle_init_script() {
   local init="$ROOT/scripts/ci-gradle-init.gradle"
   [[ -f "$init" ]] || return 0
