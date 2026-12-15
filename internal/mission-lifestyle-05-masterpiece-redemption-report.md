@@ -2,7 +2,7 @@
 
 **Branche:** `v1/lifestyle-05-masterpiece`  
 **PR:** [#95](https://github.com/Srixtek/lifequest-renaissance/pull/95)  
-**Dernière poussée Phase D:** voir `git log -1` sur la branche.
+**HEAD livrable smoke U1:** `4fc7c3d` (seed `UpgradeU1seed` + skip claim M0 si U1 déjà crédité).
 
 ## Livrables
 
@@ -12,7 +12,7 @@
 | B | ✅ | `internal/mission-lifestyle-05-redemption-integrity-report.md`, fixture `lifestyleRedemptionFixture.ts` |
 | C | ✅ (doc) | `docs/mission-lifestyle-05-art-direction-proposals.md` |
 | D | ✅ | Lumière atelier — voir § ci-dessous |
-| E | 🟡 partiel | `media/masterpiece-redemption/before/*` (store) ; `after/` en attente captures émulateur |
+| E | 🟡 en cours | Store `before/` OK · `after/` via artefact smoke CI @ `4fc7c3d` + fixture `qa/fixtures/lifestyle-redemption-gate.lqbackup` |
 | F | ✅ | Jest + gates M0 inchangés ; tests `redemption-a/b/d` + M7 |
 
 ## Phase D — Lumière atelier (implémenté)
@@ -49,7 +49,14 @@ Inclut : `redemption-a`, `redemption-b`, `redemption-d`, `m0-gate`, M2–M7.
 | Emplacement | Contenu |
 |-----------|---------|
 | Store `media/masterpiece-redemption/before/` | Comparatif Phase A (émulateur historique) |
-| Store `media/masterpiece-redemption/after/` | À compléter post-build interne Phase D |
+| Store `media/masterpiece-redemption/after/` | Sync `scripts/sync-masterpiece-redemption-store.mjs` depuis artefact `android-internal-smoke-*` |
+| `qa/fixtures/lifestyle-redemption-gate.lqbackup` | Export Jest `EXPORT_LIFESTYLE_REDEMPTION_GATE=1` (gate M0 / grille 90j) |
+
+## CI @ `4fc7c3d` (run 127)
+
+- **build-internal-apk** : échec résolution `kotlin-gradle-plugin:2.2.0` dans composite `@react-native/gradle-plugin` (flake/portail) — **pas** un échec GOAL U1.
+- Correctif poussé : patch `settings.gradle.kts` composite + warmup composite réactivé (voir commit post-`4fc7c3d`).
+- **emulator-smoke** : non exécuté tant que l’APK ne build pas.
 
 ## GOAL U1 / CI smoke
 

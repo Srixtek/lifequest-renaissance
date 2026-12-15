@@ -1,0 +1,27 @@
+{
+  "generatedAt": "2026-12-15T21:36:47.766Z",
+  "stats": {
+    "pointsTotal": 163,
+    "goalCount": 8,
+    "journalEntries": 30,
+    "routineCompletedRuns": 6,
+    "achievementUnlocks": 12,
+    "categoriesWithGoals": 8,
+    "personalQuestRunning": true,
+    "homeLayoutCustom": true
+  },
+  "gateDataSnapshot": {
+    "pointsTotal": 163,
+    "starsClaimedCount": 1,
+    "journalEntries": 30,
+    "goalCount": 8,
+    "profilePseudo": "Fixture90j",
+    "profileDayStartHour": 4,
+    "timezone": "Europe/Paris",
+    "vapeSessions": 0,
+    "challengeSessions": 0,
+    "achievementUnlocks": 12
+  },
+  "gatePointsSnapshot": 163,
+  "backupBytes": 29360
+}

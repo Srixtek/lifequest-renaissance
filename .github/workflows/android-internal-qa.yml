@@ -193,7 +193,7 @@ jobs:
       - name: Prepare React Native Gradle toolchain
         run: bash scripts/prepare-rn-gradle-ci.sh
         env:
-          GRADLE_SKIP_COMPOSITE_WARMUP: '1'
+          GRADLE_SKIP_COMPOSITE_WARMUP: '0'
           GRADLE_REQUIRE_KOTLIN_PREFETCH: '1'
 
       - name: Build internal QA APK (debug signing)

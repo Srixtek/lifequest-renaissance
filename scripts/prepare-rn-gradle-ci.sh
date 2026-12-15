@@ -230,6 +230,50 @@ strip_foojay_plugin() {
   fi
 }
 
+# Composite @react-native/gradle-plugin settings do not inherit root init.gradle — pin Kotlin via mavenLocal + useModule.
+patch_rn_kotlin_plugin_management() {
+  if grep -q 'cache-redirector.jetbrains.com' "$RN_SETTINGS" 2>/dev/null; then
+    echo "RN gradle-plugin settings already patched for Kotlin mavenLocal"
+    return 0
+  fi
+  cat > "$RN_SETTINGS" <<'KTS'
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+pluginManagement {
+  repositories {
+    maven { url = uri("https://cache-redirector.jetbrains.com/repo1.maven.org/maven2/") }
+    mavenLocal()
+    mavenCentral()
+    google()
+    gradlePluginPortal()
+  }
+  resolutionStrategy {
+    eachPlugin {
+      if (requested.id.id == "org.jetbrains.kotlin.jvm") {
+        useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
+      }
+    }
+  }
+}
+
+
+include(
+    ":react-native-gradle-plugin",
+    ":settings-plugin",
+    ":shared",
+    ":shared-testutil",
+)
+
+rootProject.name = "gradle-plugin-root"
+KTS
+  echo "Patched $RN_SETTINGS for Kotlin composite resolution (CI)"
+}
+
 if [[ "${GRADLE_STRIP_FOOJAY:-}" == "1" ]]; then
   strip_foojay_plugin
   exit 0
@@ -239,12 +283,13 @@ fi
 if [[ "${GITHUB_ACTIONS:-}" == "true" && "${GRADLE_KEEP_FOOJAY:-}" != "1" ]]; then
   install_gradle_init_script
   strip_foojay_plugin
+  patch_rn_kotlin_plugin_management
   KOTLIN_PIN="${GRADLE_KOTLIN_JVM_PIN:-2.2.0}"
   ensure_kotlin_jvm_plugin "$KOTLIN_PIN"
-  if [[ "${GRADLE_SKIP_COMPOSITE_WARMUP:-1}" != "1" ]]; then
+  if [[ "${GRADLE_SKIP_COMPOSITE_WARMUP:-0}" != "1" ]]; then
     warm_rn_composite_build
   else
-    echo "SKIP: composite gradlew warmup (default on GITHUB_ACTIONS)"
+    echo "SKIP: composite gradlew warmup (GRADLE_SKIP_COMPOSITE_WARMUP=1)"
   fi
   exit 0
 fi
