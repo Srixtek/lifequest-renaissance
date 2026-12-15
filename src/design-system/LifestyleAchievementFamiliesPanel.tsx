@@ -209,7 +209,11 @@ export function LifestyleAchievementFamiliesPanel() {
       {families.map((fam: LifestyleAchievementFamily) => {
         const visibleTiers = fam.tiers.filter(tierMatchesFilter);
         if (visibleTiers.length === 0) return null;
-        const isOpen = expanded[fam.familyId] ?? filter !== 'all';
+        const hasClaimable = fam.tiers.some((t) => {
+          const st = unlocks.get(t.id);
+          return (st && !st.starsClaimedAt) || satisfiedMap[t.id];
+        });
+        const isOpen = expanded[fam.familyId] ?? (filter !== 'all' || hasClaimable);
         return (
           <View key={fam.familyId} style={styles.family}>
             <Pressable

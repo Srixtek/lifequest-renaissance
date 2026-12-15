@@ -284,7 +284,8 @@ goal 4 PASS "offline + force-close"
 # --- GOAL 5 : écran succès évolutifs (réclamation étoile non automatisée — présence UI) ---
 open_deep_link "achievements/lifestyle"
 sleep 3
-run_uia assert-any "Paliers évolutifs" "Récupérer" "succès" "Étoile" || fail "écran succès lifestyle"
+run_uia wait-testid lifestyle-achievement-families 35 || fail "écran succès lifestyle — panneau absent"
+run_uia assert-any "Collection évolutive" "Paliers" "À récupérer" "Succès" || fail "écran succès lifestyle — contenu M5"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/11-achievements.png"
 log "ASSERT succès lifestyle"
 goal 5 PASS "écran succès évolutifs accessible"
