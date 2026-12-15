@@ -150,13 +150,14 @@ open_lifestyle_journal_tab() {
 }
 
 m0_journal_confirm_entry() {
+  local body="${1:-Notegatesmoke05}"
   run_uia scroll-until-testid lifestyle-journal-save-ack 14 2>/dev/null \
-    || run_uia scroll-until-contains "Notegatesmoke05" 16 2>/dev/null \
+    || run_uia scroll-until-contains "$body" 16 2>/dev/null \
     || run_uia scroll-until-testid lifestyle-journal-add-note 14 2>/dev/null \
     || true
   run_uia wait-testid lifestyle-journal-save-ack 35 \
     || run_uia wait-contains "Entrée enregistrée" 18 \
-    || run_uia wait-contains "Notegatesmoke05" 15
+    || run_uia wait-contains "$body" 15
 }
 
 # Données réelles sur l'APK précédent (évite faux positif upgrade 0→0 sans affaiblir GOAL U1).
@@ -170,12 +171,12 @@ m0_seed_journal_and_claim_star() {
   sleep 5
   run_uia tap-testid tab-journal 15 2>/dev/null || true
   sleep 2
-  if ! m0_journal_confirm_entry; then
+  if ! m0_journal_confirm_entry "$body"; then
     open_deep_link "journal/index?qaJournalCommit=1&qaBody=${enc}"
     sleep 6
     run_uia tap-testid tab-journal 15 2>/dev/null || true
     sleep 2
-    m0_journal_confirm_entry || fail "GOAL U1 seed — journal non confirmé"
+    m0_journal_confirm_entry "$body" || fail "GOAL U1 seed — journal non confirmé"
   fi
   adb_timeout shell input keyevent 111 2>/dev/null || true
   sleep 0.5
@@ -219,35 +220,6 @@ assert_foreground_app() {
   fi
 }
 
-# Crédite le registre sur l’APK courant (upgrade test quand l’install précédente est vide).
-smoke_seed_points_ledger() {
-  local body="UpgradeU1seed"
-  local enc
-  enc="$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$body")"
-  log "upgrade seed — journal QA + claim first_journal"
-  open_deep_link "journal/index?qaJournalCommit=1&qaBody=${enc}"
-  sleep 5
-  run_uia tap-testid tab-journal 15 2>/dev/null || true
-  sleep 2
-  run_uia wait-testid lifestyle-journal-save-ack 40 \
-    || run_uia wait-contains "$body" 22 \
-    || fail "upgrade seed — journal non confirmé"
-  adb_timeout shell input keyevent 111 2>/dev/null || true
-  sleep 0.5
-  open_deep_link "achievements/lifestyle"
-  sleep 3
-  run_uia scroll-until-testid lifestyle-claim-star-first_journal 16 \
-    || fail "upgrade seed — claim first_journal absent"
-  run_uia tap-testid lifestyle-claim-star-first_journal 30 || fail "upgrade seed — claim tap"
-  sleep 2
-  local pts
-  pts="$(run_uia read-points 30)"
-  if [[ -z "$pts" || "$pts" -lt 1 ]]; then
-    fail "upgrade seed — solde points invalide après claim ($pts)"
-  fi
-  echo "$pts"
-}
-
 # --- GOAL 1 : KVM déjà validé en workflow ; ici boot + adb ---
 diagnose_pre_ui
 wait_boot_completed 180
@@ -263,6 +235,7 @@ PRIOR_APK="${ANDROID_INTERNAL_PRIOR_APK:-}"
 if [[ -n "$PRIOR_APK" && -f "$PRIOR_APK" ]]; then
   log "=== UPGRADE TEST (install over prior build) ==="
   adb_timeout uninstall "$PACKAGE" 2>/dev/null || true
+  adb_timeout shell pm clear "$PACKAGE" 2>/dev/null || true
   adb_timeout install "$PRIOR_APK" || fail "install APK précédent (M6-R)"
   adb_timeout shell pm grant "$PACKAGE" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
   launch_app
@@ -270,7 +243,7 @@ if [[ -n "$PRIOR_APK" && -f "$PRIOR_APK" ]]; then
   run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" "Profil" 90 || fail "boot camp après APK précédent"
   POINTS_PRE="$(run_uia read-points 30)"
   if [[ -z "$POINTS_PRE" || "$POINTS_PRE" == "0" ]]; then
-    m0_seed_journal_and_claim_star
+    m0_seed_journal_and_claim_star "UpgradeU1seed"
     POINTS_PRE="$(run_uia read-points 30)"
   fi
   log "Points avant upgrade: ${POINTS_PRE:-?}"
@@ -423,13 +396,13 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   sleep 5
   run_uia tap-testid tab-journal 15 2>/dev/null || true
   sleep 2
-  if ! m0_journal_confirm_entry; then
+  if ! m0_journal_confirm_entry "$J_BODY"; then
     log "M0 journal — repli QA commit deep link"
     open_deep_link "journal/index?qaJournalCommit=1&qaBody=${J_ENC}"
     sleep 6
     run_uia tap-testid tab-journal 15 2>/dev/null || true
     sleep 2
-    m0_journal_confirm_entry || fail "journal — entrée non confirmée"
+    m0_journal_confirm_entry "$J_BODY" || fail "journal — entrée non confirmée"
   fi
   sleep 1
   sleep 1
@@ -444,32 +417,43 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   POINTS_BEFORE="$(run_uia read-points 25)" || fail "lecture points motivation avant claim"
   log "Points avant claim: $POINTS_BEFORE"
 
-  run_uia scroll-until-testid lifestyle-claim-star-first_journal 12 \
-    || fail "bouton claim first_journal absent (éval succès ?)"
-  run_uia tap-testid lifestyle-claim-star-first_journal 30 || fail "claim étoile first_journal"
-  sleep 2
-  POINTS_AFTER="$(run_uia read-points 25)"
-  DELTA_EARLY=$((POINTS_AFTER - POINTS_BEFORE))
-  if [[ "$DELTA_EARLY" -ne 10 ]]; then
-    run_uia wait-testid lifestyle-claim-ack 20 2>/dev/null \
-      || run_uia wait-any "récupérée" "Étoile récupérée" "★ récupérée" 25 \
-      || fail "confirmation claim étoile"
+  M0_CLAIM_SKIPPED=0
+  if run_uia scroll-until-testid lifestyle-claim-star-first_journal 12 2>/dev/null; then
+    run_uia tap-testid lifestyle-claim-star-first_journal 30 || fail "claim étoile first_journal"
+    sleep 2
     POINTS_AFTER="$(run_uia read-points 25)"
-  fi
-  EXPECTED_DELTA=10
-  DELTA=$((POINTS_AFTER - POINTS_BEFORE))
-  log "Points après claim: $POINTS_AFTER (avant $POINTS_BEFORE, delta $DELTA, attendu $EXPECTED_DELTA)"
-  if [[ "$DELTA" -ne "$EXPECTED_DELTA" ]]; then
-    fail "claim montant exact : delta $DELTA != $EXPECTED_DELTA pts (first_journal)"
-  fi
-  run_uia tap-testid lifestyle-claim-star-first_journal 8 2>/dev/null || true
-  sleep 2
-  POINTS_SECOND="$(run_uia read-points 15)"
-  if [[ "$POINTS_SECOND" -ne "$POINTS_AFTER" ]]; then
-    fail "second claim a modifié le solde ($POINTS_SECOND vs $POINTS_AFTER)"
+    DELTA_EARLY=$((POINTS_AFTER - POINTS_BEFORE))
+    if [[ "$DELTA_EARLY" -ne 10 ]]; then
+      run_uia wait-testid lifestyle-claim-ack 20 2>/dev/null \
+        || run_uia wait-any "récupérée" "Étoile récupérée" "★ récupérée" 25 \
+        || fail "confirmation claim étoile"
+      POINTS_AFTER="$(run_uia read-points 25)"
+    fi
+    EXPECTED_DELTA=10
+    DELTA=$((POINTS_AFTER - POINTS_BEFORE))
+    log "Points après claim: $POINTS_AFTER (avant $POINTS_BEFORE, delta $DELTA, attendu $EXPECTED_DELTA)"
+    if [[ "$DELTA" -ne "$EXPECTED_DELTA" ]]; then
+      fail "claim montant exact : delta $DELTA != $EXPECTED_DELTA pts (first_journal)"
+    fi
+    run_uia tap-testid lifestyle-claim-star-first_journal 8 2>/dev/null || true
+    sleep 2
+    POINTS_SECOND="$(run_uia read-points 15)"
+    if [[ "$POINTS_SECOND" -ne "$POINTS_AFTER" ]]; then
+      fail "second claim a modifié le solde ($POINTS_SECOND vs $POINTS_AFTER)"
+    fi
+  elif [[ "$UPGRADE_SKIP_FRESH_INSTALL" -eq 1 && "$POINTS_BEFORE" -ge 10 ]]; then
+    M0_CLAIM_SKIPPED=1
+    POINTS_AFTER="$POINTS_BEFORE"
+    log "M0 claim — first_journal déjà réclamé (seed GOAL U1), persistance seule"
+  else
+    fail "bouton claim first_journal absent (éval succès ?)"
   fi
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/13-m0-claim.png"
-  goal 6 PASS "journal + claim exact +10 + idempotent"
+  if [[ "$M0_CLAIM_SKIPPED" -eq 1 ]]; then
+    goal 6 PASS "journal + points préservés après seed GOAL U1 ($POINTS_AFTER)"
+  else
+    goal 6 PASS "journal + claim exact +10 + idempotent"
+  fi
 
   adb_timeout shell am force-stop "$PACKAGE"
   sleep 2
