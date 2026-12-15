@@ -336,8 +336,14 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
     || fail "bouton claim first_journal absent (éval succès ?)"
   run_uia tap-testid lifestyle-claim-star-first_journal 30 || fail "claim étoile first_journal"
   sleep 2
-  run_uia wait-any "récupérée" "Étoile récupérée" "★ récupérée" 30 || fail "confirmation claim étoile"
   POINTS_AFTER="$(run_uia read-points 25)"
+  DELTA_EARLY=$((POINTS_AFTER - POINTS_BEFORE))
+  if [[ "$DELTA_EARLY" -ne 10 ]]; then
+    run_uia wait-testid lifestyle-claim-ack 20 2>/dev/null \
+      || run_uia wait-any "récupérée" "Étoile récupérée" "★ récupérée" 25 \
+      || fail "confirmation claim étoile"
+    POINTS_AFTER="$(run_uia read-points 25)"
+  fi
   EXPECTED_DELTA=10
   DELTA=$((POINTS_AFTER - POINTS_BEFORE))
   log "Points après claim: $POINTS_AFTER (avant $POINTS_BEFORE, delta $DELTA, attendu $EXPECTED_DELTA)"

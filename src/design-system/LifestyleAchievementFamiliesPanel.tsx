@@ -205,7 +205,11 @@ export function LifestyleAchievementFamiliesPanel() {
           />
         ))}
       </View>
-      {msg ? <Body muted>{msg}</Body> : null}
+      {msg ? (
+        <Body muted testID="lifestyle-claim-ack">
+          {msg}
+        </Body>
+      ) : null}
       {families.map((fam: LifestyleAchievementFamily) => {
         const visibleTiers = fam.tiers.filter(tierMatchesFilter);
         if (visibleTiers.length === 0) return null;
@@ -213,7 +217,8 @@ export function LifestyleAchievementFamiliesPanel() {
           const st = unlocks.get(t.id);
           return (st && !st.starsClaimedAt) || satisfiedMap[t.id];
         });
-        const isOpen = expanded[fam.familyId] ?? (filter !== 'all' || hasClaimable);
+        const hasClaimed = fam.tiers.some((t) => unlocks.get(t.id)?.starsClaimedAt);
+        const isOpen = expanded[fam.familyId] ?? (filter !== 'all' || hasClaimable || hasClaimed);
         return (
           <View key={fam.familyId} style={styles.family}>
             <Pressable
