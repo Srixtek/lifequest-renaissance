@@ -149,6 +149,17 @@ open_lifestyle_journal_tab() {
     }
 }
 
+read_lifestyle_points_wallet() {
+  local timeout="${1:-25}"
+  open_deep_link "camp"
+  sleep 2
+  run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 45 2>/dev/null || true
+  run_uia wait-testid lifestyle-points-total-text 30 2>/dev/null \
+    || run_uia wait-testid lifestyle-points-total 30 2>/dev/null \
+    || true
+  run_uia read-points "$timeout"
+}
+
 m0_journal_confirm_entry() {
   local body="${1:-Notegatesmoke05}"
   run_uia scroll-until-testid lifestyle-journal-save-ack 14 2>/dev/null \
@@ -180,15 +191,15 @@ m0_seed_journal_and_claim_star() {
   fi
   adb_timeout shell input keyevent 111 2>/dev/null || true
   sleep 0.5
+  local before after delta
+  before="$(read_lifestyle_points_wallet 25)"
   open_deep_link "achievements/lifestyle"
   sleep 3
-  local before after delta
-  before="$(run_uia read-points 25)"
   run_uia scroll-until-testid lifestyle-claim-star-first_journal 12 \
     || fail "GOAL U1 seed — bouton claim first_journal absent"
   run_uia tap-testid lifestyle-claim-star-first_journal 30 || fail "GOAL U1 seed — tap claim"
   sleep 2
-  after="$(run_uia read-points 25)"
+  after="$(read_lifestyle_points_wallet 25)"
   delta=$((after - before))
   if [[ "$delta" -lt 1 ]]; then
     fail "GOAL U1 seed — claim sans crédit points (avant=$before après=$after)"
@@ -412,22 +423,22 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   adb_timeout shell input keyevent 111 2>/dev/null || true
   sleep 0.5
 
+  POINTS_BEFORE="$(read_lifestyle_points_wallet 30)" || fail "lecture points motivation avant claim"
+  log "Points avant claim: $POINTS_BEFORE"
   open_deep_link "achievements/lifestyle"
   sleep 3
-  POINTS_BEFORE="$(run_uia read-points 25)" || fail "lecture points motivation avant claim"
-  log "Points avant claim: $POINTS_BEFORE"
 
   M0_CLAIM_SKIPPED=0
   if run_uia scroll-until-testid lifestyle-claim-star-first_journal 12 2>/dev/null; then
     run_uia tap-testid lifestyle-claim-star-first_journal 30 || fail "claim étoile first_journal"
     sleep 2
-    POINTS_AFTER="$(run_uia read-points 25)"
+    POINTS_AFTER="$(read_lifestyle_points_wallet 25)"
     DELTA_EARLY=$((POINTS_AFTER - POINTS_BEFORE))
     if [[ "$DELTA_EARLY" -ne 10 ]]; then
       run_uia wait-testid lifestyle-claim-ack 20 2>/dev/null \
         || run_uia wait-any "récupérée" "Étoile récupérée" "★ récupérée" 25 \
         || fail "confirmation claim étoile"
-      POINTS_AFTER="$(run_uia read-points 25)"
+      POINTS_AFTER="$(read_lifestyle_points_wallet 25)"
     fi
     EXPECTED_DELTA=10
     DELTA=$((POINTS_AFTER - POINTS_BEFORE))
@@ -437,7 +448,7 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
     fi
     run_uia tap-testid lifestyle-claim-star-first_journal 8 2>/dev/null || true
     sleep 2
-    POINTS_SECOND="$(run_uia read-points 15)"
+    POINTS_SECOND="$(read_lifestyle_points_wallet 15)"
     if [[ "$POINTS_SECOND" -ne "$POINTS_AFTER" ]]; then
       fail "second claim a modifié le solde ($POINTS_SECOND vs $POINTS_AFTER)"
     fi
@@ -460,7 +471,7 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   launch_app
   sleep 10
   run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 45
-  POINTS_REOPEN="$(run_uia read-points 25)"
+  POINTS_REOPEN="$(read_lifestyle_points_wallet 25)"
   if [[ "$POINTS_REOPEN" != "$POINTS_AFTER" ]]; then
     fail "persistance points après reopen ($POINTS_REOPEN vs $POINTS_AFTER)"
   fi
@@ -574,7 +585,7 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
       || fail "restore gate QA — succès multi-champs non détecté (gate bloquant)"
   fi
   run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 90 || fail "camp après restore gate"
-  POINTS_RESTORED="$(run_uia read-points 30)"
+  POINTS_RESTORED="$(read_lifestyle_points_wallet 30)"
   if [[ "$POINTS_RESTORED" != "$POINTS_AFTER" ]]; then
     fail "compare points post-restore ($POINTS_RESTORED vs attendu $POINTS_AFTER)"
   fi
