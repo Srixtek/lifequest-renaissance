@@ -61,10 +61,10 @@ Inclut : `redemption-a`, `redemption-b`, `redemption-d`, `m0-gate`, M2–M7.
 
 | Canal | Statut |
 |-------|--------|
-| **APK QA interne** | M7 a republié le tag artefact `v0.2.0-lifestyle.5-masterpiece-final-qa` (**vc 1123**, SHA APK `80c84269…`) buildé depuis `69969b5` — distribution QA / internal release workflow. |
-| **GitHub Release publique** | **Pas de publication** tant que le propriétaire n’a pas validé les captures Phase A vs D (`media/masterpiece-redemption/`). |
+| **APK QA (réf. CI)** | Dernier build smoke vert @ `69969b5` (run 134) — SHA APK `80c84269…` lorsque le job publish tournait encore. |
+| **GitHub Release** | **`d2da32c`** : `publish-internal-qa-release` **ne s’exécute plus** sur `v1/lifestyle-05-masterpiece` (build + smoke uniquement). |
 
-L’APK « officiel redemption » côté propriétaire = feu vert captures, **pas** le seul feu vert CI. Ne pas merger `main` ni ouvrir une Release GitHub sans validation explicite.
+Consigne propriétaire : Library [`mission-lifestyle-05-no-release-until-screenshots.md`](/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/mission-lifestyle-05-no-release-until-screenshots.md). Pas de merge `main` sans OK captures (`comparatif-phase-a-d-69969b5.html`).
 
 ## GOAL U1 / CI smoke
 
