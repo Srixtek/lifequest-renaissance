@@ -333,8 +333,9 @@ strip_foojay_plugin() {
 
 # Composite @react-native/gradle-plugin settings do not inherit root init.gradle — pin Kotlin via mavenLocal + useModule.
 patch_rn_kotlin_plugin_management() {
-  if grep -q 'cache-redirector.jetbrains.com' "$RN_SETTINGS" 2>/dev/null; then
-    echo "RN gradle-plugin settings already patched for Kotlin mavenLocal"
+  if grep -q 'com.ncorti.ktfmt.gradle' "$RN_SETTINGS" 2>/dev/null \
+    && grep -q 'kotlin-gradle-plugin' "$RN_SETTINGS" 2>/dev/null; then
+    echo "RN gradle-plugin settings already patched (Kotlin + ktfmt)"
     return 0
   fi
   cat > "$RN_SETTINGS" <<'KTS'

@@ -186,8 +186,9 @@ jobs:
           path: |
             ~/.m2/repository/org/jetbrains/kotlin
             ~/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin
-          key: kotlin-gradle-m2-2.2.0-r2-${{ hashFiles('package-lock.json', 'scripts/prepare-rn-gradle-ci.sh', 'scripts/ci-gradle-init.gradle') }}
+          key: kotlin-gradle-m2-2.2.0-r3-${{ hashFiles('package-lock.json', 'scripts/prepare-rn-gradle-ci.sh', 'scripts/ci-gradle-init.gradle') }}
           restore-keys: |
+            kotlin-gradle-m2-2.2.0-r3-
             kotlin-gradle-m2-2.2.0-r2-
             kotlin-gradle-m2-2.2.0-
 
