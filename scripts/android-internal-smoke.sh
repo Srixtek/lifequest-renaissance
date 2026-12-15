@@ -87,6 +87,17 @@ open_deep_link() {
   sleep 4
 }
 
+# Même navigation qu'open_deep_link, sans stdout (évite pollution POINTS="$(read_lifestyle_points_wallet)").
+open_deep_link_quiet() {
+  local path="${1#/}"
+  local uri="lifequest://${path}"
+  local uri_sq="${uri//\'/\'\\\'\'}"
+  echo "[android-internal-smoke] Deep link ${uri}" >> "$ASSERT_LOG"
+  adb_timeout shell "am start -a android.intent.action.VIEW -d '${uri_sq}' -p '${PACKAGE}'" \
+    >/dev/null 2>&1 || true
+  sleep 4
+}
+
 open_settings_screen() {
   log "Navigation Paramètres (M0)"
   local uri
@@ -151,13 +162,13 @@ open_lifestyle_journal_tab() {
 
 read_lifestyle_points_wallet() {
   local timeout="${1:-25}"
-  open_deep_link "camp"
+  open_deep_link_quiet "camp"
   sleep 2
-  run_uia tap-tab camp 12 2>/dev/null || true
+  run_uia tap-tab camp 12 >/dev/null 2>&1 || true
   sleep 1
-  run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 45 2>/dev/null || true
-  run_uia wait-testid lifestyle-points-total-text 30 2>/dev/null \
-    || run_uia wait-testid lifestyle-points-total 30 2>/dev/null \
+  run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 45 >/dev/null 2>&1 || true
+  run_uia wait-testid lifestyle-points-total-text 30 >/dev/null 2>&1 \
+    || run_uia wait-testid lifestyle-points-total 30 >/dev/null 2>&1 \
     || true
   run_uia read-points "$timeout"
 }

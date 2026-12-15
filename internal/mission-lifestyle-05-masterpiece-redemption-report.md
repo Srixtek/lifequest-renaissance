@@ -2,7 +2,7 @@
 
 **Branche:** `v1/lifestyle-05-masterpiece`  
 **PR:** [#95](https://github.com/Srixtek/lifequest-renaissance/pull/95)  
-**HEAD livrable smoke U1:** `4fc7c3d` (seed `UpgradeU1seed` + skip claim M0 si U1 déjà crédité).
+**HEAD redemption (CI + smoke):** `69969b5` (wallet Accueil, ktfmt composite, GOAL U1 + M0 skip claim post-seed).
 
 ## Livrables
 
@@ -12,7 +12,7 @@
 | B | ✅ | `internal/mission-lifestyle-05-redemption-integrity-report.md`, fixture `lifestyleRedemptionFixture.ts` |
 | C | ✅ (doc) | `docs/mission-lifestyle-05-art-direction-proposals.md` |
 | D | ✅ | Lumière atelier — voir § ci-dessous |
-| E | 🟡 en cours | Store `before/` OK · `after/` via artefact smoke CI @ `4fc7c3d` + fixture `qa/fixtures/lifestyle-redemption-gate.lqbackup` |
+| E | ✅ smoke CI | Store `before/` + `after/` @ `69969b5` (`comparatif-phase-a-d-69969b5.html`) · fixture `qa/fixtures/lifestyle-redemption-gate.lqbackup` |
 | F | ✅ | Jest + gates M0 inchangés ; tests `redemption-a/b/d` + M7 |
 
 ## Phase D — Lumière atelier (implémenté)
@@ -52,11 +52,19 @@ Inclut : `redemption-a`, `redemption-b`, `redemption-d`, `m0-gate`, M2–M7.
 | Store `media/masterpiece-redemption/after/` | Sync `scripts/sync-masterpiece-redemption-store.mjs` depuis artefact `android-internal-smoke-*` |
 | `qa/fixtures/lifestyle-redemption-gate.lqbackup` | Export Jest `EXPORT_LIFESTYLE_REDEMPTION_GATE=1` (gate M0 / grille 90j) |
 
-## CI @ `4fc7c3d` (run 127)
+## CI @ `69969b5` (run 134)
 
-- **build-internal-apk** : échec résolution `kotlin-gradle-plugin:2.2.0` dans composite `@react-native/gradle-plugin` (flake/portail) — **pas** un échec GOAL U1.
-- Correctif poussé : patch `settings.gradle.kts` composite + warmup composite réactivé (voir commit post-`4fc7c3d`).
-- **emulator-smoke** : non exécuté tant que l’APK ne build pas.
+- **build-internal-apk** + **emulator-smoke** : ✅ (GOAL U1 install-over, M0 wallet + skip `first_journal` si seed U1).
+- Artefact smoke : `android-internal-smoke-49667751926`.
+
+## APK redemption vs GitHub Release
+
+| Canal | Statut |
+|-------|--------|
+| **APK QA interne** | M7 a republié le tag artefact `v0.2.0-lifestyle.5-masterpiece-final-qa` (**vc 1123**, SHA APK `80c84269…`) buildé depuis `69969b5` — distribution QA / internal release workflow. |
+| **GitHub Release publique** | **Pas de publication** tant que le propriétaire n’a pas validé les captures Phase A vs D (`media/masterpiece-redemption/`). |
+
+L’APK « officiel redemption » côté propriétaire = feu vert captures, **pas** le seul feu vert CI. Ne pas merger `main` ni ouvrir une Release GitHub sans validation explicite.
 
 ## GOAL U1 / CI smoke
 
@@ -74,8 +82,9 @@ Détail : `internal/mission-lifestyle-05-redemption-integrity-report.md` (sectio
 1. **Captures après Phase D** non toutes déposées (émulateur requis, base fixture).
 2. **GOAL U1** peut faire échouer CI tant que l’APK précédent n’a pas de solde points > 0 — comportement voulu.
 3. **Choix DA** : Nocturne cabinet non implémenté ; Lumière atelier seulement.
-4. **Pas de merge / main / GitHub Release** — attente validation propriétaire sur captures.
-5. Perf base remplie : smoke Jest sur fixture, pas benchmark device formalisé.
+4. **Pas de merge `main` / GitHub Release** — attente validation propriétaire sur captures (APK internal QA peut être régénéré sans ça).
+5. **Smoke** : `read_lifestyle_points_wallet` corrigé post-`69969b5` pour ne pas mélanger logs / `wait-any` dans `$(…)` (voir commit sur branche PR).
+6. Perf base remplie : smoke Jest sur fixture, pas benchmark device formalisé.
 
 ## Checklist propriétaire
 

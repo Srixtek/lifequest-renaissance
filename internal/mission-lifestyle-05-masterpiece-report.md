@@ -4,8 +4,9 @@
 |--|--|
 | PR | [#95](https://github.com/Srixtek/lifequest-renaissance/pull/95) (non mergée) |
 | Branche | `v1/lifestyle-05-masterpiece` |
-| **CI référence** | HEAD **`69969b5`** · vc **1123** · smoke [`49667751926`](https://github.com/Srixtek/lifequest-renaissance/actions/runs/49667751926) ✅ (build + emulator-smoke) |
-| **GitHub Release** | **Gelée** sur `v1/lifestyle-05-masterpiece` / PR #95 jusqu'à validation captures refonte par le propriétaire — ne pas publier/republier via CI |
+| **CI référence** | HEAD **`d2da32c`** (workflow : build + smoke seulement) · smoke vert @ **`69969b5`** [`49667751926`](https://github.com/Srixtek/lifequest-renaissance/actions/runs/49667751926) · APK SHA ref. `80c84269…` |
+| **Phase E captures** | Store `comparatif-phase-a-d-69969b5.html` — validation propriétaire requise |
+| **GitHub Release** | **Gelée** (`d2da32c` retire `v1/lifestyle-05-masterpiece` de `publish-internal-qa-release`) — Library `mission-lifestyle-05-no-release-until-screenshots.md` |
 | Audit détaillé | [`internal/mission-lifestyle-05-masterpiece-final-audit.md`](./mission-lifestyle-05-masterpiece-final-audit.md) |
 
 ## M7 FINAL (audit · stabilisation · upgrade)
