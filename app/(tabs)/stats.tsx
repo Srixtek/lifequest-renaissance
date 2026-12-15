@@ -119,6 +119,8 @@ export default function StatsScreen() {
       borderRadius: 12,
       borderWidth: 1,
       borderColor: semantic.border.subtle,
+      borderLeftWidth: 3,
+      borderLeftColor: semantic.accent.interactive,
       backgroundColor: semantic.surface.elevated,
     },
     cardTitle: { color: semantic.text.primary, fontWeight: '700', marginBottom: 4 },

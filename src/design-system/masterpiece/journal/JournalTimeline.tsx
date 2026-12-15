@@ -49,7 +49,13 @@ type Props = {
 export function JournalTimeline({ events, testID = 'journal-timeline' }: Props) {
   const semantic = useMasterpieceSemanticTokens();
   const styles = useThemedStyles(() => ({
-    wrap: { marginTop: spacing.sm },
+    wrap: {
+      marginTop: spacing.sm,
+      marginLeft: spacing.xs,
+      paddingLeft: spacing.md,
+      borderLeftWidth: 2,
+      borderLeftColor: semantic.accent.interactive,
+    },
     row: {
       flexDirection: 'row',
       gap: spacing.sm,

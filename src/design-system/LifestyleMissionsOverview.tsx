@@ -7,7 +7,8 @@ import { spacing, typography } from './theme';
 import { MasterpieceSectionHeader } from './masterpiece/MasterpieceSectionHeader';
 import { MasterpieceCard } from './masterpiece/MasterpieceCard';
 import { MasterpieceFilterChip } from './masterpiece/MasterpieceFilterChip';
-import { useMasterpieceThemedStyles } from './masterpiece/semanticTokens';
+import { useMasterpieceSemanticTokens, useMasterpieceThemedStyles } from './masterpiece/semanticTokens';
+import { PERSONNEL_HABIT_CATEGORY } from '../data/content/habitCategories';
 import { DailyQuestsBlock } from './DailyQuestsBlock';
 import { PersonalQuestsBlock } from './PersonalQuestsBlock';
 import { WeeklyQuestsBlock } from './WeeklyQuestsBlock';
@@ -21,6 +22,7 @@ type ObjectivesSection = 'missions' | 'personal' | 'routines';
 type MissionFilter = 'all' | 'daily' | 'weekly' | 'other';
 
 export function LifestyleMissionsOverview() {
+  const semantic = useMasterpieceSemanticTokens();
   const styles = useMasterpieceThemedStyles((colors, semantic) => ({
     intro: { ...typography.caption, color: semantic.text.secondary, marginBottom: spacing.sm },
     sectionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.md },
@@ -86,7 +88,7 @@ export function LifestyleMissionsOverview() {
             <MasterpieceFilterChip label="Hebdo" selected={filter === 'weekly'} onPress={() => setFilter('weekly')} />
             <MasterpieceFilterChip label="Autres" selected={filter === 'other'} onPress={() => setFilter('other')} />
           </View>
-          <MasterpieceCard>
+          <MasterpieceCard accentBorderColor={semantic.accent.interactive}>
             {show.daily ? <DailyQuestsBlock onOpenActivity={openDailyActivity} /> : null}
             {show.weekly ? <WeeklyQuestsBlock onOpenActivity={openDailyActivity} today={today} /> : null}
             {show.other ? <OtherRenewableQuestsBlock /> : null}
@@ -97,7 +99,7 @@ export function LifestyleMissionsOverview() {
       {section === 'personal' ? (
         <>
           <MasterpieceSectionHeader title="Mes objectifs" subtitle="Engagements personnels" icon={UserRound} />
-          <MasterpieceCard>
+          <MasterpieceCard accentBorderColor={PERSONNEL_HABIT_CATEGORY.color}>
             <PersonalQuestsBlock />
           </MasterpieceCard>
         </>
@@ -106,7 +108,7 @@ export function LifestyleMissionsOverview() {
       {section === 'routines' ? (
         <>
           <MasterpieceSectionHeader title="Routines" subtitle="Étapes du jour" icon={Repeat} />
-          <MasterpieceCard>
+          <MasterpieceCard accentBorderColor={semantic.feedback.success}>
             <LifestyleRoutinesPanel />
           </MasterpieceCard>
         </>

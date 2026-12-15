@@ -321,7 +321,7 @@ export default function CampScreen() {
         return LIFESTYLE_PRODUCT ? (
           <>
             {homeSectionTitle(HOME_SECTION_LABELS.missions, Target)}
-            <MasterpieceCard>
+            <MasterpieceCard accentBorderColor={semantic.accent.interactive}>
               <View style={{ marginBottom: spacing.xs }}>
                 <Body muted>Jusqu&apos;à 3 réclamables</Body>
               </View>
@@ -337,7 +337,7 @@ export default function CampScreen() {
         return LIFESTYLE_PRODUCT ? (
           <>
             {homeSectionTitle(HOME_SECTION_LABELS.routines, Repeat)}
-            <MasterpieceCard>
+            <MasterpieceCard accentBorderColor={semantic.feedback.success}>
               <LifestyleRoutinesPanel compact />
             </MasterpieceCard>
           </>
@@ -350,7 +350,7 @@ export default function CampScreen() {
         return (
           <>
             {homeSectionTitle(HOME_SECTION_LABELS.points_today, Star)}
-            <MasterpieceCard>
+            <MasterpieceCard accentBorderColor={semantic.accent.reward}>
               <LifestylePointsTodayCard />
             </MasterpieceCard>
           </>

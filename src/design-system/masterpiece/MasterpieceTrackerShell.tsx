@@ -17,11 +17,13 @@ type Props = {
 export function MasterpieceTrackerShell({ title, subtitle, categoryId, accentColor, children }: Props) {
   return (
     <View style={{ marginBottom: spacing.md }} testID={`habit-tracker-${categoryId}`}>
-      <MasterpieceSectionHeader
-        title={title}
-        subtitle={subtitle ?? 'Suivi dédié · données locales'}
-        trailing={<HabitCategoryIcon categoryId={categoryId} size={28} color={accentColor} />}
-      />
+      <View style={{ borderLeftWidth: 3, borderLeftColor: accentColor, paddingLeft: spacing.sm }}>
+        <MasterpieceSectionHeader
+          title={title}
+          subtitle={subtitle ?? 'Suivi dédié · données locales'}
+          trailing={<HabitCategoryIcon categoryId={categoryId} size={28} color={accentColor} />}
+        />
+      </View>
       {children}
     </View>
   );

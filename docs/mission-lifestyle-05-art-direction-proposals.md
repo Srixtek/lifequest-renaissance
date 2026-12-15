@@ -47,4 +47,4 @@ Deux directions **distinctes**, compatibles avec le design system Masterpiece ex
 - Implémenter Phase D sur la proposition la plus proche du DS actuel (**Lumière atelier** = moins de rupture typo/fond).
 - **Nocturne cabinet** si le propriétaire valide une identité plus « éditoriale » et accepte un passage renforcé sur contrastes thèmes clairs.
 
-**Statut:** document seul — pas de refonte code massive tant que choix non acté sur captures PR #95.
+**Statut:** **Lumière atelier** implémentée en Phase D (`d8388fd`+) — bord accent cartes, KPI tabular nums, barres 4 px, hub habitudes 2 colonnes, timeline journal, objectifs/accueil/succès/sauvegardes. Captures Phase E pour validation propriétaire.

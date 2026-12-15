@@ -225,6 +225,20 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
 
   const goalsByCategory = useMemo(() => groupGoalsByCategory(activeGoals), [activeGoals]);
 
+  const habitCategoryProgress = useMemo(() => {
+    const out: Partial<Record<HabitCategoryId, { done: number; total: number }>> = {};
+    for (const c of DAILY_HABIT_NAV_CATEGORIES) {
+      const list = goalsByCategory[c.id] ?? [];
+      let done = 0;
+      for (const g of list) {
+        const st = todayTracking[g.id]?.status;
+        if (st === 'success' || st === 'partial') done += 1;
+      }
+      out[c.id] = { done, total: list.length };
+    }
+    return out;
+  }, [goalsByCategory, todayTracking]);
+
   useFocusEffect(
     useCallback(() => {
       if (paramHabitCategory) {
@@ -652,6 +666,7 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
               categories={DAILY_HABIT_NAV_CATEGORIES}
               goalsByCategory={goalsByCategory}
               activeCountLabel={activeCountLabel}
+              categoryProgress={habitCategoryProgress}
               onSelect={(id) => setCategoryId(id)}
             />
             <MasterpieceCard>

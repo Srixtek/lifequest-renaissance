@@ -4,6 +4,8 @@ import { Body, Button } from './ui';
 import { spacing, typography, useThemedStyles } from './theme';
 import { MasterpieceFilterChip } from './masterpiece/MasterpieceFilterChip';
 import { MasterpieceMetricTile } from './masterpiece/MasterpieceMetricTile';
+import { MasterpieceCard } from './masterpiece/MasterpieceCard';
+import { useMasterpieceSemanticTokens } from './masterpiece/semanticTokens';
 import { getDb } from '../data/db/client';
 import * as achievementsRepo from '../data/db/repositories/lifestyleAchievementsRepo';
 import {
@@ -33,6 +35,7 @@ function tierStatus(def: LifestyleAchievementDef, unlocks: UnlockState, satisfie
 }
 
 export function LifestyleAchievementFamiliesPanel() {
+  const semantic = useMasterpieceSemanticTokens();
   const styles = useThemedStyles((colors) => ({
     summaryRow: {
       flexDirection: 'row',
@@ -234,7 +237,11 @@ export function LifestyleAchievementFamiliesPanel() {
         const hasClaimed = fam.tiers.some((t) => unlocks.get(t.id)?.starsClaimedAt);
         const isOpen = expanded[fam.familyId] ?? (filter !== 'all' || hasClaimable || hasClaimed);
         return (
-          <View key={fam.familyId} style={styles.family}>
+          <MasterpieceCard
+            key={fam.familyId}
+            accentBorderColor={hasClaimable ? semantic.accent.reward : semantic.border.strong}
+            style={{ marginBottom: spacing.sm }}
+          >
             <Pressable
               accessibilityRole="button"
               onPress={() => setExpanded((e) => ({ ...e, [fam.familyId]: !isOpen }))}
@@ -244,7 +251,7 @@ export function LifestyleAchievementFamiliesPanel() {
               <Text style={styles.expandHint}>{isOpen ? '▾' : '▸'} {visibleTiers.length} palier(s)</Text>
             </Pressable>
             {isOpen ? visibleTiers.map((t) => renderTier(t)) : null}
-          </View>
+          </MasterpieceCard>
         );
       })}
     </View>

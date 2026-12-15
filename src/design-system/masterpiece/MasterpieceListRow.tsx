@@ -80,7 +80,7 @@ export function MasterpieceListRow({
       accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title)}
       entering={FadeInDown.delay(enteringDelayMs).duration(280)}
     >
-      <MasterpieceCard enteringDelayMs={0} style={{ marginBottom: 0 }}>
+      <MasterpieceCard enteringDelayMs={0} accentBorderColor={accentColor} style={{ marginBottom: 0 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel ?? title}

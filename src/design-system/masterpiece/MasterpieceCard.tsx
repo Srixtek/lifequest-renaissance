@@ -10,10 +10,12 @@ type Props = {
   style?: ViewStyle;
   /** Délai d’entrée Reanimated (ms). */
   enteringDelayMs?: number;
+  /** Bord gauche coloré (Lumière atelier — catégorie / section). */
+  accentBorderColor?: string;
 };
 
 /** Carte surface premium Lifestyle MASTERPIECE — marges et relief unifiés. */
-export function MasterpieceCard({ children, style, enteringDelayMs = 0 }: Props) {
+export function MasterpieceCard({ children, style, enteringDelayMs = 0, accentBorderColor }: Props) {
   const semantic = useMasterpieceSemanticTokens();
   const styles = useThemedStyles(() => ({
     card: {
@@ -23,6 +25,13 @@ export function MasterpieceCard({ children, style, enteringDelayMs = 0 }: Props)
       borderColor: semantic.border.strong,
       backgroundColor: semantic.surface.card,
       marginBottom: spacing.sm,
+      ...(accentBorderColor
+        ? {
+            borderLeftWidth: 3,
+            borderLeftColor: accentBorderColor,
+            paddingLeft: spacing.md - 1,
+          }
+        : null),
     },
   }));
 

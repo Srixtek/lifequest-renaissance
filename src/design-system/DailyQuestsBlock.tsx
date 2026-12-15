@@ -26,6 +26,7 @@ import {
   useMasterpieceMissionCardStyles,
 } from './masterpiece/MasterpieceMissionCardShell';
 import { useMasterpieceSemanticTokens } from './masterpiece/semanticTokens';
+import { MasterpieceProgressStrip } from './masterpiece/atelier/MasterpieceProgressStrip';
 
 export type { DailyCategoryTarget, DailyOpenRoute } from '../domain/services/dailyQuestNavigation';
 export { resolveDailyOpenRoute } from '../domain/services/dailyQuestNavigation';
@@ -329,6 +330,12 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
         {block.acceptedCount}/{block.maxAccepted} acceptées · encore{' '}
         {block.dailyGoldRemaining} {LIFESTYLE_PRODUCT ? 'pts' : 'or'} aujourd&apos;hui
       </Text>
+      {LIFESTYLE_PRODUCT ? (
+        <MasterpieceProgressStrip
+          progress={block.maxAccepted > 0 ? block.acceptedCount / block.maxAccepted : 0}
+          testID="daily-missions-accept-progress"
+        />
+      ) : null}
       {msg ? <Text style={styles.msg}>{msg}</Text> : null}
 
       {block.cards.length === 0 ? (
