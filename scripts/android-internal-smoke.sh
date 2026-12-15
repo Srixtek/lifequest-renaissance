@@ -171,6 +171,35 @@ assert_foreground_app() {
   fi
 }
 
+# Crédite le registre sur l’APK courant (upgrade test quand l’install précédente est vide).
+smoke_seed_points_ledger() {
+  local body="UpgradeU1seed"
+  local enc
+  enc="$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$body")"
+  log "upgrade seed — journal QA + claim first_journal"
+  open_deep_link "journal/index?qaJournalCommit=1&qaBody=${enc}"
+  sleep 5
+  run_uia tap-testid tab-journal 15 2>/dev/null || true
+  sleep 2
+  run_uia wait-testid lifestyle-journal-save-ack 40 \
+    || run_uia wait-contains "$body" 22 \
+    || fail "upgrade seed — journal non confirmé"
+  adb_timeout shell input keyevent 111 2>/dev/null || true
+  sleep 0.5
+  open_deep_link "achievements/lifestyle"
+  sleep 3
+  run_uia scroll-until-testid lifestyle-claim-star-first_journal 16 \
+    || fail "upgrade seed — claim first_journal absent"
+  run_uia tap-testid lifestyle-claim-star-first_journal 30 || fail "upgrade seed — claim tap"
+  sleep 2
+  local pts
+  pts="$(run_uia read-points 30)"
+  if [[ -z "$pts" || "$pts" -lt 1 ]]; then
+    fail "upgrade seed — solde points invalide après claim ($pts)"
+  fi
+  echo "$pts"
+}
+
 # --- GOAL 1 : KVM déjà validé en workflow ; ici boot + adb ---
 diagnose_pre_ui
 wait_boot_completed 180
