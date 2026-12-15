@@ -4,7 +4,8 @@
 |--|--|
 | PR | [#95](https://github.com/Srixtek/lifequest-renaissance/pull/95) (non mergée) |
 | Branche | `v1/lifestyle-05-masterpiece` |
-| **Release finale** | HEAD **`06f4508`** (M7 `fe7bd31`) · `v0.2.0-lifestyle.5-masterpiece-final-qa` · **vc 1123** · CI [`49622434338`](https://github.com/Srixtek/lifequest-renaissance/actions/runs/49622434338) ✅ |
+| **CI référence** | HEAD **`69969b5`** · vc **1123** · smoke [`49667751926`](https://github.com/Srixtek/lifequest-renaissance/actions/runs/49667751926) ✅ (build + emulator-smoke) |
+| **GitHub Release** | **Gelée** sur `v1/lifestyle-05-masterpiece` / PR #95 jusqu'à validation captures refonte par le propriétaire — ne pas publier/republier via CI |
 | Audit détaillé | [`internal/mission-lifestyle-05-masterpiece-final-audit.md`](./mission-lifestyle-05-masterpiece-final-audit.md) |
 
 ## M7 FINAL (audit · stabilisation · upgrade)
@@ -40,13 +41,17 @@ Release M6-R : SHA `c7a028f1fcecca763a99e93c1cbc975bf63e77d363926983f0fe10ee9d62
 
 GOAL 1–10 inchangés (`scripts/android-internal-smoke.sh`). Gate export / reset / restore conservée.
 
-## APK M7 FINAL (vc 1123)
+## APK (artefacts CI uniquement — pas de nouvelle Release)
 
-[lifequest-internalqa-v0.2.0-lifestyle.5-masterpiece-final-qa.apk](https://github.com/Srixtek/lifequest-renaissance/releases/download/v0.2.0-lifestyle.5-masterpiece-final-qa/lifequest-internalqa-v0.2.0-lifestyle.5-masterpiece-final-qa.apk)
+| Champ | Valeur |
+|-------|--------|
+| versionName | `0.2.0-lifestyle.5-masterpiece-final-qa` |
+| versionCode | **1123** |
+| SHA-256 (run `49667751926`, commit `69969b5`) | `80c8426938d3e9e07ae94116cab13671646cae91d47a5612e35fcea99cc6af54` |
 
-**SHA-256:** `7c3b8d819779ce2c736d0eaa6c2e4ee2b0c05f532f6de5824d32845232982b0d`
+Téléchargement : artefact **internal-qa-apk-&lt;run_id&gt;** du job build (pas de mise à jour des assets Release sans accord explicite).
 
-Smoke : upgrade `GOAL U1` (install-over M6-R→M7) + M0 GOAL 1–10 — run `49622434338`.
+Smoke : upgrade `GOAL U1` (install-over M6-R→M7) + goals 1–5 + M0 gate — run `49667751926`.
 
 ## Suite hors périmètre
 

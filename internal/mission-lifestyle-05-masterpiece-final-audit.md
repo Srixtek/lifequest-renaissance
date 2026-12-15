@@ -85,4 +85,6 @@ Captures attendues : `media/m7-final-qa/` (Accueil chronos perso, upgrade before
 
 ## Release
 
-Après CI verte sur branche `v1/lifestyle-05-masterpiece` : tag `v0.2.0-lifestyle.5-masterpiece-final-qa`, APK non-draft, SHA dans release body.
+**Gel (propriétaire, déc. 2026)** : sur PR #95 / `v1/lifestyle-05-masterpiece`, objectif **CI verte seulement** (build + emulator-smoke). Le job `publish-internal-qa-release` est désactivé pour cette branche — **aucune** création/suppression/republication GitHub Release tant que les captures refonte ne sont pas validées.
+
+SHA de référence (artefact CI `49667751926`, commit `69969b5`) : `80c8426938d3e9e07ae94116cab13671646cae91d47a5612e35fcea99cc6af54` (vc 1123). Documenter dans ce fichier ; ne pas modifier les assets Release existants sans accord explicite.
