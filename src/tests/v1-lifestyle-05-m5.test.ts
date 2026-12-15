@@ -9,6 +9,8 @@ import {
 import { LIFESTYLE_ACHIEVEMENT_BY_ID } from '../data/content/lifestyleAchievementsCatalog';
 import { LIFESTYLE_ACHIEVEMENT_STAR_REWARDS_STABLE_V2 } from '../domain/economy/lifestyleAchievementStarRewardsStable';
 import { getLifestylePointsFromActivities } from '../domain/services/lifestylePointsService';
+import { formatCountDelta, previousBilanRange, resolveBilanRange } from '../domain/services/bilanPeriodService';
+import type { BilanResolvedRange } from '../domain/services/bilanPeriodService';
 
 const run = process.env.JEST_LIFESTYLE_PRODUCT === '1';
 const describeIf = run ? describe : describe.skip;
@@ -81,6 +83,38 @@ describeIf('LIFESTYLE 05 M5 — bilan intégrité & succès', () => {
     },
   );
 
+  test('comparaison — pas de delta si période précédente à zéro', () => {
+    expect(formatCountDelta(5, 0)).toBeNull();
+    expect(formatCountDelta(3, 2)).toBe('+1 vs période précédente');
+  });
+
+  test('période précédente — même longueur', () => {
+    const range: BilanResolvedRange = {
+      from: '2026-06-10',
+      to: '2026-06-16',
+      dates: ['2026-06-10', '2026-06-11', '2026-06-12', '2026-06-13', '2026-06-14', '2026-06-15', '2026-06-16'],
+      label: 'test',
+    };
+    const prev = previousBilanRange(range);
+    expect(prev?.from).toBe('2026-06-03');
+    expect(prev?.to).toBe('2026-06-09');
+  });
+
+  (nodeSqliteAvailable() ? test : test.skip)('resolveBilanRange — période 7j', async () => {
+    const t = await openNodeSqliteDb();
+    try {
+      const r = await resolveBilanRange(t.db, '7d', '2026-06-10', {
+        now: new Date('2026-06-10T12:00:00.000Z'),
+        timeZone: 'UTC',
+        dayStartHour: 4,
+      });
+      expect(r.dates).toHaveLength(7);
+      expect(r.to).toBe('2026-06-10');
+    } finally {
+      t.close();
+    }
+  });
+
   test('CI M5 — versionCode ≥ 1119', () => {
     const fs = require('fs');
     const path = require('path');
@@ -89,7 +123,7 @@ describeIf('LIFESTYLE 05 M5 — bilan intégrité & succès', () => {
       'utf8',
     );
     const m = wf.match(/INTERNAL_QA_VERSION_CODE_LIFESTYLE: '(\d+)'/);
-    expect(Number(m![1])).toBeGreaterThanOrEqual(1119);
+    expect(Number(m![1])).toBeGreaterThanOrEqual(1120);
     expect(wf).toMatch(/masterpiece-m5-qa/);
   });
 });

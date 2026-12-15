@@ -22,7 +22,7 @@ export { chartBuckets, chunk, bucketLabel, bilanChartUnitLabel };
 
 export type BilanDayVisual = 'future' | 'unknown' | 'success' | 'partial' | 'fail' | 'paused' | 'neutral' | 'observation';
 
-export type BilanPeriod = '7d' | '30d' | '365d' | 'month';
+export type BilanPeriod = '7d' | '30d' | '365d' | 'month' | 'all';
 
 export interface BilanMonthDay {
   localDate: string;
@@ -171,6 +171,7 @@ export function periodRange(period: BilanPeriod, anchorDate: string, today: stri
   if (period === '7d') return rangeDates(end, 7);
   if (period === '30d') return rangeDates(end, 30);
   if (period === '365d') return rangeDates(end, 365);
+  if (period === 'all') return rangeDates(end, 3650);
   const { year, month } = parseYearMonth(anchorDate);
   return datesInMonth(year, month);
 }

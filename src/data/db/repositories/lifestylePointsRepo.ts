@@ -50,6 +50,37 @@ export async function getActivityPointsTotal(db: Conn): Promise<number> {
   return Number(row?.s ?? 0);
 }
 
+export async function sumPointsBetweenLocalDates(db: Conn, from: string, to: string): Promise<number> {
+  const row = await db.getFirstAsync<{ s: number | null }>(
+    `SELECT COALESCE(SUM(amount), 0) AS s FROM lifestyle_points_ledger
+     WHERE substr(occurred_at, 1, 10) >= ? AND substr(occurred_at, 1, 10) <= ?`,
+    from,
+    to,
+  );
+  return Number(row?.s ?? 0);
+}
+
+export async function listRecentFiltered(
+  db: Conn,
+  opts: { limit?: number; category?: string | null; localFrom?: string; localTo?: string } = {},
+): Promise<LifestylePointsLedgerRow[]> {
+  const limit = opts.limit ?? 120;
+  const rows = await db.getAllAsync<Record<string, unknown>>(
+    `SELECT * FROM lifestyle_points_ledger ORDER BY occurred_at DESC, rowid DESC LIMIT ?`,
+    limit * 4,
+  );
+  return rows
+    .map(mapRow)
+    .filter((r) => {
+      const d = r.occurredAt.slice(0, 10);
+      if (opts.localFrom && d < opts.localFrom) return false;
+      if (opts.localTo && d > opts.localTo) return false;
+      if (opts.category && opts.category !== 'all' && r.category !== opts.category) return false;
+      return true;
+    })
+    .slice(0, limit);
+}
+
 export async function sumPointsSince(db: Conn, fromIso: string): Promise<number> {
   const row = await db.getFirstAsync<{ s: number | null }>(
     `SELECT COALESCE(SUM(amount), 0) AS s FROM lifestyle_points_ledger WHERE occurred_at >= ?`,

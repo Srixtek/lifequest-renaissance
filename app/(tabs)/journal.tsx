@@ -76,7 +76,11 @@ export default function JournalTabScreen() {
   const daySeq = useRef(0);
   const markerSeq = useRef(0);
   const qaJournalCommitDone = useRef(false);
-  const params = useLocalSearchParams<{ qaJournalCommit?: string | string[]; qaBody?: string | string[] }>();
+  const params = useLocalSearchParams<{
+    qaJournalCommit?: string | string[];
+    qaBody?: string | string[];
+    focusDate?: string | string[];
+  }>();
 
   useEffect(() => {
     if (!today) return;
@@ -84,6 +88,16 @@ export default function JournalTabScreen() {
     setWeekStart(weekBoundsMondaySunday(today).start);
     setMonthYear(parseYearMonth(today));
   }, [today]);
+
+  useEffect(() => {
+    const raw = params.focusDate;
+    const d = Array.isArray(raw) ? raw[0] : raw;
+    if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+    setSelectedDate(d);
+    setViewMode('month');
+    setMonthYear(parseYearMonth(d));
+    setWeekStart(weekBoundsMondaySunday(d).start);
+  }, [params.focusDate]);
 
   useEffect(() => {
     const { start, end } = weekBoundsMondaySunday(weekStart);
