@@ -10,8 +10,9 @@ export type JournalTimelineEvent = {
   related: string[];
 };
 
-function parsePointsAmount(title: string): number | null {
-  const m = title.match(/^\+(\d+) points/);
+function ledgerPointsAmount(entry: JournalDayEntry): number | null {
+  if (entry.pointsAmount != null && Number.isFinite(entry.pointsAmount)) return entry.pointsAmount;
+  const m = entry.title.match(/^([+-]?\d+) points?/);
   return m ? Number(m[1]) : null;
 }
 
@@ -62,8 +63,9 @@ export function projectJournalEntries(raw: JournalDayEntry[]): JournalTimelineEv
     const related: string[] = [];
     for (const pt of linked) {
       usedPointIds.add(pt.id);
-      const amt = parsePointsAmount(pt.title);
-      if (amt != null) stars += amt;
+      const amt = ledgerPointsAmount(pt);
+      if (amt != null && amt > 0) stars += amt;
+      else if (amt != null && amt < 0) related.push(pt.title);
       else related.push(pt.title);
     }
     events.push({
@@ -79,25 +81,27 @@ export function projectJournalEntries(raw: JournalDayEntry[]): JournalTimelineEv
 
   for (const pt of points) {
     if (usedPointIds.has(pt.id)) continue;
-    const amt = parsePointsAmount(pt.title);
+    const amt = ledgerPointsAmount(pt);
     events.push({
       id: pt.id,
       kind: 'points',
       at: pt.at,
       title: pt.title,
       subtitle: pt.detail,
-      stars: amt ?? undefined,
+      stars: amt != null && amt > 0 ? amt : undefined,
       related: [],
     });
   }
 
   for (const c of corrections) {
+    const amt = ledgerPointsAmount(c);
     events.push({
       id: c.id,
       kind: 'correction',
       at: c.at,
       title: c.title,
       subtitle: c.detail,
+      stars: amt != null && amt < 0 ? amt : undefined,
       related: [],
     });
   }
@@ -129,13 +133,7 @@ export function summarizeTimeline(events: JournalTimelineEvent[]): {
     else if (e.kind === 'tracker') activityCount += 1;
     if (e.kind === 'mission') missionsCount += 1;
     if (e.kind === 'routine') routinesCount += 1;
-    if (e.kind === 'points') {
-      const m = parsePointsAmount(e.title);
-      if (m != null) starsEarned += m;
-      else if (e.stars) starsEarned += e.stars;
-    } else if (e.stars) {
-      starsEarned += e.stars;
-    }
+    if (e.stars) starsEarned += e.stars;
   }
   return { activityCount, starsEarned, missionsCount, routinesCount, notesCount };
 }

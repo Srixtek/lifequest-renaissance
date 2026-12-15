@@ -373,9 +373,12 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
 
   open_settings_screen
   sleep 1
-  run_uia scroll-reset-settings 12 2>/dev/null || true
   run_uia wait-contains "Profil" 20 2>/dev/null || run_uia wait-testid lifestyle-settings-screen 20 2>/dev/null || true
-  run_uia scroll-until-contains "Sauvegardes" 30 2>/dev/null || true
+  run_uia tap-testid lifestyle-settings-nav-backup 25 2>/dev/null \
+    || open_deep_link "settings/backup" \
+    || fail "navigation Sauvegardes"
+  sleep 1
+  run_uia scroll-reset-settings 12 2>/dev/null || true
   run_uia scroll-until-testid lifestyle-backup-export 28 2>/dev/null \
     || run_uia scroll-until-testid lifestyle-export-backup 18 2>/dev/null \
     || run_uia scroll-until-contains "Exporter la sauvegarde" 16 2>/dev/null \
@@ -397,10 +400,13 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
 
   adb_timeout shell input keyevent 111 2>/dev/null || true
   sleep 0.8
+  open_settings_screen
+  sleep 1
+  run_uia tap-testid lifestyle-settings-nav-data 25 2>/dev/null \
+    || open_deep_link "settings/data" \
+    || fail "navigation Gestion des données"
+  sleep 1
   run_uia scroll-reset-settings 14 2>/dev/null || true
-  run_uia scroll-until-contains "Export & réinitialisation" 26 2>/dev/null \
-    || run_uia scroll-until-contains "Gestion des données" 22 2>/dev/null \
-    || fail "reset — section Gestion des données"
   run_uia scroll-until-testid lifestyle-reset-confirm-field 16 2>/dev/null \
     || fail "reset — champ confirmation"
   run_uia fill-testid lifestyle-reset-confirm-field REINITIALISER lifestyle-reset-confirm-hint 35 \

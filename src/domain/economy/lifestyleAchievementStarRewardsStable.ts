@@ -71,4 +71,8 @@ export const LIFESTYLE_ACHIEVEMENT_STAR_REWARDS_STABLE_V2: Readonly<Record<strin
   journal_100: 25,
   personal_25: 25,
   home_layout: 10,
+  vape_best_24h: 15,
+  vape_best_168h: 25,
+  porn_best_24h: 15,
+  porn_best_168h: 25,
 };

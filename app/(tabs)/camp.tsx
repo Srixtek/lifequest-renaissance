@@ -403,9 +403,15 @@ export default function CampScreen() {
     }
   };
 
-  const lifestyleSections = LIFESTYLE_PRODUCT
-    ? homeLayout.sectionOrder.filter((id) => !homeLayout.hiddenSections.includes(id))
-    : null;
+  const lifestyleSections = useMemo((): HomeSectionId[] | null => {
+    if (!LIFESTYLE_PRODUCT) return null;
+    const hidden = new Set(homeLayout.hiddenSections);
+    const ordered = homeLayout.sectionOrder.filter((id) => !hidden.has(id));
+    if (showChronoSummaries && !ordered.includes('chronos')) {
+      return ['chronos', ...ordered];
+    }
+    return ordered;
+  }, [homeLayout.hiddenSections, homeLayout.sectionOrder, showChronoSummaries]);
 
   return (
     <TabScrollView

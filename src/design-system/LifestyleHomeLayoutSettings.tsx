@@ -99,9 +99,46 @@ export function LifestyleHomeLayoutSettings() {
     void persist({ ...layout, hiddenSections: [...hidden] });
   };
 
+  const SHORTCUT_OPTIONS = [
+    { id: 'objectives', label: 'Objectifs' },
+    { id: 'habits', label: 'Habitudes' },
+    { id: 'journal', label: 'Journal' },
+    { id: 'stats', label: 'Bilan' },
+    { id: 'challenges', label: 'Chronos' },
+    { id: 'routines', label: 'Routines' },
+    { id: 'breathing', label: 'Respiration' },
+  ];
+
+  const toggleShortcut = (id: string) => {
+    const set = new Set(layout.shortcutIds);
+    if (set.has(id)) set.delete(id);
+    else set.add(id);
+    void persist({ ...layout, shortcutIds: [...set] });
+  };
+
+  const setDetail = (detailLevel: 'compact' | 'detailed') => {
+    void persist({ ...layout, detailLevel });
+  };
+
+  const preview = layout.sectionOrder
+    .filter((id) => !layout.hiddenSections.includes(id))
+    .map((id) => HOME_SECTION_LABELS[id])
+    .join(' → ');
+
   return (
     <View>
-      <Body muted>Ordre des sections Accueil, affichage et raccourcis favoris.</Body>
+      <Body muted>Ordre des sections Accueil, affichage et raccourcis favoris. Les chronos actifs restent visibles.</Body>
+      <Body muted testID="lifestyle-home-layout-preview">
+        Aperçu : {preview || '—'} ({layout.detailLevel === 'compact' ? 'compact' : 'détaillé'})
+      </Body>
+      <View style={{ flexDirection: 'row', gap: spacing.xs, marginVertical: spacing.sm }}>
+        <Pressable accessibilityRole="button" style={s.btn} onPress={() => setDetail('compact')}>
+          <Text style={s.btnText}>{layout.detailLevel === 'compact' ? '● ' : ''}Compact</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" style={s.btn} onPress={() => setDetail('detailed')}>
+          <Text style={s.btnText}>{layout.detailLevel === 'detailed' ? '● ' : ''}Détaillé</Text>
+        </Pressable>
+      </View>
       {layout.sectionOrder.map((id) => {
         const hidden = layout.hiddenSections.includes(id);
         return (
@@ -121,6 +158,19 @@ export function LifestyleHomeLayoutSettings() {
           </View>
         );
       })}
+      <Text style={s.label}>Raccourcis favoris</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.sm }}>
+        {SHORTCUT_OPTIONS.map((opt) => (
+          <Pressable
+            key={opt.id}
+            accessibilityRole="button"
+            style={[s.btn, !layout.shortcutIds.includes(opt.id) && s.hidden]}
+            onPress={() => toggleShortcut(opt.id)}
+          >
+            <Text style={s.btnText}>{layout.shortcutIds.includes(opt.id) ? '✓ ' : ''}{opt.label}</Text>
+          </Pressable>
+        ))}
+      </View>
       <Button
         label="Restaurer la disposition par défaut"
         compact

@@ -53,6 +53,8 @@ export type JournalDayEntry = {
   detail?: string;
   at?: string;
   evidenceKey?: string | null;
+  /** Montant registre (étoiles), prioritaire sur le parse du titre UI. */
+  pointsAmount?: number;
 };
 
 export async function aggregateJournalDay(
@@ -98,6 +100,7 @@ export async function aggregateJournalDay(
         detail: r.origin,
         at: r.occurredAt,
         evidenceKey: r.evidenceKey,
+        pointsAmount: r.amount,
       });
     }
   }

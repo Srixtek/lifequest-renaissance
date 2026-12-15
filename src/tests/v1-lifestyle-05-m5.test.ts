@@ -124,6 +124,6 @@ describeIf('LIFESTYLE 05 M5 — bilan intégrité & succès', () => {
     );
     const m = wf.match(/INTERNAL_QA_VERSION_CODE_LIFESTYLE: '(\d+)'/);
     expect(Number(m![1])).toBeGreaterThanOrEqual(1120);
-    expect(wf).toMatch(/masterpiece-m5-qa/);
+    expect(wf).toMatch(/masterpiece-m[56]-qa/);
   });
 });

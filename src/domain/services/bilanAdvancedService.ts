@@ -229,7 +229,7 @@ export function evolutionGramsFromMg(mg: number): number | null {
 export async function countPersonalQuestCompletionsInPeriod(db: Db, from: string, to: string): Promise<number> {
   const r = await db.getFirstAsync<{ c: number }>(
     `SELECT COUNT(*) AS c FROM personal_quest_history
-     WHERE substr(completed_at, 1, 10) >= ? AND substr(completed_at, 1, 10) <= ?`,
+     WHERE completed_at IS NOT NULL AND substr(completed_at, 1, 10) >= ? AND substr(completed_at, 1, 10) <= ?`,
     from,
     to,
   );
