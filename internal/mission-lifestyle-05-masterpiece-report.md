@@ -4,7 +4,7 @@
 |--|--|
 | PR | [#95](https://github.com/Srixtek/lifequest-renaissance/pull/95) (non mergée) |
 | Branche | `v1/lifestyle-05-masterpiece` |
-| **Release finale** | `v0.2.0-lifestyle.5-masterpiece-final-qa` · **vc ≥ 1123** |
+| **Release finale** | HEAD **`06f4508`** (M7 `fe7bd31`) · `v0.2.0-lifestyle.5-masterpiece-final-qa` · **vc 1123** · CI [`49622434338`](https://github.com/Srixtek/lifequest-renaissance/actions/runs/49622434338) ✅ |
 | Audit détaillé | [`internal/mission-lifestyle-05-masterpiece-final-audit.md`](./mission-lifestyle-05-masterpiece-final-audit.md) |
 
 ## M7 FINAL (audit · stabilisation · upgrade)
@@ -39,6 +39,14 @@ Release M6-R : SHA `c7a028f1fcecca763a99e93c1cbc975bf63e77d363926983f0fe10ee9d62
 ## M0
 
 GOAL 1–10 inchangés (`scripts/android-internal-smoke.sh`). Gate export / reset / restore conservée.
+
+## APK M7 FINAL (vc 1123)
+
+[lifequest-internalqa-v0.2.0-lifestyle.5-masterpiece-final-qa.apk](https://github.com/Srixtek/lifequest-renaissance/releases/download/v0.2.0-lifestyle.5-masterpiece-final-qa/lifequest-internalqa-v0.2.0-lifestyle.5-masterpiece-final-qa.apk)
+
+**SHA-256:** `7c3b8d819779ce2c736d0eaa6c2e4ee2b0c05f532f6de5824d32845232982b0d`
+
+Smoke : upgrade `GOAL U1` (install-over M6-R→M7) + M0 GOAL 1–10 — run `49622434338`.
 
 ## Suite hors périmètre
 

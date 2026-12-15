@@ -1,7 +1,7 @@
 # LIFESTYLE 05 MASTERPIECE — Audit final M7
 
 **Date:** 2026-12-15 (Europe/Paris)  
-**HEAD publish:** `v1/lifestyle-05-masterpiece` (post-M7)  
+**HEAD publish:** `06f450821837bcb92e19c60b115173774d21e756` (M7 `fe7bd31` + CI fix)  
 **PR:** [#95](https://github.com/Srixtek/lifequest-renaissance/pull/95) (non mergée)  
 **Release cible:** `v0.2.0-lifestyle.5-masterpiece-final-qa` · **vc 1123**
 
