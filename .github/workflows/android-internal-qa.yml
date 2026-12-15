@@ -186,9 +186,8 @@ jobs:
           path: |
             ~/.m2/repository/org/jetbrains/kotlin
             ~/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin
-          key: kotlin-gradle-m2-${{ env.INTERNAL_QA_VERSION_CODE_LIFESTYLE }}-2.2.0-${{ hashFiles('package-lock.json') }}
+          key: kotlin-gradle-m2-2.2.0-${{ hashFiles('package-lock.json') }}
           restore-keys: |
-            kotlin-gradle-m2-${{ env.INTERNAL_QA_VERSION_CODE_LIFESTYLE }}-2.2.0-
             kotlin-gradle-m2-2.2.0-
 
       - name: Prepare React Native Gradle toolchain

@@ -114,7 +114,8 @@ warm_kotlin_gradle_into_m2() {
   local ver="${1:-2.2.0}"
   m2_install_artifact org.jetbrains.kotlin kotlin-gradle-plugin "$ver" pom || return 1
   m2_install_artifact org.jetbrains.kotlin kotlin-gradle-plugin "$ver" jar || return 1
-  m2_install_artifact org.jetbrains.kotlin kotlin-gradle-plugins-bom "$ver" pom || return 1
+  # BOM is optional for some Kotlin lines (404 on Central); plugin jar+pom are required.
+  m2_install_artifact org.jetbrains.kotlin kotlin-gradle-plugins-bom "$ver" pom || true
   # Plugin resolution pulls these before settings plugins apply.
   local extra=(
     kotlin-gradle-plugin-api
@@ -124,7 +125,6 @@ warm_kotlin_gradle_into_m2() {
     kotlin-compiler-runner
     kotlin-tooling-core
     kotlin-util-io
-    kotlin-gradle-plugins-bom
   )
   local a
   for a in "${extra[@]}"; do
