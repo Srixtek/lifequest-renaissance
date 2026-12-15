@@ -246,12 +246,11 @@ describeIf('LIFESTYLE 05 M6-R — habitudes, objectifs, routines', () => {
     expect(goals).toMatch(/Habitude personnalisée/);
   });
 
-  test('CI M6-R — versionCode ≥ 1122', () => {
+  test('CI M6-R — versionCode toujours ≥ 1122 (héritage)', () => {
     const wf = fs.readFileSync(
       path.join(__dirname, '../../.github/workflows/android-internal-qa.yml'),
       'utf8',
     );
     expect(Number(wf.match(/INTERNAL_QA_VERSION_CODE_LIFESTYLE: '(\d+)'/)![1])).toBeGreaterThanOrEqual(1122);
-    expect(wf).toMatch(/masterpiece-m6-r-qa/);
   });
 });

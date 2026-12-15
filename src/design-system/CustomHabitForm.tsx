@@ -172,6 +172,10 @@ export function CustomHabitForm({ onCreated, testID = 'habit-custom-form' }: Pro
         accessibilityLabel="Date de début"
       />
 
+      <Body muted>
+        Chrono persistant : objectif personnel (onglet Objectifs). Fréquence fine (jours précis) : hebdo uniquement côté moteur.
+      </Body>
+
       <Text style={styles.label}>Difficulté de départ</Text>
       <View style={styles.row}>
         {TIERS.map((t) => (

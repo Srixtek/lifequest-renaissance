@@ -19,7 +19,7 @@ import {
   stepsReached,
 } from '../rules/vapeMain';
 
-export type CampChronoKind = 'vape' | 'porn' | 'alcohol' | 'screen' | 'challenge';
+export type CampChronoKind = 'vape' | 'porn' | 'alcohol' | 'screen' | 'challenge' | 'personal';
 
 export type CampChronoProjection = {
   elapsedSec: number;
@@ -57,6 +57,21 @@ export function computeCampChronoProjection(input: {
   const elapsedSec = Math.max(0, elapsed.sec);
   const formatDuration = timeFormat === 'alcohol' ? formatAlcoholDuration : formatVapeDuration;
   const timerLabel = elapsedSec > 0 ? formatDuration(elapsedSec) : '0:00';
+
+  if (kind === 'personal') {
+    const target = Math.max(60, targetDurationSec ?? 600);
+    const progress = Math.min(1, elapsedSec / target);
+    return {
+      elapsedSec,
+      timerLabel,
+      next: {
+        label: 'Objectif perso',
+        remainingSec: Math.max(0, target - elapsedSec),
+        progress,
+      },
+      railNodes: [],
+    };
+  }
 
   if (kind === 'screen' || kind === 'challenge') {
     const target = Math.max(60, targetDurationSec ?? 30 * 60);

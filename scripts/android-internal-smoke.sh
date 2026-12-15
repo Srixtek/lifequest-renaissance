@@ -181,8 +181,39 @@ if [[ ! -f "$APK" ]]; then
   fail "APK introuvable: $APK"
 fi
 
-adb_timeout install -r "$APK" || fail "adb install"
-adb_timeout shell pm clear "$PACKAGE" 2>/dev/null || true
+UPGRADE_SKIP_FRESH_INSTALL=0
+PRIOR_APK="${ANDROID_INTERNAL_PRIOR_APK:-}"
+if [[ -n "$PRIOR_APK" && -f "$PRIOR_APK" ]]; then
+  log "=== UPGRADE TEST (install over prior build) ==="
+  adb_timeout uninstall "$PACKAGE" 2>/dev/null || true
+  adb_timeout install "$PRIOR_APK" || fail "install APK précédent (M6-R)"
+  adb_timeout shell pm grant "$PACKAGE" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+  launch_app
+  sleep 18
+  run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" "Profil" 90 || fail "boot camp après APK précédent"
+  POINTS_PRE="$(run_uia read-points 30)"
+  log "Points avant upgrade: ${POINTS_PRE:-?}"
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/00-upgrade-before.png"
+  adb_timeout install -r "$APK" || fail "install-over upgrade M7"
+  launch_app
+  sleep 15
+  run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 90 || fail "camp après install-over"
+  POINTS_POST="$(run_uia read-points 30)"
+  log "Points après upgrade: ${POINTS_POST:-?}"
+  if [[ -n "$POINTS_PRE" && -n "$POINTS_POST" && "$POINTS_PRE" != "$POINTS_POST" ]]; then
+    fail "upgrade — solde points changé ($POINTS_PRE → $POINTS_POST)"
+  fi
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/00-upgrade-after.png"
+  goal "U1" PASS "install-over prior → M7 sans perte points"
+  UPGRADE_SKIP_FRESH_INSTALL=1
+fi
+
+if [[ "$UPGRADE_SKIP_FRESH_INSTALL" -eq 1 ]]; then
+  log "Suite smoke M0 sur base upgrade (pas de pm clear)"
+else
+  adb_timeout install -r "$APK" || fail "adb install"
+  adb_timeout shell pm clear "$PACKAGE" 2>/dev/null || true
+fi
 adb_timeout shell pm grant "$PACKAGE" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 adb_timeout shell pm list packages "$PACKAGE" | grep -q "$PACKAGE" || fail "package absent après install"
 

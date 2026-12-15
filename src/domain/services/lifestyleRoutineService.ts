@@ -174,6 +174,8 @@ export async function completeRoutineStep(
   opts?: { localDate?: string; step?: LifestyleRoutineStepRow; skipProof?: boolean },
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   await assertLifestyleWritesAllowed(db);
+  const already = await routinesRepo.listStepStates(db, runId);
+  if (already.has(stepId)) return { ok: true };
   if (!opts?.skipProof && opts?.step && opts.localDate) {
     const proof = await verifyRoutineStepProof(db, opts.step, opts.localDate);
     if (!proof.ok) return proof;

@@ -45,10 +45,16 @@ import {
   computeCampChronoProjection,
   type CampChronoProjection,
 } from '../domain/services/campChronoProjection';
+import { listCampPersonalChronos } from '../domain/services/campPersonalChronoService';
+import {
+  finishPersonalQuestTimer,
+  startPersonalQuestTimer,
+} from '../domain/services/personalQuestService';
+import { claimRenewableQuest } from '../domain/services/renewableQuestService';
 import { MasterpieceCampChronoCard } from './masterpiece/MasterpieceCampChronoCard';
 import { MasterpieceCard } from './masterpiece/MasterpieceCard';
 
-type CardKind = 'vape' | 'porn' | 'alcohol' | 'screen' | 'challenge';
+type CardKind = 'vape' | 'porn' | 'alcohol' | 'screen' | 'challenge' | 'personal';
 
 type ChronoCard = {
   id: string;
@@ -66,6 +72,7 @@ type ChronoCard = {
   targetDurationSec: number | null;
   claimSessionId?: string;
   activeSessionId?: string;
+  personalInstanceId?: string;
 };
 
 type DisplayRow = ChronoCard & { tickLabel: string; projection: CampChronoProjection | null };
@@ -274,6 +281,26 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
       });
     }
 
+    if (LIFESTYLE_PRODUCT) {
+      const personal = await listCampPersonalChronos(db);
+      for (const p of personal) {
+        next.push({
+          id: `pq:${p.instanceId}`,
+          label: p.title,
+          category: 'divers',
+          kind: 'personal',
+          startedAt: p.startedUtc,
+          format: 'vape',
+          tickLabel: '',
+          pendingClaims: p.status === 'ready' ? 1 : 0,
+          stepsPending: 0,
+          claimedSteps: {},
+          targetDurationSec: p.targetSec,
+          personalInstanceId: p.instanceId,
+        });
+      }
+    }
+
     setCards(next);
   }, [goals]);
 
@@ -349,6 +376,10 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
         const r = await startChallengeSession(db, 'no_screen', 30 * 60);
         return r.ok ? 'Sans écran : chrono lancé.' : 'Un chrono sans écran tourne déjà.';
       }
+      if (card.kind === 'personal' && card.personalInstanceId) {
+        const r = await startPersonalQuestTimer(db, card.personalInstanceId);
+        return r.ok ? r.message : r.message;
+      }
       return 'Action non disponible.';
     });
 
@@ -377,6 +408,10 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
       if (card.kind === 'challenge' && card.challengeSessionId && card.challengeType) {
         const r = await completeRunningChallenge(db, card.challengeSessionId, card.challengeType);
         return r.ok ? 'Défi terminé.' : 'Clôture impossible.';
+      }
+      if (card.kind === 'personal' && card.personalInstanceId) {
+        const r = await finishPersonalQuestTimer(db, card.personalInstanceId);
+        return r.ok ? r.message : r.message;
       }
       return null;
     });
@@ -437,6 +472,10 @@ export function CampChronoSummaries({ showSectionTitle = false }: Props) {
           return r.message;
         }
         return 'Rien à récupérer.';
+      }
+      if (card.kind === 'personal' && card.personalInstanceId) {
+        const r = await claimRenewableQuest(db, card.personalInstanceId);
+        return r.ok ? r.message : r.message;
       }
       return null;
     });
