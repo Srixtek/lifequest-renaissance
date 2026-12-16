@@ -12,7 +12,7 @@ import { useAppStore } from '@/src/state/appStore';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import {
   isLifestyleQaGateRestoreEnabled,
-  stashQaJournalCommitBody,
+  QA_U1_JOURNAL_SEED_BODY,
   takeQaJournalCommitBody,
 } from '@/src/config/lifestyleQaGate';
 import {
@@ -77,6 +77,7 @@ export default function JournalTabScreen() {
   const markerSeq = useRef(0);
   /** Évite double-commit du même corps (deep link répété) ; autorise un autre qaBody dans la même session. */
   const qaJournalCommittedBody = useRef<string | null>(null);
+  const qaJournalCommitInFlight = useRef(false);
   const params = useLocalSearchParams<{
     qaJournalCommit?: string | string[];
     qaBody?: string | string[];
@@ -208,27 +209,37 @@ export default function JournalTabScreen() {
     [recoveryBlocked, selectedDate, today, noteEditId, refresh, reloadDay, reloadMarkers],
   );
 
+  const qaU1SeedPresent = useMemo(() => {
+    if (!isLifestyleQaGateRestoreEnabled() || !today || selectedDate !== today) return false;
+    return filteredTimeline.some(
+      (e) => e.kind === 'note' && (e.subtitle ?? '').trim() === QA_U1_JOURNAL_SEED_BODY,
+    );
+  }, [filteredTimeline, selectedDate, today]);
+
   const tryQaJournalCommit = useCallback(async () => {
+    if (qaJournalCommitInFlight.current) return;
     if (!LIFESTYLE_PRODUCT || !isLifestyleQaGateRestoreEnabled() || !today) {
       return;
     }
-    const stashed = takeQaJournalCommitBody();
     const flag = Array.isArray(params.qaJournalCommit) ? params.qaJournalCommit[0] : params.qaJournalCommit;
     const rawParam = Array.isArray(params.qaBody) ? params.qaBody[0] : params.qaBody;
-    const decoded =
-      stashed ??
-      (flag === '1' && rawParam ? decodeURIComponent(String(rawParam).replace(/\+/g, ' ')) : null);
+    const fromParams =
+      flag === '1' && rawParam ? decodeURIComponent(String(rawParam).replace(/\+/g, ' ')) : null;
+    if (fromParams) takeQaJournalCommitBody();
+    const decoded = fromParams ?? takeQaJournalCommitBody();
     if (!decoded) return;
     const bodyText = decoded.trim().replace(/,+$/g, '');
     if (!bodyText || qaJournalCommittedBody.current === bodyText) return;
+    qaJournalCommitInFlight.current = true;
     setNoteOpen(false);
-    const ok = await saveNote(bodyText);
-    if (!ok) {
-      stashQaJournalCommitBody(bodyText);
-      return;
+    try {
+      const ok = await saveNote(bodyText);
+      if (!ok) return;
+      qaJournalCommittedBody.current = bodyText;
+      router.setParams({ qaJournalCommit: undefined, qaBody: undefined } as Record<string, undefined>);
+    } finally {
+      qaJournalCommitInFlight.current = false;
     }
-    qaJournalCommittedBody.current = bodyText;
-    router.setParams({ qaJournalCommit: undefined, qaBody: undefined } as Record<string, undefined>);
   }, [today, params.qaJournalCommit, params.qaBody, saveNote]);
 
   useFocusEffect(
@@ -236,10 +247,6 @@ export default function JournalTabScreen() {
       void tryQaJournalCommit();
     }, [tryQaJournalCommit]),
   );
-
-  useEffect(() => {
-    void tryQaJournalCommit();
-  }, [tryQaJournalCommit]);
 
   const deleteNote = async () => {
     if (!noteEditId) return;
@@ -327,8 +334,16 @@ export default function JournalTabScreen() {
 
           {summary ? <DaySummary localDate={selectedDate} summary={summary} /> : null}
 
-          <MasterpieceField value={search} onChangeText={setSearch} placeholder="Rechercher dans la journée…" />
+          <MasterpieceField
+            testID="journal-day-search"
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Rechercher dans la journée…"
+          />
           <JournalTimeline events={filteredTimeline} />
+          {qaU1SeedPresent ? (
+            <View testID="lifestyle-journal-qa-u1-seed-present" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+          ) : null}
 
           <View style={{ height: spacing.md }} />
           <Button

@@ -135,6 +135,38 @@ tap_tab_or_route() {
   fi
 }
 
+# Journal Lifestyle (onglet tabs) — lecture timeline sans ouvrir la feuille note (M0 skip U1 seed).
+navigate_lifestyle_journal_tab_light() {
+  log "M0 journal — onglet Journal (lecture)"
+  open_deep_link "camp"
+  sleep 3
+  run_uia tap-testid tab-journal 30 2>/dev/null || {
+    open_deep_link "journal"
+    sleep 4
+  }
+  sleep 2
+  adb_timeout shell input keyevent 111 2>/dev/null || true
+  sleep 0.5
+  run_uia scroll-reset-settings 8 2>/dev/null || true
+  run_uia wait-testid journal-timeline 25 2>/dev/null || run_uia wait-any "Journal" "Chronologie" 20 2>/dev/null || true
+}
+
+m0_journal_u1_seed_visible() {
+  if run_uia wait-testid lifestyle-journal-qa-u1-seed-present 15 2>/dev/null; then
+    return 0
+  fi
+  if run_uia wait-testid lifestyle-journal-timeline-note 8 2>/dev/null \
+    && run_uia wait-contains "UpgradeU1seed" 6 2>/dev/null; then
+    return 0
+  fi
+  if run_uia wait-contains "UpgradeU1seed" 6 2>/dev/null; then
+    return 0
+  fi
+  run_uia fill-testid journal-day-search "UpgradeU1seed" 2>/dev/null || true
+  sleep 1
+  run_uia wait-contains "UpgradeU1seed" 12 2>/dev/null
+}
+
 # Journal Lifestyle (onglet tabs) — M0 / testID lifestyle-journal-*.
 # Sur 320×640, « Notes du jour » est sous la ligne de flottaison (chronologie journal).
 open_lifestyle_journal_tab() {
@@ -190,25 +222,28 @@ m0_gate_journal_with_qa_commit() {
   local body="$1"
   local enc
   enc="$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$body")"
-  open_lifestyle_journal_tab
+  navigate_lifestyle_journal_tab_light
   if [[ "$UPGRADE_SKIP_FRESH_INSTALL" -eq 1 ]]; then
-    if run_uia scroll-until-contains "UpgradeU1seed" 28 2>/dev/null; then
-      log "M0 journal — entrée GOAL U1 seed (UpgradeU1seed), QA commit ignoré"
-      run_uia scroll-until-contains "UpgradeU1seed" 12 2>/dev/null || true
+    if m0_journal_u1_seed_visible 2>/dev/null; then
+      log "M0 journal — seed U1 présent (timeline/QA testID), commit Notegatesmoke05 ignoré"
       return 0
     fi
   fi
   log "M0 journal — QA commit (gate internal) saveNote"
+  adb_timeout shell input keyevent 111 2>/dev/null || true
+  sleep 0.5
   open_deep_link "journal/index?qaJournalCommit=1&qaBody=${enc}"
-  sleep 6
+  sleep 8
   run_uia tap-testid tab-journal 15 2>/dev/null || true
   sleep 2
+  adb_timeout shell input keyevent 111 2>/dev/null || true
+  sleep 0.5
   if m0_journal_confirm_entry "$body"; then
     return 0
   fi
   log "M0 journal — repli QA commit deep link"
   open_deep_link "journal/index?qaJournalCommit=1&qaBody=${enc}"
-  sleep 8
+  sleep 10
   run_uia tap-testid tab-journal 15 2>/dev/null || true
   sleep 2
   m0_journal_confirm_entry "$body"

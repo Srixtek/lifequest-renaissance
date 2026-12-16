@@ -99,6 +99,10 @@ export function JournalTimeline({ events, testID = 'journal-timeline' }: Props) 
             key={e.id}
             style={styles.row}
             accessibilityRole="button"
+            testID={e.kind === 'note' && e.subtitle ? 'lifestyle-journal-timeline-note' : undefined}
+            accessibilityLabel={
+              e.kind === 'note' && e.subtitle ? `Note, ${e.subtitle}` : `${e.title}${e.subtitle ? `, ${e.subtitle}` : ''}`
+            }
             onPress={() => setOpenId(open ? null : e.id)}
           >
             <Text style={styles.time}>{formatTime(e.at)}</Text>

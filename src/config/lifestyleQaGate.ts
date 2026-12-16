@@ -36,8 +36,15 @@ export function stashQaJournalCommitBody(body: string): void {
   qaJournalCommitBody = t.length ? t : null;
 }
 
+export function peekQaJournalCommitBody(): string | null {
+  return qaJournalCommitBody;
+}
+
 export function takeQaJournalCommitBody(): string | null {
   const v = qaJournalCommitBody;
   qaJournalCommitBody = null;
   return v;
 }
+
+/** Corps de note seed GOAL U1 (smoke upgrade) — présence en base = gate M0 journal satisfaite. */
+export const QA_U1_JOURNAL_SEED_BODY = 'UpgradeU1seed';
