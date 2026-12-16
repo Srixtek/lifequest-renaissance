@@ -2,7 +2,7 @@
 
 **Branche:** `v1/lifestyle-05-masterpiece`  
 **PR:** [#95](https://github.com/Srixtek/lifequest-renaissance/pull/95)  
-**HEAD redemption (CI + smoke):** `27ed3b7` (M0 journal post-U1, wallet quiet, ktfmt — GOAL 1–10).
+**HEAD redemption (CI + smoke):** `cdbdea4` (U1 PRE/POST journal, Phase E harness — GOAL U1 + **1–10**).
 
 ## Livrables
 
@@ -12,7 +12,7 @@
 | B | ✅ | `internal/mission-lifestyle-05-redemption-integrity-report.md`, fixture `lifestyleRedemptionFixture.ts` |
 | C | ✅ (doc) | `docs/mission-lifestyle-05-art-direction-proposals.md` |
 | D | ✅ | Lumière atelier — voir § ci-dessous |
-| E | 🟡 partiel → harness étendu | Store @ **`27ed3b7`** : `comparatif-phase-a-d-27ed3b7.html` + **`comparatif-phase-e-27ed3b7.html`** · 8 onglets D + backup M0 · trackers/thèmes PNG au prochain smoke |
+| E | ✅ smoke CI (harness) | Store @ **`cdbdea4`** : `comparatif-phase-a-d-cdbdea4.html` + **`comparatif-phase-e-cdbdea4.html`** · 8× phase-d + 18× phase-e PNG |
 | F | ✅ | Jest + gates M0 inchangés ; tests `redemption-a/b/d/e` + M7 (**93** tests `v1-lifestyle-05`) |
 
 ## Phase D — Lumière atelier (implémenté)
@@ -53,11 +53,15 @@ Inclut : `redemption-a`, `redemption-b`, `redemption-d`, `m0-gate`, M2–M7.
 | Store comparatif | `comparatif-phase-a-d-<sha>.html` · **`comparatif-phase-e-<sha>.html`** (grille E + checklist) |
 | `qa/fixtures/lifestyle-redemption-gate.lqbackup` | Export Jest `EXPORT_LIFESTYLE_REDEMPTION_GATE=1` (gate M0 / grille 90j) |
 
-## CI @ `27ed3b7` (run 137)
+## CI @ `cdbdea4` (run [49814217774](https://github.com/Srixtek/lifequest-renaissance/actions/runs/49814217774))
 
-- **build-internal-apk** + **emulator-smoke** : ✅ (GOAL U1 + **M0 gate GOAL 6–10** — journal skip si `UpgradeU1seed` visible).
-- Artefact smoke : `android-internal-smoke-49681794040`.
-- Run 134 (`69969b5`) : smoke partiel sur artefact ; Phase E resynchronisée sur 137.
+- **build-internal-apk** + **emulator-smoke** : ✅ (GOAL U1 PRE M6-R + POST + **M0 gate GOAL 6–10** + Phase E).
+- Artefact smoke : `android-internal-smoke-49814217774`.
+- Sync Library : `node scripts/sync-masterpiece-redemption-store.mjs <artefacts> cdbdea4`.
+
+## CI historique @ `27ed3b7` (run 137)
+
+- Baseline antérieure (sans harness Phase E étendu) — comparatifs `27ed3b7` conservés en store.
 
 ## APK redemption vs GitHub Release
 
@@ -66,7 +70,7 @@ Inclut : `redemption-a`, `redemption-b`, `redemption-d`, `m0-gate`, M2–M7.
 | **APK QA (réf. CI)** | Dernier build smoke vert @ `69969b5` (run 134) — SHA APK `80c84269…` lorsque le job publish tournait encore. |
 | **GitHub Release** | **`d2da32c`** : `publish-internal-qa-release` **ne s’exécute plus** sur `v1/lifestyle-05-masterpiece` (build + smoke uniquement). |
 
-Consigne propriétaire : Library [`mission-lifestyle-05-no-release-until-screenshots.md`](/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/mission-lifestyle-05-no-release-until-screenshots.md). Pas de merge `main` sans OK captures (`comparatif-phase-a-d-27ed3b7.html`).
+Consigne propriétaire : Library [`mission-lifestyle-05-no-release-until-screenshots.md`](/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/mission-lifestyle-05-no-release-until-screenshots.md). Pas de merge `main` sans OK captures (`comparatif-phase-a-d-cdbdea4.html`).
 
 ## GOAL U1 / CI smoke
 
@@ -81,7 +85,7 @@ Détail : `internal/mission-lifestyle-05-redemption-integrity-report.md` (sectio
 
 ## Limitations restantes (Phase F)
 
-1. **Grille Phase E complète** : run smoke **137** (`27ed3b7`) antérieur au harness trackers/thèmes — Library synchronisée ; PNG `tracker-*` / `theme-*` au prochain CI vert.
+1. **Grille Phase E complète** : synchronisée @ **`cdbdea4`** (trackers/thèmes/settings) — valider visuellement ; WARN tap 2 thèmes en smoke.
 2. **Comparatifs « avant »** : partiels (5 écrans Phase A) ; trackers/thèmes = captures « après » + Jest sémantique 6 thèmes.
 3. **GOAL U1** : comportement voulu si APK précédent sans solde > 0.
 4. **DA** : Nocturne cabinet non implémenté.

@@ -4,8 +4,8 @@
 |--|--|
 | PR | [#95](https://github.com/Srixtek/lifequest-renaissance/pull/95) (non mergée) |
 | Branche | `v1/lifestyle-05-masterpiece` |
-| **CI référence** | HEAD **`27ed3b7`** · run [**137**](https://github.com/Srixtek/lifequest-renaissance/actions/runs/49681794040) ✅ (build + smoke, GOAL 1–10) · workflow sans publish (`d2da32c`) |
-| **Phase E captures** | Store `comparatif-phase-a-d-27ed3b7.html` — validation propriétaire requise |
+| **CI référence** | HEAD **`cdbdea4`** · run [**49814217774**](https://github.com/Srixtek/lifequest-renaissance/actions/runs/49814217774) ✅ (build + smoke, U1 + GOAL 1–10 + Phase E) |
+| **Phase E captures** | Store `comparatif-phase-a-d-cdbdea4.html` + `comparatif-phase-e-cdbdea4.html` — validation propriétaire requise |
 | **GitHub Release** | **Gelée** (`d2da32c` retire `v1/lifestyle-05-masterpiece` de `publish-internal-qa-release`) — Library `mission-lifestyle-05-no-release-until-screenshots.md` |
 | Audit détaillé | [`internal/mission-lifestyle-05-masterpiece-final-audit.md`](./mission-lifestyle-05-masterpiece-final-audit.md) |
 
