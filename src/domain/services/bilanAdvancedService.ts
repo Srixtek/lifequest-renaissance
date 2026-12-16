@@ -28,6 +28,14 @@ import {
 } from '../rules/bilanLogicalSession';
 import { datesInMonth, formatYearMonth, parseYearMonth } from '../rules/bilanCalendar';
 import type { BilanDayVisual, BilanMonthDay } from './bilanAnalyticsService';
+import {
+  resolveBilanRange,
+  previousBilanRange,
+  countActiveDaysBetween,
+  ledgerPeriodBreakdown,
+  countCompletedRoutinesBetween,
+  formatCountDelta,
+} from './bilanPeriodService';
 
 export type BilanViewTab = 'overview' | 'calendar' | 'category';
 
@@ -221,7 +229,7 @@ export function evolutionGramsFromMg(mg: number): number | null {
 export async function countPersonalQuestCompletionsInPeriod(db: Db, from: string, to: string): Promise<number> {
   const r = await db.getFirstAsync<{ c: number }>(
     `SELECT COUNT(*) AS c FROM personal_quest_history
-     WHERE substr(completed_at, 1, 10) >= ? AND substr(completed_at, 1, 10) <= ?`,
+     WHERE completed_at IS NOT NULL AND substr(completed_at, 1, 10) >= ? AND substr(completed_at, 1, 10) <= ?`,
     from,
     to,
   );
@@ -280,6 +288,81 @@ export async function getBilanOverview(
     { label: 'Record pornographie', value: pornRecord > 0 ? formatDuration(pornRecord) : '—' },
     { label: 'Record sans écran', value: screenBest != null ? `${screenBest} min` : '—' },
   ];
+}
+
+export interface BilanLifestyleOverviewLine extends BilanOverviewLine {
+  compareNote?: string;
+}
+
+/** Vue d’ensemble M5 : période, comparaison N-1, étoiles depuis le registre. */
+export async function getBilanLifestyleOverview(
+  db: Db,
+  period: BilanPeriod,
+  anchorDate: string,
+  opts: BilanOpts = {},
+): Promise<{ periodLabel: string; lines: BilanLifestyleOverviewLine[] }> {
+  const range = await resolveBilanRange(db, period, anchorDate, opts);
+  const prev = previousBilanRange(range);
+  const from = range.from;
+  const to = range.to;
+
+  const actions = await countRealActionProofsInPeriod(db, from, to);
+  const activeDays = await countActiveDaysBetween(db, from, to);
+  const ledger = await ledgerPeriodBreakdown(db, from, to);
+  const personalQuests = await countPersonalQuestCompletionsInPeriod(db, from, to);
+  const boardQuests = await countQuestsClaimedInPeriod(db, from, to);
+  const routines = await countCompletedRoutinesBetween(db, from, to);
+
+  let prevActions = 0;
+  let prevActive = 0;
+  let prevStarsNet = 0;
+  let prevRoutines = 0;
+  if (prev) {
+    prevActions = await countRealActionProofsInPeriod(db, prev.from, prev.to);
+    prevActive = await countActiveDaysBetween(db, prev.from, prev.to);
+    prevStarsNet = (await ledgerPeriodBreakdown(db, prev.from, prev.to)).net;
+    prevRoutines = await countCompletedRoutinesBetween(db, prev.from, prev.to);
+  }
+
+  const starsLine =
+    ledger.net !== 0
+      ? `★ ${ledger.net} (actions ${ledger.fromActivities}${
+          ledger.fromAchievements > 0 ? ` · succès ${ledger.fromAchievements}` : ''
+        }${ledger.corrections < 0 ? ` · corrections ${ledger.corrections}` : ''})`
+      : ledger.fromActivities === 0 && ledger.fromAchievements === 0
+        ? 'Aucune étoile sur la période'
+        : '0';
+
+  const objectivesDone = personalQuests + boardQuests;
+
+  const lines: BilanLifestyleOverviewLine[] = [
+    {
+      label: 'Activités enregistrées',
+      value: actions > 0 ? String(actions) : actions === 0 && prevActions === 0 ? 'Aucune' : '0',
+      compareNote: formatCountDelta(actions, prevActions) ?? undefined,
+    },
+    {
+      label: 'Jours actifs',
+      value: activeDays > 0 ? String(activeDays) : activeDays === 0 ? 'Aucun jour actif' : '0',
+      compareNote: formatCountDelta(activeDays, prevActive) ?? undefined,
+    },
+    {
+      label: 'Étoiles (registre)',
+      value: starsLine,
+      compareNote: formatCountDelta(ledger.net, prevStarsNet) ?? undefined,
+    },
+    {
+      label: 'Objectifs accomplis',
+      value: objectivesDone > 0 ? String(objectivesDone) : '—',
+    },
+    {
+      label: 'Routines terminées',
+      value: routines > 0 ? String(routines) : routines === 0 ? 'Aucune' : '0',
+      compareNote: formatCountDelta(routines, prevRoutines) ?? undefined,
+    },
+  ];
+
+  return { periodLabel: range.label, lines };
 }
 
 export async function getBilanRecords(

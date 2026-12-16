@@ -32,6 +32,8 @@ import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 import { notifyRealActionReward } from '../domain/services/rewardNotificationBridge';
 import { TrackerMonthCalendarSection, diversMonthVisuals } from './TrackerMonthCalendarSection';
 import { TrackerDayDetailBlock } from './TrackerDayDetailBlock';
+import { TrackerHero, TrackerPrimaryAction, TrackerProgressSummary } from './masterpiece/trackers';
+import { Sparkles } from 'lucide-react-native';
 
 function formatWhen(iso: string, timeZone?: string): string {
   const d = new Date(iso);
@@ -374,31 +376,73 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
 
   return (
     <View>
-      <FantasyPanel accent>
-        <Text style={styles.kicker}>Petites activités</Text>
-        <Body muted>Deux idées par jour — facultatif.</Body>
-        {msg ? <Text style={styles.msg}>{msg}</Text> : null}
-        <View style={{ marginTop: spacing.sm, gap: spacing.xs }}>
-          <Button
-            label="Choisir une activité"
-            variant="secondary"
-            onPress={() => setCatalogOpen((v) => !v)}
-            disabled={busy}
+      {LIFESTYLE_PRODUCT ? (
+        <TrackerHero
+          testID="habit-tracker-divers-experience"
+          kicker="Divers"
+          icon={Sparkles}
+          subtitle="Catalogue personnel · favoris et activités récentes"
+        >
+          <TrackerProgressSummary
+            testID="habit-tracker-divers-metrics"
+            metrics={[
+              { id: 'today', label: "Aujourd'hui", value: String(dash.todayCompletions.length) },
+              { id: 'ideas', label: 'Idées du jour', value: String(dash.suggestions.length) },
+              { id: 'recent', label: 'Historique', value: String(dash.recentHistory.length) },
+            ]}
           />
-          <Button
-            label="Nouvelle activité"
-            variant="ghost"
-            compact
-            onPress={() => {
-              setCatalogOpen(true);
-              setCustomOtherLabel('');
-              setCatalogQuery('');
-              setCatalogTheme(null);
-            }}
-            disabled={busy}
+          <TrackerPrimaryAction
+            testID="habit-tracker-divers-actions"
+            actions={[
+              {
+                id: 'pick',
+                label: 'Choisir une activité',
+                onPress: () => setCatalogOpen(true),
+                disabled: busy,
+              },
+              {
+                id: 'new',
+                label: 'Nouvelle activité',
+                variant: 'secondary',
+                onPress: () => {
+                  setCatalogOpen(true);
+                  setCustomOtherLabel('');
+                  setCatalogQuery('');
+                  setCatalogTheme(null);
+                },
+                disabled: busy,
+              },
+            ]}
           />
-        </View>
-      </FantasyPanel>
+          {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+        </TrackerHero>
+      ) : (
+        <FantasyPanel accent>
+          <Text style={styles.kicker}>Petites activités</Text>
+          <Body muted>Deux idées par jour — facultatif.</Body>
+          {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+          <View style={{ marginTop: spacing.sm, gap: spacing.xs }}>
+            <Button
+              label="Choisir une activité"
+              variant="secondary"
+              onPress={() => setCatalogOpen((v) => !v)}
+              disabled={busy}
+            />
+            <Button
+              label="Nouvelle activité"
+              variant="ghost"
+              compact
+              onPress={() => {
+                setCatalogOpen(true);
+                setCustomOtherLabel('');
+                setCatalogQuery('');
+                setCatalogTheme(null);
+              }}
+              disabled={busy}
+            />
+          </View>
+        </FantasyPanel>
+      )}
 
       {catalogOpen ? (
         <FantasyPanel>

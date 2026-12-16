@@ -402,14 +402,25 @@ export async function acceptDailyQuest(db: Db, offerId: string, opts: DailyOpts 
     await renewableQuestRepo.insertOffered(tx, instanceId, template.id, template.category, template.rewardGold, at);
     const progressJson = JSON.stringify({ dailyOfferId: offer.id, dailyParams: offer.params });
     if (!(await renewableQuestRepo.markActive(tx, instanceId, at, progressJson, null))) {
-      throw new Error('Activation de la mission impossible.');
+      result = {
+        ok: false,
+        message: 'Activation de la mission impossible. Réessaie dans un instant.',
+      };
+      return;
     }
-    await tx.runAsync(
+    const linked = await tx.runAsync(
       `UPDATE daily_quest_offers SET state = 'accepted', instance_id = ?, updated_at = ? WHERE id = ? AND state = 'offered'`,
       instanceId,
       at,
       offer.id,
     );
+    if (linked.changes !== 1) {
+      result = {
+        ok: false,
+        message: 'Cette offre n\'est plus disponible (déjà acceptée ou remplacée).',
+      };
+      return;
+    }
     result = {
       ok: true,
       message: `« ${template.title} » acceptée : l'action compte à partir de maintenant.`,

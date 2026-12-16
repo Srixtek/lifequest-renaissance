@@ -31,6 +31,9 @@ import { TrackerMonthCalendarSection, screenFreeMonthVisuals } from './TrackerMo
 import { TrackerDayDetailBlock } from './TrackerDayDetailBlock';
 import { historicScreenFreeMilestones } from '@/src/domain/services/trackerDayDetailService';
 import { ScreenFreeMilestoneBar } from './ScreenFreeMilestoneBar';
+import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
+import { TrackerHero, TrackerPrimaryAction, TrackerTimerRing } from './masterpiece/trackers';
+import { MonitorOff } from 'lucide-react-native';
 
 function formatMilestone(min: number): string {
   if (min >= 60) {
@@ -208,8 +211,84 @@ export function ScreenFreeTracker() {
     [tz, dayStartHour],
   );
 
+  const ringProgress =
+    running && targetSec != null && targetSec > 0 ? progressTowardTarget(elapsedSec, targetSec) : 0;
+
   return (
     <View>
+      {LIFESTYLE_PRODUCT ? (
+        <TrackerHero
+          testID="habit-tracker-sans_ecran-experience"
+          kicker="Sans écran"
+          icon={MonitorOff}
+          subtitle={`Record validé : ${recordMin} min · pas de contrôle système Android`}
+        >
+          {running ? (
+            <>
+              <TrackerTimerRing
+                testID="habit-tracker-sans_ecran-timer"
+                timerLabel={formatChallengeHms(elapsedSec)}
+                progress={ringProgress ?? 0}
+                caption="Session en cours"
+              />
+              {isFreeRun ? (
+                <ScreenFreeMilestoneBar elapsedSec={elapsedSec} />
+              ) : progress != null ? (
+                <ProgressBar progress={progress} label={`Objectif · ${Math.round((targetSec ?? 0) / 60)} min`} />
+              ) : null}
+              {!closePending ? (
+                <View style={styles.row}>
+                  <Button label="Terminer" variant="secondary" disabled={busy} onPress={() => setClosePending(true)} />
+                </View>
+              ) : (
+                <View style={styles.row}>
+                  <Button label="Respecté" disabled={busy} onPress={() => void close(true)} />
+                  <Button label="Interrompu" variant="ghost" disabled={busy} onPress={() => void close(false)} />
+                  <SecondaryLink label="Annuler" onPress={() => setClosePending(false)} />
+                </View>
+              )}
+            </>
+          ) : (
+            <>
+              <TrackerPrimaryAction
+                testID="habit-tracker-sans_ecran-actions"
+                actions={[
+                  { id: 'free', label: 'Chrono libre', onPress: () => void startFree(), disabled: busy },
+                  {
+                    id: 'goal',
+                    label: `Défi ${targetMin} min`,
+                    variant: 'secondary',
+                    onPress: () => void startWithGoal(),
+                    disabled: busy,
+                  },
+                ]}
+              />
+              <CollapsibleSection title="Défi avec objectif (optionnel)" open={goalOpen} onOpenChange={setGoalOpen}>
+                <View style={styles.row}>
+                  {SCREEN_TARGET_MINUTES.map((m) => (
+                    <Chip
+                      key={m}
+                      label={`${m} min`}
+                      selected={targetMin === m && !customMin.trim()}
+                      onPress={() => {
+                        setTargetMin(m);
+                        setCustomMin('');
+                      }}
+                    />
+                  ))}
+                </View>
+                <Field
+                  value={customMin}
+                  onChangeText={setCustomMin}
+                  keyboardType="decimal-pad"
+                  placeholder="Autre durée (minutes)"
+                />
+              </CollapsibleSection>
+            </>
+          )}
+          {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+        </TrackerHero>
+      ) : (
       <ChronoPanelShell
         title="Chrono sans écran"
         intro={`Démarre un chrono libre ou un défi avec objectif. Succès enregistré à partir de ${SCREEN_SESSION_MIN_SEC / 60} min.`}
@@ -265,6 +344,7 @@ export function ScreenFreeTracker() {
           </View>
         )}
       </ChronoPanelShell>
+      )}
 
       <FantasyPanel>
         <Text style={styles.historicTitle}>Succès validés (historique)</Text>

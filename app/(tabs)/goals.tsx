@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Pressable, View, Text, StyleSheet } from 'react-native';
 import { Body, Button, Chip, Field, TabScrollView } from '@/src/design-system/ui';
 import { CollapsibleSection } from '@/src/design-system/CollapsibleSection';
@@ -37,6 +37,11 @@ import {
 import { HELP_LINES, HEALTH_GUARDRAIL } from '@/src/data/content/helpLines';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
+import { MasterpieceHabitsHub } from '@/src/design-system/masterpiece/MasterpieceHabitsHub';
+import { MasterpieceCard } from '@/src/design-system/masterpiece/MasterpieceCard';
+import { MasterpieceListRowContent } from '@/src/design-system/masterpiece/MasterpieceListRow';
+import { MasterpieceField } from '@/src/design-system/masterpiece/MasterpieceField';
+import { MasterpieceTrackerShell } from '@/src/design-system/masterpiece/MasterpieceTrackerShell';
 import { challengeTypeForTemplate } from '@/src/domain/models/challengeSession';
 import { presentHabitCard } from '@/src/domain/content/habitPresentation';
 import { VapeTracker } from '@/src/design-system/VapeTracker';
@@ -47,6 +52,7 @@ import { ProchesTracker } from '@/src/design-system/ProchesTracker';
 import { DiversTracker } from '@/src/design-system/DiversTracker';
 import { ScreenFreeTracker } from '@/src/design-system/ScreenFreeTracker';
 import { PersonnelCategoryIntro } from '@/src/design-system/PersonnelCategoryIntro';
+import { CustomHabitForm } from '@/src/design-system/CustomHabitForm';
 import { CategoryHeader } from '@/src/design-system/CategoryHeader';
 import { HabitCategoryIcon } from '@/src/design-system/HabitCategoryIcon';
 import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
@@ -151,6 +157,8 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
     habitCategory?: string | string[];
     category?: string | string[];
     mode?: string | string[];
+    action?: string | string[];
+    activityId?: string | string[];
   }>();
   const paramInstanceId = useMemo(() => {
     const raw = params.instanceId;
@@ -163,6 +171,16 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
     if (!id) return null;
     return HABIT_CATEGORY_BY_ID[id as HabitCategoryId] ? (id as HabitCategoryId) : null;
   }, [params.habitCategory, params.category]);
+  const paramAction = useMemo(() => {
+    const raw = params.action;
+    const a = Array.isArray(raw) ? raw[0] : raw;
+    if (a === 'call' || a === 'session' || a === 'pick' || a === 'zero_day' || a === 'quick_call') return a === 'quick_call' ? 'call' : a;
+    return null;
+  }, [params.action]);
+  const paramActivityId = useMemo(() => {
+    const raw = params.activityId;
+    return Array.isArray(raw) ? raw[0] : raw;
+  }, [params.activityId]);
   const [visualHighlightId, setVisualHighlightId] = useState<string | null>(null);
   const [otherQuestsOpen, setOtherQuestsOpen] = useState(false);
   const scrollRef = useRef<{ scrollTo: (options: { y: number; animated?: boolean }) => void } | null>(null);
@@ -207,11 +225,33 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
 
   const goalsByCategory = useMemo(() => groupGoalsByCategory(activeGoals), [activeGoals]);
 
+  const habitCategoryProgress = useMemo(() => {
+    const out: Partial<Record<HabitCategoryId, { done: number; total: number }>> = {};
+    for (const c of DAILY_HABIT_NAV_CATEGORIES) {
+      const list = goalsByCategory[c.id] ?? [];
+      let done = 0;
+      for (const g of list) {
+        const st = todayTracking[g.id]?.status;
+        if (st === 'success' || st === 'partial') done += 1;
+      }
+      out[c.id] = { done, total: list.length };
+    }
+    return out;
+  }, [goalsByCategory, todayTracking]);
+
   useFocusEffect(
     useCallback(() => {
       if (paramHabitCategory) {
         setMode('habitudes');
         setCategoryId(paramHabitCategory);
+        if (paramAction === 'call' || paramAction === 'session' || paramAction === 'pick') {
+          setActivityIntent({
+            target: paramHabitCategory as ActivityIntent['target'],
+            action: paramAction,
+            activityId: paramActivityId,
+            nonce: Date.now(),
+          });
+        }
         return undefined;
       }
       if (paramInstanceId) {
@@ -223,7 +263,7 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
         return () => clearTimeout(t);
       }
       return undefined;
-    }, [paramInstanceId, paramHabitCategory]),
+    }, [paramInstanceId, paramHabitCategory, paramAction, paramActivityId]),
   );
 
   const [activityIntent, setActivityIntent] = useState<ActivityIntent | null>(null);
@@ -540,6 +580,19 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
         ? challengeGoals
         : categoryTrackGoals;
 
+  const wrapLifestyleTracker = (node: ReactNode) => {
+    if (!LIFESTYLE_PRODUCT || !categoryDef) return node;
+    return (
+      <MasterpieceTrackerShell
+        title={categoryDef.label}
+        categoryId={categoryDef.id}
+        accentColor={categoryDef.color}
+      >
+        {node}
+      </MasterpieceTrackerShell>
+    );
+  };
+
   const categoryHeader =
     inCategory && categoryDef ? (
       <CategoryHeader
@@ -561,17 +614,39 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
     );
 
   return (
-    <TabScrollView scrollRef={scrollRef} header={scrollHeader}>
+    <TabScrollView
+      scrollRef={scrollRef}
+      header={scrollHeader}
+      scrollTestID={
+        LIFESTYLE_PRODUCT && mode === 'habitudes' && !inCategory ? 'habit-hub-scroll' : undefined
+      }
+    >
         {inCategory && categoryDef ? (
           <>
-            {categoryId === 'vape' ? <VapeTracker abstinenceMode={vapeAbstinenceMode} /> : null}
-            {categoryId === 'alcool' ? <AlcoholTracker /> : null}
-            {categoryId === 'sport' ? <SportTracker intent={activityIntent?.target === 'sport' ? activityIntent : null} /> : null}
-            {categoryId === 'proches' ? <ProchesTracker intent={activityIntent?.target === 'proches' ? activityIntent : null} /> : null}
-            {categoryId === 'sans_ecran' ? <ScreenFreeTracker /> : null}
-            {categoryId === 'porn' ? <PornTracker abstinenceMode={pornAbstinenceMode} /> : null}
+            {categoryId === 'vape'
+              ? wrapLifestyleTracker(<VapeTracker abstinenceMode={vapeAbstinenceMode} />)
+              : null}
+            {categoryId === 'alcool' ? wrapLifestyleTracker(<AlcoholTracker />) : null}
+            {categoryId === 'sport'
+              ? wrapLifestyleTracker(
+                  <SportTracker intent={activityIntent?.target === 'sport' ? activityIntent : null} />,
+                )
+              : null}
+            {categoryId === 'proches'
+              ? wrapLifestyleTracker(
+                  <ProchesTracker intent={activityIntent?.target === 'proches' ? activityIntent : null} />,
+                )
+              : null}
+            {categoryId === 'sans_ecran' ? wrapLifestyleTracker(<ScreenFreeTracker />) : null}
+            {categoryId === 'porn'
+              ? wrapLifestyleTracker(<PornTracker abstinenceMode={pornAbstinenceMode} />)
+              : null}
             {categoryId === 'personnel' ? <PersonnelCategoryIntro /> : null}
-            {categoryId === 'divers' ? <DiversTracker intent={activityIntent?.target === 'divers' ? activityIntent : null} /> : null}
+            {categoryId === 'divers'
+              ? wrapLifestyleTracker(
+                  <DiversTracker intent={activityIntent?.target === 'divers' ? activityIntent : null} />,
+                )
+              : null}
           </>
         ) : !fixedMode ? (
           <View style={styles.topRow}>
@@ -585,6 +660,22 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
         {flash ? <Text style={styles.flash}>{flash}</Text> : null}
 
         {(fixedMode === undefined || fixedMode === 'habitudes') && mode === 'habitudes' && !inCategory ? (
+          LIFESTYLE_PRODUCT ? (
+            <>
+            <MasterpieceHabitsHub
+              categories={DAILY_HABIT_NAV_CATEGORIES}
+              goalsByCategory={goalsByCategory}
+              activeCountLabel={activeCountLabel}
+              categoryProgress={habitCategoryProgress}
+              onSelect={(id) => setCategoryId(id)}
+            />
+            <MasterpieceCard>
+              <Text style={styles.screenTitle}>Habitude personnalisée</Text>
+              <Body muted>Création directe — rangée dans la catégorie choisie (pas seulement Paramètres).</Body>
+              <CustomHabitForm onCreated={refresh} />
+            </MasterpieceCard>
+            </>
+          ) : (
           <View style={styles.grid}>
             {DAILY_HABIT_NAV_CATEGORIES.map((c) => {
               const count = goalsByCategory[c.id].length;
@@ -629,6 +720,7 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
               </Pressable>
             ) : null}
           </View>
+          )
         ) : null}
 
         {(fixedMode === undefined || fixedMode === 'habitudes') && mode === 'habitudes' && !inCategory ? (
@@ -692,7 +784,7 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
             hint={
               chronoDefisOpen && !inCategory
                 ? 'Active une habitude avec défi (ex. vape) depuis Habitudes.'
-                : 'Ajoute un modèle guidé depuis l\'écran Habitudes, ou crée la tienne dans Paramètres.'
+                : 'Ajoute un modèle guidé ci-dessous, ou crée une habitude personnalisée sur cet écran.'
             }
           />
         ) : null}
@@ -738,10 +830,18 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
 
           const showTrackControls = mode === 'habitudes' && (inCategory || !chronoDefisOpen);
           const showChallengeCtas = mode === 'habitudes' && chronoDefisOpen && !inCategory;
+          const masterpieceHabitRow =
+            LIFESTYLE_PRODUCT && mode === 'habitudes' && inCategory && categoryDef;
+          const habitSubtitle = [
+            statusLabel,
+            presentation.objectiveLine,
+            presentation.todayValueLabel ? `Aujourd'hui : ${presentation.todayValueLabel}` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ');
 
-          return (
+          const questCard = (
             <QuestCard
-              key={g.id}
               title={displayTitle}
               category={tpl?.category}
               status={status}
@@ -749,6 +849,8 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
               targetLabel={presentation.objectiveLine}
               valueLabel={presentation.todayValueLabel}
               progress={progress}
+              showHeader={!masterpieceHabitRow}
+              embedded={!!masterpieceHabitRow}
             >
               {showChallengeCtas && g.templateId === 'vape_sessions' ? (
                 <Button
@@ -788,13 +890,23 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
 
               {g.status !== 'paused' && numeric && !presentation.suppressNumericLog ? (
                 <>
-                  <Field
-                    value={initialDraft}
-                    onChangeText={(t) => setDraftValues((d) => ({ ...d, [g.id]: t }))}
-                    placeholder={presentation.inputPlaceholder}
-                    keyboardType="decimal-pad"
-                    accessibilityLabel={presentation.inputAccessibilityLabel}
-                  />
+                  {LIFESTYLE_PRODUCT ? (
+                    <MasterpieceField
+                      value={initialDraft}
+                      onChangeText={(t) => setDraftValues((d) => ({ ...d, [g.id]: t }))}
+                      placeholder={presentation.inputPlaceholder}
+                      keyboardType="decimal-pad"
+                      accessibilityLabel={presentation.inputAccessibilityLabel}
+                    />
+                  ) : (
+                    <Field
+                      value={initialDraft}
+                      onChangeText={(t) => setDraftValues((d) => ({ ...d, [g.id]: t }))}
+                      placeholder={presentation.inputPlaceholder}
+                      keyboardType="decimal-pad"
+                      accessibilityLabel={presentation.inputAccessibilityLabel}
+                    />
+                  )}
                   <Button
                     label={presentation.primaryLogLabel}
                     onPress={() => saveNumeric(g)}
@@ -900,6 +1012,26 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
                 </>
               )}
             </QuestCard>
+          );
+
+          if (masterpieceHabitRow) {
+            return (
+              <MasterpieceCard key={g.id}>
+                <MasterpieceListRowContent
+                  title={displayTitle}
+                  subtitle={habitSubtitle}
+                  accentColor={categoryDef.color}
+                  leading={<HabitCategoryIcon categoryId={categoryDef.id} size={28} color={categoryDef.color} />}
+                />
+                {questCard}
+              </MasterpieceCard>
+            );
+          }
+
+          return (
+            <View key={g.id}>
+              {questCard}
+            </View>
           );
         })}
 

@@ -13,6 +13,7 @@ on:
       - v1/lifestyle-04-r2
       - v1/lifestyle-04-r3
       - v1/lifestyle-04-r4
+      - v1/lifestyle-05-masterpiece
     paths-ignore:
       - 'internal/**'
   workflow_dispatch:
@@ -26,8 +27,9 @@ env:
   EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
   INTERNAL_QA_PACKAGE: lifequest.renaissance.internalqa
   INTERNAL_QA_APP_NAME: LifeQuest Internal QA
-  INTERNAL_QA_VERSION_CODE_LIFESTYLE: '1114'
-  INTERNAL_QA_VERSION_NAME_LIFESTYLE: 0.2.0-lifestyle.4-r4-qa
+  INTERNAL_QA_VERSION_CODE_LIFESTYLE: '1123'
+  INTERNAL_QA_VERSION_NAME_LIFESTYLE: 0.2.0-lifestyle.5-masterpiece-final-qa
+  INTERNAL_PRIOR_APK_URL: https://github.com/Srixtek/lifequest-renaissance/releases/download/v0.2.0-lifestyle.5-masterpiece-m6-r-qa/lifequest-internalqa-v0.2.0-lifestyle.5-masterpiece-m6-r-qa.apk
   INTERNAL_QA_VERSION_CODE_11F: '1106'
   INTERNAL_QA_VERSION_NAME_11F: 0.2.0-11f-qa
   ANDROID_INTERNAL_PACKAGE: lifequest.renaissance.internalqa
@@ -120,6 +122,20 @@ jobs:
         env:
           JEST_LIFESTYLE_PRODUCT: '1'
 
+      - name: Lifestyle 05 MASTERPIECE tests
+        if: github.ref_name == 'v1/lifestyle-05-masterpiece'
+        run: npm test -- --ci --testPathPatterns=v1-lifestyle-05
+        env:
+          JEST_LIFESTYLE_PRODUCT: '1'
+          EXPO_PUBLIC_LIFESTYLE_QA_RESTORE: '1'
+          EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
+
+      - name: Lifestyle 05 gate M0 bloquant (Jest)
+        if: github.ref_name == 'v1/lifestyle-05-masterpiece'
+        run: npm test -- --ci --testPathPatterns=v1-lifestyle-05-m0-gate
+        env:
+          JEST_LIFESTYLE_PRODUCT: '1'
+
       - name: Apply internal QA overlay (ephemeral, not committed)
         run: |
           node <<'NODE'
@@ -140,7 +156,8 @@ jobs:
             ref === 'v1/lifestyle-04-r' ||
             ref === 'v1/lifestyle-04-r2' ||
             ref === 'v1/lifestyle-04-r3' ||
-            ref === 'v1/lifestyle-04-r4';
+            ref === 'v1/lifestyle-04-r4' ||
+            ref === 'v1/lifestyle-05-masterpiece';
           const versionName = lifestyle
             ? (process.env.INTERNAL_QA_VERSION_NAME_LIFESTYLE || '0.2.0-lifestyle.1-qa')
             : (process.env.INTERNAL_QA_VERSION_NAME_11F || '0.2.0-11f-qa');
@@ -163,14 +180,30 @@ jobs:
           INTERNAL_QA_PACKAGE: ${{ env.INTERNAL_QA_PACKAGE }}
           INTERNAL_QA_VERSION_CODE: ${{ env.INTERNAL_QA_VERSION_CODE }}
 
+      - name: Cache Kotlin Gradle plugin (Maven local)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.m2/repository/org/jetbrains/kotlin
+            ~/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin
+          key: kotlin-gradle-m2-2.2.0-r3-${{ hashFiles('package-lock.json', 'scripts/prepare-rn-gradle-ci.sh', 'scripts/ci-gradle-init.gradle') }}
+          restore-keys: |
+            kotlin-gradle-m2-2.2.0-r3-
+            kotlin-gradle-m2-2.2.0-r2-
+            kotlin-gradle-m2-2.2.0-
+
       - name: Prepare React Native Gradle toolchain
         run: bash scripts/prepare-rn-gradle-ci.sh
+        env:
+          GRADLE_SKIP_COMPOSITE_WARMUP: '0'
+          GRADLE_REQUIRE_KOTLIN_PREFETCH: '1'
 
       - name: Build internal QA APK (debug signing)
         run: npm run build:apk
         env:
           EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
           EXPO_PUBLIC_LIFESTYLE_PRODUCT: '1'
+          EXPO_PUBLIC_LIFESTYLE_QA_RESTORE: '1'
 
       - name: Verify APK package
         run: |
@@ -265,6 +298,16 @@ jobs:
           test -s "$APK"
           ls -la "$APK"
 
+      - name: Download prior M6-R APK (upgrade test)
+        if: github.ref == 'refs/heads/v1/lifestyle-05-masterpiece'
+        run: |
+          set -euo pipefail
+          mkdir -p android-internal-artifacts
+          curl -fsSL -o android-internal-artifacts/prior-m6r.apk "${INTERNAL_PRIOR_APK_URL}"
+          ls -la android-internal-artifacts/prior-m6r.apk
+        env:
+          INTERNAL_PRIOR_APK_URL: ${{ env.INTERNAL_PRIOR_APK_URL }}
+
       - name: Install emulator host libraries (Ubuntu 24.04)
         run: |
           set -euo pipefail
@@ -289,6 +332,7 @@ jobs:
       - name: Emulator smoke (synthetic DB on install)
         env:
           QT_QPA_PLATFORM: offscreen
+          ANDROID_INTERNAL_PRIOR_APK: ${{ github.ref == 'refs/heads/v1/lifestyle-05-masterpiece' && 'android-internal-artifacts/prior-m6r.apk' || '' }}
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 30
@@ -319,6 +363,7 @@ jobs:
 
   publish-internal-qa-release:
     needs: [build-internal-apk, emulator-smoke]
+    # PR #95 / redemption : pas de gh release tant que le propriétaire n'a pas validé les captures refonte.
     if: github.ref == 'refs/heads/v1/lifestyle-01' || github.ref == 'refs/heads/v1/lifestyle-02' || github.ref == 'refs/heads/v1/lifestyle-03' || github.ref == 'refs/heads/v1/lifestyle-04' || github.ref == 'refs/heads/v1/lifestyle-04-r' || github.ref == 'refs/heads/v1/lifestyle-04-r2' || github.ref == 'refs/heads/v1/lifestyle-04-r3' || github.ref == 'refs/heads/v1/lifestyle-04-r4'
     runs-on: ubuntu-24.04
     permissions:
@@ -365,7 +410,7 @@ jobs:
           APK_NAME="lifequest-internalqa-v${INTERNAL_QA_VERSION_NAME}.apk"
           NOTES="$(mktemp)"
           {
-            echo "Checkpoint **LIFESTYLE 04-R4** — \`${INTERNAL_QA_VERSION_NAME}\`."
+            echo "Checkpoint **LIFESTYLE 05 MASTERPIECE — jalon M5 Bilan & succès** — \`${INTERNAL_QA_VERSION_NAME}\`."
             echo ""
             echo "| Champ | Valeur |"
             echo "|-------|--------|"
@@ -374,6 +419,15 @@ jobs:
             echo "| versionCode | **${INTERNAL_QA_VERSION_CODE}** |"
             echo "| Signing | Release QA debug |"
             echo "| SQLite | \`lifequest-internal-qa.db\` + seed synthétique |"
+            echo ""
+            echo "### Nouveau (M5)"
+            echo "- Intégrité **journalProjection** (étoiles uniques, activités tracker)."
+            echo "- Moteur succès : métrique \`points_total\` hors récompenses de paliers ; récompenses stables par id."
+            echo "- Tests M5 (100→110 claim, pas de boucle points)."
+            echo "- Hérite M4 Journal, M3 trackers, M0 gate **GOAL 1–10**."
+            echo ""
+            echo "### Suite (M6+)"
+            echo "- Refonte objectifs / routines (M6-R)."
             echo ""
             echo "SHA-256:"
             echo '```'

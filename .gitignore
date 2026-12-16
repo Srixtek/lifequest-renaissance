@@ -67,6 +67,7 @@ gradle.properties.local
 *.sqlite
 *.sqlite3
 *.lqbackup
+!qa/fixtures/lifestyle-redemption-gate.lqbackup
 **/user-backups/
 **/backups/
 *.backup

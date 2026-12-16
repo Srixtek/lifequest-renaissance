@@ -135,6 +135,21 @@ export async function replaceSteps(db: Conn, routineId: string, steps: Lifestyle
   }
 }
 
+export async function getRunById(db: Conn, runId: string) {
+  const r = await db.getFirstAsync<Record<string, unknown>>(`SELECT * FROM lifestyle_routine_runs WHERE id = ?`, runId);
+  if (!r) return null;
+  return {
+    id: String(r.id),
+    routineId: String(r.routine_id),
+    localDate: String(r.local_date),
+    status: String(r.status) as RoutineRunStatus,
+    startedAt: r.started_at != null ? String(r.started_at) : null,
+    completedAt: r.completed_at != null ? String(r.completed_at) : null,
+    createdAt: String(r.created_at),
+    updatedAt: String(r.updated_at),
+  };
+}
+
 export async function getRunForDate(db: Conn, routineId: string, localDate: string) {
   const r = await db.getFirstAsync<Record<string, unknown>>(
     `SELECT * FROM lifestyle_routine_runs WHERE routine_id = ? AND local_date = ?`,

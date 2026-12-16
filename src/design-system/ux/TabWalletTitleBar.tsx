@@ -48,43 +48,53 @@ export function TabLifestyleTitleBar({ title, leading }: Props) {
     trophy: { ...typography.caption, color: colors.ink, fontWeight: '700' },
   }));
 
+  const inCategory = leading != null;
+
   return (
     <View style={styles.wrap} testID="tab-lifestyle-title-bar">
-      <View style={styles.row}>
+      <View style={[styles.row, inCategory && { flexWrap: 'wrap' }]}>
         {leading}
         {typeof title === 'string' ? (
           <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
             {title}
           </Text>
         ) : (
-          <View style={[styles.title, { flexDirection: 'row', alignItems: 'center', minWidth: 80 }]} accessibilityRole="header">
+          <View style={[styles.title, { flexDirection: 'row', alignItems: 'center', minWidth: 0, flex: 1 }]} accessibilityRole="header">
             {title}
           </View>
         )}
-        <Pressable
-          style={styles.chip}
-          accessibilityRole="button"
-          accessibilityLabel="Succès"
-          onPress={() => router.push('/achievements/lifestyle')}
-        >
-          <Text style={styles.trophy}>🏆</Text>
-        </Pressable>
-        <Pressable
-          style={styles.chip}
-          accessibilityRole="button"
-          accessibilityLabel={`Points motivation ${points}`}
-          onPress={() => router.push('/points/history')}
-        >
-          <Text style={styles.points}>★ {points}</Text>
-        </Pressable>
-        <Pressable
-          style={styles.chip}
-          accessibilityRole="button"
-          accessibilityLabel="Paramètres"
-          onPress={() => router.push('/settings')}
-        >
-          <Text style={styles.trophy}>⚙</Text>
-        </Pressable>
+        {inCategory ? null : (
+          <>
+            <Pressable
+              style={styles.chip}
+              accessibilityRole="button"
+              accessibilityLabel="Succès"
+              onPress={() => router.push('/achievements/lifestyle')}
+            >
+              <Text style={styles.trophy}>🏆</Text>
+            </Pressable>
+            <Pressable
+              style={styles.chip}
+              accessibilityRole="button"
+              accessibilityLabel={`Points motivation ${points}`}
+              testID="lifestyle-points-total"
+              onPress={() => router.push('/points/history')}
+            >
+              <Text style={styles.points} testID="lifestyle-points-total-text">
+                ★ {points}
+              </Text>
+            </Pressable>
+            <Pressable
+              style={styles.chip}
+              accessibilityRole="button"
+              accessibilityLabel="Paramètres"
+              testID="lifestyle-settings-gear"
+              onPress={() => router.push('/settings')}
+            >
+              <Text style={styles.trophy}>⚙</Text>
+            </Pressable>
+          </>
+        )}
       </View>
     </View>
   );

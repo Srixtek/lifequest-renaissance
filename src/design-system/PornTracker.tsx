@@ -25,8 +25,10 @@ import {
 import { formatChallengeHms } from '../domain/rules/challengeDuration';
 import {
   claimOfferTexts,
+  compactTierTimeline,
   formatDuration,
   safeElapsedSec,
+  stepLabel,
   stepsReachedForPolicy,
   PORN_STEP_GOLD,
 } from '../domain/rules/pornMain';
@@ -39,7 +41,13 @@ import { TrackerDayDetailBlock } from './TrackerDayDetailBlock';
 import { PornLongRecordRail } from './PornLongRecordRail';
 import { pornLongRecordRailNodes } from '../domain/rules/pornLongRecord';
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
-
+import { AbstinenceTrackerExperience } from './masterpiece/trackers';
+import {
+  chipsToFallbackRail,
+  milestoneRailNodes,
+  milestoneRailNodesFromClaimedSteps,
+  type MilestoneRailNode,
+} from '../domain/rules/abstinenceMilestone';
 function formatWhen(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
@@ -394,10 +402,86 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
   const activeClaim = dash.claims.find((c) => c.sessionActive) ?? dash.claims[0] ?? null;
   const cravingRemaining = dash.craving ? Math.max(0, dash.craving.targetSec - safeElapsedSec(dash.craving.startedAt, nowMs).sec) : 0;
   const cravingElapsed = dash.craving ? safeElapsedSec(dash.craving.startedAt, nowMs).sec : 0;
+  const claimedByStep = new Map(
+    Object.entries(dash.activeClaimedSteps).map(([k, v]) => [Number(k), Number(v)]),
+  );
+  const stepsPending = activeClaim?.stepsPending ?? 0;
+  const tierPolicy = dash.activeTierPolicy;
+  let lifestyleRail: MilestoneRailNode[] = [];
+  if (LIFESTYLE_PRODUCT && abstinenceMode && active && !activeElapsed?.anomaly) {
+    const reached = stepsReachedForPolicy(elapsed, tierPolicy);
+    if (claimedByStep.size > 0) {
+      lifestyleRail = milestoneRailNodesFromClaimedSteps(reached, claimedByStep, {
+        label: stepLabel,
+        maxNodes: 7,
+      });
+    } else if (stepsPending > 0) {
+      lifestyleRail = milestoneRailNodes(elapsed, stepsPending, { maxNodes: 7 });
+    } else {
+      lifestyleRail = chipsToFallbackRail(compactTierTimeline(elapsed, 7, tierPolicy));
+    }
+  }
+
+  const milestoneClaim = (step: number) => {
+    if (!activeClaim) return;
+    void run(async () => {
+      const db = await getDb();
+      const r = await claimPornRewards(db, {
+        confirmed: true,
+        sessionId: activeClaim.sessionId,
+        onlyStep: step,
+      });
+      if (r.ok) {
+        setMsg(r.message);
+        notifyChronoGoldClaim('🔒', 'Palier', r.grantedGold, {
+          capReached: r.capReached,
+          detail: r.message,
+          grossGold: r.grossGold,
+          debtAbsorbed: r.debtAbsorbed,
+        });
+      } else if (r.code === 'nothing_to_claim') setMsg('Ce palier est déjà validé ou pas encore atteint.');
+      else setMsg('Validation impossible pour ce palier.');
+    });
+  };
 
   return (
     <View>
-      <AbstinenceChronoPanel
+      {LIFESTYLE_PRODUCT && abstinenceMode ? (
+        <AbstinenceTrackerExperience
+          testID="habit-tracker-porn-experience"
+          kicker={active ? 'Abstinence en cours' : 'Suivi discret'}
+          idleTitle="Démarre le chrono quand tu es prêt"
+          timerHms={formatChallengeHms(elapsed)}
+          active={!!active}
+          progress={dash.next?.progress ?? 0}
+          nextPalierLabel={dash.next?.label}
+          remainingLabel={dash.next ? formatDuration(dash.next.remainingSec) : undefined}
+          recordShown={recordShown}
+          recordDefinitive={recordDefinitive}
+          recordFormatted={formatDuration(recordShown)}
+          stepsPending={stepsPending}
+          creditableNow={activeClaim?.creditableGold ?? 0}
+          clockAnomaly={!!activeElapsed?.anomaly}
+          railNodes={lifestyleRail}
+          busy={busy}
+          msg={msg}
+          onStart={() => void start()}
+          onClaimAll={
+            activeClaim && stepsPending > 0 ? () => void claim(activeClaim.sessionId) : undefined
+          }
+          onMilestonePress={milestoneClaim}
+          primaryActions={[
+            {
+              id: 'end',
+              label: 'Terminer',
+              variant: 'neutral',
+              onPress: () => void terminerVoluntary(),
+            },
+            { id: 'miss', label: "J'ai rechuté", variant: 'ghost', onPress: () => void cancelActive() },
+          ]}
+        />
+      ) : (
+        <AbstinenceChronoPanel
         kind="porn"
         active={!!active}
         timerHms={formatChallengeHms(elapsed)}
@@ -442,23 +526,26 @@ export function PornTracker({ abstinenceMode = false }: { abstinenceMode?: boole
           });
         }}
       />
+      )}
 
       {active && longRecordNodes.length > 0 ? <PornLongRecordRail nodes={longRecordNodes} /> : null}
 
-      {active ? (
-        <View style={styles.actions}>
-          <View style={styles.actionCell}>
-            <Button
-              label="Terminer"
-              variant="neutral"
-              onPress={() => void (abstinenceMode ? terminerVoluntary() : relapsed())}
-              disabled={busy}
-            />
+      {!LIFESTYLE_PRODUCT || !abstinenceMode ? (
+        active ? (
+          <View style={styles.actions}>
+            <View style={styles.actionCell}>
+              <Button
+                label="Terminer"
+                variant="neutral"
+                onPress={() => void (abstinenceMode ? terminerVoluntary() : relapsed())}
+                disabled={busy}
+              />
+            </View>
+            <View style={styles.actionCell}>
+              <Button label="J'ai raté" variant="ghost" onPress={() => void cancelActive()} disabled={busy} />
+            </View>
           </View>
-          <View style={styles.actionCell}>
-            <Button label="J'ai raté" variant="ghost" onPress={() => void cancelActive()} disabled={busy} />
-          </View>
-        </View>
+        ) : null
       ) : null}
       {active && !dash.craving ? (
         <Button label="Repousser une envie" variant="secondary" onPress={() => setCravingChoice(true)} disabled={busy} />

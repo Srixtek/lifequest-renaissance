@@ -4,7 +4,14 @@ import { isHabitCategoryId, DEFAULT_HABIT_CATEGORY } from '../../data/content/ha
 import { createId } from '../../utils/id';
 import { nowIso } from '../rules/dates';
 import { validateCreationTarget } from '../rules/trackingStatus';
-import type { GoalKind, GoalTier, HabitCategoryId } from '../models/types';
+import type { GoalKind, GoalScheduleKind, GoalTier, HabitCategoryId } from '../models/types';
+import {
+  encodeCustomGoalNotes,
+  customGoalCreatedAtEffectiveFrom,
+  resolveCustomGoalSchedule,
+  type CustomGoalFrequency,
+  type CustomGoalPresentationMeta,
+} from './customGoalSchedule';
 
 export interface CustomGoalInput {
   title: string;
@@ -14,6 +21,14 @@ export interface CustomGoalInput {
   targetRaw: string;
   tier: GoalTier;
   categoryId: HabitCategoryId;
+  /** Fréquence (défaut : quotidien). */
+  frequency?: CustomGoalFrequency;
+  weeklyTargetCount?: number | null;
+  /** Date locale de début (AAAA-MM-JJ), défaut : aujourd'hui. */
+  startLocal?: string | null;
+  /** Fin optionnelle de la version initiale. */
+  endLocal?: string | null;
+  presentation?: CustomGoalPresentationMeta;
 }
 
 export type CustomGoalResult =
@@ -31,6 +46,13 @@ export async function createCustomGoal(db: Db, input: CustomGoalInput): Promise<
   const goalId = createId('goal');
   const createdAt = nowIso();
   const unit = input.unit?.trim() || null;
+  const frequency = input.frequency ?? 'daily';
+  const sched =
+    input.kind === 'habit' || frequency === 'weekly'
+      ? resolveCustomGoalSchedule({ frequency, weeklyTargetCount: input.weeklyTargetCount })
+      : ({ scheduleKind: 'daily' as GoalScheduleKind, weeklyTargetCount: null });
+  const notes = input.presentation ? encodeCustomGoalNotes(input.presentation) : null;
+  const effectiveFrom = customGoalCreatedAtEffectiveFrom(createdAt, input.startLocal);
 
   await db.withExclusiveTransactionAsync(async (tx) => {
     await goalRepo.insertGoal(
@@ -54,11 +76,11 @@ export async function createCustomGoal(db: Db, input: CustomGoalInput): Promise<
         version: 1,
         tier: input.tier,
         targetValue: targetCheck.value,
-        scheduleKind: 'daily',
-        weeklyTargetCount: null,
-        notes: null,
-        effectiveFrom: createdAt.slice(0, 10),
-        effectiveTo: null,
+        scheduleKind: sched.scheduleKind,
+        weeklyTargetCount: sched.weeklyTargetCount,
+        notes,
+        effectiveFrom,
+        effectiveTo: input.endLocal?.trim()?.slice(0, 10) ?? null,
       },
     );
   });

@@ -2,22 +2,55 @@ import React from 'react';
 import { Pressable, Text, View, type ViewStyle } from 'react-native';
 import { Body, Chip } from '../ui';
 import { BilanBarChart, BilanLineChart, BilanPieChart, type ChartPoint } from '../BilanCharts';
+import {
+  MasterpieceBarChart,
+  MasterpieceDistributionChart,
+  MasterpieceLineChart,
+} from '../masterpiece/charts/MasterpieceBilanCharts';
 import { spacing, useColors, useThemedStyles } from '../theme';
 import type { BilanPeriod } from '@/src/domain/services/bilanAnalyticsService';
 
 export function PeriodSelector({
   value,
   onChange,
+  showCalendarMonth = false,
 }: {
   value: BilanPeriod;
   onChange: (p: BilanPeriod) => void;
+  showCalendarMonth?: boolean;
 }) {
+  const chips: Array<{ id: BilanPeriod; label: string }> = [
+    { id: '7d', label: '7 jours' },
+    { id: '30d', label: '30 jours' },
+    { id: '365d', label: '365 jours' },
+    { id: 'all', label: 'Depuis le début' },
+  ];
+  if (showCalendarMonth) chips.push({ id: 'month', label: 'Mois calendrier' });
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.sm }}>
-      <Chip label="7 jours" selected={value === '7d'} onPress={() => onChange('7d')} />
-      <Chip label="30 jours" selected={value === '30d'} onPress={() => onChange('30d')} />
-      <Chip label="1 an" selected={value === '365d'} onPress={() => onChange('365d')} />
-      <Chip label="Total" selected={value === 'month'} onPress={() => onChange('month')} />
+      {chips.map((c) => (
+        <Chip key={c.id} label={c.label} selected={value === c.id} onPress={() => onChange(c.id)} />
+      ))}
+    </View>
+  );
+}
+
+export function PeriodCoverageBanner({ label }: { label: string }) {
+  const styles = useThemedStyles((colors) => ({
+    banner: {
+      paddingVertical: spacing.xs,
+      paddingHorizontal: spacing.sm,
+      borderRadius: 8,
+      backgroundColor: colors.bgElevated,
+      borderWidth: 1,
+      borderColor: colors.line,
+      marginBottom: spacing.sm,
+    },
+    text: { color: colors.muted, fontSize: 12, fontWeight: '600' },
+  }));
+  return (
+    <View style={styles.banner} accessibilityRole="text">
+      <Text style={styles.text}>{label}</Text>
     </View>
   );
 }
@@ -58,21 +91,25 @@ export function ChartCard({
   accent,
   mode,
   emptyHint = 'Pas assez de données sur cette période.',
+  masterpiece = false,
 }: {
   title: string;
   points: ChartPoint[];
   accent: string;
   mode: 'line' | 'bar';
   emptyHint?: string;
+  masterpiece?: boolean;
 }) {
   const hasData = points.some((p) => p.value != null);
+  const LineChart = masterpiece ? MasterpieceLineChart : BilanLineChart;
+  const BarChart = masterpiece ? MasterpieceBarChart : BilanBarChart;
   return (
     <StatCard title={title}>
       {hasData ? (
         mode === 'line' ? (
-          <BilanLineChart points={points} accent={accent} />
+          <LineChart points={points} accent={accent} accessibilityLabel={title} />
         ) : (
-          <BilanBarChart points={points} accent={accent} />
+          <BarChart points={points} accent={accent} accessibilityLabel={title} />
         )
       ) : (
         <EmptyChartState message={emptyHint} />
@@ -115,10 +152,12 @@ export function DistributionCard({
   title,
   slices,
   emptyHint = 'Aucune répartition pour cette période.',
+  masterpiece = false,
 }: {
   title: string;
   slices: Array<{ label: string; value: number; color: string }>;
   emptyHint?: string;
+  masterpiece?: boolean;
 }) {
   const palette = useColors();
   const withColors =
@@ -134,7 +173,15 @@ export function DistributionCard({
   const hasPositive = pieSlices.some((s) => s.value > 0);
   return (
     <StatCard title={title}>
-      {hasPositive ? <BilanPieChart slices={pieSlices} /> : <EmptyChartState message={emptyHint} />}
+      {hasPositive ? (
+        masterpiece ? (
+          <MasterpieceDistributionChart slices={pieSlices} accessibilityLabel={title} />
+        ) : (
+          <BilanPieChart slices={pieSlices} />
+        )
+      ) : (
+        <EmptyChartState message={emptyHint} />
+      )}
     </StatCard>
   );
 }

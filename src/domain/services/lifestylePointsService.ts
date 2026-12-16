@@ -23,6 +23,11 @@ export async function getLifestylePointsTotal(db: Conn): Promise<number> {
   return lifestylePointsRepo.getTotalPoints(db);
 }
 
+/** Métrique succès « points » — étoiles des actions, pas les récompenses de paliers. */
+export async function getLifestylePointsFromActivities(db: Conn): Promise<number> {
+  return lifestylePointsRepo.getActivityPointsTotal(db);
+}
+
 export async function creditLifestylePointsForAction(
   tx: Conn,
   opts: {

@@ -83,6 +83,9 @@ export default function RoutinesScreen() {
             </Text>
             <Body muted>{r.description ?? 'Sans description'}</Body>
             <View style={styles.actions}>
+              <Pressable onPress={() => router.push(`/routines/${r.id}`)}>
+                <Text style={styles.link}>Éditer</Text>
+              </Pressable>
               <Pressable
                 onPress={() => {
                   void (async () => {

@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # Smoke interne émulateur — base synthétique internalqa, navigation Lifestyle 5 onglets.
+# M7 scénario 19 étapes (MASTERPIECE) :
+#  1 KVM/boot  2 install+camp  3–5 onglets/chronos/habitudes  6 offline  7 force-close
+#  8 écran succès  9 journal  10 claim ★  11 reopen  12 export  13 reset UI
+#  14 onboarding  15 restore gate QA  16 compare points  17–19 logcat/pid/artefacts
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -25,7 +29,7 @@ adb_timeout() {
 }
 
 run_uia() {
-  timeout --preserve-status 120 python3 "$UIA" "$@"
+  ANDROID_INTERNAL_PACKAGE="$PACKAGE" timeout --preserve-status 120 python3 "$UIA" "$@"
 }
 
 on_exit() {
@@ -74,11 +78,44 @@ resolve_launch_component() {
 
 open_deep_link() {
   local path="${1#/}"
-  log "Deep link lifequest://${path}"
-  adb_timeout shell am start -a android.intent.action.VIEW \
-    -d "lifequest://${path}" \
-    -p "$PACKAGE" >/dev/null 2>&1 || true
+  local uri="lifequest://${path}"
+  # adb shell interprète « & » hors guillemets device → query truncatée (ex. qaBody perdu).
+  local uri_sq="${uri//\'/\'\\\'\'}"
+  log "Deep link ${uri}"
+  adb_timeout shell "am start -a android.intent.action.VIEW -d '${uri_sq}' -p '${PACKAGE}'" \
+    >/dev/null 2>&1 || true
   sleep 4
+}
+
+# Même navigation qu'open_deep_link, sans stdout (évite pollution POINTS="$(read_lifestyle_points_wallet)").
+open_deep_link_quiet() {
+  local path="${1#/}"
+  local uri="lifequest://${path}"
+  local uri_sq="${uri//\'/\'\\\'\'}"
+  echo "[android-internal-smoke] Deep link ${uri}" >> "$ASSERT_LOG"
+  adb_timeout shell "am start -a android.intent.action.VIEW -d '${uri_sq}' -p '${PACKAGE}'" \
+    >/dev/null 2>&1 || true
+  sleep 4
+}
+
+open_settings_screen() {
+  log "Navigation Paramètres (M0)"
+  local uri
+  for uri in settings "settings/index" "/settings"; do
+    open_deep_link "$uri"
+    if run_uia wait-testid lifestyle-settings-screen 25 2>/dev/null; then
+      return 0
+    fi
+  done
+  log "Deep link Paramètres inefficace — bouton ⚙ Accueil"
+  open_deep_link "camp"
+  sleep 2
+  run_uia tap-testid lifestyle-settings-gear 25 \
+    || run_uia tap-contains "Paramètres" \
+    || fail "ouvrir Paramètres"
+  sleep 2
+  run_uia wait-testid lifestyle-settings-screen 40 \
+    || fail "écran Paramètres introuvable"
 }
 
 navigate_to_chronos() {
@@ -93,6 +130,185 @@ tap_tab_or_route() {
   fi
   log "tap-tab ${tab} indisponible — deep link"
   open_deep_link "$tab"
+  if [[ "$tab" == "journal" ]]; then
+    sleep 4
+  fi
+}
+
+# Journal Lifestyle (onglet tabs) — lecture timeline sans ouvrir la feuille note (M0 skip U1 seed).
+navigate_lifestyle_journal_tab_light() {
+  log "M0 journal — onglet Journal (lecture)"
+  open_deep_link "camp"
+  sleep 3
+  run_uia tap-testid tab-journal 30 2>/dev/null || {
+    open_deep_link "journal"
+    sleep 4
+  }
+  sleep 2
+  adb_timeout shell input keyevent 111 2>/dev/null || true
+  sleep 0.5
+  run_uia scroll-reset-settings 8 2>/dev/null || true
+  run_uia wait-testid journal-timeline 25 2>/dev/null || run_uia wait-any "Journal" "Chronologie" 20 2>/dev/null || true
+}
+
+m0_journal_u1_seed_visible() {
+  if run_uia wait-testid lifestyle-journal-qa-u1-seed-present 15 2>/dev/null; then
+    return 0
+  fi
+  if run_uia wait-testid lifestyle-journal-timeline-note 8 2>/dev/null \
+    && run_uia wait-contains "UpgradeU1seed" 6 2>/dev/null; then
+    return 0
+  fi
+  if run_uia wait-contains "UpgradeU1seed" 6 2>/dev/null; then
+    return 0
+  fi
+  run_uia fill-testid journal-day-search "UpgradeU1seed" 2>/dev/null || true
+  sleep 1
+  run_uia wait-contains "UpgradeU1seed" 12 2>/dev/null
+}
+
+# Journal Lifestyle (onglet tabs) — M0 / testID lifestyle-journal-*.
+# Sur 320×640, « Notes du jour » est sous la ligne de flottaison (chronologie journal).
+open_lifestyle_journal_tab() {
+  log "M0 journal — Accueil puis onglet Journal"
+  open_deep_link "camp"
+  sleep 4
+  run_uia tap-testid tab-journal 30 2>/dev/null || run_uia tap-tab journal 45 2>/dev/null || {
+    log "M0 journal — deep link lifequest://journal (redirect tabs)"
+    open_deep_link "journal"
+    sleep 5
+  }
+  sleep 2
+  run_uia wait-any "Journal" "Notes du jour" 20 2>/dev/null || true
+  run_uia scroll-until-testid lifestyle-journal-add-note 12 2>/dev/null || true
+  run_uia tap-testid lifestyle-journal-add-note 12 2>/dev/null || true
+  run_uia scroll-until-testid lifestyle-journal-body 18 2>/dev/null \
+    || run_uia scroll-until-testid lifestyle-journal-save 18 2>/dev/null \
+    || {
+      for _ in 1 2 3 4 5 6 7 8; do run_uia scroll-down 2>/dev/null || true; done
+      run_uia wait-testid lifestyle-journal-body 15 2>/dev/null \
+        || run_uia wait-contains "Notes du jour" 12 \
+        || fail "journal Lifestyle (onglet tabs — Notes du jour hors écran ?)"
+    }
+}
+
+read_lifestyle_points_wallet() {
+  local timeout="${1:-25}"
+  open_deep_link_quiet "camp"
+  sleep 2
+  run_uia tap-tab camp 12 >/dev/null 2>&1 || true
+  sleep 1
+  run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 45 >/dev/null 2>&1 || true
+  run_uia wait-testid lifestyle-points-total-text 30 >/dev/null 2>&1 \
+    || run_uia wait-testid lifestyle-points-total 30 >/dev/null 2>&1 \
+    || true
+  run_uia read-points "$timeout"
+}
+
+# phase: pre = APK M6-R avant install-over (pas de testID post-refonte) ; post = HEAD courant.
+m0_journal_confirm_entry() {
+  local body="${1:-Notegatesmoke05}"
+  local phase="${2:-post}"
+  if [[ "$phase" == "post" ]] \
+    && run_uia wait-testid lifestyle-journal-qa-u1-seed-present 10 2>/dev/null \
+    && [[ "$body" == "UpgradeU1seed" ]]; then
+    return 0
+  fi
+  run_uia scroll-reset-settings 6 2>/dev/null || true
+  run_uia scroll-until-testid lifestyle-journal-save-ack 14 2>/dev/null \
+    || run_uia scroll-until-contains "$body" 20 2>/dev/null \
+    || run_uia scroll-until-testid lifestyle-journal-timeline-note 12 2>/dev/null \
+    || run_uia scroll-until-testid lifestyle-journal-add-note 14 2>/dev/null \
+    || true
+  run_uia wait-testid lifestyle-journal-save-ack 35 \
+    || run_uia wait-contains "Entrée enregistrée" 18 \
+    || run_uia wait-contains "$body" 20 \
+    && return 0
+  return 1
+}
+
+m0_journal_commit_manual_sheet() {
+  local body="$1"
+  log "M0 journal — repli feuille note (save manuel gate internal)"
+  adb_timeout shell input keyevent 111 2>/dev/null || true
+  sleep 0.5
+  open_lifestyle_journal_tab
+  run_uia fill-testid lifestyle-journal-body "$body" lifestyle-journal-note-day-hint 30 \
+    || fail "journal — champ note indisponible (feuille)"
+  run_uia tap-testid lifestyle-journal-save 30 || fail "journal — bouton enregistrer"
+  m0_journal_confirm_entry "$body" pre
+}
+
+m0_gate_journal_with_qa_commit() {
+  local body="$1"
+  local enc
+  enc="$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$body")"
+  navigate_lifestyle_journal_tab_light
+  if [[ "$UPGRADE_SKIP_FRESH_INSTALL" -eq 1 ]]; then
+    if m0_journal_u1_seed_visible 2>/dev/null; then
+      log "M0 journal — seed U1 présent (timeline/QA testID), commit Notegatesmoke05 ignoré"
+      return 0
+    fi
+  fi
+  log "M0 journal — QA commit (gate internal) saveNote"
+  adb_timeout shell input keyevent 111 2>/dev/null || true
+  sleep 0.5
+  open_deep_link "journal/index?qaJournalCommit=1&qaBody=${enc}"
+  sleep 8
+  run_uia tap-testid tab-journal 15 2>/dev/null || true
+  sleep 2
+  adb_timeout shell input keyevent 111 2>/dev/null || true
+  sleep 0.5
+  if m0_journal_confirm_entry "$body" post; then
+    return 0
+  fi
+  log "M0 journal — repli QA commit deep link"
+  open_deep_link "journal/index?qaJournalCommit=1&qaBody=${enc}"
+  sleep 10
+  run_uia tap-testid tab-journal 15 2>/dev/null || true
+  sleep 2
+  m0_journal_confirm_entry "$body" post
+}
+
+# Données réelles sur l'APK précédent (évite faux positif upgrade 0→0 sans affaiblir GOAL U1).
+m0_seed_journal_and_claim_star() {
+  local body="${1:-Notegatesmoke05}"
+  local enc
+  enc="$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$body")"
+  log "GOAL U1 — seed journal + claim étoile sur build précédente (APK M6-R)"
+  open_lifestyle_journal_tab
+  open_deep_link "journal/index?qaJournalCommit=1&qaBody=${enc}"
+  sleep 6
+  run_uia tap-testid tab-journal 20 2>/dev/null || true
+  sleep 2
+  if ! m0_journal_confirm_entry "$body" pre; then
+    log "GOAL U1 — repli qaJournalCommit deep link"
+    open_deep_link "journal/index?qaJournalCommit=1&qaBody=${enc}"
+    sleep 8
+    run_uia tap-testid tab-journal 20 2>/dev/null || true
+    sleep 2
+    if ! m0_journal_confirm_entry "$body" pre; then
+      m0_journal_commit_manual_sheet "$body" || fail "GOAL U1 seed — journal non confirmé"
+    fi
+  fi
+  adb_timeout shell input keyevent 111 2>/dev/null || true
+  sleep 0.5
+  local before after delta
+  before="$(read_lifestyle_points_wallet 25)"
+  open_deep_link "achievements/lifestyle"
+  sleep 3
+  run_uia scroll-until-testid lifestyle-claim-star-first_journal 12 \
+    || fail "GOAL U1 seed — bouton claim first_journal absent"
+  run_uia tap-testid lifestyle-claim-star-first_journal 30 || fail "GOAL U1 seed — tap claim"
+  sleep 2
+  after="$(read_lifestyle_points_wallet 25)"
+  delta=$((after - before))
+  if [[ "$delta" -lt 1 ]]; then
+    fail "GOAL U1 seed — claim sans crédit points (avant=$before après=$after)"
+  fi
+  log "GOAL U1 seed terminé — points $before → $after (delta $delta)"
+  open_deep_link "camp"
+  sleep 3
 }
 
 launch_app() {
@@ -127,8 +343,53 @@ if [[ ! -f "$APK" ]]; then
   fail "APK introuvable: $APK"
 fi
 
-adb_timeout install -r "$APK" || fail "adb install"
-adb_timeout shell pm clear "$PACKAGE" 2>/dev/null || true
+UPGRADE_SKIP_FRESH_INSTALL=0
+PRIOR_APK="${ANDROID_INTERNAL_PRIOR_APK:-}"
+if [[ -n "$PRIOR_APK" && -f "$PRIOR_APK" ]]; then
+  log "=== UPGRADE TEST (install over prior build) ==="
+  adb_timeout uninstall "$PACKAGE" 2>/dev/null || true
+  adb_timeout shell pm clear "$PACKAGE" 2>/dev/null || true
+  adb_timeout install "$PRIOR_APK" || fail "install APK précédent (M6-R)"
+  adb_timeout shell pm grant "$PACKAGE" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+  launch_app
+  sleep 18
+  run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" "Profil" 90 || fail "boot camp après APK précédent"
+  POINTS_PRE="$(read_lifestyle_points_wallet 30)"
+  if [[ -z "$POINTS_PRE" || "$POINTS_PRE" == "0" ]]; then
+    m0_seed_journal_and_claim_star "UpgradeU1seed"
+    POINTS_PRE="$(read_lifestyle_points_wallet 30)"
+  fi
+  log "Points avant upgrade: ${POINTS_PRE:-?}"
+  if [[ -z "$POINTS_PRE" || "$POINTS_PRE" == "0" ]]; then
+    fail "upgrade GOAL U1 — solde 0→0 insuffisant après seed journal+claim"
+  fi
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/00-upgrade-before.png"
+  adb_timeout install -r "$APK" || fail "install-over upgrade M7"
+  launch_app
+  sleep 15
+  run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 90 || fail "camp après install-over"
+  POINTS_POST="$(read_lifestyle_points_wallet 30)"
+  log "Points après upgrade: ${POINTS_POST:-?}"
+  if [[ -z "$POINTS_PRE" || -z "$POINTS_POST" ]]; then
+    fail "upgrade GOAL U1 — lecture points vide (UI ou registre)"
+  fi
+  if [[ "$POINTS_PRE" == "0" || "$POINTS_POST" == "0" ]]; then
+    fail "upgrade GOAL U1 — solde nul après seed ou upgrade (PRE=$POINTS_PRE POST=$POINTS_POST)"
+  fi
+  if [[ "$POINTS_PRE" != "$POINTS_POST" ]]; then
+    fail "upgrade — solde points changé ($POINTS_PRE → $POINTS_POST)"
+  fi
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/00-upgrade-after.png"
+  goal "U1" PASS "install-over prior → M7 sans perte points ($POINTS_PRE)"
+  UPGRADE_SKIP_FRESH_INSTALL=1
+fi
+
+if [[ "$UPGRADE_SKIP_FRESH_INSTALL" -eq 1 ]]; then
+  log "Suite smoke M0 sur base upgrade (pas de pm clear)"
+else
+  adb_timeout install -r "$APK" || fail "adb install"
+  adb_timeout shell pm clear "$PACKAGE" 2>/dev/null || true
+fi
 adb_timeout shell pm grant "$PACKAGE" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 adb_timeout shell pm list packages "$PACKAGE" | grep -q "$PACKAGE" || fail "package absent après install"
 
@@ -173,10 +434,19 @@ run_uia assert-any "Défis chronométrés" "Sans écran" "Sans vapoter" "Activit
 log "ASSERT chronos"
 
 tap_tab_or_route habits
-sleep 1
-run_uia assert-texts "Vape" "Alcool" "Sport" "Proches" "Sans écran" "Pornographie" "Divers"
+sleep 2
+run_uia wait-any "Habitudes" "habit-hub-root" "habit-hub-vape" 45 || fail "écran Habitudes / hub"
+run_uia assert-habit-hub 55
+run_uia assert-habit-trackers
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/05-seven-habits.png"
-log "ASSERT 7 habitudes"
+log "ASSERT 7 habitudes (hub markers + écrans habit-tracker-*)"
+for cat in vape alcool sport proches sans_ecran porn divers; do
+  open_deep_link "habits?category=${cat}"
+  sleep 2
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/tracker-${cat}.png"
+done
+tap_tab_or_route habits
+sleep 1
 
 tap_tab_or_route objectives
 run_uia assert-any "Objectifs" "Objectif" "quotidien" "personnel"
@@ -228,10 +498,224 @@ goal 4 PASS "offline + force-close"
 # --- GOAL 5 : écran succès évolutifs (réclamation étoile non automatisée — présence UI) ---
 open_deep_link "achievements/lifestyle"
 sleep 3
-run_uia assert-any "Paliers évolutifs" "Récupérer" "succès" "Étoile" || fail "écran succès lifestyle"
+run_uia wait-testid lifestyle-achievement-families 35 || fail "écran succès lifestyle — panneau absent"
+run_uia assert-any "Collection évolutive" "Paliers" "À récupérer" "Succès" || fail "écran succès lifestyle — contenu M5"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/11-achievements.png"
 log "ASSERT succès lifestyle"
 goal 5 PASS "écran succès évolutifs accessible"
+
+# --- M0 gate (MASTERPIECE) : claim ★, reopen, export, reset UI, onboarding, restore, compare ---
+if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
+  log "=== M0 GATE — intégrité étoiles & reset Paramètres ==="
+
+  J_BODY="Notegatesmoke05"
+  m0_gate_journal_with_qa_commit "$J_BODY" || fail "journal — entrée non confirmée"
+  sleep 1
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/12-m0-journal.png"
+  log "ASSERT journal entrée M0"
+
+  adb_timeout shell input keyevent 111 2>/dev/null || true
+  sleep 0.5
+
+  POINTS_BEFORE="$(read_lifestyle_points_wallet 30)" || fail "lecture points motivation avant claim"
+  log "Points avant claim: $POINTS_BEFORE"
+  open_deep_link "achievements/lifestyle"
+  sleep 3
+
+  M0_CLAIM_SKIPPED=0
+  if run_uia scroll-until-testid lifestyle-claim-star-first_journal 12 2>/dev/null; then
+    run_uia tap-testid lifestyle-claim-star-first_journal 30 || fail "claim étoile first_journal"
+    sleep 2
+    POINTS_AFTER="$(read_lifestyle_points_wallet 25)"
+    DELTA_EARLY=$((POINTS_AFTER - POINTS_BEFORE))
+    if [[ "$DELTA_EARLY" -ne 10 ]]; then
+      run_uia wait-testid lifestyle-claim-ack 20 2>/dev/null \
+        || run_uia wait-any "récupérée" "Étoile récupérée" "★ récupérée" 25 \
+        || fail "confirmation claim étoile"
+      POINTS_AFTER="$(read_lifestyle_points_wallet 25)"
+    fi
+    EXPECTED_DELTA=10
+    DELTA=$((POINTS_AFTER - POINTS_BEFORE))
+    log "Points après claim: $POINTS_AFTER (avant $POINTS_BEFORE, delta $DELTA, attendu $EXPECTED_DELTA)"
+    if [[ "$DELTA" -ne "$EXPECTED_DELTA" ]]; then
+      fail "claim montant exact : delta $DELTA != $EXPECTED_DELTA pts (first_journal)"
+    fi
+    run_uia tap-testid lifestyle-claim-star-first_journal 8 2>/dev/null || true
+    sleep 2
+    POINTS_SECOND="$(read_lifestyle_points_wallet 15)"
+    if [[ "$POINTS_SECOND" -ne "$POINTS_AFTER" ]]; then
+      fail "second claim a modifié le solde ($POINTS_SECOND vs $POINTS_AFTER)"
+    fi
+  elif [[ "$UPGRADE_SKIP_FRESH_INSTALL" -eq 1 && "$POINTS_BEFORE" -ge 10 ]]; then
+    M0_CLAIM_SKIPPED=1
+    POINTS_AFTER="$POINTS_BEFORE"
+    log "M0 claim — first_journal déjà réclamé (seed GOAL U1), persistance seule"
+  else
+    fail "bouton claim first_journal absent (éval succès ?)"
+  fi
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/13-m0-claim.png"
+  if [[ "$M0_CLAIM_SKIPPED" -eq 1 ]]; then
+    goal 6 PASS "journal + points préservés après seed GOAL U1 ($POINTS_AFTER)"
+  else
+    goal 6 PASS "journal + claim exact +10 + idempotent"
+  fi
+
+  adb_timeout shell am force-stop "$PACKAGE"
+  sleep 2
+  launch_app
+  sleep 10
+  run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 45
+  POINTS_REOPEN="$(read_lifestyle_points_wallet 25)"
+  if [[ "$POINTS_REOPEN" != "$POINTS_AFTER" ]]; then
+    fail "persistance points après reopen ($POINTS_REOPEN vs $POINTS_AFTER)"
+  fi
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/14-m0-reopen.png"
+  goal 7 PASS "reopen + persistance points"
+
+  open_settings_screen
+  sleep 1
+  run_uia wait-contains "Profil" 20 2>/dev/null || run_uia wait-testid lifestyle-settings-screen 20 2>/dev/null || true
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/18-settings.png"
+  run_uia tap-testid lifestyle-settings-nav-backup 25 2>/dev/null \
+    || open_deep_link "settings/backup" \
+    || fail "navigation Sauvegardes"
+  sleep 1
+  run_uia scroll-reset-settings 12 2>/dev/null || true
+  run_uia scroll-until-testid lifestyle-backup-export 28 2>/dev/null \
+    || run_uia scroll-until-testid lifestyle-export-backup 18 2>/dev/null \
+    || run_uia scroll-until-contains "Exporter la sauvegarde" 16 2>/dev/null \
+    || run_uia scroll-until-contains "Exporter une sauvegarde" 14 \
+    || fail "export sauvegarde — bouton hors écran"
+  run_uia tap-testid lifestyle-backup-export 25 2>/dev/null \
+    || run_uia tap-testid lifestyle-export-backup 25 2>/dev/null \
+    || run_uia tap-contains "Exporter la sauvegarde" \
+    || run_uia tap-contains "Exporter une sauvegarde" \
+    || fail "export sauvegarde — bouton"
+  sleep 4
+  run_uia scroll-until-testid lifestyle-backup-export-ack 10 2>/dev/null || true
+  run_uia wait-testid lifestyle-backup-export-ack 35 \
+    || run_uia wait-contains "Sauvegarde exportée" 20 \
+    || run_uia wait-contains "Export " 15 \
+    || fail "export sauvegarde — succès UI non détecté (gate bloquant)"
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/15-m0-export.png"
+  goal 8 PASS "export .lqbackup (UI Paramètres)"
+
+  adb_timeout shell input keyevent 111 2>/dev/null || true
+  sleep 0.8
+  open_settings_screen
+  sleep 1
+  run_uia tap-testid lifestyle-settings-nav-data 25 2>/dev/null \
+    || open_deep_link "settings/data" \
+    || fail "navigation Gestion des données"
+  sleep 1
+  run_uia scroll-reset-settings 14 2>/dev/null || true
+  run_uia scroll-until-testid lifestyle-reset-confirm-field 16 2>/dev/null \
+    || fail "reset — champ confirmation"
+  run_uia fill-testid lifestyle-reset-confirm-field REINITIALISER lifestyle-reset-confirm-hint 35 \
+    || fail "saisie REINITIALISER"
+  sleep 0.8
+  run_uia scroll-until-testid lifestyle-reset-execute 14 2>/dev/null || true
+  run_uia tap-testid lifestyle-reset-execute 25 || run_uia tap-contains "Effacer définitivement" || fail "bouton reset"
+  sleep 4
+  run_uia wait-any "Profil" "Étape" "Commencer" "Pseudo" 60 || fail "onboarding après reset"
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/16-m0-onboarding.png"
+  goal 9 PASS "reset Paramètres (sans pm clear) → onboarding"
+
+  m0_wait_gate_restore_success() {
+    local waited=0
+    local max_s=120
+    while (( waited < max_s )); do
+      if run_uia wait-testid lifestyle-gate-restore-ok 3 2>/dev/null \
+        || run_uia wait-contains "conforme" 3 2>/dev/null; then
+        log "auto-restore gate — conforme détecté"
+        return 0
+      fi
+      if run_uia wait-testid lifestyle-gate-restore-err 3 2>/dev/null; then
+        fail "restore gate QA — erreur UI (gate bloquant)"
+      fi
+      local pts=""
+      pts="$(run_uia read-points 4 2>/dev/null || true)"
+      if [[ -n "$pts" && "$pts" == "$POINTS_AFTER" ]]; then
+        if run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 4 2>/dev/null; then
+          log "auto-restore gate — camp + points $pts (succès avant UI gate)"
+          return 0
+        fi
+      fi
+      sleep 2
+      waited=$((waited + 2))
+    done
+    return 1
+  }
+
+  open_deep_link "onboarding/lifestyle/restore"
+  sleep 2
+  if ! run_uia wait-testid lifestyle-onboarding-restore-step 12 2>/dev/null \
+    && ! run_uia wait-testid lifestyle-gate-restore-ok 12 2>/dev/null \
+    && ! run_uia wait-testid lifestyle-qa-gate-restore-block 12 2>/dev/null; then
+    log "deep link restore — repli Continuer ×2 vers étape sauvegarde"
+    run_uia tap-testid lifestyle-onboarding-continue 20 2>/dev/null || true
+    sleep 1
+    run_uia tap-testid lifestyle-onboarding-continue 20 2>/dev/null || true
+    sleep 2
+    open_deep_link "onboarding/lifestyle?qaStep=restore&qaRestore=1"
+    sleep 2
+  fi
+  run_uia wait-testid lifestyle-onboarding-restore-step 40 \
+    || run_uia wait-testid lifestyle-qa-gate-restore-block 25 \
+    || run_uia wait-contains "Apparence" 25 \
+    || fail "onboarding étape sauvegarde (qaStep=restore)"
+  if ! m0_wait_gate_restore_success; then
+    log "auto-restore gate — tap manuel du bouton QA (repli)"
+    run_uia wait-testid lifestyle-qa-gate-restore-block 20 2>/dev/null \
+      || run_uia wait-testid lifestyle-onboarding-restore-step 15 2>/dev/null \
+      || fail "écran restore gate — bloc QA absent"
+    run_uia tap-testid lifestyle-qa-gate-restore 25 \
+      || run_uia tap-contains "Restaurer export gate QA" \
+      || fail "bouton restore gate QA"
+    sleep 6
+    if run_uia wait-testid lifestyle-gate-restore-err 8 2>/dev/null; then
+      fail "restore gate QA — erreur UI (gate bloquant)"
+    fi
+    m0_wait_gate_restore_success \
+      || fail "restore gate QA — succès multi-champs non détecté (gate bloquant)"
+  fi
+  run_uia wait-any "Accueil" "Chronos actifs" "7 habitudes" 90 || fail "camp après restore gate"
+  POINTS_RESTORED="$(read_lifestyle_points_wallet 30)"
+  if [[ "$POINTS_RESTORED" != "$POINTS_AFTER" ]]; then
+    fail "compare points post-restore ($POINTS_RESTORED vs attendu $POINTS_AFTER)"
+  fi
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/17-m0-restore.png"
+  goal 10 PASS "restore gate QA + compare points"
+
+  log "M0 gate terminé — export/reset/restore/compare"
+fi
+
+# Phase E — captures secondaires (après M0 ; n'impacte pas les GOAL 1–10)
+if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
+  log "=== Phase E — paramètres, thèmes, accueil missions ==="
+  open_deep_link "camp"
+  sleep 2
+  run_uia scroll-until-contains "Priorités du jour" 14 2>/dev/null \
+    || run_uia scroll-until-contains "missions" 14 2>/dev/null \
+    || true
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/20-accueil-missions.png"
+  open_deep_link "settings/appearance"
+  sleep 2
+  run_uia wait-contains "Apparence" 25 2>/dev/null || run_uia wait-contains "Palette" 20 2>/dev/null || true
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/19-appearance.png"
+  for pair in emeraude:Émeraude saphir:Saphir rubis:Rubis obsidienne:Obsidienne amethyste:Améthyste ambre:Ambre; do
+    slug="${pair%%:*}"
+    label="${pair#*:}"
+    open_deep_link "settings/appearance"
+    sleep 2
+    run_uia tap-contains "$label" 35 2>/dev/null || log "WARN Phase E theme tap ${label}"
+    sleep 1
+    open_deep_link "camp"
+    sleep 2
+    adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/theme-${slug}.png"
+  done
+  log "Phase E captures déposées (trackers/thèmes/settings voir artefacts nommés)"
+fi
 
 adb_timeout logcat -d > "$ARTIFACT_DIR/logcat.txt" || true
 

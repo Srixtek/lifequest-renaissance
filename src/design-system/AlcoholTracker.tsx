@@ -49,6 +49,8 @@ import { createId } from '../utils/id';
 import { friendlyDbError } from '../utils/dbErrors';
 import { formatRealActionToast } from '../domain/services/realActionRewardPolicy';
 import { AlcoholAbstinencePanel } from './AlcoholAbstinencePanel';
+import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
+import { AlcoholLifestyleHeader } from './masterpiece/trackers';
 
 function formatWhen(iso: string, timeZone?: string): string {
   const d = new Date(iso);
@@ -422,52 +424,64 @@ export function AlcoholTracker() {
 
   return (
     <View>
-      <FantasyPanel accent>
-        <Text style={styles.kicker}>Aujourd'hui</Text>
-        <Text style={styles.big} accessibilityLabel={`Aujourd'hui : ${statusText(dash.todayStatus, dash.todayMg)}`}>
-          {dash.todayStatus === 'drinks' ? formatDrinksLabel(dash.todayMg) : dash.todayStatus === 'zero_declared' ? '0 déclaré' : 'Aucune donnée'}
-        </Text>
+      {LIFESTYLE_PRODUCT ? (
+        <AlcoholLifestyleHeader
+          dash={dash}
+          sinceElapsedSec={sinceElapsed}
+          busy={busy}
+          msg={msg}
+          onDeclareZero={() => void declareZero(dash.today)}
+          onAddDrink={() => openAdd()}
+          onRevokeZero={dash.todayStatus === 'zero_declared' ? () => void undoZero(dash.today) : undefined}
+        />
+      ) : (
+        <FantasyPanel accent>
+          <Text style={styles.kicker}>Aujourd'hui</Text>
+          <Text style={styles.big} accessibilityLabel={`Aujourd'hui : ${statusText(dash.todayStatus, dash.todayMg)}`}>
+            {dash.todayStatus === 'drinks' ? formatDrinksLabel(dash.todayMg) : dash.todayStatus === 'zero_declared' ? '0 déclaré' : 'Aucune donnée'}
+          </Text>
 
-        <View style={styles.sinceBox}>
-          {dash.since ? (
-            <>
-              <Text style={styles.kicker}>
-                {dash.since.kind === 'last_drink' ? 'Depuis la dernière boisson enregistrée' : 'Depuis le départ que tu as confirmé'}
-              </Text>
-              <Text style={styles.since} accessibilityLabel={`Temps écoulé : ${formatElapsedSince(sinceElapsed)}`}>
-                {formatElapsedSince(sinceElapsed)}
-              </Text>
-              <Text style={styles.small}>
-                {formatWhen(dash.since.sinceIso, tz)} · d'après tes saisies : une absence de saisie ne prouve pas une absence de
-                consommation.
-              </Text>
-              {dash.since.clockAnomaly ? (
-                <Text style={styles.warn}>L'horloge du téléphone est antérieure à cette heure : vérifie la date de ton téléphone.</Text>
-              ) : null}
-            </>
-          ) : (
-            <>
-              <Text style={styles.kicker}>Sans alcool depuis</Text>
-              <Body muted>Confirme un départ dans « Détails » pour lancer le chrono.</Body>
-            </>
-          )}
-        </View>
+          <View style={styles.sinceBox}>
+            {dash.since ? (
+              <>
+                <Text style={styles.kicker}>
+                  {dash.since.kind === 'last_drink' ? 'Depuis la dernière boisson enregistrée' : 'Depuis le départ que tu as confirmé'}
+                </Text>
+                <Text style={styles.since} accessibilityLabel={`Temps écoulé : ${formatElapsedSince(sinceElapsed)}`}>
+                  {formatElapsedSince(sinceElapsed)}
+                </Text>
+                <Text style={styles.small}>
+                  {formatWhen(dash.since.sinceIso, tz)} · d'après tes saisies : une absence de saisie ne prouve pas une absence de
+                  consommation.
+                </Text>
+                {dash.since.clockAnomaly ? (
+                  <Text style={styles.warn}>L'horloge du téléphone est antérieure à cette heure : vérifie la date de ton téléphone.</Text>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <Text style={styles.kicker}>Sans alcool depuis</Text>
+                <Body muted>Confirme un départ dans « Détails » pour lancer le chrono.</Body>
+              </>
+            )}
+          </View>
 
-        <View style={styles.rowTop}>
-          <Button label="Ajouter une boisson" onPress={() => openAdd()} disabled={busy} />
-        </View>
-        {dash.todayStatus === 'no_data' ? (
           <View style={styles.rowTop}>
-            <Button label="Aucune boisson aujourd'hui" variant="secondary" onPress={() => void declareZero(dash.today)} disabled={busy} />
+            <Button label="Ajouter une boisson" onPress={() => openAdd()} disabled={busy} />
           </View>
-        ) : null}
-        {dash.todayStatus === 'zero_declared' ? (
-          <View style={styles.rowTop}>
-            <Button label="Retirer « aucune boisson aujourd'hui »" variant="ghost" compact onPress={() => void undoZero(dash.today)} disabled={busy} />
-          </View>
-        ) : null}
-        {msg ? <Text style={styles.msg}>{msg}</Text> : null}
-      </FantasyPanel>
+          {dash.todayStatus === 'no_data' ? (
+            <View style={styles.rowTop}>
+              <Button label="Aucune boisson aujourd'hui" variant="secondary" onPress={() => void declareZero(dash.today)} disabled={busy} />
+            </View>
+          ) : null}
+          {dash.todayStatus === 'zero_declared' ? (
+            <View style={styles.rowTop}>
+              <Button label="Retirer « aucune boisson aujourd'hui »" variant="ghost" compact onPress={() => void undoZero(dash.today)} disabled={busy} />
+            </View>
+          ) : null}
+          {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+        </FantasyPanel>
+      )}
 
       {formOpen && form ? (
         <FantasyPanel>

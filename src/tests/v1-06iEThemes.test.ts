@@ -49,7 +49,9 @@ suite('V1-06I-E — thèmes dynamiques & polish', () => {
 
   test('5. section Apparence dans paramètres', () => {
     const settings = fs.readFileSync(path.join(__dirname, '../../app/settings/index.tsx'), 'utf8');
-    expect(settings).toMatch(/ThemeAppearanceSection/);
+    const appearance = fs.readFileSync(path.join(__dirname, '../../app/settings/appearance.tsx'), 'utf8');
+    expect(settings).toMatch(/settings\/appearance/);
+    expect(appearance).toMatch(/ThemeAppearanceSection/);
     const sec = fs.readFileSync(path.join(__dirname, '../design-system/ThemeAppearanceSection.tsx'), 'utf8');
     expect(sec).toMatch(/emeraude/);
     expect(sec).toMatch(/obsidienne/);

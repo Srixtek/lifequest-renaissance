@@ -3,8 +3,19 @@ import * as lifestylePointsRepo from '../../data/db/repositories/lifestylePoints
 import * as achievementsRepo from '../../data/db/repositories/lifestyleAchievementsRepo';
 import { loadTrackerDayDetail, type TrackerDayDetailCategory } from './trackerDayDetailService';
 import { LIFESTYLE_ACHIEVEMENT_BY_ID } from '../../data/content/lifestyleAchievementsCatalog';
-import { localDateWithDayStart } from '../rules/dates';
+import { addDays, localDateWithDayStart } from '../rules/dates';
 import * as profileRepo from '../../data/db/repositories/profileRepo';
+import { projectJournalEntries, summarizeTimeline, type JournalTimelineEvent } from './journalProjection';
+
+export type { JournalTimelineEvent } from './journalProjection';
+
+export type JournalDaySummary = {
+  activityCount: number;
+  starsEarned: number;
+  missionsCount: number;
+  routinesCount: number;
+  notesCount: number;
+};
 
 const TRACKER_CATEGORIES: TrackerDayDetailCategory[] = [
   'sport',
@@ -41,6 +52,9 @@ export type JournalDayEntry = {
   title: string;
   detail?: string;
   at?: string;
+  evidenceKey?: string | null;
+  /** Montant registre (étoiles), prioritaire sur le parse du titre UI. */
+  pointsAmount?: number;
 };
 
 export async function aggregateJournalDay(
@@ -85,6 +99,8 @@ export async function aggregateJournalDay(
         title: `${sign}${r.amount} points`,
         detail: r.origin,
         at: r.occurredAt,
+        evidenceKey: r.evidenceKey,
+        pointsAmount: r.amount,
       });
     }
   }
@@ -187,4 +203,40 @@ export async function aggregateJournalDay(
 
   entries.sort((a, b) => (a.at ?? '').localeCompare(b.at ?? ''));
   return entries;
+}
+
+export async function aggregateJournalDayTimeline(
+  db: Db,
+  localDate: string,
+  filters: JournalDayFilters,
+): Promise<JournalTimelineEvent[]> {
+  const raw = await aggregateJournalDay(db, localDate, filters);
+  return projectJournalEntries(raw);
+}
+
+export async function aggregateJournalDaySummary(
+  db: Db,
+  localDate: string,
+  filters: JournalDayFilters,
+): Promise<JournalDaySummary> {
+  const timeline = await aggregateJournalDayTimeline(db, localDate, filters);
+  return summarizeTimeline(timeline);
+}
+
+/** Comptes d'événements projetés par jour (marqueurs calendrier). */
+export async function aggregateJournalActivityCounts(
+  db: Db,
+  startDate: string,
+  endDate: string,
+  filters: JournalDayFilters,
+): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  for (let d = startDate; d <= endDate; d = addDays(d, 1)) {
+    out[d] = 0;
+  }
+  for (let d = startDate; d <= endDate; d = addDays(d, 1)) {
+    const timeline = await aggregateJournalDayTimeline(db, d, filters);
+    out[d] = timeline.length;
+  }
+  return out;
 }

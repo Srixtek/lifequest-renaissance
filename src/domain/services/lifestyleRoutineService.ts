@@ -7,6 +7,7 @@ import { assertLifestyleWritesAllowed } from './lifestyleWriteGuard';
 import { verifyRoutineStepProof } from './routineStepProofService';
 
 export type RoutineStepInput = {
+  id?: string;
   stepType: RoutineStepType;
   title: string;
   payload?: Record<string, unknown>;
@@ -42,29 +43,31 @@ export async function createRoutine(db: Db, input: RoutineInput): Promise<string
   const at = nowIso();
   const id = newId('lr');
   const existing = await routinesRepo.listRoutines(db, true);
-  await routinesRepo.insertRoutine(db, {
-    id,
-    name: input.name.trim(),
-    icon: input.icon || '☀️',
-    color: input.color || '#6B8F71',
-    description: input.description?.trim() || null,
-    weekdaysMask: input.weekdaysMask,
-    hintTime: input.hintTime ?? null,
-    status: 'active',
-    sortOrder: existing.length,
-    createdAt: at,
-    updatedAt: at,
-    archivedAt: null,
+  await db.withTransactionAsync(async () => {
+    await routinesRepo.insertRoutine(db, {
+      id,
+      name: input.name.trim(),
+      icon: input.icon || '☀️',
+      color: input.color || '#6B8F71',
+      description: input.description?.trim() || null,
+      weekdaysMask: input.weekdaysMask,
+      hintTime: input.hintTime ?? null,
+      status: 'active',
+      sortOrder: existing.length,
+      createdAt: at,
+      updatedAt: at,
+      archivedAt: null,
+    });
+    const steps: LifestyleRoutineStepRow[] = input.steps.map((s, i) => ({
+      id: newId('lrs'),
+      routineId: id,
+      sortOrder: i,
+      stepType: s.stepType,
+      title: s.title.trim(),
+      payloadJson: JSON.stringify(s.payload ?? {}),
+    }));
+    await routinesRepo.replaceSteps(db, id, steps);
   });
-  const steps: LifestyleRoutineStepRow[] = input.steps.map((s, i) => ({
-    id: newId('lrs'),
-    routineId: id,
-    sortOrder: i,
-    stepType: s.stepType,
-    title: s.title.trim(),
-    payloadJson: JSON.stringify(s.payload ?? {}),
-  }));
-  await routinesRepo.replaceSteps(db, id, steps);
   await evaluateLifestyleAchievements(db);
   return id;
 }
@@ -73,25 +76,45 @@ export async function updateRoutine(db: Db, routineId: string, input: RoutineInp
   const row = await routinesRepo.getRoutine(db, routineId);
   if (!row) throw new Error('Routine introuvable.');
   const at = nowIso();
-  await routinesRepo.updateRoutine(db, {
-    ...row,
-    name: input.name.trim(),
-    icon: input.icon,
-    color: input.color,
-    description: input.description?.trim() || null,
-    weekdaysMask: input.weekdaysMask,
-    hintTime: input.hintTime ?? null,
-    updatedAt: at,
+  await db.withTransactionAsync(async () => {
+    await routinesRepo.updateRoutine(db, {
+      ...row,
+      name: input.name.trim(),
+      icon: input.icon,
+      color: input.color,
+      description: input.description?.trim() || null,
+      weekdaysMask: input.weekdaysMask,
+      hintTime: input.hintTime ?? null,
+      updatedAt: at,
+    });
+    const existing = await routinesRepo.listSteps(db, routineId);
+    const existingIds = new Set(existing.map((s) => s.id));
+    const steps: LifestyleRoutineStepRow[] = input.steps.map((s, i) => ({
+      id: s.id && existingIds.has(s.id) ? s.id : newId('lrs'),
+      routineId,
+      sortOrder: i,
+      stepType: s.stepType,
+      title: s.title.trim(),
+      payloadJson: JSON.stringify(s.payload ?? {}),
+    }));
+    await routinesRepo.replaceSteps(db, routineId, steps);
   });
-  const steps: LifestyleRoutineStepRow[] = input.steps.map((s, i) => ({
-    id: newId('lrs'),
-    routineId,
-    sortOrder: i,
-    stepType: s.stepType,
-    title: s.title.trim(),
-    payloadJson: JSON.stringify(s.payload ?? {}),
-  }));
-  await routinesRepo.replaceSteps(db, routineId, steps);
+}
+
+/** Coche automatiquement les étapes dont la preuve métier est déjà satisfaite. */
+export async function applyRoutineAutoProofs(db: Db, localDate: string, weekdayIndex: number): Promise<void> {
+  const rows = await listTodayRoutines(db, localDate, weekdayIndex);
+  for (const { routine, steps, run, doneStepIds } of rows) {
+    const activeRun = run ?? (await getOrStartRun(db, routine.id, localDate));
+    for (const step of steps) {
+      if (doneStepIds.has(step.id)) continue;
+      if (step.stepType === 'confirm') continue;
+      const proof = await verifyRoutineStepProof(db, step, localDate);
+      if (!proof.ok) continue;
+      await completeRoutineStep(db, activeRun.id, step.id, { localDate, step, skipProof: true });
+    }
+    await tryCompleteRoutine(db, activeRun.id, routine.id);
+  }
 }
 
 export async function setRoutineStatus(
@@ -155,6 +178,8 @@ export async function completeRoutineStep(
   opts?: { localDate?: string; step?: LifestyleRoutineStepRow; skipProof?: boolean },
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   await assertLifestyleWritesAllowed(db);
+  const already = await routinesRepo.listStepStates(db, runId);
+  if (already.has(stepId)) return { ok: true };
   if (!opts?.skipProof && opts?.step && opts.localDate) {
     const proof = await verifyRoutineStepProof(db, opts.step, opts.localDate);
     if (!proof.ok) return proof;
@@ -165,6 +190,9 @@ export async function completeRoutineStep(
 }
 
 export async function tryCompleteRoutine(db: Db, runId: string, routineId: string): Promise<boolean> {
+  const run = await routinesRepo.getRunById(db, runId);
+  if (!run) return false;
+  if (run.status === 'completed') return true;
   const steps = await routinesRepo.listSteps(db, routineId);
   const done = await routinesRepo.listStepStates(db, runId);
   if (steps.length === 0 || steps.some((s) => !done.has(s.id))) return false;

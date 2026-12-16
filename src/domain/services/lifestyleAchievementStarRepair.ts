@@ -3,10 +3,9 @@ import { LIFESTYLE_ACHIEVEMENT_BY_ID } from '../../data/content/lifestyleAchieve
 import * as lifestylePointsRepo from '../../data/db/repositories/lifestylePointsRepo';
 import {
   lifestyleAchievementStarLedgerSuffix,
-  lifestyleAchievementStarPoints,
+  lifestyleAchievementStarPointsForAchievement,
   LIFESTYLE_ACHIEVEMENT_STAR_SCALE_VERSION,
 } from '../economy/lifestyleAchievementStarPolicy';
-import { achievementStarTierIndex } from './lifestyleAchievementService';
 import { lifestylePointsLedgerKey } from './lifestylePointsService';
 import { creditLifestyleAchievementStarInTx } from './lifestyleAchievementStarClaim';
 
@@ -22,8 +21,7 @@ export async function repairLegacyLifestyleAchievementStarCredits(db: Db): Promi
     const suffix = lifestyleAchievementStarLedgerSuffix(row.achievement_id);
     const idempotencyKey = lifestylePointsLedgerKey(suffix);
     if (await lifestylePointsRepo.hasIdempotencyKey(db, idempotencyKey)) continue;
-    const tierIndex = achievementStarTierIndex(row.achievement_id);
-    const amount = lifestyleAchievementStarPoints(tierIndex);
+    const amount = lifestyleAchievementStarPointsForAchievement(row.achievement_id);
     if (amount <= 0) continue;
     const ins = await creditLifestyleAchievementStarInTx(db, {
       achievementId: row.achievement_id,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Text, Alert } from 'react-native';
+import { Text, Alert, View } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 import { Body, Button } from './ui';
@@ -17,14 +17,38 @@ import {
 import { useAppStore } from '../state/appStore';
 import { markBackupExportedForAchievements } from '../domain/services/lifestyleAchievementService';
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
+import { useMasterpieceSemanticTokens, useMasterpieceThemedStyles } from './masterpiece/semanticTokens';
+import { isLifestyleQaGateRestoreEnabled } from '../config/lifestyleQaGate';
+import {
+  rememberQaGateDataSnapshot,
+  rememberQaGateExportUri,
+  rememberQaGatePointsSnapshot,
+} from '../domain/services/lifestyleQaGatePersistence';
 
-export function BackupSettingsSection() {
+type Props = { embedded?: boolean };
+
+export function BackupSettingsSection({ embedded = false }: Props) {
   const styles = useThemedStyles((colors) => ({
     section: { color: colors.ember, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm },
     msg: { color: colors.success, marginTop: spacing.md },
     warn: { color: colors.ember, marginTop: spacing.sm },
     err: { color: colors.danger, marginTop: spacing.sm },
   }));
+  const mpStyles = useMasterpieceThemedStyles((_colors, semantic) => ({
+    msg: { color: semantic.feedback.success, marginTop: spacing.md },
+    warn: { color: semantic.accent.interactive, marginTop: spacing.sm },
+    err: { color: semantic.feedback.danger, marginTop: spacing.sm },
+  }));
+  const feedback = LIFESTYLE_PRODUCT && embedded ? mpStyles : styles;
+  const semantic = useMasterpieceSemanticTokens();
+  const embeddedText =
+    LIFESTYLE_PRODUCT && embedded
+      ? { color: semantic.text.primary }
+      : undefined;
+  const embeddedMuted =
+    LIFESTYLE_PRODUCT && embedded
+      ? { color: semantic.text.secondary }
+      : undefined;
 
   const refresh = useAppStore((s) => s.refresh);
   const [msg, setMsg] = useState<string | null>(null);
@@ -32,7 +56,8 @@ export function BackupSettingsSection() {
   const [integrity, setIntegrity] = useState<IntegrityReport | null>(null);
   const [autoSlots, setAutoSlots] = useState<AutoBackupSlot[]>([]);
   const [busy, setBusy] = useState(false);
-  const restoreEnabled = !isVisualQaBuild() && !isAndroidInternalQaBuild();
+  const restoreEnabled =
+    (!isVisualQaBuild() && !isAndroidInternalQaBuild()) || isLifestyleQaGateRestoreEnabled();
 
   const runRestore = async (uri: string, previewLabel: string) => {
     setBusy(true);
@@ -90,32 +115,56 @@ export function BackupSettingsSection() {
 
   return (
     <>
-      <Text style={styles.section}>Sauvegardes & intégrité</Text>
-      <Body muted>
-        Export `.lqbackup` (manifest v2 + SHA-256). Auto-sauvegardes locales : 7 jours, 4 semaines, 3 pré-migration.
-        Données uniquement sur l&apos;appareil.
-      </Body>
+      {!embedded ? <Text style={styles.section}>Sauvegardes & intégrité</Text> : null}
+      {embeddedMuted ? (
+        <Text style={[embeddedMuted, { marginBottom: spacing.sm, lineHeight: 20 }]}>
+          Export `.lqbackup` (manifest v2 + SHA-256). Auto-sauvegardes locales : 7 jours, 4 semaines, 3 pré-migration.
+          Données uniquement sur l&apos;appareil.
+        </Text>
+      ) : (
+        <Body muted>
+          Export `.lqbackup` (manifest v2 + SHA-256). Auto-sauvegardes locales : 7 jours, 4 semaines, 3 pré-migration.
+          Données uniquement sur l&apos;appareil.
+        </Body>
+      )}
 
       {integrity ? (
-        <Body>
+        <Text style={[embeddedText, { marginTop: spacing.sm, fontWeight: '600' }]}>
           Intégrité : {integrity.ok ? 'OK' : `${integrity.issues.length} problème(s)`} · vérifié{' '}
           {new Date(integrity.checkedAt).toLocaleString('fr-FR')}
-        </Body>
+        </Text>
       ) : null}
       {integrity && !integrity.ok ? (
-        <Text style={styles.warn}>{integrity.issues.map((i) => i.message).join(' · ')}</Text>
+        <Text style={feedback.warn}>{integrity.issues.map((i) => i.message).join(' · ')}</Text>
       ) : null}
 
       {autoSlots.length > 0 ? (
-        <Body muted>
-          Auto : {autoSlots.slice(0, 3).map((s) => `${s.kind} ${s.createdAt.slice(0, 10)}`).join(' · ')}
-          {autoSlots.length > 3 ? ` · +${autoSlots.length - 3}` : ''}
-        </Body>
+        embeddedMuted ? (
+          <Text style={embeddedMuted}>
+            Auto : {autoSlots.slice(0, 3).map((s) => `${s.kind} ${s.createdAt.slice(0, 10)}`).join(' · ')}
+            {autoSlots.length > 3 ? ` · +${autoSlots.length - 3}` : ''}
+          </Text>
+        ) : (
+          <Body muted>
+            Auto : {autoSlots.slice(0, 3).map((s) => `${s.kind} ${s.createdAt.slice(0, 10)}`).join(' · ')}
+            {autoSlots.length > 3 ? ` · +${autoSlots.length - 3}` : ''}
+          </Body>
+        )
+      ) : embeddedMuted ? (
+        <Text style={embeddedMuted}>Aucune auto-sauvegarde locale pour l&apos;instant.</Text>
       ) : (
         <Body muted>Aucune auto-sauvegarde locale pour l&apos;instant.</Body>
       )}
 
-      {busy ? <Body muted>Opération en cours…</Body> : null}
+      {busy ? (
+        embeddedMuted ? (
+          <Text style={embeddedMuted}>Opération en cours…</Text>
+        ) : (
+          <Body muted>Opération en cours…</Body>
+        )
+      ) : null}
+
+      {LIFESTYLE_PRODUCT && embedded ? <View style={{ height: spacing.xs }} /> : null}
 
       <Button
         label="Vérifier l'intégrité"
@@ -130,19 +179,33 @@ export function BackupSettingsSection() {
 
       <Button
         label="Exporter la sauvegarde"
+        testID="lifestyle-backup-export"
         disabled={busy}
         onPress={async () => {
           setErr(null);
-          const db = await getDb();
-          const { uri, preview } = await exportBackup(db);
-          if (LIFESTYLE_PRODUCT) {
-            await markBackupExportedForAchievements(db);
+          setBusy(true);
+          try {
+            const db = await getDb();
+            const { uri, preview } = await exportBackup(db);
+            if (LIFESTYLE_PRODUCT) {
+              await markBackupExportedForAchievements(db);
+            }
+            if (isLifestyleQaGateRestoreEnabled()) {
+              await rememberQaGateExportUri(uri);
+              await rememberQaGatePointsSnapshot(useAppStore.getState().lifestylePointsTotal);
+              await rememberQaGateDataSnapshot(db);
+            }
+            const ack = `Export ${preview.exportedAt} · ${preview.goalCount} objectifs · ${preview.xpTotal} XP`;
+            setMsg(ack);
+            if (!isAndroidInternalQaBuild() && (await Sharing.isAvailableAsync())) {
+              await Sharing.shareAsync(uri, { mimeType: 'application/zip', dialogTitle: 'LifeQuest sauvegarde' });
+            }
+            await loadStatus();
+          } catch (e) {
+            setErr(e instanceof Error ? e.message : 'Export impossible');
+          } finally {
+            setBusy(false);
           }
-          setMsg(`Export ${preview.exportedAt} · ${preview.goalCount} objectifs · ${preview.xpTotal} XP`);
-          if (await Sharing.isAvailableAsync()) {
-            await Sharing.shareAsync(uri, { mimeType: 'application/zip', dialogTitle: 'LifeQuest sauvegarde' });
-          }
-          await loadStatus();
         }}
       />
 
@@ -195,8 +258,15 @@ export function BackupSettingsSection() {
         />
       ) : null}
 
-      {msg ? <Text style={styles.msg}>{msg}</Text> : null}
-      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {msg ? (
+        <Text
+          style={feedback.msg}
+          testID={msg.startsWith('Export ') ? 'lifestyle-backup-export-ack' : undefined}
+        >
+          {msg}
+        </Text>
+      ) : null}
+      {err ? <Text style={feedback.err}>{err}</Text> : null}
     </>
   );
 }

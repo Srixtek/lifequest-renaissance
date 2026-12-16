@@ -1,0 +1,55 @@
+// CI: Kotlin JVM plugin portal flakes — resolve via Maven Central module + explicit repos.
+// beforeSettings runs before settings.gradle.kts (required for included @react-native/gradle-plugin).
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+def lifequestKotlinPluginManagement = { settings ->
+  settings.pluginManagement {
+    resolutionStrategy {
+      eachPlugin { details ->
+        if (details.requested.id.id == 'org.jetbrains.kotlin.jvm') {
+          details.useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${details.requested.version}")
+        }
+        if (details.requested.id.id == 'org.jetbrains.kotlin.android') {
+          details.useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${details.requested.version}")
+        }
+        if (details.requested.id.id == 'com.ncorti.ktfmt.gradle') {
+          details.useModule("com.ncorti.ktfmt.gradle:plugin:${details.requested.version}")
+        }
+      }
+    }
+    repositories {
+      maven { url = uri('https://cache-redirector.jetbrains.com/repo1.maven.org/maven2/') }
+      mavenLocal()
+      mavenCentral()
+      maven { url = uri('https://plugins.gradle.org/m2/') }
+      google()
+      gradlePluginPortal()
+    }
+  }
+}
+
+beforeSettings { settings -> lifequestKotlinPluginManagement(settings) }
+settingsEvaluated { settings -> lifequestKotlinPluginManagement(settings) }
+
+// Redirect repo.maven.apache.org to JetBrains mirror (GHA 429 flakes). Do not use
+// PREFER_SETTINGS — Expo/RN declare project repos (mavenLocal, autolinking) required for assemble.
+def lifequestMirrorMavenCentral = { MavenArtifactRepository maven ->
+  def url = maven.url.toString()
+  if (url.contains('repo.maven.apache.org')) {
+    maven.url = uri('https://cache-redirector.jetbrains.com/repo1.maven.org/maven2/')
+  }
+}
+
+def lifequestAttachMavenCentralMirror = { repoHandler ->
+  repoHandler.withType(MavenArtifactRepository).configureEach { lifequestMirrorMavenCentral(it) }
+  repoHandler.whenObjectAdded { repo ->
+    if (repo instanceof MavenArtifactRepository) {
+      lifequestMirrorMavenCentral(repo)
+    }
+  }
+}
+
+gradle.beforeProject { project ->
+  lifequestAttachMavenCentralMirror(project.repositories)
+  lifequestAttachMavenCentralMirror(project.buildscript.repositories)
+}

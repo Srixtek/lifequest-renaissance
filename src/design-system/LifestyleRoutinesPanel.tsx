@@ -6,6 +6,7 @@ import { spacing, typography, useThemedStyles } from './theme';
 import { getDb } from '../data/db/client';
 import { useAppStore } from '../state/appStore';
 import {
+  applyRoutineAutoProofs,
   completeRoutineStep,
   getOrStartRun,
   listTodayRoutines,
@@ -36,6 +37,7 @@ export function LifestyleRoutinesPanel({ compact = false }: { compact?: boolean 
     const db = await getDb();
     const wd = new Date(`${today}T12:00:00`).getDay();
     const weekdayIndex = wd === 0 ? 6 : wd - 1;
+    await applyRoutineAutoProofs(db, today, weekdayIndex);
     setRows(await listTodayRoutines(db, today, weekdayIndex));
   }, [today]);
 

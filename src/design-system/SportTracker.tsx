@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Body, Button, Chip, Field } from './ui';
@@ -54,6 +54,7 @@ import { createId } from '../utils/id';
 import { friendlyDbError } from '../utils/dbErrors';
 import type { ActivityIntent } from '../domain/services/dailyQuestNavigation';
 import { WalkChronoPanel } from './WalkChronoPanel';
+import { TrackerHero, TrackerPrimaryAction, TrackerProgressSummary } from './masterpiece/trackers';
 import { TrackerMonthCalendarSection, sportMonthVisuals } from './TrackerMonthCalendarSection';
 import { TrackerDayDetailBlock } from './TrackerDayDetailBlock';
 
@@ -570,6 +571,45 @@ export function SportTracker({ intent }: { intent?: ActivityIntent | null } = {}
 
   return (
     <View>
+      {LIFESTYLE_PRODUCT ? (
+        <TrackerHero
+          testID="habit-tracker-sport-experience"
+          kicker={def.label}
+          subtitle={trendText ?? 'Séances enregistrées localement'}
+        >
+          <TrackerProgressSummary
+            testID="habit-tracker-sport-metrics"
+            metrics={[
+              { id: 'today', label: "Aujourd'hui", value: dayAggLine(current.today) },
+              { id: 'week', label: 'Semaine', value: dayAggLine(current.week) },
+              {
+                id: 'sessions',
+                label: 'Séances récentes',
+                value: String(dash.recentSessions.length),
+              },
+            ]}
+          />
+          <TrackerPrimaryAction
+            testID="habit-tracker-sport-actions"
+            actions={(
+              [
+                {
+                  id: 'walk',
+                  label: 'Démarrer marche',
+                  onPress: () => setActivityId('walking'),
+                },
+                { id: 'log', label: 'Enregistrer séance', onPress: openAdd },
+                {
+                  id: 'chrono',
+                  label: 'Chrono activité',
+                  variant: 'secondary' as const,
+                  onPress: () => router.push('/tools/challenges?type=sport'),
+                },
+              ] satisfies ComponentProps<typeof TrackerPrimaryAction>['actions']
+            ).map((a) => ({ ...a, disabled: busy }))}
+          />
+        </TrackerHero>
+      ) : null}
       <View style={styles.chips}>
         {SPORT_ACTIVITIES.map((a) => (
           <Chip key={a.id} label={a.label} selected={a.id === activityId} onPress={() => selectActivity(a.id)} />

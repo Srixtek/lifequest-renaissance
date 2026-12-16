@@ -84,6 +84,7 @@
       "^@/(.*)$": "<rootDir>/$1",
       "^expo-crypto$": "<rootDir>/src/tests/mocks/expoCryptoMock.js",
       "^lucide-react-native$": "<rootDir>/src/tests/mocks/lucideReactNativeMock.js",
+      "^react-native-reanimated$": "<rootDir>/src/tests/mocks/reanimatedMock.js",
       "\\.ogg$": "<rootDir>/src/tests/mocks/audioAssetMock.js"
     },
     "transformIgnorePatterns": [

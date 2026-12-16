@@ -10,14 +10,16 @@ import {
 } from '../../data/content/lifestyleAchievementsCatalog';
 import { LIFESTYLE_PRODUCT } from '../../config/lifestyleProduct';
 import * as achievementsRepo from '../../data/db/repositories/lifestyleAchievementsRepo';
-import { getLifestylePointsTotal } from './lifestylePointsService';
+import { getLifestylePointsFromActivities } from './lifestylePointsService';
 import { creditLifestyleAchievementStarInTx } from './lifestyleAchievementStarClaim';
 import {
-  lifestyleAchievementStarPoints,
+  lifestyleAchievementStarPointsForAchievement,
   LIFESTYLE_ACHIEVEMENT_STAR_SCALE_VERSION,
 } from '../economy/lifestyleAchievementStarPolicy';
 import { requestLifestylePointsSync } from './lifestylePointsUiSync';
 import { nowIso } from '../rules/dates';
+import * as vapeMainRepo from '../../data/db/repositories/vapeMainRepo';
+import * as pornMainRepo from '../../data/db/repositories/pornMainRepo';
 
 type Conn = Db | SqlRunner;
 
@@ -89,10 +91,20 @@ async function metricValue(db: Conn, metric: string): Promise<number> {
     case 'sport_sessions':
       return scalarNumber(db, `SELECT COUNT(*) AS v FROM sport_sessions WHERE ${SPORT_VALID}`);
     case 'sport_distance':
+    case 'sport_walk_km':
       return scalarNumber(
         db,
-        `SELECT COALESCE(SUM(distance_m), 0) / 1000.0 AS v FROM sport_sessions WHERE ${SPORT_VALID} AND distance_m IS NOT NULL AND distance_m > 0`,
+        `SELECT COALESCE(SUM(distance_m), 0) / 1000.0 AS v FROM sport_sessions
+         WHERE ${SPORT_VALID} AND activity_id = 'walking' AND distance_m IS NOT NULL AND distance_m > 0`,
       );
+    case 'vape_best_abstinence_h': {
+      const sec = await vapeMainRepo.bestClosedDurationSec(db, null);
+      return sec > 0 ? Math.floor(sec / 3600) : 0;
+    }
+    case 'porn_best_abstinence_h': {
+      const sec = await pornMainRepo.bestClosedDurationSec(db, null);
+      return sec > 0 ? Math.floor(sec / 3600) : 0;
+    }
     case 'proches_calls':
       return scalarNumber(db, `SELECT COUNT(*) AS v FROM proches_calls WHERE ${PROCHES_VALID}`);
     case 'divers_completions':
@@ -112,7 +124,10 @@ async function metricValue(db: Conn, metric: string): Promise<number> {
          WHERE EXISTS (SELECT 1 FROM weekly_quest_offers o WHERE o.instance_id = c.instance_id)`,
       );
     case 'personal_history':
-      return scalarNumber(db, `SELECT COUNT(*) AS v FROM personal_quest_history`);
+      return scalarNumber(
+        db,
+        `SELECT COUNT(*) AS v FROM personal_quest_history WHERE completed_at IS NOT NULL`,
+      );
     case 'renewable_history':
       return scalarNumber(
         db,
@@ -157,7 +172,7 @@ async function metricValue(db: Conn, metric: string): Promise<number> {
         `SELECT COUNT(*) AS v FROM porn_main_sessions WHERE status = 'closed' AND end_reason = 'voluntary'`,
       );
     case 'points_total':
-      return getLifestylePointsTotal(db);
+      return getLifestylePointsFromActivities(db);
     case 'screen_success':
       return scalarNumber(
         db,
@@ -290,8 +305,7 @@ export function achievementStarTierIndex(achievementId: string): number {
 export async function claimLifestyleAchievementStars(db: Db, achievementId: string): Promise<boolean> {
   if (!LIFESTYLE_PRODUCT) return false;
   if (!LIFESTYLE_ACHIEVEMENT_BY_ID[achievementId]) return false;
-  const tierIndex = achievementStarTierIndex(achievementId);
-  const starPoints = lifestyleAchievementStarPoints(tierIndex);
+  const starPoints = lifestyleAchievementStarPointsForAchievement(achievementId);
   let claimed = false;
   await db.withExclusiveTransactionAsync(async (tx) => {
     const row = await tx.getFirstAsync<{ stars_claimed_at: string | null }>(

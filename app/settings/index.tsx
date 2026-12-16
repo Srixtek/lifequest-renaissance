@@ -1,78 +1,92 @@
-import { Text } from 'react-native';
-import { Body, TabScrollView } from '@/src/design-system/ui';
-import { CustomHabitForm } from '@/src/design-system/CustomHabitForm';
-import { ThemeAppearanceSection } from '@/src/design-system/ThemeAppearanceSection';
-import { FeedbackPrefsSection } from '@/src/design-system/FeedbackPrefsSection';
-import { BackupSettingsSection } from '@/src/design-system/BackupSettingsSection';
-import { spacing, useThemedStyles } from '@/src/design-system/theme';
-import { HELP_LINES, HEALTH_GUARDRAIL } from '@/src/data/content/helpLines';
-import { useAppStore } from '@/src/state/appStore';
-import { DAILY_XP_BUDGET, XP_RULE_VERSION } from '@/src/domain/rules/xp';
+import { ScrollView } from 'react-native';
+import {
+  Database,
+  LifeBuoy,
+  Palette,
+  PlusCircle,
+  Shield,
+  SlidersHorizontal,
+  UserRound,
+  Volume2,
+} from 'lucide-react-native';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
-import { DataManagementSettingsSection } from '@/src/design-system/DataManagementSettingsSection';
-import { LifestyleHomeLayoutSettings } from '@/src/design-system/LifestyleHomeLayoutSettings';
+import { LifestyleSettingsHub } from '@/src/design-system/LifestyleSettingsHub';
+import { spacing } from '@/src/design-system/theme';
+import SettingsLegacyRpgScreen from './legacy-rpg';
 
 export default function SettingsScreen() {
-  const styles = useThemedStyles((colors) => ({
-  section: { color: colors.ember, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm },
-}));
-
-  const profile = useAppStore((s) => s.profile);
-  const refresh = useAppStore((s) => s.refresh);
+  if (!LIFESTYLE_PRODUCT) {
+    return <SettingsLegacyRpgScreen />;
+  }
 
   return (
-    <TabScrollView safeTop>
-        <Body muted>
-          {profile?.pseudo} · fuseau {profile?.timezone} · jour à partir de {profile?.dayStartHour}h
-        </Body>
-
-        <Text style={styles.section}>Profil</Text>
-        <Body muted>
-          Pseudo, fuseau et heure de début de journée : modifiables via les paramètres système de l&apos;app (à venir
-          dans une future version dédiée) ou via restauration de sauvegarde. La progression n&apos;est pas effacée.
-        </Body>
-
-        <Text style={styles.section}>Apparence</Text>
-        <ThemeAppearanceSection />
-
-        {LIFESTYLE_PRODUCT ? (
-          <>
-            <Text style={styles.section}>Personnalisation de l&apos;Accueil</Text>
-            <LifestyleHomeLayoutSettings />
-          </>
-        ) : null}
-
-        <Text style={styles.section}>Feedback</Text>
-        <FeedbackPrefsSection />
-
-        <BackupSettingsSection />
-
-        {LIFESTYLE_PRODUCT ? <DataManagementSettingsSection /> : null}
-
-        <Text style={styles.section}>Créer une habitude</Text>
-        <Body muted>
-          Une habitude à toi, rangée dans la catégorie de ton choix. Les modèles guidés restent dans l&apos;onglet
-          Habitudes.
-        </Body>
-        <CustomHabitForm onCreated={refresh} />
-
-        {!LIFESTYLE_PRODUCT ? (
-          <>
-            <Text style={styles.section}>XP</Text>
-            <Body>
-              Budget quotidien {DAILY_XP_BUDGET} XP (règles {XP_RULE_VERSION}). Les jours non renseignés ne
-              rapportent rien. Ledger immuable + clés d'idempotence.
-            </Body>
-          </>
-        ) : null}
-
-        <Text style={styles.section}>Aide</Text>
-        {HELP_LINES.map((h) => (
-          <Body key={h.id}>
-            {h.name} — {h.phone} ({h.hours})
-          </Body>
-        ))}
-        <Body muted>{HEALTH_GUARDRAIL}</Body>
-    </TabScrollView>
+    <ScrollView
+      contentContainerStyle={{ padding: spacing.md, paddingBottom: spacing.xl * 2 }}
+      testID="lifestyle-settings-scroll"
+    >
+      <LifestyleSettingsHub
+        rows={[
+          {
+            route: '/settings/profile',
+            title: 'Profil',
+            subtitle: 'Pseudo, icône, fuseau, début de journée',
+            icon: UserRound,
+            testID: 'lifestyle-settings-nav-profile',
+          },
+          {
+            route: '/settings/appearance',
+            title: 'Apparence',
+            subtitle: '6 thèmes immersifs',
+            icon: Palette,
+            testID: 'lifestyle-settings-nav-appearance',
+          },
+          {
+            route: '/settings/home',
+            title: "Personnalisation de l'Accueil",
+            subtitle: 'Sections, raccourcis, densité',
+            icon: SlidersHorizontal,
+            testID: 'lifestyle-settings-nav-home',
+          },
+          {
+            route: '/settings/privacy',
+            title: 'Confidentialité',
+            subtitle: 'Local, mode discret',
+            icon: Shield,
+            testID: 'lifestyle-settings-nav-privacy',
+          },
+          {
+            route: '/settings/feedback',
+            title: 'Sons & vibrations',
+            icon: Volume2,
+            testID: 'lifestyle-settings-nav-feedback',
+          },
+          {
+            route: '/settings/backup',
+            title: 'Sauvegardes & intégrité',
+            icon: Database,
+            testID: 'lifestyle-settings-nav-backup',
+          },
+          {
+            route: '/settings/data',
+            title: 'Gestion des données',
+            subtitle: 'Export & réinitialisation',
+            icon: Shield,
+            testID: 'lifestyle-settings-nav-data',
+          },
+          {
+            route: '/settings/habit',
+            title: 'Créer une habitude',
+            icon: PlusCircle,
+            testID: 'lifestyle-settings-nav-habit',
+          },
+          {
+            route: '/settings/help',
+            title: 'Aide & informations',
+            icon: LifeBuoy,
+            testID: 'lifestyle-settings-nav-help',
+          },
+        ]}
+      />
+    </ScrollView>
   );
 }
