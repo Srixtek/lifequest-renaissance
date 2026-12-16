@@ -75,7 +75,8 @@ export default function JournalTabScreen() {
   const [activityByDate, setActivityByDate] = useState<Record<string, number>>({});
   const daySeq = useRef(0);
   const markerSeq = useRef(0);
-  const qaJournalCommitDone = useRef(false);
+  /** Évite double-commit du même corps (deep link répété) ; autorise un autre qaBody dans la même session. */
+  const qaJournalCommittedBody = useRef<string | null>(null);
   const params = useLocalSearchParams<{
     qaJournalCommit?: string | string[];
     qaBody?: string | string[];
@@ -208,7 +209,7 @@ export default function JournalTabScreen() {
   );
 
   const tryQaJournalCommit = useCallback(async () => {
-    if (!LIFESTYLE_PRODUCT || !isLifestyleQaGateRestoreEnabled() || qaJournalCommitDone.current || !today) {
+    if (!LIFESTYLE_PRODUCT || !isLifestyleQaGateRestoreEnabled() || !today) {
       return;
     }
     const stashed = takeQaJournalCommitBody();
@@ -218,13 +219,15 @@ export default function JournalTabScreen() {
       stashed ??
       (flag === '1' && rawParam ? decodeURIComponent(String(rawParam).replace(/\+/g, ' ')) : null);
     if (!decoded) return;
+    const bodyText = decoded.trim().replace(/,+$/g, '');
+    if (!bodyText || qaJournalCommittedBody.current === bodyText) return;
     setNoteOpen(false);
-    const ok = await saveNote(decoded);
+    const ok = await saveNote(bodyText);
     if (!ok) {
-      stashQaJournalCommitBody(decoded);
+      stashQaJournalCommitBody(bodyText);
       return;
     }
-    qaJournalCommitDone.current = true;
+    qaJournalCommittedBody.current = bodyText;
     router.setParams({ qaJournalCommit: undefined, qaBody: undefined } as Record<string, undefined>);
   }, [today, params.qaJournalCommit, params.qaBody, saveNote]);
 

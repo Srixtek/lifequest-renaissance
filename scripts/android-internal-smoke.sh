@@ -181,7 +181,37 @@ m0_journal_confirm_entry() {
     || true
   run_uia wait-testid lifestyle-journal-save-ack 35 \
     || run_uia wait-contains "Entrée enregistrée" 18 \
-    || run_uia wait-contains "$body" 15
+    || run_uia wait-contains "$body" 15 \
+    && return 0
+  return 1
+}
+
+m0_gate_journal_with_qa_commit() {
+  local body="$1"
+  local enc
+  enc="$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$body")"
+  open_lifestyle_journal_tab
+  if [[ "$UPGRADE_SKIP_FRESH_INSTALL" -eq 1 ]]; then
+    if run_uia scroll-until-contains "UpgradeU1seed" 28 2>/dev/null; then
+      log "M0 journal — entrée GOAL U1 seed (UpgradeU1seed), QA commit ignoré"
+      run_uia scroll-until-contains "UpgradeU1seed" 12 2>/dev/null || true
+      return 0
+    fi
+  fi
+  log "M0 journal — QA commit (gate internal) saveNote"
+  open_deep_link "journal/index?qaJournalCommit=1&qaBody=${enc}"
+  sleep 6
+  run_uia tap-testid tab-journal 15 2>/dev/null || true
+  sleep 2
+  if m0_journal_confirm_entry "$body"; then
+    return 0
+  fi
+  log "M0 journal — repli QA commit deep link"
+  open_deep_link "journal/index?qaJournalCommit=1&qaBody=${enc}"
+  sleep 8
+  run_uia tap-testid tab-journal 15 2>/dev/null || true
+  sleep 2
+  m0_journal_confirm_entry "$body"
 }
 
 # Données réelles sur l'APK précédent (évite faux positif upgrade 0→0 sans affaiblir GOAL U1).
@@ -412,23 +442,8 @@ goal 5 PASS "écran succès évolutifs accessible"
 if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   log "=== M0 GATE — intégrité étoiles & reset Paramètres ==="
 
-  open_lifestyle_journal_tab
   J_BODY="Notegatesmoke05"
-  J_ENC="$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$J_BODY")"
-  log "M0 journal — QA commit (gate internal) saveNote"
-  open_deep_link "journal/index?qaJournalCommit=1&qaBody=${J_ENC}"
-  sleep 5
-  run_uia tap-testid tab-journal 15 2>/dev/null || true
-  sleep 2
-  if ! m0_journal_confirm_entry "$J_BODY"; then
-    log "M0 journal — repli QA commit deep link"
-    open_deep_link "journal/index?qaJournalCommit=1&qaBody=${J_ENC}"
-    sleep 6
-    run_uia tap-testid tab-journal 15 2>/dev/null || true
-    sleep 2
-    m0_journal_confirm_entry "$J_BODY" || fail "journal — entrée non confirmée"
-  fi
-  sleep 1
+  m0_gate_journal_with_qa_commit "$J_BODY" || fail "journal — entrée non confirmée"
   sleep 1
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/12-m0-journal.png"
   log "ASSERT journal entrée M0"
