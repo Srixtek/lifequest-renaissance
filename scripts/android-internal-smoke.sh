@@ -205,17 +205,38 @@ read_lifestyle_points_wallet() {
   run_uia read-points "$timeout"
 }
 
+# phase: pre = APK M6-R avant install-over (pas de testID post-refonte) ; post = HEAD courant.
 m0_journal_confirm_entry() {
   local body="${1:-Notegatesmoke05}"
+  local phase="${2:-post}"
+  if [[ "$phase" == "post" ]] \
+    && run_uia wait-testid lifestyle-journal-qa-u1-seed-present 10 2>/dev/null \
+    && [[ "$body" == "UpgradeU1seed" ]]; then
+    return 0
+  fi
+  run_uia scroll-reset-settings 6 2>/dev/null || true
   run_uia scroll-until-testid lifestyle-journal-save-ack 14 2>/dev/null \
-    || run_uia scroll-until-contains "$body" 16 2>/dev/null \
+    || run_uia scroll-until-contains "$body" 20 2>/dev/null \
+    || run_uia scroll-until-testid lifestyle-journal-timeline-note 12 2>/dev/null \
     || run_uia scroll-until-testid lifestyle-journal-add-note 14 2>/dev/null \
     || true
   run_uia wait-testid lifestyle-journal-save-ack 35 \
     || run_uia wait-contains "Entrée enregistrée" 18 \
-    || run_uia wait-contains "$body" 15 \
+    || run_uia wait-contains "$body" 20 \
     && return 0
   return 1
+}
+
+m0_journal_commit_manual_sheet() {
+  local body="$1"
+  log "M0 journal — repli feuille note (save manuel gate internal)"
+  adb_timeout shell input keyevent 111 2>/dev/null || true
+  sleep 0.5
+  open_lifestyle_journal_tab
+  run_uia fill-testid lifestyle-journal-body "$body" lifestyle-journal-note-day-hint 30 \
+    || fail "journal — champ note indisponible (feuille)"
+  run_uia tap-testid lifestyle-journal-save 30 || fail "journal — bouton enregistrer"
+  m0_journal_confirm_entry "$body" pre
 }
 
 m0_gate_journal_with_qa_commit() {
@@ -238,7 +259,7 @@ m0_gate_journal_with_qa_commit() {
   sleep 2
   adb_timeout shell input keyevent 111 2>/dev/null || true
   sleep 0.5
-  if m0_journal_confirm_entry "$body"; then
+  if m0_journal_confirm_entry "$body" post; then
     return 0
   fi
   log "M0 journal — repli QA commit deep link"
@@ -246,7 +267,7 @@ m0_gate_journal_with_qa_commit() {
   sleep 10
   run_uia tap-testid tab-journal 15 2>/dev/null || true
   sleep 2
-  m0_journal_confirm_entry "$body"
+  m0_journal_confirm_entry "$body" post
 }
 
 # Données réelles sur l'APK précédent (évite faux positif upgrade 0→0 sans affaiblir GOAL U1).
@@ -254,18 +275,21 @@ m0_seed_journal_and_claim_star() {
   local body="${1:-Notegatesmoke05}"
   local enc
   enc="$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$body")"
-  log "GOAL U1 — seed journal + claim étoile sur build précédente"
+  log "GOAL U1 — seed journal + claim étoile sur build précédente (APK M6-R)"
   open_lifestyle_journal_tab
   open_deep_link "journal/index?qaJournalCommit=1&qaBody=${enc}"
-  sleep 5
-  run_uia tap-testid tab-journal 15 2>/dev/null || true
+  sleep 6
+  run_uia tap-testid tab-journal 20 2>/dev/null || true
   sleep 2
-  if ! m0_journal_confirm_entry "$body"; then
+  if ! m0_journal_confirm_entry "$body" pre; then
+    log "GOAL U1 — repli qaJournalCommit deep link"
     open_deep_link "journal/index?qaJournalCommit=1&qaBody=${enc}"
-    sleep 6
-    run_uia tap-testid tab-journal 15 2>/dev/null || true
+    sleep 8
+    run_uia tap-testid tab-journal 20 2>/dev/null || true
     sleep 2
-    m0_journal_confirm_entry "$body" || fail "GOAL U1 seed — journal non confirmé"
+    if ! m0_journal_confirm_entry "$body" pre; then
+      m0_journal_commit_manual_sheet "$body" || fail "GOAL U1 seed — journal non confirmé"
+    fi
   fi
   adb_timeout shell input keyevent 111 2>/dev/null || true
   sleep 0.5

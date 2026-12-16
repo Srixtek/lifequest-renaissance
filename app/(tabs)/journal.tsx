@@ -13,6 +13,7 @@ import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import {
   isLifestyleQaGateRestoreEnabled,
   QA_U1_JOURNAL_SEED_BODY,
+  stashQaJournalCommitBody,
   takeQaJournalCommitBody,
 } from '@/src/config/lifestyleQaGate';
 import {
@@ -225,8 +226,8 @@ export default function JournalTabScreen() {
     const rawParam = Array.isArray(params.qaBody) ? params.qaBody[0] : params.qaBody;
     const fromParams =
       flag === '1' && rawParam ? decodeURIComponent(String(rawParam).replace(/\+/g, ' ')) : null;
-    if (fromParams) takeQaJournalCommitBody();
-    const decoded = fromParams ?? takeQaJournalCommitBody();
+    const stashed = takeQaJournalCommitBody();
+    const decoded = fromParams ?? stashed;
     if (!decoded) return;
     const bodyText = decoded.trim().replace(/,+$/g, '');
     if (!bodyText || qaJournalCommittedBody.current === bodyText) return;
@@ -234,7 +235,10 @@ export default function JournalTabScreen() {
     setNoteOpen(false);
     try {
       const ok = await saveNote(bodyText);
-      if (!ok) return;
+      if (!ok) {
+        stashQaJournalCommitBody(bodyText);
+        return;
+      }
       qaJournalCommittedBody.current = bodyText;
       router.setParams({ qaJournalCommit: undefined, qaBody: undefined } as Record<string, undefined>);
     } finally {
@@ -247,6 +251,10 @@ export default function JournalTabScreen() {
       void tryQaJournalCommit();
     }, [tryQaJournalCommit]),
   );
+
+  useEffect(() => {
+    void tryQaJournalCommit();
+  }, [params.qaJournalCommit, params.qaBody, today, tryQaJournalCommit]);
 
   const deleteNote = async () => {
     if (!noteEditId) return;
