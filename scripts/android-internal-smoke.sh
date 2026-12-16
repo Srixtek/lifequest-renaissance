@@ -381,6 +381,13 @@ run_uia assert-habit-hub 55
 run_uia assert-habit-trackers
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/05-seven-habits.png"
 log "ASSERT 7 habitudes (hub markers + écrans habit-tracker-*)"
+for cat in vape alcool sport proches sans_ecran porn divers; do
+  open_deep_link "habits?category=${cat}"
+  sleep 2
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/tracker-${cat}.png"
+done
+tap_tab_or_route habits
+sleep 1
 
 tap_tab_or_route objectives
 run_uia assert-any "Objectifs" "Objectif" "quotidien" "personnel"
@@ -509,6 +516,7 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   open_settings_screen
   sleep 1
   run_uia wait-contains "Profil" 20 2>/dev/null || run_uia wait-testid lifestyle-settings-screen 20 2>/dev/null || true
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/18-settings.png"
   run_uia tap-testid lifestyle-settings-nav-backup 25 2>/dev/null \
     || open_deep_link "settings/backup" \
     || fail "navigation Sauvegardes"
@@ -621,6 +629,33 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   goal 10 PASS "restore gate QA + compare points"
 
   log "M0 gate terminé — export/reset/restore/compare"
+fi
+
+# Phase E — captures secondaires (après M0 ; n'impacte pas les GOAL 1–10)
+if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
+  log "=== Phase E — paramètres, thèmes, accueil missions ==="
+  open_deep_link "camp"
+  sleep 2
+  run_uia scroll-until-contains "Priorités du jour" 14 2>/dev/null \
+    || run_uia scroll-until-contains "missions" 14 2>/dev/null \
+    || true
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/20-accueil-missions.png"
+  open_deep_link "settings/appearance"
+  sleep 2
+  run_uia wait-contains "Apparence" 25 2>/dev/null || run_uia wait-contains "Palette" 20 2>/dev/null || true
+  adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/19-appearance.png"
+  for pair in emeraude:Émeraude saphir:Saphir rubis:Rubis obsidienne:Obsidienne amethyste:Améthyste ambre:Ambre; do
+    slug="${pair%%:*}"
+    label="${pair#*:}"
+    open_deep_link "settings/appearance"
+    sleep 2
+    run_uia tap-contains "$label" 35 2>/dev/null || log "WARN Phase E theme tap ${label}"
+    sleep 1
+    open_deep_link "camp"
+    sleep 2
+    adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/theme-${slug}.png"
+  done
+  log "Phase E captures déposées (trackers/thèmes/settings voir artefacts nommés)"
 fi
 
 adb_timeout logcat -d > "$ARTIFACT_DIR/logcat.txt" || true

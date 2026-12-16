@@ -12,8 +12,8 @@
 | B | ✅ | `internal/mission-lifestyle-05-redemption-integrity-report.md`, fixture `lifestyleRedemptionFixture.ts` |
 | C | ✅ (doc) | `docs/mission-lifestyle-05-art-direction-proposals.md` |
 | D | ✅ | Lumière atelier — voir § ci-dessous |
-| E | ✅ smoke CI | Store `before/` + `after/` @ **`27ed3b7`** (`comparatif-phase-a-d-27ed3b7.html`) · ancien `69969b5` archivé comme ref. partielle |
-| F | ✅ | Jest + gates M0 inchangés ; tests `redemption-a/b/d` + M7 |
+| E | 🟡 partiel → harness étendu | Store @ **`27ed3b7`** : `comparatif-phase-a-d-27ed3b7.html` + **`comparatif-phase-e-27ed3b7.html`** · 8 onglets D + backup M0 · trackers/thèmes PNG au prochain smoke |
+| F | ✅ | Jest + gates M0 inchangés ; tests `redemption-a/b/d/e` + M7 (**93** tests `v1-lifestyle-05`) |
 
 ## Phase D — Lumière atelier (implémenté)
 
@@ -48,8 +48,9 @@ Inclut : `redemption-a`, `redemption-b`, `redemption-d`, `m0-gate`, M2–M7.
 
 | Emplacement | Contenu |
 |-----------|---------|
-| Store `media/masterpiece-redemption/before/` | Comparatif Phase A (émulateur historique) |
-| Store `media/masterpiece-redemption/after/` | Sync `scripts/sync-masterpiece-redemption-store.mjs` depuis artefact `android-internal-smoke-*` |
+| Store `media/masterpiece-redemption/before/` | Comparatif Phase A (émulateur historique, partiel) |
+| Store `media/masterpiece-redemption/after/` | Sync `scripts/sync-masterpiece-redemption-store.mjs` → `*-phase-d.png` + `*-phase-e.png` |
+| Store comparatif | `comparatif-phase-a-d-<sha>.html` · **`comparatif-phase-e-<sha>.html`** (grille E + checklist) |
 | `qa/fixtures/lifestyle-redemption-gate.lqbackup` | Export Jest `EXPORT_LIFESTYLE_REDEMPTION_GATE=1` (gate M0 / grille 90j) |
 
 ## CI @ `27ed3b7` (run 137)
@@ -78,14 +79,14 @@ Consigne propriétaire : Library [`mission-lifestyle-05-no-release-until-screens
 
 Détail : `internal/mission-lifestyle-05-redemption-integrity-report.md` (section GOAL U1).
 
-## Limitations restantes
+## Limitations restantes (Phase F)
 
-1. **Captures après Phase D** non toutes déposées (émulateur requis, base fixture).
-2. **GOAL U1** peut faire échouer CI tant que l’APK précédent n’a pas de solde points > 0 — comportement voulu.
-3. **Choix DA** : Nocturne cabinet non implémenté ; Lumière atelier seulement.
-4. **Pas de merge `main` / GitHub Release** — attente validation propriétaire sur captures (APK internal QA peut être régénéré sans ça).
-5. **Smoke** : `read_lifestyle_points_wallet` corrigé post-`69969b5` pour ne pas mélanger logs / `wait-any` dans `$(…)` (voir commit sur branche PR).
-6. Perf base remplie : smoke Jest sur fixture, pas benchmark device formalisé.
+1. **Grille Phase E complète** : run smoke **137** (`27ed3b7`) antérieur au harness trackers/thèmes — Library synchronisée ; PNG `tracker-*` / `theme-*` au prochain CI vert.
+2. **Comparatifs « avant »** : partiels (5 écrans Phase A) ; trackers/thèmes = captures « après » + Jest sémantique 6 thèmes.
+3. **GOAL U1** : comportement voulu si APK précédent sans solde > 0.
+4. **DA** : Nocturne cabinet non implémenté.
+5. **Pas de merge `main` / GitHub Release** jusqu’à validation propriétaire (`comparatif-phase-e-*.html`).
+6. **Perf device** : fixture 90j en Jest, pas de benchmark formel sur émulateur.
 
 ## Checklist propriétaire
 
