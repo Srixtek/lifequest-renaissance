@@ -2,7 +2,7 @@
 
 **Branche:** `v1/lifestyle-05-masterpiece`  
 **PR:** [#95](https://github.com/Srixtek/lifequest-renaissance/pull/95)  
-**HEAD redemption (CI + smoke):** `69969b5` (wallet Accueil, ktfmt composite, GOAL U1 + M0 skip claim post-seed).
+**HEAD redemption (CI + smoke):** `27ed3b7` (M0 journal post-U1, wallet quiet, ktfmt — GOAL 1–10).
 
 ## Livrables
 
@@ -12,7 +12,7 @@
 | B | ✅ | `internal/mission-lifestyle-05-redemption-integrity-report.md`, fixture `lifestyleRedemptionFixture.ts` |
 | C | ✅ (doc) | `docs/mission-lifestyle-05-art-direction-proposals.md` |
 | D | ✅ | Lumière atelier — voir § ci-dessous |
-| E | ✅ smoke CI | Store `before/` + `after/` @ `69969b5` (`comparatif-phase-a-d-69969b5.html`) · fixture `qa/fixtures/lifestyle-redemption-gate.lqbackup` |
+| E | ✅ smoke CI | Store `before/` + `after/` @ **`27ed3b7`** (`comparatif-phase-a-d-27ed3b7.html`) · ancien `69969b5` archivé comme ref. partielle |
 | F | ✅ | Jest + gates M0 inchangés ; tests `redemption-a/b/d` + M7 |
 
 ## Phase D — Lumière atelier (implémenté)
@@ -52,10 +52,11 @@ Inclut : `redemption-a`, `redemption-b`, `redemption-d`, `m0-gate`, M2–M7.
 | Store `media/masterpiece-redemption/after/` | Sync `scripts/sync-masterpiece-redemption-store.mjs` depuis artefact `android-internal-smoke-*` |
 | `qa/fixtures/lifestyle-redemption-gate.lqbackup` | Export Jest `EXPORT_LIFESTYLE_REDEMPTION_GATE=1` (gate M0 / grille 90j) |
 
-## CI @ `69969b5` (run 134)
+## CI @ `27ed3b7` (run 137)
 
-- **build-internal-apk** + **emulator-smoke** : ✅ (GOAL U1 install-over, M0 wallet + skip `first_journal` si seed U1).
-- Artefact smoke : `android-internal-smoke-49667751926`.
+- **build-internal-apk** + **emulator-smoke** : ✅ (GOAL U1 + **M0 gate GOAL 6–10** — journal skip si `UpgradeU1seed` visible).
+- Artefact smoke : `android-internal-smoke-49681794040`.
+- Run 134 (`69969b5`) : smoke partiel sur artefact ; Phase E resynchronisée sur 137.
 
 ## APK redemption vs GitHub Release
 
@@ -64,7 +65,7 @@ Inclut : `redemption-a`, `redemption-b`, `redemption-d`, `m0-gate`, M2–M7.
 | **APK QA (réf. CI)** | Dernier build smoke vert @ `69969b5` (run 134) — SHA APK `80c84269…` lorsque le job publish tournait encore. |
 | **GitHub Release** | **`d2da32c`** : `publish-internal-qa-release` **ne s’exécute plus** sur `v1/lifestyle-05-masterpiece` (build + smoke uniquement). |
 
-Consigne propriétaire : Library [`mission-lifestyle-05-no-release-until-screenshots.md`](/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/mission-lifestyle-05-no-release-until-screenshots.md). Pas de merge `main` sans OK captures (`comparatif-phase-a-d-69969b5.html`).
+Consigne propriétaire : Library [`mission-lifestyle-05-no-release-until-screenshots.md`](/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/internal/mission-lifestyle-05-no-release-until-screenshots.md). Pas de merge `main` sans OK captures (`comparatif-phase-a-d-27ed3b7.html`).
 
 ## GOAL U1 / CI smoke
 
