@@ -28,38 +28,28 @@ def lifequestKotlinPluginManagement = { settings ->
   }
 }
 
-def lifequestDependencyResolution = { settings ->
-  settings.dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
-    repositories {
-      maven { url = uri('https://cache-redirector.jetbrains.com/repo1.maven.org/maven2/') }
-      mavenLocal()
-      mavenCentral()
-      google()
-    }
+beforeSettings { settings -> lifequestKotlinPluginManagement(settings) }
+settingsEvaluated { settings -> lifequestKotlinPluginManagement(settings) }
+
+// Redirect repo.maven.apache.org to JetBrains mirror (GHA 429 flakes). Do not use
+// PREFER_SETTINGS — Expo/RN declare project repos (mavenLocal, autolinking) required for assemble.
+def lifequestMirrorMavenCentral = { MavenArtifactRepository maven ->
+  def url = maven.url.toString()
+  if (url.contains('repo.maven.apache.org')) {
+    maven.url = uri('https://cache-redirector.jetbrains.com/repo1.maven.org/maven2/')
   }
 }
 
-beforeSettings { settings ->
-  lifequestKotlinPluginManagement(settings)
-  lifequestDependencyResolution(settings)
-}
-settingsEvaluated { settings ->
-  lifequestKotlinPluginManagement(settings)
-  lifequestDependencyResolution(settings)
-}
-
-// Expo prebuild may declare mavenCentral() on subprojects; redirect to JetBrains mirror (GHA 429 flakes).
-def lifequestMirrorMavenCentralRepos = { repoHandler ->
-  repoHandler.withType(MavenArtifactRepository).configureEach { MavenArtifactRepository maven ->
-    def url = maven.url.toString()
-    if (url.contains('repo.maven.apache.org')) {
-      maven.url = uri('https://cache-redirector.jetbrains.com/repo1.maven.org/maven2/')
+def lifequestAttachMavenCentralMirror = { repoHandler ->
+  repoHandler.withType(MavenArtifactRepository).configureEach { lifequestMirrorMavenCentral(it) }
+  repoHandler.whenObjectAdded { repo ->
+    if (repo instanceof MavenArtifactRepository) {
+      lifequestMirrorMavenCentral(repo)
     }
   }
 }
 
 gradle.beforeProject { project ->
-  lifequestMirrorMavenCentralRepos(project.repositories)
-  lifequestMirrorMavenCentralRepos(project.buildscript.repositories)
+  lifequestAttachMavenCentralMirror(project.repositories)
+  lifequestAttachMavenCentralMirror(project.buildscript.repositories)
 }
