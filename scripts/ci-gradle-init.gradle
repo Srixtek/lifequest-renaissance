@@ -1,5 +1,7 @@
 // CI: Kotlin JVM plugin portal flakes — resolve via Maven Central module + explicit repos.
 // beforeSettings runs before settings.gradle.kts (required for included @react-native/gradle-plugin).
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
 def lifequestKotlinPluginManagement = { settings ->
   settings.pluginManagement {
     resolutionStrategy {
@@ -26,5 +28,38 @@ def lifequestKotlinPluginManagement = { settings ->
   }
 }
 
-beforeSettings { settings -> lifequestKotlinPluginManagement(settings) }
-settingsEvaluated { settings -> lifequestKotlinPluginManagement(settings) }
+def lifequestDependencyResolution = { settings ->
+  settings.dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+    repositories {
+      maven { url = uri('https://cache-redirector.jetbrains.com/repo1.maven.org/maven2/') }
+      mavenLocal()
+      mavenCentral()
+      google()
+    }
+  }
+}
+
+beforeSettings { settings ->
+  lifequestKotlinPluginManagement(settings)
+  lifequestDependencyResolution(settings)
+}
+settingsEvaluated { settings ->
+  lifequestKotlinPluginManagement(settings)
+  lifequestDependencyResolution(settings)
+}
+
+// Expo prebuild may declare mavenCentral() on subprojects; redirect to JetBrains mirror (GHA 429 flakes).
+def lifequestMirrorMavenCentralRepos = { repoHandler ->
+  repoHandler.withType(MavenArtifactRepository).configureEach { MavenArtifactRepository maven ->
+    def url = maven.url.toString()
+    if (url.contains('repo.maven.apache.org')) {
+      maven.url = uri('https://cache-redirector.jetbrains.com/repo1.maven.org/maven2/')
+    }
+  }
+}
+
+gradle.beforeProject { project ->
+  lifequestMirrorMavenCentralRepos(project.repositories)
+  lifequestMirrorMavenCentralRepos(project.buildscript.repositories)
+}
