@@ -7,6 +7,7 @@
  *
  * Comparatif canonique Phase A↔D : comparatif-phase-a-d-<sha>.html
  * Grille Phase E étendue : comparatif-phase-e-<sha>.html
+ * CI retry : push hors internal/ déclenche Android Internal QA (smoke → sync store).
  */
 import fs from 'fs';
 import path from 'path';
