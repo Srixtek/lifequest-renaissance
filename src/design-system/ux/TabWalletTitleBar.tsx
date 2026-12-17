@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing, typography, useThemedStyles } from '../theme';
 import { useAppStore } from '@/src/state/appStore';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
+import { isAndroidInternalQaBuild } from '@/src/data/db/dbIdentity';
+import { useThemeStore } from '@/src/state/themeStore';
 
 type Props = {
   title: ReactNode;
@@ -17,6 +19,7 @@ export function TabLifestyleTitleBar({ title, leading }: Props) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const points = useAppStore((s) => s.lifestylePointsTotal);
+  const themeId = useThemeStore((s) => s.themeId);
   const styles = useThemedStyles((colors) => ({
     wrap: {
       paddingTop: Math.max(insets.top, spacing.xs),
@@ -93,6 +96,16 @@ export function TabLifestyleTitleBar({ title, leading }: Props) {
             >
               <Text style={styles.trophy}>⚙</Text>
             </Pressable>
+            {isAndroidInternalQaBuild() ? (
+              <View
+                testID="lifestyle-active-theme-id"
+                accessible
+                accessibilityLabel={`theme-${themeId}`}
+                collapsable={false}
+                importantForAccessibility="yes"
+                style={{ width: 1, height: 1, opacity: 0 }}
+              />
+            ) : null}
           </>
         )}
       </View>

@@ -759,6 +759,7 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
       || fail "Phase E theme ${label} — badge Actif absent après sélection"
     open_deep_link "camp"
     sleep 2
+    run_uia wait-testid tab-lifestyle-title-bar 25 2>/dev/null || run_uia wait-contains "Accueil" 20
     run_uia assert-testid-text lifestyle-active-theme-id "$slug" 30 \
       || fail "Phase E theme ${label} — thème non appliqué sur Accueil"
     adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/theme-${slug}.png"
