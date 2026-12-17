@@ -426,6 +426,12 @@ def scroll_reset_settings_top(*, max_swipes: int = 10) -> None:
         time.sleep(0.35)
 
 
+def scroll_reset_camp_top(*, max_swipes: int = 12) -> None:
+    for _ in range(max_swipes):
+        scroll_up_content()
+        time.sleep(0.35)
+
+
 def scroll_until_testid(suffix: str, max_swipes: int = 8) -> None:
     """Scroll vertical jusqu’à ce qu’un resource-id (suffix) apparaisse dans la hiérarchie."""
     for _ in range(max_swipes):
@@ -616,6 +622,10 @@ def main() -> int:
         needle = sys.argv[2]
         max_swipes = int(sys.argv[3]) if len(sys.argv) > 3 else 10
         scroll_until_contains(needle, max_swipes=max_swipes)
+        return 0
+    if cmd == 'scroll-camp-top':
+        max_swipes = int(sys.argv[2]) if len(sys.argv) > 2 else 12
+        scroll_reset_camp_top(max_swipes=max_swipes)
         return 0
     if cmd == 'input-text':
         input_text(sys.argv[2])

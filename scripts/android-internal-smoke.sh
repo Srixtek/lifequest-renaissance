@@ -730,10 +730,17 @@ fi
 # Phase E — captures secondaires (après M0 ; n'impacte pas les GOAL 1–10)
 if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
   log "=== Phase E — paramètres, thèmes, accueil missions ==="
-  open_deep_link "camp"
-  sleep 2
+  open_deep_link "camp?qaBundledFixture=1"
+  sleep 4
+  run_uia wait-any "Fixture90j" "$SYNTH_PROFILE" 75 \
+    || fail "Phase E — fixture 90j / profil absent après gate M0"
+  run_uia wait-testid lifestyle-camp-hero 55 2>/dev/null \
+    || run_uia wait-testid lifestyle-camp-scroll 55 \
+    || fail "Phase E — contenu Accueil non monté"
+  run_uia scroll-camp-top 10 2>/dev/null || true
+  sleep 1
   run_uia wait-contains "Missions du jour" 45 \
-    || run_uia scroll-until-contains "Missions du jour" 18 \
+    || run_uia scroll-until-contains "Missions du jour" 28 \
     || fail "Phase E accueil — missions du jour non visibles"
   run_uia wait-testid daily-missions-accept-progress 35 2>/dev/null \
     || run_uia wait-contains "Disponible" 25 2>/dev/null \
