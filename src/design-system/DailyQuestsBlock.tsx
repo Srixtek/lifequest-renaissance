@@ -214,6 +214,7 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
       const db = await getDb();
       setBlock(await getDailyQuestBlock(db));
       setHistory(await listDailyQuestHistory(db));
+      setMsg(null);
     } catch (err) {
       const friendly = friendlyDbError(err);
       setLoadError(friendly);
