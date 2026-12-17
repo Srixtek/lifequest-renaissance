@@ -273,8 +273,12 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
         const t = setTimeout(() => setVisualHighlightId(null), 5000);
         return () => clearTimeout(t);
       }
+      if (fixedMode === 'habitudes') {
+        setCategoryId(null);
+        setActivityIntent(null);
+      }
       return undefined;
-    }, [paramInstanceId, paramHabitCategory, paramAction, paramActivityId]),
+    }, [fixedMode, paramInstanceId, paramHabitCategory, paramAction, paramActivityId]),
   );
 
   const [activityIntent, setActivityIntent] = useState<ActivityIntent | null>(null);
@@ -609,7 +613,11 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
       <CategoryHeader
         title={categoryDef.label}
         categoryId={categoryDef.id}
-        onBack={() => setCategoryId(null)}
+        onBack={() => {
+          setCategoryId(null);
+          setActivityIntent(null);
+          router.setParams({ category: undefined, habitCategory: undefined } as Record<string, undefined>);
+        }}
         onSettings={() => router.push('/settings')}
       />
     ) : null;
