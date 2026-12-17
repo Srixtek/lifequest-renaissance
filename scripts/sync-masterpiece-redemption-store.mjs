@@ -52,7 +52,15 @@ const PHASE_E_MAP = [
   ['theme-ambre.png', 'theme-ambre-phase-e.png'],
 ];
 
+/** Checkpoint 2 — pilotes DA Nocturne (Accueil / Habitudes / Bilan). */
+const PILOT_NOCTURNE_MAP = [
+  ['pilot-nocturne-accueil.png', 'pilot-nocturne-accueil.png'],
+  ['pilot-nocturne-habitudes.png', 'pilot-nocturne-habitudes.png'],
+  ['pilot-nocturne-bilan.png', 'pilot-nocturne-bilan.png'],
+];
+
 const afterDir = path.join(STORE, 'after');
+const pilotDir = path.join(STORE, 'pilots-nocturne');
 const beforeDir = path.join(STORE, 'before');
 fs.mkdirSync(afterDir, { recursive: true });
 
@@ -70,6 +78,15 @@ for (const [srcName, dstName] of PHASE_E_MAP) {
   if (!fs.existsSync(src)) continue;
   fs.copyFileSync(src, path.join(afterDir, dstName));
   phaseE.push({ srcName, dstName });
+}
+
+fs.mkdirSync(pilotDir, { recursive: true });
+const pilots = [];
+for (const [srcName, dstName] of PILOT_NOCTURNE_MAP) {
+  const src = path.join(artifactDir, srcName);
+  if (!fs.existsSync(src)) continue;
+  fs.copyFileSync(src, path.join(pilotDir, dstName));
+  pilots.push({ srcName, dstName });
 }
 
 const pairs = copied
@@ -135,6 +152,20 @@ ${onlyAfter
 </section>`
   : '';
 
+const pilotSection =
+  pilots.length > 0
+    ? `<section><h2>Pilotes DA — Nocturne cabinet (checkpoint 2)</h2>
+<p>Accueil · Habitudes · Bilan — validation propriétaire avant rollout.</p>
+<div class="row">
+${pilots
+  .map(
+    (p) => `<div class="col"><h3>${p.dstName.replace('.png', '').replace(/-/g, ' ')}</h3>
+<img src="../pilots-nocturne/${p.dstName}" alt="${p.dstName}"/></div>`,
+  )
+  .join('\n')}
+</div></section>`
+    : '';
+
 const phaseEChecklist = `
 <section><h2>Grille Phase E — couverture</h2>
 <table>
@@ -162,7 +193,7 @@ fs.writeFileSync(
   htmlShell(
     `MASTERPIECE redemption — grille Phase E — ${commit}`,
     `Comparatif étendu (onglets, trackers, thèmes, M0). Commit smoke <strong>${commit}</strong>.`,
-    pairSections + adHtml + phaseEChecklist,
+    pilotSection + pairSections + adHtml + phaseEChecklist,
   ),
 );
 
@@ -196,6 +227,8 @@ Voir README racine + comparatif Phase E.
 `;
 fs.writeFileSync(path.join(afterDir, 'README.md'), afterReadme);
 
-console.log(`sync-masterpiece-redemption-store: ${copied.length} phase-d, ${phaseE.length} phase-e → ${afterDir}`);
+console.log(
+  `sync-masterpiece-redemption-store: ${copied.length} phase-d, ${phaseE.length} phase-e, ${pilots.length} pilots → ${STORE}`,
+);
 console.log(`comparatif A/D: ${path.join(STORE, `comparatif-phase-a-d-${commit}.html`)}`);
 console.log(`comparatif E: ${path.join(STORE, `comparatif-phase-e-${commit}.html`)}`);

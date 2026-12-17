@@ -425,10 +425,17 @@ if [[ -z "${FOUND_LABEL:-}" ]]; then
   fail "boot camp — aucun repère Accueil (selector/boot/SQLite?)"
 fi
 log "Boot camp repère: $FOUND_LABEL"
-if ! run_uia wait-any "$SYNTH_PROFILE" "Acceptance Android" 15 2>/dev/null; then
-  log "WARN: pseudo profil synthétique non visible (peut être hors écran)"
+if [[ "$REDEMPTION_FIXTURE_BOOT" == "1" ]]; then
+  run_uia wait-any "Fixture90j" "$SYNTH_PROFILE" 45 || fail "fixture 90j — pseudo Fixture90j non visible au boot"
+else
+  if ! run_uia wait-any "$SYNTH_PROFILE" "Acceptance Android" 15 2>/dev/null; then
+    log "WARN: pseudo profil synthétique non visible (peut être hors écran)"
+  fi
 fi
+run_uia wait-testid lifestyle-camp-scroll 40 2>/dev/null || true
+sleep 2
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/02-camp.png"
+cp "$ARTIFACT_DIR/02-camp.png" "$ARTIFACT_DIR/pilot-nocturne-accueil.png"
 goal 2 PASS "app ouverte + repères camp + install/internalqa"
 
 # --- GOAL 3 : navigation Lifestyle (5 onglets) ---
@@ -449,10 +456,14 @@ open_deep_link "habits"
 sleep 1
 run_uia wait-testid habit-hub-root 40 || fail "hub Habitudes avant capture"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/05-seven-habits.png"
+cp "$ARTIFACT_DIR/05-seven-habits.png" "$ARTIFACT_DIR/pilot-nocturne-habitudes.png"
 log "ASSERT 7 habitudes (hub markers + écrans habit-tracker-*)"
 for cat in vape alcool sport proches sans_ecran porn divers; do
   open_deep_link "habits?category=${cat}"
   sleep 2
+  if [[ "$cat" == "sport" ]]; then
+    run_uia wait-testid habit-tracker-sport-metrics 40 2>/dev/null || fail "tracker sport — métriques non chargées"
+  fi
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/tracker-${cat}.png"
 done
 tap_tab_or_route habits
@@ -474,8 +485,11 @@ adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/07-journal.png"
 log "ASSERT journal"
 
 tap_tab_or_route stats
+run_uia wait-any "Vue d'ensemble" "Calendrier" "Bilan" 45 || fail "bilan — chargement incomplet"
+sleep 2
 run_uia assert-any "Vue d'ensemble" "Calendrier"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/08-bilan.png"
+cp "$ARTIFACT_DIR/08-bilan.png" "$ARTIFACT_DIR/pilot-nocturne-bilan.png"
 log "ASSERT bilan"
 
 tap_tab_or_route camp

@@ -169,7 +169,13 @@ export function SportTracker({ intent }: { intent?: ActivityIntent | null } = {}
   big: { ...typography.title, color: colors.goldBright, textAlign: 'center', marginVertical: spacing.xs },
   statsRow: { flexDirection: 'row', marginTop: spacing.sm },
   statCell: { flex: 1, alignItems: 'center', paddingHorizontal: 2 },
-  statLabel: { ...typography.caption, color: colors.muted, textAlign: 'center' },
+  statLabel: {
+    ...typography.caption,
+    color: colors.muted,
+    textAlign: 'center',
+    fontSize: 11,
+    lineHeight: 14,
+  },
   statValue: { ...typography.subtitle, color: colors.gold, textAlign: 'center' },
   goalLine: { ...typography.body, color: colors.ink, marginTop: spacing.md },
   rowTop: { marginTop: spacing.sm },
@@ -598,10 +604,10 @@ export function SportTracker({ intent }: { intent?: ActivityIntent | null } = {}
                   label: 'Démarrer marche',
                   onPress: () => setActivityId('walking'),
                 },
-                { id: 'log', label: 'Enregistrer séance', onPress: openAdd },
+                { id: 'log', label: 'Nouvelle séance', onPress: openAdd },
                 {
                   id: 'chrono',
-                  label: 'Chrono activité',
+                  label: 'Chrono sport',
                   variant: 'secondary' as const,
                   onPress: () => router.push('/tools/challenges?type=sport'),
                 },
@@ -631,13 +637,17 @@ export function SportTracker({ intent }: { intent?: ActivityIntent | null } = {}
 
         <View style={styles.statsRow}>
           <View style={styles.statCell}>
-            <Text style={styles.statLabel}>Meilleure séance du jour</Text>
+            <Text style={styles.statLabel} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
+              Meilleure séance du jour
+            </Text>
             <Text style={styles.statValue}>
               {primary && bestOfAgg(primary, current.today) != null ? metricText(primary, bestOfAgg(primary, current.today)!) : '—'}
             </Text>
           </View>
           <View style={styles.statCell}>
-            <Text style={styles.statLabel}>Semaine en cours</Text>
+            <Text style={styles.statLabel} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
+              Semaine en cours
+            </Text>
             <Text style={styles.statValue}>{dayAggLine(current.week)}</Text>
           </View>
         </View>

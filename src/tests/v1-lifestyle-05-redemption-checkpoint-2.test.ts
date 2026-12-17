@@ -29,6 +29,15 @@ describeIf('LIFESTYLE 05 redemption checkpoint 2', () => {
     expect(masterpieceDaVariantFor('bilan')).toBe('nocturne');
   });
 
+  test('succès — libellés familles uniques', () => {
+    const { listLifestyleAchievementFamilies } = require('../domain/services/lifestyleAchievementService');
+    const families = listLifestyleAchievementFamilies();
+    const labels = families.map((f: { label: string }) => f.label);
+    const unique = new Set(labels);
+    expect(unique.size).toBe(labels.length);
+    expect(labels.length).toBeGreaterThan(3);
+  });
+
   test('thèmes — testID smoke (theme-pick / theme-active)', () => {
     const src = require('fs').readFileSync(
       require('path').join(__dirname, '../design-system/ThemeAppearanceSection.tsx'),
