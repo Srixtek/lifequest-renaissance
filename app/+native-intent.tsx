@@ -19,6 +19,9 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
   if (bare === 'onboarding/lifestyle' || bare === 'onboarding/lifestyle/index') {
     return query ? `/onboarding/lifestyle?${query}` : '/onboarding/lifestyle';
   }
+  if (bare === 'camp' || bare === 'camp/index' || bare === '(tabs)/camp') {
+    return query ? `/(tabs)/camp?${query}` : '/(tabs)/camp';
+  }
   if (bare === 'journal' || bare === 'journal/index') {
     if (query) {
       const qs = new URLSearchParams(query);

@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Body, SecondaryLink, TabScrollView } from '@/src/design-system/ui';
 import { CollapsibleSection } from '@/src/design-system/CollapsibleSection';
 import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
@@ -44,6 +44,7 @@ import {
   type HomeSectionId,
   type LifestyleHomeLayout,
 } from '@/src/domain/services/lifestyleHomeLayoutService';
+import { restoreBundledRedemptionFixtureForced } from '@/src/qa/bundledRedemptionGateFixture';
 
 function todayStatusLabel(
   goal: GoalDefinition,
@@ -62,7 +63,30 @@ function todayStatusLabel(
 }
 
 export default function CampScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ qaBundledFixture?: string | string[] }>();
+  const qaBundledFixture = Array.isArray(params.qaBundledFixture)
+    ? params.qaBundledFixture[0]
+    : params.qaBundledFixture;
+  const refresh = useAppStore((s) => s.refresh);
+  const bundledFixtureApplied = useRef(false);
   const semantic = useMasterpieceSemanticTokens();
+
+  useEffect(() => {
+    if (qaBundledFixture !== '1' || bundledFixtureApplied.current) return;
+    bundledFixtureApplied.current = true;
+    void (async () => {
+      try {
+        const db = await getDb();
+        await restoreBundledRedemptionFixtureForced(db);
+        await refresh();
+        router.setParams({ qaBundledFixture: undefined } as Record<string, undefined>);
+      } catch (err) {
+        console.error('[qaBundledFixture]', err);
+        bundledFixtureApplied.current = false;
+      }
+    })();
+  }, [qaBundledFixture, refresh, router]);
   const styles = useThemedStyles((colors) => ({
   heroOverlay: {
     marginBottom: spacing.sm,
@@ -107,11 +131,9 @@ export default function CampScreen() {
   },
 }));
 
-  const router = useRouter();
   const profile = useAppStore((s) => s.profile);
   const goals = useAppStore((s) => s.goals);
   const todayTracking = useAppStore((s) => s.todayTracking);
-  const refresh = useAppStore((s) => s.refresh);
   const todayLabel = useAppStore((s) => s.today);
   const [vapeDelayMin, setVapeDelayMin] = useState<number | null>(null);
   const [vapeRunning, setVapeRunning] = useState(false);

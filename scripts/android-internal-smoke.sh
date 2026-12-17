@@ -385,6 +385,14 @@ if [[ -n "$PRIOR_APK" && -f "$PRIOR_APK" ]]; then
   fi
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/00-upgrade-after.png"
   goal "U1" PASS "install-over prior → M7 sans perte points ($POINTS_PRE)"
+  if [[ "$REDEMPTION_FIXTURE_BOOT" == "1" ]]; then
+    log "=== Fixture 90j — restore bundlé post GOAL U1 ==="
+    open_deep_link "camp?qaBundledFixture=1"
+    sleep 25
+    run_uia wait-any "Fixture90j" 120 || fail "fixture 90j post-upgrade (bundled)"
+    run_uia wait-any "Chronos actifs" "Priorités du jour" "7 habitudes" "Accueil" 60 \
+      || fail "camp après fixture 90j"
+  fi
   UPGRADE_SKIP_FRESH_INSTALL=1
 fi
 

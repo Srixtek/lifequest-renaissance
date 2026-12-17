@@ -46,4 +46,16 @@ describeIf('LIFESTYLE 05 redemption checkpoint 2', () => {
     expect(src).toMatch(/testID=\{`theme-pick-\$\{id\}`\}/);
     expect(src).toMatch(/testID=\{`theme-active-\$\{id\}`\}/);
   });
+
+  test('fixture 90j — ne remplace pas profil existant (upgrade U1)', () => {
+    const src = require('fs').readFileSync(
+      require('path').join(__dirname, '../qa/bundledRedemptionGateFixture.ts'),
+      'utf8',
+    );
+    expect(src).toMatch(/profile\.pseudo !== REDEMPTION_FIXTURE_PSEUDO/);
+    expect(src).toMatch(/restoreBundledRedemptionFixtureForced/);
+    expect(require('fs').readFileSync(require('path').join(__dirname, '../../scripts/android-internal-smoke.sh'), 'utf8')).toMatch(
+      /qaBundledFixture=1/,
+    );
+  });
 });

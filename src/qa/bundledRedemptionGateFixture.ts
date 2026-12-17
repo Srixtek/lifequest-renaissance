@@ -32,11 +32,7 @@ async function resolveBundledFixtureUri(): Promise<string> {
   }
 }
 
-/** Restaure la grille 90j au premier boot internalqa (CI smoke / gate). */
-export async function ensureBundledRedemptionFixture(db: Db): Promise<boolean> {
-  if (!shouldBootstrapRedemptionFixture()) return false;
-  const profile = await profileRepo.getProfile(db);
-  if (profile?.pseudo === REDEMPTION_FIXTURE_PSEUDO) return true;
+async function restoreBundledFixtureInner(db: Db): Promise<void> {
   const uri = await resolveBundledFixtureUri();
   const result = await secureRestoreFromUri(db, uri);
   if (!result.ok) {
@@ -46,5 +42,28 @@ export async function ensureBundledRedemptionFixture(db: Db): Promise<boolean> {
   if (after?.pseudo !== REDEMPTION_FIXTURE_PSEUDO) {
     throw new Error('Fixture 90j : pseudo attendu introuvable après restore.');
   }
+}
+
+/**
+ * Restaure la grille 90j au premier boot internalqa (install fraîche uniquement).
+ * Ne remplace pas une base existante (smoke upgrade U1 : points préservés).
+ */
+export async function ensureBundledRedemptionFixture(db: Db): Promise<boolean> {
+  if (!shouldBootstrapRedemptionFixture()) return false;
+  const profile = await profileRepo.getProfile(db);
+  if (profile?.pseudo === REDEMPTION_FIXTURE_PSEUDO) return true;
+  if (profile && profile.pseudo !== REDEMPTION_FIXTURE_PSEUDO) {
+    return false;
+  }
+  await restoreBundledFixtureInner(db);
+  return true;
+}
+
+/** Smoke post-upgrade : charge la fixture 90j après GOAL U1 validé. */
+export async function restoreBundledRedemptionFixtureForced(db: Db): Promise<boolean> {
+  if (!shouldBootstrapRedemptionFixture()) return false;
+  const profile = await profileRepo.getProfile(db);
+  if (profile?.pseudo === REDEMPTION_FIXTURE_PSEUDO) return true;
+  await restoreBundledFixtureInner(db);
   return true;
 }
