@@ -211,12 +211,25 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
     reloadInFlight.current = true;
     try {
       setLoadError(null);
-      const db = await getDb();
-      setBlock(await getDailyQuestBlock(db));
-      setHistory(await listDailyQuestHistory(db));
-      setMsg(null);
-    } catch (err) {
-      const friendly = friendlyDbError(err);
+      let lastErr: unknown;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          const db = await getDb();
+          setBlock(await getDailyQuestBlock(db));
+          setHistory(await listDailyQuestHistory(db));
+          setMsg(null);
+          return;
+        } catch (err) {
+          lastErr = err;
+          const raw = err instanceof Error ? err.message : String(err);
+          if (attempt < 3 && /locked|busy|not open|interrupt/i.test(raw)) {
+            await new Promise((r) => setTimeout(r, 180 * (attempt + 1)));
+            continue;
+          }
+          break;
+        }
+      }
+      const friendly = friendlyDbError(lastErr);
       setLoadError(friendly);
       setMsg(friendly);
     } finally {

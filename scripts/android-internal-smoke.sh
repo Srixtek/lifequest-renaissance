@@ -139,6 +139,27 @@ tap_tab_or_route() {
   fi
 }
 
+wait_daily_missions_block_loaded() {
+  local attempt
+  for attempt in 1 2 3 4 5 6 7 8; do
+    if run_uia wait-testid daily-missions-accept-progress 12 2>/dev/null; then
+      return 0
+    fi
+    if run_uia wait-contains "acceptées" 12 2>/dev/null; then
+      return 0
+    fi
+    if run_uia wait-contains "Disponible" 12 2>/dev/null; then
+      return 0
+    fi
+    if run_uia wait-contains "Aucune mission proposée" 10 2>/dev/null; then
+      return 0
+    fi
+    run_uia tap-contains "Réessayer" 5 2>/dev/null || true
+    sleep 2
+  done
+  return 1
+}
+
 # Journal Lifestyle (onglet tabs) — lecture timeline sans ouvrir la feuille note (M0 skip U1 seed).
 navigate_lifestyle_journal_tab_light() {
   log "M0 journal — onglet Journal (lecture)"
@@ -481,6 +502,7 @@ tap_tab_or_route objectives
 run_uia wait-contains "Missions du jour" 45 2>/dev/null \
   || run_uia wait-contains "Objectifs" 30 \
   || fail "objectifs — chargement missions"
+wait_daily_missions_block_loaded || fail "objectifs — bloc missions non chargé"
 run_uia assert-absent-contains "Enregistrement impossible" 2>/dev/null \
   || fail "objectifs — erreur missions visible"
 run_uia assert-any "Objectifs" "Objectif" "quotidien" "personnel" "Disponible" "acceptées"
