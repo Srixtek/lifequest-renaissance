@@ -15,6 +15,9 @@ def lifequestKotlinPluginManagement = { settings ->
         if (details.requested.id.id == 'com.ncorti.ktfmt.gradle') {
           details.useModule("com.ncorti.ktfmt.gradle:plugin:${details.requested.version}")
         }
+        if (details.requested.id.id == 'com.diffplug.spotless') {
+          details.useModule("com.diffplug.spotless:spotless-plugin-gradle:${details.requested.version}")
+        }
       }
     }
     repositories {
