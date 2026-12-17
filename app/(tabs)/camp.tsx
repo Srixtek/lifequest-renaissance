@@ -21,6 +21,11 @@ import { HabitCategoryIcon } from '@/src/design-system/HabitCategoryIcon';
 import { DailyQuestsBlock } from '@/src/design-system/DailyQuestsBlock';
 import type { DailyOpenRoute } from '@/src/domain/services/dailyQuestNavigation';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
+import { masterpieceDaVariantFor } from '@/src/config/masterpieceVisualMode';
+import { isAndroidInternalQaBuild } from '@/src/data/db/dbIdentity';
+import { useThemeStore } from '@/src/state/themeStore';
+import { MasterpieceDaProvider } from '@/src/design-system/masterpiece/da/MasterpieceDaContext';
+import { nocturneCanvasColor } from '@/src/design-system/masterpiece/nocturne/nocturneSurfaces';
 import { localDateWithDayStart } from '@/src/domain/rules/dates';
 import { LifestyleQuickActions } from '@/src/design-system/LifestyleQuickActions';
 import { LifestyleRoutinesPanel } from '@/src/design-system/LifestyleRoutinesPanel';
@@ -418,12 +423,24 @@ export default function CampScreen() {
     return ordered;
   }, [homeLayout.hiddenSections, homeLayout.sectionOrder, showChronoSummaries]);
 
+  const daVariant = masterpieceDaVariantFor('camp');
+  const themeId = useThemeStore((s) => s.themeId);
+  const nocturneBg =
+    daVariant === 'nocturne' ? { backgroundColor: nocturneCanvasColor(semantic.surface.canvas) } : undefined;
+
   return (
+    <MasterpieceDaProvider variant={daVariant}>
     <TabScrollView
       flushHorizontal
+      style={nocturneBg}
       header={<TabWalletTitleBar title="Accueil" />}
     >
         <View testID="lifestyle-camp-scroll">
+          {isAndroidInternalQaBuild() ? (
+            <Text testID="lifestyle-active-theme-id" accessibilityLabel={`theme-${themeId}`}>
+              {themeId}
+            </Text>
+          ) : null}
           {LIFESTYLE_PRODUCT ? (
             <MasterpieceHomeHero
               dateLabel={
@@ -486,5 +503,6 @@ export default function CampScreen() {
             </>
           )}
     </TabScrollView>
+    </MasterpieceDaProvider>
   );
 }

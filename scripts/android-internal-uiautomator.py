@@ -529,6 +529,20 @@ def read_lifestyle_points(timeout_s: float = 20.0) -> int:
     raise RuntimeError('Points motivation introuvables dans la hiérarchie UI')
 
 
+def assert_absent_contains(fragment: str) -> None:
+    root = dump_ui(timeout_s=10.0)
+    hay = haystack(root).lower()
+    if fragment.lower() in hay:
+        raise RuntimeError(f'Texte interdit encore visible: {fragment!r}')
+
+
+def assert_testid_text(suffix: str, expected: str, *, timeout_s: float = 30.0) -> None:
+    node = wait_for(resource_id=suffix, timeout_s=timeout_s)
+    hay = f'{node.text or ""} {node.desc or ""}'
+    if expected not in hay:
+        raise RuntimeError(f'testID {suffix!r} text {hay!r} — attendu fragment {expected!r}')
+
+
 def main() -> int:
     cmd = sys.argv[1]
     if cmd == 'wait':
@@ -562,6 +576,15 @@ def main() -> int:
         suffix = sys.argv[2]
         timeout = float(sys.argv[3]) if len(sys.argv) > 3 else 45.0
         wait_for(resource_id=suffix, timeout_s=timeout)
+        return 0
+    if cmd == 'assert-absent-contains':
+        assert_absent_contains(sys.argv[2])
+        return 0
+    if cmd == 'assert-testid-text':
+        suffix = sys.argv[2]
+        expected = sys.argv[3]
+        timeout = float(sys.argv[4]) if len(sys.argv) > 4 else 30.0
+        assert_testid_text(suffix, expected, timeout_s=timeout)
         return 0
     if cmd == 'tap-testid':
         suffix = sys.argv[2]

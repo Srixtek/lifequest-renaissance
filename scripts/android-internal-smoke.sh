@@ -11,7 +11,11 @@ ARTIFACT_DIR="${ANDROID_INTERNAL_ARTIFACT_DIR:-$ROOT/android-internal-artifacts}
 PACKAGE="${ANDROID_INTERNAL_PACKAGE:-lifequest.renaissance.internalqa}"
 APK="${ANDROID_INTERNAL_APK:-$ROOT/android/app/build/outputs/apk/release/app-release.apk}"
 UIA="$ROOT/scripts/android-internal-uiautomator.py"
+REDEMPTION_FIXTURE_BOOT="${ANDROID_INTERNAL_REDEMPTION_FIXTURE:-1}"
 SYNTH_PROFILE="${ANDROID_INTERNAL_SYNTH_PROFILE:-Acceptance Android QA}"
+if [[ "$REDEMPTION_FIXTURE_BOOT" == "1" ]]; then
+  SYNTH_PROFILE="${ANDROID_INTERNAL_SYNTH_PROFILE:-Fixture90j}"
+fi
 ADB_TIMEOUT_SECS="${ADB_TIMEOUT_SECS:-45}"
 
 mkdir -p "$ARTIFACT_DIR"
@@ -435,9 +439,15 @@ log "ASSERT chronos"
 
 tap_tab_or_route habits
 sleep 2
-run_uia wait-any "Habitudes" "habit-hub-root" "habit-hub-vape" 45 || fail "écran Habitudes / hub"
+open_deep_link "habits"
+sleep 2
+run_uia wait-testid habit-hub-root 55 || fail "hub Habitudes — habit-hub-root absent"
+run_uia wait-any "Habitudes" "habit-hub-root" 30 || fail "écran Habitudes / hub"
 run_uia assert-habit-hub 55
 run_uia assert-habit-trackers
+open_deep_link "habits"
+sleep 1
+run_uia wait-testid habit-hub-root 40 || fail "hub Habitudes avant capture"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/05-seven-habits.png"
 log "ASSERT 7 habitudes (hub markers + écrans habit-tracker-*)"
 for cat in vape alcool sport proches sans_ecran porn divers; do
@@ -449,7 +459,12 @@ tap_tab_or_route habits
 sleep 1
 
 tap_tab_or_route objectives
-run_uia assert-any "Objectifs" "Objectif" "quotidien" "personnel"
+run_uia wait-contains "Missions du jour" 45 2>/dev/null \
+  || run_uia wait-contains "Objectifs" 30 \
+  || fail "objectifs — chargement missions"
+run_uia assert-absent-contains "Enregistrement impossible" 2>/dev/null \
+  || fail "objectifs — erreur missions visible"
+run_uia assert-any "Objectifs" "Objectif" "quotidien" "personnel" "Disponible" "acceptées"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/06-objectives.png"
 log "ASSERT objectifs"
 
@@ -695,9 +710,13 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
   log "=== Phase E — paramètres, thèmes, accueil missions ==="
   open_deep_link "camp"
   sleep 2
-  run_uia scroll-until-contains "Priorités du jour" 14 2>/dev/null \
-    || run_uia scroll-until-contains "missions" 14 2>/dev/null \
-    || true
+  run_uia wait-contains "Missions du jour" 45 \
+    || run_uia scroll-until-contains "Missions du jour" 18 \
+    || fail "Phase E accueil — missions du jour non visibles"
+  run_uia wait-testid daily-missions-accept-progress 35 2>/dev/null \
+    || run_uia wait-contains "Disponible" 25 2>/dev/null \
+    || run_uia wait-contains "acceptées" 25 \
+    || fail "Phase E accueil — bloc missions non démontré"
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/20-accueil-missions.png"
   open_deep_link "settings/appearance"
   sleep 2
@@ -708,10 +727,18 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
     label="${pair#*:}"
     open_deep_link "settings/appearance"
     sleep 2
-    run_uia tap-contains "$label" 35 2>/dev/null || log "WARN Phase E theme tap ${label}"
+    run_uia tap-contains "$label" 35 2>/dev/null \
+      || run_uia tap-testid "theme-pick-${slug}" 25 \
+      || fail "Phase E theme tap ${label}"
     sleep 1
+    open_deep_link "settings/appearance"
+    sleep 2
+    run_uia wait-testid "theme-active-${slug}" 25 \
+      || fail "Phase E theme ${label} — badge Actif absent après sélection"
     open_deep_link "camp"
     sleep 2
+    run_uia assert-testid-text lifestyle-active-theme-id "$slug" 30 \
+      || fail "Phase E theme ${label} — thème non appliqué sur Accueil"
     adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/theme-${slug}.png"
   done
   log "Phase E captures déposées (trackers/thèmes/settings voir artefacts nommés)"

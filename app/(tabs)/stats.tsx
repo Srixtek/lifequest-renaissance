@@ -19,6 +19,9 @@ import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
 import { spacing, useColors, useThemedStyles } from '@/src/design-system/theme';
 import { useAppStore } from '@/src/state/appStore';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
+import { masterpieceDaVariantFor } from '@/src/config/masterpieceVisualMode';
+import { MasterpieceDaProvider } from '@/src/design-system/masterpiece/da/MasterpieceDaContext';
+import { nocturneCanvasColor } from '@/src/design-system/masterpiece/nocturne/nocturneSurfaces';
 import { SecondaryLink } from '@/src/design-system/ui';
 import { MasterpieceFilterChip } from '@/src/design-system/masterpiece/MasterpieceFilterChip';
 import { MasterpieceMetricTile } from '@/src/design-system/masterpiece/MasterpieceMetricTile';
@@ -80,6 +83,12 @@ type BilanViewTab = 'overview' | 'calendar' | 'category';
 
 export default function StatsScreen() {
   const router = useRouter();
+  const semantic = useMasterpieceSemanticTokens();
+  const daVariant = LIFESTYLE_PRODUCT ? masterpieceDaVariantFor('bilan') : 'atelier';
+  const nocturneBg =
+    daVariant === 'nocturne'
+      ? { backgroundColor: nocturneCanvasColor(semantic.surface.canvas) }
+      : undefined;
   const styles = useThemedStyles((colors) => ({
     kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
     section: { color: colors.ember, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm },
@@ -143,7 +152,6 @@ export default function StatsScreen() {
   const s = LIFESTYLE_PRODUCT ? mpStyles : styles;
 
   const palette = useColors();
-  const semantic = useMasterpieceSemanticTokens();
   const goals = useAppStore((st) => st.goals);
   const today = useAppStore((st) => st.today);
   const initialYm = parseYearMonth(today);
@@ -318,7 +326,8 @@ export default function StatsScreen() {
   const overviewLines = LIFESTYLE_PRODUCT ? lifestyleOverview : overview;
 
   return (
-    <TabScrollView header={<TabWalletTitleBar title="Bilan" />}>
+    <MasterpieceDaProvider variant={daVariant}>
+    <TabScrollView style={nocturneBg} header={<TabWalletTitleBar title="Bilan" />}>
       <Body muted>
         {LIFESTYLE_PRODUCT
           ? 'Statistiques de tes habitudes et trackers — consultation seule.'
@@ -652,5 +661,6 @@ export default function StatsScreen() {
         </View>
       )}
     </TabScrollView>
+    </MasterpieceDaProvider>
   );
 }

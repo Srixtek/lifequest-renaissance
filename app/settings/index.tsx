@@ -1,4 +1,5 @@
-import { ScrollView } from 'react-native';
+import { View } from 'react-native';
+import { Screen } from '@/src/design-system/ui';
 import {
   Database,
   LifeBuoy,
@@ -20,10 +21,8 @@ export default function SettingsScreen() {
   }
 
   return (
-    <ScrollView
-      contentContainerStyle={{ padding: spacing.md, paddingBottom: spacing.xl * 2 }}
-      testID="lifestyle-settings-scroll"
-    >
+    <Screen style={{ padding: spacing.md, paddingBottom: spacing.xl * 2 }}>
+      <View testID="lifestyle-settings-scroll">
       <LifestyleSettingsHub
         rows={[
           {
@@ -87,6 +86,7 @@ export default function SettingsScreen() {
           },
         ]}
       />
-    </ScrollView>
+      </View>
+    </Screen>
   );
 }

@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import Animated, { FadeInRight } from 'react-native-reanimated';
 import { spacing, typography, useThemedStyles } from '../theme';
 import { useMasterpieceSemanticTokens } from './semanticTokens';
+import { useMasterpieceDaVariant } from './da/MasterpieceDaContext';
 
 type Props = {
   title: string;
@@ -14,6 +15,7 @@ type Props = {
 
 export function MasterpieceSectionHeader({ title, subtitle, icon: Icon, trailing }: Props) {
   const semantic = useMasterpieceSemanticTokens();
+  const nocturne = useMasterpieceDaVariant() === 'nocturne';
   const styles = useThemedStyles(() => ({
     row: {
       flexDirection: 'row',
@@ -34,7 +36,14 @@ export function MasterpieceSectionHeader({ title, subtitle, icon: Icon, trailing
       borderWidth: 1,
       borderColor: semantic.border.strong,
     },
-    title: { ...typography.subtitle, color: semantic.text.primary, fontWeight: '800' },
+    title: {
+      ...typography.subtitle,
+      color: semantic.text.primary,
+      fontWeight: '800',
+      ...(nocturne
+        ? { fontSize: 13, letterSpacing: 0.8, textTransform: 'uppercase' as const }
+        : null),
+    },
     sub: { ...typography.caption, color: semantic.text.secondary, marginTop: 2 },
   }));
 

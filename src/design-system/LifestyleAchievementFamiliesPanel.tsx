@@ -51,16 +51,13 @@ export function LifestyleAchievementFamiliesPanel() {
       marginBottom: spacing.md,
       zIndex: 1,
     },
-    family: {
-      marginTop: spacing.md,
-      padding: spacing.sm,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: colors.line,
-      backgroundColor: colors.card,
-    },
     familyHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    familyTitle: { ...typography.subtitle, color: colors.ink, marginBottom: spacing.xs, flex: 1 },
+    familyTitle: {
+      ...typography.subtitle,
+      color: semantic.text.primary,
+      marginBottom: spacing.xs,
+      flex: 1,
+    },
     tier: {
       flexDirection: 'row',
       alignItems: 'flex-start',
@@ -70,8 +67,8 @@ export function LifestyleAchievementFamiliesPanel() {
       borderTopWidth: 1,
       borderTopColor: colors.line,
     },
-    tierTitle: { ...typography.caption, color: colors.ink, flex: 1, flexShrink: 1, minWidth: 0 },
-    tierMeta: { ...typography.caption, color: colors.muted },
+    tierTitle: { ...typography.caption, color: semantic.text.primary, flex: 1, flexShrink: 1, minWidth: 0 },
+    tierMeta: { ...typography.caption, color: semantic.text.secondary },
     claimBtn: { flexShrink: 0, maxWidth: '46%' },
     expandHint: { ...typography.caption, color: colors.ember, fontWeight: '700' },
   }));

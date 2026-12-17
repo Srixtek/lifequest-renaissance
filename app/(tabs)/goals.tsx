@@ -37,6 +37,10 @@ import {
 import { HELP_LINES, HEALTH_GUARDRAIL } from '@/src/data/content/helpLines';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
+import { masterpieceDaVariantFor } from '@/src/config/masterpieceVisualMode';
+import { MasterpieceDaProvider } from '@/src/design-system/masterpiece/da/MasterpieceDaContext';
+import { nocturneCanvasColor } from '@/src/design-system/masterpiece/nocturne/nocturneSurfaces';
+import { useMasterpieceSemanticTokens } from '@/src/design-system/masterpiece/semanticTokens';
 import { MasterpieceHabitsHub } from '@/src/design-system/masterpiece/MasterpieceHabitsHub';
 import { MasterpieceCard } from '@/src/design-system/masterpiece/MasterpieceCard';
 import { MasterpieceListRowContent } from '@/src/design-system/masterpiece/MasterpieceListRow';
@@ -86,6 +90,13 @@ type GoalsTabScreenProps = {
 };
 
 export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) {
+  const semantic = useMasterpieceSemanticTokens();
+  const daVariant =
+    LIFESTYLE_PRODUCT && fixedMode === 'habitudes' ? masterpieceDaVariantFor('habits') : 'atelier';
+  const nocturneBg =
+    daVariant === 'nocturne'
+      ? { backgroundColor: nocturneCanvasColor(semantic.surface.canvas) }
+      : undefined;
   const styles = useThemedStyles((colors) => ({
   screenTitle: { ...typography.subtitle, color: colors.ink },
   topRow: {
@@ -614,9 +625,11 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
     );
 
   return (
+    <MasterpieceDaProvider variant={daVariant}>
     <TabScrollView
       scrollRef={scrollRef}
       header={scrollHeader}
+      style={nocturneBg}
       scrollTestID={
         LIFESTYLE_PRODUCT && mode === 'habitudes' && !inCategory ? 'habit-hub-scroll' : undefined
       }
@@ -1043,6 +1056,7 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
         ) : null}
 
     </TabScrollView>
+    </MasterpieceDaProvider>
   );
 }
 

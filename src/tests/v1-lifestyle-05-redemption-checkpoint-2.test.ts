@@ -1,0 +1,40 @@
+/**
+ * MASTERPIECE redemption — checkpoint 2 guards (fixture 90j, DA nocturne pilotes, smoke strict).
+ */
+const run = process.env.JEST_LIFESTYLE_PRODUCT === '1';
+const describeIf = run ? describe : describe.skip;
+
+describeIf('LIFESTYLE 05 redemption checkpoint 2', () => {
+  test('fixture 90j bootstrap flag + asset', () => {
+    const { shouldBootstrapRedemptionFixture, REDEMPTION_FIXTURE_PSEUDO } = require('../qa/bundledRedemptionGateFixture');
+    const prev = process.env.EXPO_PUBLIC_LIFESTYLE_QA_REDEMPTION_FIXTURE;
+    const prevQa = process.env.EXPO_PUBLIC_ANDROID_INTERNAL_QA;
+    const prevRestore = process.env.EXPO_PUBLIC_LIFESTYLE_QA_RESTORE;
+    process.env.EXPO_PUBLIC_ANDROID_INTERNAL_QA = '1';
+    process.env.EXPO_PUBLIC_LIFESTYLE_QA_RESTORE = '1';
+    process.env.EXPO_PUBLIC_LIFESTYLE_QA_REDEMPTION_FIXTURE = '1';
+    expect(shouldBootstrapRedemptionFixture()).toBe(true);
+    process.env.EXPO_PUBLIC_LIFESTYLE_QA_REDEMPTION_FIXTURE = '0';
+    expect(shouldBootstrapRedemptionFixture()).toBe(false);
+    process.env.EXPO_PUBLIC_LIFESTYLE_QA_REDEMPTION_FIXTURE = prev;
+    process.env.EXPO_PUBLIC_ANDROID_INTERNAL_QA = prevQa;
+    process.env.EXPO_PUBLIC_LIFESTYLE_QA_RESTORE = prevRestore;
+    expect(REDEMPTION_FIXTURE_PSEUDO).toBe('Fixture90j');
+  });
+
+  test('Nocturne cabinet pilotes Accueil / Habitudes / Bilan', () => {
+    const { masterpieceDaVariantFor } = require('../config/masterpieceVisualMode');
+    expect(masterpieceDaVariantFor('camp')).toBe('nocturne');
+    expect(masterpieceDaVariantFor('habits')).toBe('nocturne');
+    expect(masterpieceDaVariantFor('bilan')).toBe('nocturne');
+  });
+
+  test('thèmes — testID smoke (theme-pick / theme-active)', () => {
+    const src = require('fs').readFileSync(
+      require('path').join(__dirname, '../design-system/ThemeAppearanceSection.tsx'),
+      'utf8',
+    );
+    expect(src).toMatch(/testID=\{`theme-pick-\$\{id\}`\}/);
+    expect(src).toMatch(/testID=\{`theme-active-\$\{id\}`\}/);
+  });
+});
