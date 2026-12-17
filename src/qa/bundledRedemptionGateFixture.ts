@@ -5,6 +5,11 @@ import { isAndroidInternalQaBuild } from '../data/db/dbIdentity';
 import { isLifestyleQaGateRestoreEnabled } from '../config/lifestyleQaGate';
 import { secureRestoreFromUri } from '../domain/services/secureRestoreService';
 import * as profileRepo from '../data/db/repositories/profileRepo';
+import {
+  loadHomeLayout,
+  normalizeHomeLayout,
+  saveHomeLayout,
+} from '../domain/services/lifestyleHomeLayoutService';
 
 export const REDEMPTION_FIXTURE_PSEUDO = 'Fixture90j';
 
@@ -42,6 +47,15 @@ async function restoreBundledFixtureInner(db: Db): Promise<void> {
   if (after?.pseudo !== REDEMPTION_FIXTURE_PSEUDO) {
     throw new Error('Fixture 90j : pseudo attendu introuvable après restore.');
   }
+  await ensureRedemptionAccueilMissionsVisible(db);
+}
+
+/** La fixture 90j peut masquer « Missions » sur l’accueil ; smoke Phase E exige le bloc visible. */
+async function ensureRedemptionAccueilMissionsVisible(db: Db): Promise<void> {
+  const layout = await loadHomeLayout(db);
+  if (!layout.hiddenSections.includes('missions')) return;
+  const hidden = layout.hiddenSections.filter((id) => id !== 'missions');
+  await saveHomeLayout(db, normalizeHomeLayout({ ...layout, hiddenSections: hidden }));
 }
 
 /**
@@ -63,7 +77,10 @@ export async function ensureBundledRedemptionFixture(db: Db): Promise<boolean> {
 export async function restoreBundledRedemptionFixtureForced(db: Db): Promise<boolean> {
   if (!shouldBootstrapRedemptionFixture()) return false;
   const profile = await profileRepo.getProfile(db);
-  if (profile?.pseudo === REDEMPTION_FIXTURE_PSEUDO) return true;
-  await restoreBundledFixtureInner(db);
+  if (profile?.pseudo !== REDEMPTION_FIXTURE_PSEUDO) {
+    await restoreBundledFixtureInner(db);
+  } else {
+    await ensureRedemptionAccueilMissionsVisible(db);
+  }
   return true;
 }
