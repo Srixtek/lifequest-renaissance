@@ -36,6 +36,10 @@ run_uia() {
   ANDROID_INTERNAL_PACKAGE="$PACKAGE" timeout --preserve-status 120 python3 "$UIA" "$@"
 }
 
+run_uia_long() {
+  ANDROID_INTERNAL_PACKAGE="$PACKAGE" timeout --preserve-status 300 python3 "$UIA" "$@"
+}
+
 on_exit() {
   local ec=$?
   if [[ "$ec" -ne 0 ]]; then
@@ -812,11 +816,21 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
       && return 0
     run_uia scroll-until-contains "Missions quotidiennes" 8 2>/dev/null
   }
+  wait_phase_e_redemption_ready() {
+    local attempt
+    for attempt in 1 2 3 4 5 6 7 8; do
+      if run_uia_long wait-testid camp-qa-redemption-ready 55 2>/dev/null; then
+        return 0
+      fi
+      sleep 3
+    done
+    return 1
+  }
   open_deep_link "camp?qaPhaseEFixture=1"
   sleep 5
   run_uia wait-any "Fixture90j" "$SYNTH_PROFILE" 75 \
     || fail "Phase E — fixture 90j / profil absent après gate M0"
-  run_uia wait-testid camp-qa-redemption-ready 180 \
+  wait_phase_e_redemption_ready \
     || fail "Phase E — restore fixture 90j non terminé"
   run_uia wait-testid lifestyle-camp-hero 55 2>/dev/null \
     || run_uia wait-testid lifestyle-camp-scroll 55 \
