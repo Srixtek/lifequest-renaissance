@@ -139,22 +139,40 @@ tap_tab_or_route() {
   fi
 }
 
+navigate_objectives_missions_panel() {
+  open_deep_link "objectives"
+  sleep 3
+  run_uia tap-testid objectives-section-missions 25 2>/dev/null || true
+  sleep 1
+  run_uia scroll-until-contains "Missions du jour" 14 2>/dev/null \
+    || run_uia scroll-until-testid daily-missions-accept-progress 14 2>/dev/null \
+    || run_uia scroll-until-contains "Chargement des missions" 10 2>/dev/null \
+    || fail "objectifs — panneau missions introuvable (scroll)"
+}
+
 wait_daily_missions_block_loaded() {
   local attempt
-  for attempt in 1 2 3 4 5 6 7 8; do
-    if run_uia wait-testid daily-missions-accept-progress 12 2>/dev/null; then
+  for attempt in 1 2 3 4 5 6 7 8 9 10; do
+    if run_uia wait-testid daily-missions-accept-progress 8 2>/dev/null; then
       return 0
     fi
-    if run_uia wait-contains "acceptées" 12 2>/dev/null; then
+    if run_uia wait-contains "acceptées" 8 2>/dev/null; then
       return 0
     fi
-    if run_uia wait-contains "Disponible" 12 2>/dev/null; then
+    if run_uia wait-contains "Disponible" 8 2>/dev/null; then
       return 0
     fi
-    if run_uia wait-contains "Aucune mission proposée" 10 2>/dev/null; then
+    if run_uia wait-contains "Aucune mission proposée" 6 2>/dev/null; then
       return 0
     fi
-    run_uia tap-contains "Réessayer" 5 2>/dev/null || true
+    if run_uia wait-contains "Chargement des missions" 3 2>/dev/null; then
+      sleep 3
+      continue
+    fi
+    run_uia scroll-down 2>/dev/null || true
+    run_uia tap-testid daily-missions-retry 4 2>/dev/null \
+      || run_uia tap-contains "Réessayer" 4 2>/dev/null \
+      || true
     sleep 2
   done
   return 1
@@ -499,9 +517,10 @@ tap_tab_or_route habits
 sleep 1
 
 tap_tab_or_route objectives
-run_uia wait-contains "Missions du jour" 45 2>/dev/null \
-  || run_uia wait-contains "Objectifs" 30 \
-  || fail "objectifs — chargement missions"
+navigate_objectives_missions_panel
+run_uia wait-contains "Missions du jour" 30 \
+  || run_uia wait-contains "Chargement des missions" 15 \
+  || fail "objectifs — titre missions absent"
 wait_daily_missions_block_loaded || fail "objectifs — bloc missions non chargé"
 run_uia assert-absent-contains "Enregistrement impossible" 2>/dev/null \
   || fail "objectifs — erreur missions visible"

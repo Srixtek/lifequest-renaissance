@@ -575,7 +575,10 @@ def main() -> int:
         tap_node(node)
         return 0
     if cmd == 'tap-contains':
-        node = wait_for(contains=sys.argv[2])
+        timeout = 45.0
+        if len(sys.argv) > 3 and sys.argv[3].replace('.', '', 1).isdigit():
+            timeout = float(sys.argv[3])
+        node = wait_for(contains=sys.argv[2], timeout_s=timeout)
         tap_node(node)
         return 0
     if cmd == 'wait-testid':

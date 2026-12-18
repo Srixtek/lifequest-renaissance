@@ -212,18 +212,32 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
     try {
       setLoadError(null);
       let lastErr: unknown;
-      for (let attempt = 0; attempt < 4; attempt++) {
+      for (let attempt = 0; attempt < 5; attempt++) {
         try {
           const db = await getDb();
-          setBlock(await getDailyQuestBlock(db));
+          const blockPromise = getDailyQuestBlock(db);
+          const timed = new Promise<Awaited<typeof blockPromise>>((resolve, reject) => {
+            const t = setTimeout(() => reject(new Error('database timeout')), 28_000);
+            blockPromise.then(
+              (v) => {
+                clearTimeout(t);
+                resolve(v);
+              },
+              (e) => {
+                clearTimeout(t);
+                reject(e);
+              },
+            );
+          });
+          setBlock(await timed);
           setHistory(await listDailyQuestHistory(db));
           setMsg(null);
           return;
         } catch (err) {
           lastErr = err;
           const raw = err instanceof Error ? err.message : String(err);
-          if (attempt < 3 && /locked|busy|not open|interrupt/i.test(raw)) {
-            await new Promise((r) => setTimeout(r, 180 * (attempt + 1)));
+          if (attempt < 4 && /locked|busy|not open|interrupt|timeout/i.test(raw)) {
+            await new Promise((r) => setTimeout(r, 220 * (attempt + 1)));
             continue;
           }
           break;
@@ -263,7 +277,11 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
   };
 
   if (loading && !block) {
-    return <Text style={styles.loading}>Chargement des missions…</Text>;
+    return (
+      <Text style={styles.loading} testID="daily-missions-loading">
+        Chargement des missions…
+      </Text>
+    );
   }
 
   if (loadError && !block) {
@@ -276,6 +294,7 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
           variant="secondary"
           compact
           disabled={loading}
+          testID="daily-missions-retry"
           onPress={() => {
             setLoading(true);
             void reload();
