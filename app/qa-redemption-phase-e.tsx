@@ -23,7 +23,7 @@ export default function QaRedemptionPhaseE() {
         await restoreBundledRedemptionFixtureForPhaseE(db);
         status = 'done';
       } catch (err) {
-        console.error('[qa/redemption-phase-e]', err);
+        console.error('[qa-redemption-phase-e]', err);
         try {
           const db = await getDb();
           await ensureRedemptionAccueilMissionsVisible(db);

@@ -209,7 +209,11 @@ export default function CampScreen() {
 
   useEffect(() => {
     const wantsBundled = qaBundledFixture === '1' || qaPhaseEFixture === '1';
-    if (!wantsBundled || qaBundledFixtureInFlight.current) return;
+    if (!wantsBundled) return;
+    if (qaBundledFixtureInFlight.current && qaBundledFixture === '1') {
+      qaBundledFixtureInFlight.current = false;
+    }
+    if (qaBundledFixtureInFlight.current) return;
     qaBundledFixtureInFlight.current = true;
     setRedemptionQaReady(false);
     void (async () => {

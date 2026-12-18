@@ -38,9 +38,19 @@ async function resolveBundledFixtureUri(): Promise<string> {
   }
 }
 
+const BUNDLED_FIXTURE_RESTORE_TIMEOUT_MS = 300_000;
+
 async function restoreBundledFixtureInner(db: Db): Promise<void> {
   const uri = await resolveBundledFixtureUri();
-  const result = await secureRestoreFromUri(db, uri);
+  const result = await Promise.race([
+    secureRestoreFromUri(db, uri),
+    new Promise<never>((_, reject) => {
+      setTimeout(
+        () => reject(new Error('Fixture 90j : restauration expirée (timeout).')),
+        BUNDLED_FIXTURE_RESTORE_TIMEOUT_MS,
+      );
+    }),
+  ]);
   if (!result.ok) {
     throw new Error(result.message ?? 'Fixture 90j : restauration échouée.');
   }
@@ -98,8 +108,9 @@ export async function restoreBundledRedemptionFixtureForced(db: Db): Promise<boo
 }
 
 /** Smoke Phase E (post gate M0) : réaligne la DB sur la fixture 90j pour les missions quotidiennes. */
-export async function restoreBundledRedemptionFixtureForPhaseE(db: Db): Promise<boolean> {
-  if (!shouldBootstrapRedemptionFixture()) return false;
+export async function restoreBundledRedemptionFixtureForPhaseE(db: Db): Promise<void> {
+  if (!shouldBootstrapRedemptionFixture()) {
+    throw new Error('Redemption fixture désactivée sur ce build.');
+  }
   await restoreBundledFixtureInner(db);
-  return true;
 }

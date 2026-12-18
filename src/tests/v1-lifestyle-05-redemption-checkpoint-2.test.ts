@@ -55,7 +55,7 @@ describeIf('LIFESTYLE 05 redemption checkpoint 2', () => {
     expect(src).toMatch(/profile\.pseudo !== REDEMPTION_FIXTURE_PSEUDO/);
     expect(src).toMatch(/restoreBundledRedemptionFixtureForced/);
     expect(require('fs').readFileSync(require('path').join(__dirname, '../../scripts/android-internal-smoke.sh'), 'utf8')).toMatch(
-      /qa\/redemption-phase-e/,
+      /qa-redemption-phase-e/,
     );
   });
 });
