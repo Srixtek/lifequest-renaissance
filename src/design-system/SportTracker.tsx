@@ -247,17 +247,33 @@ export function SportTracker({ intent }: { intent?: ActivityIntent | null } = {}
   activityRef.current = activityId;
 
   const reload = useCallback(async () => {
-    try {
+    const loadOnce = async () => {
       const db = await getDb();
       const d = await getSportDashboard(db);
+      const act = activityRef.current ?? d.mainActivityId;
+      const [wk, hist] = await Promise.all([
+        getSportDayTotals(db, act, addDays(d.today, -6), d.today),
+        getSportGoalHistory(db, act),
+      ]);
       setDash(d);
-      const current = activityRef.current ?? d.mainActivityId;
       if (activityRef.current == null) setActivityId(d.mainActivityId);
-      setWeek(await getSportDayTotals(db, current, addDays(d.today, -6), d.today));
-      setHistory(await getSportGoalHistory(db, current));
+      setWeek(wk);
+      setHistory(hist);
       setCalTick((n) => n + 1);
-    } catch (err) {
-      setMsg(friendlyDbError(err));
+    };
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        await Promise.race([
+          loadOnce(),
+          new Promise<never>((_, reject) => {
+            setTimeout(() => reject(new Error('sport_tracker_reload_timeout')), 28_000);
+          }),
+        ]);
+        return;
+      } catch (err) {
+        if (attempt >= 4) setMsg(friendlyDbError(err));
+        else await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+      }
     }
   }, []);
 
@@ -549,9 +565,11 @@ export function SportTracker({ intent }: { intent?: ActivityIntent | null } = {}
 
   if (!dash || !activityId || !current || !def) {
     return (
-      <FantasyPanel accent>
-        <Body muted>Chargement du suivi sportif…</Body>
-      </FantasyPanel>
+      <View testID="habit-tracker-sport">
+        <FantasyPanel accent>
+          <Body muted>Chargement du suivi sportif…</Body>
+        </FantasyPanel>
+      </View>
     );
   }
 

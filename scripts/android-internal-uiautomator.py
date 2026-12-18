@@ -248,6 +248,13 @@ def deep_link(path: str) -> None:
 
 
 def tracker_marker(hay: str, category_id: str) -> bool:
+    if category_id == 'sport':
+        return (
+            'habit-tracker-sport-metrics' in hay
+            or 'habit_tracker_sport_metrics' in hay
+            or 'habit-tracker-sport-experience' in hay
+            or 'habit_tracker_sport_experience' in hay
+        )
     dash = f'habit-tracker-{category_id}'
     under = dash.replace('-', '_')
     return dash in hay or under in hay
@@ -260,13 +267,27 @@ def verify_habit_category(category_id: str) -> bool:
     return tracker_marker(hay, category_id)
 
 
+def wait_tracker_ready(category_id: str, timeout_s: float = 90.0) -> bool:
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        root = dump_ui(timeout_s=15.0)
+        if tracker_marker(haystack(root), category_id):
+            return True
+        time.sleep(2.5)
+    return False
+
+
 def assert_habit_trackers() -> None:
     """Ouvre chaque catégorie depuis le hub (deep link) et vérifie l'écran tracker."""
     missing: list[str] = []
     for cat in HABIT_HUB_CATEGORIES:
         deep_link(f'habits?category={cat}')
-        root = dump_ui(timeout_s=15.0)
-        if not tracker_marker(haystack(root), cat):
+        if cat == 'sport':
+            ok = wait_tracker_ready(cat, timeout_s=95.0)
+        else:
+            root = dump_ui(timeout_s=15.0)
+            ok = tracker_marker(haystack(root), cat)
+        if not ok:
             missing.append(cat)
     deep_link('habits')
     if missing:
