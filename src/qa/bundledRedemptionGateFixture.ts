@@ -126,5 +126,13 @@ export async function restoreBundledRedemptionFixtureForPhaseE(db: Db): Promise<
   if (!shouldBootstrapRedemptionFixture()) {
     throw new Error('Redemption fixture désactivée sur ce build.');
   }
-  await withSerializedBundledRestore(() => restoreBundledFixtureInner(db));
+  await withSerializedBundledRestore(async () => {
+    const profile = await profileRepo.getProfile(db);
+    // Post M0 le pseudo est déjà Fixture90j : inutile de refaire un restore SQLite complet.
+    if (profile?.pseudo === REDEMPTION_FIXTURE_PSEUDO) {
+      await ensureRedemptionAccueilMissionsVisible(db);
+      return;
+    }
+    await restoreBundledFixtureInner(db);
+  });
 }
