@@ -224,24 +224,20 @@ trigger_bundled_redemption_restore_phase_e() {
 }
 
 wait_bundled_redemption_restore() {
+  local retrigger_path="${1:-camp?qaBundledFixture=1}"
   local attempt
   for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
     log "Attente restore fixture 90j (tentative $attempt/12)"
+    # Ne pas se fier à Fixture90j seul : après M0 le pseudo est déjà visible avant fin du restore.
     if run_uia_long wait-testid camp-qa-redemption-ready 38 2>/dev/null; then
       return 0
-    fi
-    if run_uia_long wait-any "Fixture90j" "$SYNTH_PROFILE" 38 2>/dev/null; then
-      if run_uia wait-testid camp-qa-redemption-ready 18 2>/dev/null \
-        || run_uia wait-testid lifestyle-camp-scroll 18 2>/dev/null; then
-        return 0
-      fi
     fi
     if run_uia wait-testid qa-redemption-phase-e-running 5 2>/dev/null; then
       sleep 12
       continue
     fi
     if (( attempt % 3 == 0 )); then
-      open_deep_link "camp?qaBundledFixture=1"
+      open_deep_link "$retrigger_path"
       sleep 3
     fi
     sleep 3
@@ -852,8 +848,10 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
     run_uia scroll-until-contains "Missions quotidiennes" 8 2>/dev/null
   }
   trigger_bundled_redemption_restore_phase_e
-  wait_bundled_redemption_restore \
+  wait_bundled_redemption_restore "camp?qaPhaseEFixture=1" \
     || fail "Phase E — restore fixture 90j non terminé"
+  open_deep_link "camp?qaEnsureAccueilMissions=1"
+  run_uia_long wait-testid camp-qa-redemption-ready 60 2>/dev/null || true
   run_uia wait-testid lifestyle-camp-hero 55 2>/dev/null \
     || run_uia wait-testid lifestyle-camp-scroll 55 \
     || fail "Phase E — contenu Accueil non monté"
