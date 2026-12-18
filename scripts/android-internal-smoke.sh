@@ -219,7 +219,10 @@ trigger_bundled_redemption_restore_camp() {
 }
 
 trigger_bundled_redemption_restore_phase_e() {
-  open_deep_link "camp?qaPhaseEFixture=1&qaRestoreNonce=1"
+  # Quitter Accueil pour forcer le remount (sinon Expo Router peut ignorer les query params).
+  open_deep_link "settings"
+  sleep 2
+  open_deep_link "camp?qaPhaseEFixture=1&qaRestoreNonce=phase-e"
   sleep 3
 }
 
@@ -879,7 +882,7 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
   wait_bundled_redemption_restore "camp?qaBundledFixture=1" 0 \
     || fail "Phase E — fixture 90j post-M0"
   trigger_bundled_redemption_restore_phase_e
-  wait_bundled_redemption_restore "camp?qaPhaseEFixture=1" 1 \
+  wait_bundled_redemption_restore "camp?qaPhaseEFixture=1" 0 \
     || fail "Phase E — alignement missions accueil"
   open_deep_link "camp?qaEnsureAccueilMissions=1"
   run_uia_long wait-testid camp-qa-redemption-ready 60 2>/dev/null || true
