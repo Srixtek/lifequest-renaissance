@@ -46,6 +46,7 @@ import {
 import {
   ensureRedemptionAccueilMissionsVisible,
   restoreBundledRedemptionFixtureForced,
+  restoreBundledRedemptionFixtureForPhaseE,
 } from '@/src/qa/bundledRedemptionGateFixture';
 
 function todayStatusLabel(
@@ -69,6 +70,7 @@ export default function CampScreen() {
   const params = useLocalSearchParams<{
     qaBundledFixture?: string | string[];
     qaEnsureAccueilMissions?: string | string[];
+    qaPhaseEFixture?: string | string[];
   }>();
   const qaBundledFixture = Array.isArray(params.qaBundledFixture)
     ? params.qaBundledFixture[0]
@@ -76,6 +78,9 @@ export default function CampScreen() {
   const qaEnsureAccueilMissions = Array.isArray(params.qaEnsureAccueilMissions)
     ? params.qaEnsureAccueilMissions[0]
     : params.qaEnsureAccueilMissions;
+  const qaPhaseEFixture = Array.isArray(params.qaPhaseEFixture)
+    ? params.qaPhaseEFixture[0]
+    : params.qaPhaseEFixture;
   const refresh = useAppStore((s) => s.refresh);
   const qaBundledFixtureInFlight = useRef(false);
   const semantic = useMasterpieceSemanticTokens();
@@ -198,26 +203,34 @@ export default function CampScreen() {
   );
 
   useEffect(() => {
-    if (qaBundledFixture !== '1' || qaBundledFixtureInFlight.current) return;
+    const wantsBundled = qaBundledFixture === '1' || qaPhaseEFixture === '1';
+    if (!wantsBundled || qaBundledFixtureInFlight.current) return;
     qaBundledFixtureInFlight.current = true;
     void (async () => {
       try {
         const db = await getDb();
-        await restoreBundledRedemptionFixtureForced(db);
+        if (qaPhaseEFixture === '1') {
+          await restoreBundledRedemptionFixtureForPhaseE(db);
+        } else {
+          await restoreBundledRedemptionFixtureForced(db);
+        }
         await reloadCampOnFocus();
         try {
           await getDailyQuestBlock(db);
         } catch {
           /* smoke : le bloc UI retentera via DailyQuestsBlock */
         }
-        router.setParams({ qaBundledFixture: undefined } as Record<string, undefined>);
+        router.setParams({
+          qaBundledFixture: undefined,
+          qaPhaseEFixture: undefined,
+        } as Record<string, undefined>);
       } catch (err) {
         console.error('[qaBundledFixture]', err);
       } finally {
         qaBundledFixtureInFlight.current = false;
       }
     })();
-  }, [qaBundledFixture, reloadCampOnFocus, router]);
+  }, [qaBundledFixture, qaPhaseEFixture, reloadCampOnFocus, router]);
 
   useEffect(() => {
     if (qaEnsureAccueilMissions !== '1') return;
@@ -226,6 +239,11 @@ export default function CampScreen() {
         const db = await getDb();
         await ensureRedemptionAccueilMissionsVisible(db);
         await reloadCampOnFocus();
+        try {
+          await getDailyQuestBlock(db);
+        } catch {
+          /* warm cache missions */
+        }
         router.setParams({ qaEnsureAccueilMissions: undefined } as Record<string, undefined>);
       } catch (err) {
         console.error('[qaEnsureAccueilMissions]', err);

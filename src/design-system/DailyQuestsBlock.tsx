@@ -204,53 +204,63 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const lock = useRef(false);
-  const reloadInFlight = useRef(false);
+  const reloadInFlight = useRef<Promise<void> | null>(null);
 
   const reload = useCallback(async () => {
-    if (reloadInFlight.current) return;
-    reloadInFlight.current = true;
-    try {
-      setLoadError(null);
-      let lastErr: unknown;
-      for (let attempt = 0; attempt < 5; attempt++) {
-        try {
-          const db = await getDb();
-          const blockPromise = getDailyQuestBlock(db);
-          const timed = new Promise<Awaited<typeof blockPromise>>((resolve, reject) => {
-            const t = setTimeout(() => reject(new Error('database timeout')), 28_000);
-            blockPromise.then(
-              (v) => {
-                clearTimeout(t);
-                resolve(v);
-              },
-              (e) => {
-                clearTimeout(t);
-                reject(e);
-              },
-            );
-          });
-          setBlock(await timed);
-          setMsg(null);
-          void listDailyQuestHistory(db)
-            .then(setHistory)
-            .catch(() => setHistory([]));
-          return;
-        } catch (err) {
-          lastErr = err;
-          const raw = err instanceof Error ? err.message : String(err);
-          if (attempt < 4 && /locked|busy|not open|interrupt|timeout/i.test(raw)) {
-            await new Promise((r) => setTimeout(r, 220 * (attempt + 1)));
-            continue;
+    if (reloadInFlight.current) {
+      await reloadInFlight.current;
+      return;
+    }
+    const runReload = async () => {
+      try {
+        setLoading(true);
+        setLoadError(null);
+        let lastErr: unknown;
+        for (let attempt = 0; attempt < 8; attempt++) {
+          try {
+            const db = await getDb();
+            const blockPromise = getDailyQuestBlock(db);
+            const timed = new Promise<Awaited<typeof blockPromise>>((resolve, reject) => {
+              const t = setTimeout(() => reject(new Error('database timeout')), 28_000);
+              blockPromise.then(
+                (v) => {
+                  clearTimeout(t);
+                  resolve(v);
+                },
+                (e) => {
+                  clearTimeout(t);
+                  reject(e);
+                },
+              );
+            });
+            setBlock(await timed);
+            setMsg(null);
+            void listDailyQuestHistory(db)
+              .then(setHistory)
+              .catch(() => setHistory([]));
+            return;
+          } catch (err) {
+            lastErr = err;
+            const raw = err instanceof Error ? err.message : String(err);
+            if (attempt < 7 && /locked|busy|not open|interrupt|timeout/i.test(raw)) {
+              await new Promise((r) => setTimeout(r, 220 * (attempt + 1)));
+              continue;
+            }
+            break;
           }
-          break;
         }
+        const friendly = friendlyDbError(lastErr);
+        setLoadError(friendly);
+        setMsg(friendly);
+      } finally {
+        setLoading(false);
       }
-      const friendly = friendlyDbError(lastErr);
-      setLoadError(friendly);
-      setMsg(friendly);
+    };
+    reloadInFlight.current = runReload();
+    try {
+      await reloadInFlight.current;
     } finally {
-      setLoading(false);
-      reloadInFlight.current = false;
+      reloadInFlight.current = null;
     }
   }, []);
 

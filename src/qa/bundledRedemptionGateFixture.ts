@@ -96,3 +96,10 @@ export async function restoreBundledRedemptionFixtureForced(db: Db): Promise<boo
   }
   return true;
 }
+
+/** Smoke Phase E (post gate M0) : réaligne la DB sur la fixture 90j pour les missions quotidiennes. */
+export async function restoreBundledRedemptionFixtureForPhaseE(db: Db): Promise<boolean> {
+  if (!shouldBootstrapRedemptionFixture()) return false;
+  await restoreBundledFixtureInner(db);
+  return true;
+}

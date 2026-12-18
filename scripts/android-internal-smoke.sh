@@ -175,7 +175,7 @@ wait_sport_tracker_ready() {
 
 wait_daily_missions_block_loaded() {
   local attempt
-  for attempt in 1 2 3 4 5 6 7 8 9 10; do
+  for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18; do
     if run_uia wait-testid daily-missions-accept-progress 8 2>/dev/null; then
       return 0
     fi
@@ -188,9 +188,17 @@ wait_daily_missions_block_loaded() {
     if run_uia wait-contains "Aucune mission proposée" 6 2>/dev/null; then
       return 0
     fi
-    if run_uia wait-contains "Chargement des missions" 3 2>/dev/null; then
-      sleep 3
+    if run_uia wait-testid daily-missions-loading 6 2>/dev/null; then
+      sleep 8
       continue
+    fi
+    if run_uia wait-contains "Chargement des missions" 4 2>/dev/null; then
+      sleep 8
+      continue
+    fi
+    if (( attempt % 6 == 0 )); then
+      open_deep_link "camp?qaEnsureAccueilMissions=1"
+      sleep 4
     fi
     run_uia scroll-down 2>/dev/null || true
     run_uia tap-testid daily-missions-retry 4 2>/dev/null \
@@ -804,8 +812,8 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
       && return 0
     run_uia scroll-until-contains "Missions quotidiennes" 8 2>/dev/null
   }
-  open_deep_link "camp?qaBundledFixture=1&qaEnsureAccueilMissions=1"
-  sleep 5
+  open_deep_link "camp?qaPhaseEFixture=1&qaEnsureAccueilMissions=1"
+  sleep 8
   run_uia wait-any "Fixture90j" "$SYNTH_PROFILE" 75 \
     || fail "Phase E — fixture 90j / profil absent après gate M0"
   run_uia wait-testid lifestyle-camp-hero 55 2>/dev/null \
@@ -817,28 +825,13 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
   adb_timeout shell am force-stop "$PACKAGE" 2>/dev/null || true
   launch_app
   sleep 12
-  open_deep_link "camp?qaEnsureAccueilMissions=1"
-  sleep 5
+  open_deep_link "camp?qaPhaseEFixture=1&qaEnsureAccueilMissions=1"
+  sleep 8
   run_uia wait-testid lifestyle-camp-scroll 45 2>/dev/null || true
   run_uia scroll-camp-top 8 2>/dev/null || true
   wait_camp_missions_section \
     || fail "Phase E accueil — section missions absente (layout)"
-  phase_e_wait_daily_missions() {
-    local attempt
-    for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
-      if run_uia wait-testid daily-missions-accept-progress 10 2>/dev/null; then return 0; fi
-      if run_uia wait-contains "acceptées" 10 2>/dev/null; then return 0; fi
-      if run_uia wait-contains "Disponible" 10 2>/dev/null; then return 0; fi
-      if run_uia wait-contains "Aucune mission proposée" 8 2>/dev/null; then return 0; fi
-      if run_uia wait-contains "Chargement des missions" 4 2>/dev/null; then sleep 4; continue; fi
-      run_uia scroll-down 2>/dev/null || true
-      run_uia tap-testid daily-missions-retry 4 2>/dev/null \
-        || run_uia tap-contains "Réessayer" 4 2>/dev/null || true
-      sleep 3
-    done
-    return 1
-  }
-  phase_e_wait_daily_missions || fail "Phase E accueil — bloc missions non démontré"
+  wait_daily_missions_block_loaded || fail "Phase E accueil — bloc missions non démontré"
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/20-accueil-missions.png"
   open_deep_link "settings/appearance"
   sleep 2
