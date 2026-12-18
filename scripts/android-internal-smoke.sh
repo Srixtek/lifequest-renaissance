@@ -219,7 +219,7 @@ trigger_bundled_redemption_restore_camp() {
 }
 
 trigger_bundled_redemption_restore_phase_e() {
-  open_deep_link "qa-redemption-phase-e"
+  open_deep_link "camp?qaPhaseEFixture=1"
   sleep 3
 }
 
@@ -852,8 +852,6 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
     run_uia scroll-until-contains "Missions quotidiennes" 8 2>/dev/null
   }
   trigger_bundled_redemption_restore_phase_e
-  run_uia wait-testid qa-redemption-phase-e-running 45 \
-    || fail "Phase E — route qa-redemption-phase-e inaccessible"
   wait_bundled_redemption_restore \
     || fail "Phase E — restore fixture 90j non terminé"
   run_uia wait-testid lifestyle-camp-hero 55 2>/dev/null \

@@ -19,6 +19,7 @@ function RootStack() {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="onboarding/index" />
+      <Stack.Screen name="qa-redemption-phase-e" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="points/history" options={{ headerShown: false }} />
       <Stack.Screen

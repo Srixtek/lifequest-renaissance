@@ -210,7 +210,10 @@ export default function CampScreen() {
   useEffect(() => {
     const wantsBundled = qaBundledFixture === '1' || qaPhaseEFixture === '1';
     if (!wantsBundled) return;
-    if (qaBundledFixtureInFlight.current && qaBundledFixture === '1') {
+    if (
+      qaBundledFixtureInFlight.current
+      && (qaBundledFixture === '1' || qaPhaseEFixture === '1')
+    ) {
       qaBundledFixtureInFlight.current = false;
     }
     if (qaBundledFixtureInFlight.current) return;
