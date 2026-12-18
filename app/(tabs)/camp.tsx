@@ -90,7 +90,7 @@ export default function CampScreen() {
     ? params.qaRestoreNonce[0]
     : params.qaRestoreNonce;
   const refresh = useAppStore((s) => s.refresh);
-  const bundledRestoreRunId = useRef(0);
+  const bundledRestoreHandledNonce = useRef<string | undefined>(undefined);
   const semantic = useMasterpieceSemanticTokens();
 
   const styles = useThemedStyles((colors) => ({
@@ -215,7 +215,9 @@ export default function CampScreen() {
   useEffect(() => {
     const wantsBundled = qaBundledFixture === '1' || qaPhaseEFixture === '1';
     if (!wantsBundled) return;
-    const runId = ++bundledRestoreRunId.current;
+    const nonceKey = `${qaPhaseEFixture === '1' ? 'phase-e' : 'bundled'}:${qaRestoreNonce ?? '0'}`;
+    if (bundledRestoreHandledNonce.current === nonceKey) return;
+    bundledRestoreHandledNonce.current = nonceKey;
     setRedemptionQaReady(false);
     setBundledRestoreActive(true);
     void (async () => {
@@ -229,7 +231,6 @@ export default function CampScreen() {
             throw new Error('Fixture 90j — bootstrap désactivé ou échec silencieux.');
           }
         }
-        if (runId !== bundledRestoreRunId.current) return;
         await reloadCampOnFocus();
         try {
           await getDailyQuestBlock(db);
@@ -244,7 +245,6 @@ export default function CampScreen() {
         } as Record<string, undefined>);
       } catch (err) {
         console.error('[qaBundledFixture]', err);
-        if (runId !== bundledRestoreRunId.current) return;
         try {
           const db = await getDb();
           await ensureRedemptionAccueilMissionsVisible(db);
@@ -259,9 +259,7 @@ export default function CampScreen() {
           setRedemptionQaReady(false);
         }
       } finally {
-        if (runId === bundledRestoreRunId.current) {
-          setBundledRestoreActive(false);
-        }
+        setBundledRestoreActive(false);
       }
     })();
   }, [qaBundledFixture, qaPhaseEFixture, qaRestoreNonce, reloadCampOnFocus, router]);

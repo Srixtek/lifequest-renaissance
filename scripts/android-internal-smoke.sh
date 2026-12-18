@@ -227,17 +227,23 @@ wait_bundled_redemption_restore() {
   local retrigger_path="${1:-camp?qaBundledFixture=1}"
   local strict_only_ready="${2:-0}"
   local attempt
-  for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18; do
-    log "Attente restore fixture 90j (tentative $attempt/18)"
+  local saw_fixture=0
+  for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+    log "Attente restore fixture 90j (tentative $attempt/20)"
     if run_uia_long wait-testid camp-qa-redemption-ready 38 2>/dev/null; then
       return 0
     fi
-    if run_uia wait-testid camp-qa-redemption-running 6 2>/dev/null; then
-      sleep 10
+    if run_uia wait-testid camp-qa-redemption-running 8 2>/dev/null; then
+      sleep 12
       continue
     fi
     if [[ "$strict_only_ready" != "1" ]]; then
-      if run_uia_long wait-any "Fixture90j" "$SYNTH_PROFILE" 25 2>/dev/null; then
+      if run_uia_long wait-any "Fixture90j" "$SYNTH_PROFILE" 20 2>/dev/null; then
+        saw_fixture=1
+        if run_uia_long wait-testid camp-qa-redemption-ready 90 2>/dev/null; then
+          return 0
+        fi
+      elif [[ "$saw_fixture" -eq 1 ]]; then
         if run_uia_long wait-testid camp-qa-redemption-ready 45 2>/dev/null; then
           return 0
         fi
@@ -247,9 +253,9 @@ wait_bundled_redemption_restore() {
       sleep 12
       continue
     fi
-    if (( attempt % 3 == 0 )); then
-      open_deep_link "${retrigger_path}&qaRestoreNonce=${attempt}"
-      sleep 3
+    if (( attempt == 10 && saw_fixture == 0 )); then
+      open_deep_link "${retrigger_path}&qaRestoreNonce=retry"
+      sleep 4
     fi
     sleep 3
   done

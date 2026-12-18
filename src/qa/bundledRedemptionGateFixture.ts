@@ -40,6 +40,18 @@ async function resolveBundledFixtureUri(): Promise<string> {
 
 const BUNDLED_FIXTURE_RESTORE_TIMEOUT_MS = 300_000;
 
+let bundledRestoreChain: Promise<unknown> = Promise.resolve();
+
+/** Évite les restores SQLite concurrents (smoke re-trigger deep link). */
+async function withSerializedBundledRestore<T>(fn: () => Promise<T>): Promise<T> {
+  const run = bundledRestoreChain.then(() => fn());
+  bundledRestoreChain = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
 async function restoreBundledFixtureInner(db: Db): Promise<void> {
   const uri = await resolveBundledFixtureUri();
   const result = await Promise.race([
@@ -98,12 +110,14 @@ export async function ensureBundledRedemptionFixture(db: Db): Promise<boolean> {
 /** Smoke post-upgrade : charge la fixture 90j après GOAL U1 validé. */
 export async function restoreBundledRedemptionFixtureForced(db: Db): Promise<boolean> {
   if (!shouldBootstrapRedemptionFixture()) return false;
-  const profile = await profileRepo.getProfile(db);
-  if (profile?.pseudo !== REDEMPTION_FIXTURE_PSEUDO) {
-    await restoreBundledFixtureInner(db);
-  } else {
-    await ensureRedemptionAccueilMissionsVisible(db);
-  }
+  await withSerializedBundledRestore(async () => {
+    const profile = await profileRepo.getProfile(db);
+    if (profile?.pseudo !== REDEMPTION_FIXTURE_PSEUDO) {
+      await restoreBundledFixtureInner(db);
+    } else {
+      await ensureRedemptionAccueilMissionsVisible(db);
+    }
+  });
   return true;
 }
 
@@ -112,5 +126,5 @@ export async function restoreBundledRedemptionFixtureForPhaseE(db: Db): Promise<
   if (!shouldBootstrapRedemptionFixture()) {
     throw new Error('Redemption fixture désactivée sur ce build.');
   }
-  await restoreBundledFixtureInner(db);
+  await withSerializedBundledRestore(() => restoreBundledFixtureInner(db));
 }
