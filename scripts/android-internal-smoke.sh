@@ -878,14 +878,17 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
   }
   # Gate M0 restaure l’export QA : le pseudo n’est plus Fixture90j — rebootstrap avant Phase E.
   log "Phase E — rebootstrap fixture 90j (post gate M0)"
-  trigger_bundled_redemption_restore_camp
-  wait_bundled_redemption_restore "camp?qaBundledFixture=1" 0 \
+  open_deep_link "settings"
+  sleep 2
+  open_deep_link "camp?qaBundledFixture=1&qaRestoreNonce=post-m0"
+  run_uia_long wait-testid camp-qa-redemption-ready 300 2>/dev/null \
     || fail "Phase E — fixture 90j post-M0"
   trigger_bundled_redemption_restore_phase_e
-  wait_bundled_redemption_restore "camp?qaPhaseEFixture=1" 0 \
+  run_uia_long wait-testid camp-qa-redemption-ready 180 2>/dev/null \
     || fail "Phase E — alignement missions accueil"
-  open_deep_link "camp?qaEnsureAccueilMissions=1"
-  run_uia_long wait-testid camp-qa-redemption-ready 60 2>/dev/null || true
+  open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=phase-e-layout"
+  run_uia_long wait-testid camp-qa-redemption-ready 90 2>/dev/null \
+    || fail "Phase E — layout missions accueil"
   run_uia wait-testid lifestyle-camp-hero 55 2>/dev/null \
     || run_uia wait-testid lifestyle-camp-scroll 55 \
     || fail "Phase E — contenu Accueil non monté"

@@ -265,7 +265,7 @@ export default function CampScreen() {
   }, [qaBundledFixture, qaPhaseEFixture, qaRestoreNonce, reloadCampOnFocus, router]);
 
   useEffect(() => {
-    if (qaEnsureAccueilMissions !== '1' || qaPhaseEFixture === '1') return;
+    if (qaEnsureAccueilMissions !== '1') return;
     void (async () => {
       try {
         const db = await getDb();

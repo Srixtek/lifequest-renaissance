@@ -85,10 +85,11 @@ export async function ensureRedemptionAccueilMissionsVisible(db: Db): Promise<vo
     ...layout.sectionOrder.filter((id): id is HomeSectionId => id !== 'missions'),
   ];
   const next = normalizeHomeLayout({ ...layout, hiddenSections: hidden, sectionOrder });
-  const unchanged =
-    hidden.length === layout.hiddenSections.length &&
-    JSON.stringify(sectionOrder) === JSON.stringify(layout.sectionOrder);
-  if (unchanged) return;
+  const missionsOk =
+    !next.hiddenSections.includes('missions') &&
+    next.sectionOrder.includes('missions') &&
+    next.sectionOrder[0] === 'missions';
+  if (missionsOk) return;
   await saveHomeLayout(db, next);
 }
 
