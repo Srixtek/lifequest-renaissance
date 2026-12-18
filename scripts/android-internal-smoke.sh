@@ -795,26 +795,34 @@ fi
 # Phase E — captures secondaires (après M0 ; n'impacte pas les GOAL 1–10)
 if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
   log "=== Phase E — paramètres, thèmes, accueil missions ==="
-  open_deep_link "camp?qaBundledFixture=1"
+  wait_camp_missions_section() {
+    run_uia wait-testid camp-section-missions 45 2>/dev/null \
+      && return 0
+    run_uia wait-contains "Missions quotidiennes" 25 2>/dev/null \
+      && return 0
+    run_uia scroll-until-testid camp-section-missions 10 2>/dev/null \
+      && return 0
+    run_uia scroll-until-contains "Missions quotidiennes" 8 2>/dev/null
+  }
+  open_deep_link "camp?qaBundledFixture=1&qaEnsureAccueilMissions=1"
   sleep 5
   run_uia wait-any "Fixture90j" "$SYNTH_PROFILE" 75 \
     || fail "Phase E — fixture 90j / profil absent après gate M0"
   run_uia wait-testid lifestyle-camp-hero 55 2>/dev/null \
     || run_uia wait-testid lifestyle-camp-scroll 55 \
     || fail "Phase E — contenu Accueil non monté"
-  sleep 6
-  run_uia scroll-camp-top 12 2>/dev/null || true
-  sleep 2
-  run_uia scroll-until-testid camp-section-missions 22 2>/dev/null \
-    || run_uia scroll-until-contains "Missions quotidiennes" 18 2>/dev/null \
-    || run_uia scroll-until-contains "Missions du jour" 18 2>/dev/null \
-    || fail "Phase E accueil — section missions absente (layout)"
+  sleep 4
+  wait_camp_missions_section \
+    || fail "Phase E accueil — section missions absente (layout, 1re passe)"
   adb_timeout shell am force-stop "$PACKAGE" 2>/dev/null || true
   launch_app
   sleep 12
+  open_deep_link "camp?qaEnsureAccueilMissions=1"
+  sleep 5
   run_uia wait-testid lifestyle-camp-scroll 45 2>/dev/null || true
-  run_uia scroll-camp-top 12 2>/dev/null || true
-  run_uia scroll-until-testid camp-section-missions 16 2>/dev/null || true
+  run_uia scroll-camp-top 8 2>/dev/null || true
+  wait_camp_missions_section \
+    || fail "Phase E accueil — section missions absente (layout)"
   phase_e_wait_daily_missions() {
     local attempt
     for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do

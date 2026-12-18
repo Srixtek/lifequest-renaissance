@@ -43,7 +43,10 @@ import {
   type HomeSectionId,
   type LifestyleHomeLayout,
 } from '@/src/domain/services/lifestyleHomeLayoutService';
-import { restoreBundledRedemptionFixtureForced } from '@/src/qa/bundledRedemptionGateFixture';
+import {
+  ensureRedemptionAccueilMissionsVisible,
+  restoreBundledRedemptionFixtureForced,
+} from '@/src/qa/bundledRedemptionGateFixture';
 
 function todayStatusLabel(
   goal: GoalDefinition,
@@ -63,10 +66,16 @@ function todayStatusLabel(
 
 export default function CampScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ qaBundledFixture?: string | string[] }>();
+  const params = useLocalSearchParams<{
+    qaBundledFixture?: string | string[];
+    qaEnsureAccueilMissions?: string | string[];
+  }>();
   const qaBundledFixture = Array.isArray(params.qaBundledFixture)
     ? params.qaBundledFixture[0]
     : params.qaBundledFixture;
+  const qaEnsureAccueilMissions = Array.isArray(params.qaEnsureAccueilMissions)
+    ? params.qaEnsureAccueilMissions[0]
+    : params.qaEnsureAccueilMissions;
   const refresh = useAppStore((s) => s.refresh);
   const qaBundledFixtureInFlight = useRef(false);
   const semantic = useMasterpieceSemanticTokens();
@@ -210,6 +219,20 @@ export default function CampScreen() {
     })();
   }, [qaBundledFixture, reloadCampOnFocus, router]);
 
+  useEffect(() => {
+    if (qaEnsureAccueilMissions !== '1') return;
+    void (async () => {
+      try {
+        const db = await getDb();
+        await ensureRedemptionAccueilMissionsVisible(db);
+        await reloadCampOnFocus();
+        router.setParams({ qaEnsureAccueilMissions: undefined } as Record<string, undefined>);
+      } catch (err) {
+        console.error('[qaEnsureAccueilMissions]', err);
+      }
+    })();
+  }, [qaEnsureAccueilMissions, reloadCampOnFocus, router]);
+
   const openDailyFromCamp = useCallback(
     (route: DailyOpenRoute) => {
       if (route.kind === 'category') {
@@ -352,7 +375,10 @@ export default function CampScreen() {
         );
       case 'missions':
         return LIFESTYLE_PRODUCT ? (
-          <View testID="camp-section-missions">
+          <View
+            testID="camp-section-missions"
+            accessibilityLabel={HOME_SECTION_LABELS.missions}
+          >
             {homeSectionTitle(HOME_SECTION_LABELS.missions, Target)}
             <MasterpieceCard accentBorderColor={semantic.accent.interactive}>
               <View style={{ marginBottom: spacing.xs }}>

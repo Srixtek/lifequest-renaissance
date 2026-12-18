@@ -9,6 +9,7 @@ import {
   loadHomeLayout,
   normalizeHomeLayout,
   saveHomeLayout,
+  type HomeSectionId,
 } from '../domain/services/lifestyleHomeLayoutService';
 
 export const REDEMPTION_FIXTURE_PSEUDO = 'Fixture90j';
@@ -50,12 +51,23 @@ async function restoreBundledFixtureInner(db: Db): Promise<void> {
   await ensureRedemptionAccueilMissionsVisible(db);
 }
 
-/** La fixture 90j peut masquer « Missions » sur l’accueil ; smoke Phase E exige le bloc visible. */
-async function ensureRedemptionAccueilMissionsVisible(db: Db): Promise<void> {
+/**
+ * La fixture / restore gate M0 peuvent masquer ou repousser « Missions » ;
+ * smoke Phase E exige le bloc en tête d’accueil.
+ */
+export async function ensureRedemptionAccueilMissionsVisible(db: Db): Promise<void> {
   const layout = await loadHomeLayout(db);
-  if (!layout.hiddenSections.includes('missions')) return;
   const hidden = layout.hiddenSections.filter((id) => id !== 'missions');
-  await saveHomeLayout(db, normalizeHomeLayout({ ...layout, hiddenSections: hidden }));
+  const sectionOrder: HomeSectionId[] = [
+    'missions',
+    ...layout.sectionOrder.filter((id): id is HomeSectionId => id !== 'missions'),
+  ];
+  const next = normalizeHomeLayout({ ...layout, hiddenSections: hidden, sectionOrder });
+  const unchanged =
+    hidden.length === layout.hiddenSections.length &&
+    JSON.stringify(sectionOrder) === JSON.stringify(layout.sectionOrder);
+  if (unchanged) return;
+  await saveHomeLayout(db, next);
 }
 
 /**
