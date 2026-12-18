@@ -65,6 +65,19 @@ function todayStatusLabel(
   return 'Non renseigné';
 }
 
+async function warmDailyQuestBlockForQa(db: Awaited<ReturnType<typeof getDb>>): Promise<void> {
+  try {
+    await Promise.race([
+      getDailyQuestBlock(db),
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 12_000);
+      }),
+    ]);
+  } catch {
+    /* smoke : le bloc UI retentera via DailyQuestsBlock */
+  }
+}
+
 export default function CampScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{
@@ -232,11 +245,7 @@ export default function CampScreen() {
           }
         }
         await reloadCampOnFocus();
-        try {
-          await getDailyQuestBlock(db);
-        } catch {
-          /* smoke : le bloc UI retentera via DailyQuestsBlock */
-        }
+        await warmDailyQuestBlockForQa(db);
         setRedemptionQaReady(true);
         router.setParams({
           qaBundledFixture: undefined,
@@ -249,11 +258,7 @@ export default function CampScreen() {
           const db = await getDb();
           await ensureRedemptionAccueilMissionsVisible(db);
           await reloadCampOnFocus();
-          try {
-            await getDailyQuestBlock(db);
-          } catch {
-            /* fallback smoke */
-          }
+          await warmDailyQuestBlockForQa(db);
           setRedemptionQaReady(true);
         } catch {
           setRedemptionQaReady(false);
@@ -271,11 +276,7 @@ export default function CampScreen() {
         const db = await getDb();
         await ensureRedemptionAccueilMissionsVisible(db);
         await reloadCampOnFocus();
-        try {
-          await getDailyQuestBlock(db);
-        } catch {
-          /* warm cache missions */
-        }
+        await warmDailyQuestBlockForQa(db);
         setRedemptionQaReady(true);
         router.setParams({ qaEnsureAccueilMissions: undefined } as Record<string, undefined>);
       } catch (err) {
