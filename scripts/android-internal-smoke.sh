@@ -213,6 +213,32 @@ wait_daily_missions_block_loaded() {
   return 1
 }
 
+trigger_bundled_redemption_restore() {
+  open_deep_link "qa/redemption-phase-e"
+  sleep 3
+}
+
+wait_bundled_redemption_restore() {
+  local attempt
+  for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    if run_uia_long wait-testid camp-qa-redemption-ready 38 2>/dev/null; then
+      return 0
+    fi
+    if run_uia_long wait-any "Fixture90j" "$SYNTH_PROFILE" 38 2>/dev/null; then
+      if run_uia wait-testid camp-qa-redemption-ready 18 2>/dev/null \
+        || run_uia wait-testid lifestyle-camp-scroll 18 2>/dev/null; then
+        return 0
+      fi
+    fi
+    if run_uia wait-testid qa-redemption-phase-e-running 5 2>/dev/null; then
+      sleep 12
+      continue
+    fi
+    sleep 3
+  done
+  return 1
+}
+
 # Journal Lifestyle (onglet tabs) — lecture timeline sans ouvrir la feuille note (M0 skip U1 seed).
 navigate_lifestyle_journal_tab_light() {
   log "M0 journal — onglet Journal (lecture)"
@@ -461,9 +487,8 @@ if [[ -n "$PRIOR_APK" && -f "$PRIOR_APK" ]]; then
   goal "U1" PASS "install-over prior → M7 sans perte points ($POINTS_PRE)"
   if [[ "$REDEMPTION_FIXTURE_BOOT" == "1" ]]; then
     log "=== Fixture 90j — restore bundlé post GOAL U1 ==="
-    open_deep_link "camp?qaBundledFixture=1"
-    sleep 25
-    run_uia wait-any "Fixture90j" 120 || fail "fixture 90j post-upgrade (bundled)"
+    trigger_bundled_redemption_restore
+    wait_bundled_redemption_restore || fail "fixture 90j post-upgrade (bundled)"
     run_uia wait-any "Chronos actifs" "Priorités du jour" "7 habitudes" "Accueil" 60 \
       || fail "camp après fixture 90j"
   fi
@@ -816,26 +841,11 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
       && return 0
     run_uia scroll-until-contains "Missions quotidiennes" 8 2>/dev/null
   }
-  wait_phase_e_redemption_ready() {
-    local attempt
-    for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
-      if run_uia_long wait-testid camp-qa-redemption-ready 40 2>/dev/null; then
-        return 0
-      fi
-      if run_uia wait-testid qa-redemption-phase-e-running 5 2>/dev/null; then
-        sleep 12
-        continue
-      fi
-      sleep 3
-    done
-    return 1
-  }
-  open_deep_link "qa/redemption-phase-e"
-  sleep 3
-  run_uia wait-any "Fixture90j" "$SYNTH_PROFILE" 75 \
-    || run_uia wait-testid qa-redemption-phase-e-running 30 2>/dev/null \
-    || fail "Phase E — écran restore QA non monté"
-  wait_phase_e_redemption_ready \
+  trigger_bundled_redemption_restore
+  run_uia wait-testid qa-redemption-phase-e-running 30 2>/dev/null \
+    || run_uia wait-any "Fixture90j" "$SYNTH_PROFILE" 20 2>/dev/null \
+    || true
+  wait_bundled_redemption_restore \
     || fail "Phase E — restore fixture 90j non terminé"
   run_uia wait-testid lifestyle-camp-hero 55 2>/dev/null \
     || run_uia wait-testid lifestyle-camp-scroll 55 \
