@@ -71,6 +71,7 @@ export default function CampScreen() {
     qaBundledFixture?: string | string[];
     qaEnsureAccueilMissions?: string | string[];
     qaPhaseEFixture?: string | string[];
+    campQaPhaseE?: string | string[];
   }>();
   const qaBundledFixture = Array.isArray(params.qaBundledFixture)
     ? params.qaBundledFixture[0]
@@ -81,6 +82,9 @@ export default function CampScreen() {
   const qaPhaseEFixture = Array.isArray(params.qaPhaseEFixture)
     ? params.qaPhaseEFixture[0]
     : params.qaPhaseEFixture;
+  const campQaPhaseE = Array.isArray(params.campQaPhaseE)
+    ? params.campQaPhaseE[0]
+    : params.campQaPhaseE;
   const refresh = useAppStore((s) => s.refresh);
   const qaBundledFixtureInFlight = useRef(false);
   const semantic = useMasterpieceSemanticTokens();
@@ -267,6 +271,23 @@ export default function CampScreen() {
       }
     })();
   }, [qaEnsureAccueilMissions, qaPhaseEFixture, reloadCampOnFocus, router]);
+
+  useEffect(() => {
+    if (campQaPhaseE !== 'done' && campQaPhaseE !== 'failed') return;
+    void (async () => {
+      try {
+        if (campQaPhaseE === 'done') {
+          await reloadCampOnFocus();
+          setRedemptionQaReady(true);
+        } else {
+          setRedemptionQaReady(false);
+        }
+        router.setParams({ campQaPhaseE: undefined } as Record<string, undefined>);
+      } catch (err) {
+        console.error('[campQaPhaseE]', err);
+      }
+    })();
+  }, [campQaPhaseE, reloadCampOnFocus, router]);
 
   const openDailyFromCamp = useCallback(
     (route: DailyOpenRoute) => {

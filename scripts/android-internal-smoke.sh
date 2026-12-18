@@ -818,18 +818,23 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
   }
   wait_phase_e_redemption_ready() {
     local attempt
-    for attempt in 1 2 3 4 5 6 7 8; do
-      if run_uia_long wait-testid camp-qa-redemption-ready 55 2>/dev/null; then
+    for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+      if run_uia_long wait-testid camp-qa-redemption-ready 40 2>/dev/null; then
         return 0
+      fi
+      if run_uia wait-testid qa-redemption-phase-e-running 5 2>/dev/null; then
+        sleep 12
+        continue
       fi
       sleep 3
     done
     return 1
   }
-  open_deep_link "camp?qaPhaseEFixture=1"
-  sleep 5
+  open_deep_link "qa/redemption-phase-e"
+  sleep 3
   run_uia wait-any "Fixture90j" "$SYNTH_PROFILE" 75 \
-    || fail "Phase E — fixture 90j / profil absent après gate M0"
+    || run_uia wait-testid qa-redemption-phase-e-running 30 2>/dev/null \
+    || fail "Phase E — écran restore QA non monté"
   wait_phase_e_redemption_ready \
     || fail "Phase E — restore fixture 90j non terminé"
   run_uia wait-testid lifestyle-camp-hero 55 2>/dev/null \

@@ -22,6 +22,9 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
   if (bare === 'camp' || bare === 'camp/index' || bare === '(tabs)/camp') {
     return query ? `/(tabs)/camp?${query}` : '/(tabs)/camp';
   }
+  if (bare === 'qa/redemption-phase-e') {
+    return '/qa/redemption-phase-e';
+  }
   if (bare === 'journal' || bare === 'journal/index') {
     if (query) {
       const qs = new URLSearchParams(query);
