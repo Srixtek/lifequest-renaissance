@@ -71,6 +71,7 @@ export default function CampScreen() {
     qaBundledFixture?: string | string[];
     qaEnsureAccueilMissions?: string | string[];
     qaPhaseEFixture?: string | string[];
+    qaRestoreNonce?: string | string[];
     campQaPhaseE?: string | string[];
   }>();
   const qaBundledFixture = Array.isArray(params.qaBundledFixture)
@@ -85,8 +86,11 @@ export default function CampScreen() {
   const campQaPhaseE = Array.isArray(params.campQaPhaseE)
     ? params.campQaPhaseE[0]
     : params.campQaPhaseE;
+  const qaRestoreNonce = Array.isArray(params.qaRestoreNonce)
+    ? params.qaRestoreNonce[0]
+    : params.qaRestoreNonce;
   const refresh = useAppStore((s) => s.refresh);
-  const qaBundledFixtureInFlight = useRef(false);
+  const bundledRestoreRunId = useRef(0);
   const semantic = useMasterpieceSemanticTokens();
 
   const styles = useThemedStyles((colors) => ({
@@ -141,6 +145,7 @@ export default function CampScreen() {
   const [vapeRunning, setVapeRunning] = useState(false);
   const [homeLayout, setHomeLayout] = useState<LifestyleHomeLayout>(DEFAULT_HOME_LAYOUT);
   const [redemptionQaReady, setRedemptionQaReady] = useState(false);
+  const [bundledRestoreActive, setBundledRestoreActive] = useState(false);
   const [chronoSectionVisible, setChronoSectionVisible] = useState(false);
 
   const activeGoals = useMemo(
@@ -210,23 +215,21 @@ export default function CampScreen() {
   useEffect(() => {
     const wantsBundled = qaBundledFixture === '1' || qaPhaseEFixture === '1';
     if (!wantsBundled) return;
-    if (
-      qaBundledFixtureInFlight.current
-      && (qaBundledFixture === '1' || qaPhaseEFixture === '1')
-    ) {
-      qaBundledFixtureInFlight.current = false;
-    }
-    if (qaBundledFixtureInFlight.current) return;
-    qaBundledFixtureInFlight.current = true;
+    const runId = ++bundledRestoreRunId.current;
     setRedemptionQaReady(false);
+    setBundledRestoreActive(true);
     void (async () => {
       try {
         const db = await getDb();
         if (qaPhaseEFixture === '1') {
           await restoreBundledRedemptionFixtureForPhaseE(db);
         } else {
-          await restoreBundledRedemptionFixtureForced(db);
+          const applied = await restoreBundledRedemptionFixtureForced(db);
+          if (!applied) {
+            throw new Error('Fixture 90j — bootstrap désactivé ou échec silencieux.');
+          }
         }
+        if (runId !== bundledRestoreRunId.current) return;
         await reloadCampOnFocus();
         try {
           await getDailyQuestBlock(db);
@@ -237,9 +240,11 @@ export default function CampScreen() {
         router.setParams({
           qaBundledFixture: undefined,
           qaPhaseEFixture: undefined,
+          qaRestoreNonce: undefined,
         } as Record<string, undefined>);
       } catch (err) {
         console.error('[qaBundledFixture]', err);
+        if (runId !== bundledRestoreRunId.current) return;
         try {
           const db = await getDb();
           await ensureRedemptionAccueilMissionsVisible(db);
@@ -254,10 +259,12 @@ export default function CampScreen() {
           setRedemptionQaReady(false);
         }
       } finally {
-        qaBundledFixtureInFlight.current = false;
+        if (runId === bundledRestoreRunId.current) {
+          setBundledRestoreActive(false);
+        }
       }
     })();
-  }, [qaBundledFixture, qaPhaseEFixture, reloadCampOnFocus, router]);
+  }, [qaBundledFixture, qaPhaseEFixture, qaRestoreNonce, reloadCampOnFocus, router]);
 
   useEffect(() => {
     if (qaEnsureAccueilMissions !== '1' || qaPhaseEFixture === '1') return;
@@ -552,6 +559,7 @@ export default function CampScreen() {
       header={<TabWalletTitleBar title="Accueil" />}
     >
         <View testID="lifestyle-camp-scroll">
+          {bundledRestoreActive ? <View testID="camp-qa-redemption-running" /> : null}
           {redemptionQaReady ? <View testID="camp-qa-redemption-ready" /> : null}
           {LIFESTYLE_PRODUCT ? (
             <MasterpieceHomeHero
