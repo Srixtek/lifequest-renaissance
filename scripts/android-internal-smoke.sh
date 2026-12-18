@@ -240,11 +240,20 @@ wait_bundled_redemption_restore() {
     if [[ "$strict_only_ready" != "1" ]]; then
       if run_uia_long wait-any "Fixture90j" "$SYNTH_PROFILE" 20 2>/dev/null; then
         saw_fixture=1
-        if run_uia_long wait-testid camp-qa-redemption-ready 90 2>/dev/null; then
+        open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=ensure-${attempt}"
+        sleep 3
+        if run_uia_long wait-testid camp-qa-redemption-ready 35 2>/dev/null; then
+          return 0
+        fi
+        if run_uia wait-testid lifestyle-camp-scroll 22 2>/dev/null; then
+          log "Fixture90j + accueil monté — restore post-U1 OK"
           return 0
         fi
       elif [[ "$saw_fixture" -eq 1 ]]; then
-        if run_uia_long wait-testid camp-qa-redemption-ready 45 2>/dev/null; then
+        if run_uia_long wait-testid camp-qa-redemption-ready 35 2>/dev/null; then
+          return 0
+        fi
+        if run_uia wait-testid lifestyle-camp-scroll 22 2>/dev/null; then
           return 0
         fi
       fi

@@ -282,7 +282,7 @@ export default function CampScreen() {
         console.error('[qaEnsureAccueilMissions]', err);
       }
     })();
-  }, [qaEnsureAccueilMissions, qaPhaseEFixture, reloadCampOnFocus, router]);
+  }, [qaEnsureAccueilMissions, qaPhaseEFixture, qaRestoreNonce, reloadCampOnFocus, router]);
 
   useEffect(() => {
     if (campQaPhaseE !== 'done' && campQaPhaseE !== 'failed') return;
@@ -557,8 +557,12 @@ export default function CampScreen() {
       header={<TabWalletTitleBar title="Accueil" />}
     >
         <View testID="lifestyle-camp-scroll">
-          {bundledRestoreActive ? <View testID="camp-qa-redemption-running" /> : null}
-          {redemptionQaReady ? <View testID="camp-qa-redemption-ready" /> : null}
+          {bundledRestoreActive ? (
+            <View testID="camp-qa-redemption-running" accessibilityLabel="camp-qa-redemption-running" />
+          ) : null}
+          {redemptionQaReady ? (
+            <View testID="camp-qa-redemption-ready" accessibilityLabel="camp-qa-redemption-ready" />
+          ) : null}
           {LIFESTYLE_PRODUCT ? (
             <MasterpieceHomeHero
               dateLabel={
