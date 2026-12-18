@@ -19,6 +19,7 @@ import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
 import { HABIT_CATEGORIES } from '@/src/data/content/habitCategories';
 import { HabitCategoryIcon } from '@/src/design-system/HabitCategoryIcon';
 import { DailyQuestsBlock } from '@/src/design-system/DailyQuestsBlock';
+import { getDailyQuestBlock } from '@/src/domain/services/dailyQuestService';
 import type { DailyOpenRoute } from '@/src/domain/services/dailyQuestNavigation';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import { masterpieceDaVariantFor } from '@/src/config/masterpieceVisualMode';
@@ -195,6 +196,11 @@ export default function CampScreen() {
         const db = await getDb();
         await restoreBundledRedemptionFixtureForced(db);
         await reloadCampOnFocus();
+        try {
+          await getDailyQuestBlock(db);
+        } catch {
+          /* smoke : le bloc UI retentera via DailyQuestsBlock */
+        }
         router.setParams({ qaBundledFixture: undefined } as Record<string, undefined>);
       } catch (err) {
         console.error('[qaBundledFixture]', err);

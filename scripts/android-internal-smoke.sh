@@ -804,7 +804,28 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
     || run_uia scroll-until-contains "Missions quotidiennes" 18 2>/dev/null \
     || run_uia scroll-until-contains "Missions du jour" 18 2>/dev/null \
     || fail "Phase E accueil — section missions absente (layout)"
-  wait_daily_missions_block_loaded || fail "Phase E accueil — bloc missions non démontré"
+  adb_timeout shell am force-stop "$PACKAGE" 2>/dev/null || true
+  launch_app
+  sleep 12
+  run_uia wait-testid lifestyle-camp-scroll 45 2>/dev/null || true
+  run_uia scroll-camp-top 12 2>/dev/null || true
+  run_uia scroll-until-testid camp-section-missions 16 2>/dev/null || true
+  phase_e_wait_daily_missions() {
+    local attempt
+    for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+      if run_uia wait-testid daily-missions-accept-progress 10 2>/dev/null; then return 0; fi
+      if run_uia wait-contains "acceptées" 10 2>/dev/null; then return 0; fi
+      if run_uia wait-contains "Disponible" 10 2>/dev/null; then return 0; fi
+      if run_uia wait-contains "Aucune mission proposée" 8 2>/dev/null; then return 0; fi
+      if run_uia wait-contains "Chargement des missions" 4 2>/dev/null; then sleep 4; continue; fi
+      run_uia scroll-down 2>/dev/null || true
+      run_uia tap-testid daily-missions-retry 4 2>/dev/null \
+        || run_uia tap-contains "Réessayer" 4 2>/dev/null || true
+      sleep 3
+    done
+    return 1
+  }
+  phase_e_wait_daily_missions || fail "Phase E accueil — bloc missions non démontré"
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/20-accueil-missions.png"
   open_deep_link "settings/appearance"
   sleep 2

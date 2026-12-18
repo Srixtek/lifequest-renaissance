@@ -230,8 +230,10 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
             );
           });
           setBlock(await timed);
-          setHistory(await listDailyQuestHistory(db));
           setMsg(null);
+          void listDailyQuestHistory(db)
+            .then(setHistory)
+            .catch(() => setHistory([]));
           return;
         } catch (err) {
           lastErr = err;
