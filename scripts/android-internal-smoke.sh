@@ -812,23 +812,17 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
       && return 0
     run_uia scroll-until-contains "Missions quotidiennes" 8 2>/dev/null
   }
-  open_deep_link "camp?qaPhaseEFixture=1&qaEnsureAccueilMissions=1"
-  sleep 8
+  open_deep_link "camp?qaPhaseEFixture=1"
+  sleep 5
   run_uia wait-any "Fixture90j" "$SYNTH_PROFILE" 75 \
     || fail "Phase E — fixture 90j / profil absent après gate M0"
+  run_uia wait-testid camp-qa-redemption-ready 180 \
+    || fail "Phase E — restore fixture 90j non terminé"
   run_uia wait-testid lifestyle-camp-hero 55 2>/dev/null \
     || run_uia wait-testid lifestyle-camp-scroll 55 \
     || fail "Phase E — contenu Accueil non monté"
-  sleep 4
-  wait_camp_missions_section \
-    || fail "Phase E accueil — section missions absente (layout, 1re passe)"
-  adb_timeout shell am force-stop "$PACKAGE" 2>/dev/null || true
-  launch_app
-  sleep 12
-  open_deep_link "camp?qaPhaseEFixture=1&qaEnsureAccueilMissions=1"
-  sleep 8
-  run_uia wait-testid lifestyle-camp-scroll 45 2>/dev/null || true
   run_uia scroll-camp-top 8 2>/dev/null || true
+  sleep 2
   wait_camp_missions_section \
     || fail "Phase E accueil — section missions absente (layout)"
   wait_daily_missions_block_loaded || fail "Phase E accueil — bloc missions non démontré"

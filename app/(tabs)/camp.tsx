@@ -136,6 +136,7 @@ export default function CampScreen() {
   const [vapeDelayMin, setVapeDelayMin] = useState<number | null>(null);
   const [vapeRunning, setVapeRunning] = useState(false);
   const [homeLayout, setHomeLayout] = useState<LifestyleHomeLayout>(DEFAULT_HOME_LAYOUT);
+  const [redemptionQaReady, setRedemptionQaReady] = useState(false);
   const [chronoSectionVisible, setChronoSectionVisible] = useState(false);
 
   const activeGoals = useMemo(
@@ -206,6 +207,7 @@ export default function CampScreen() {
     const wantsBundled = qaBundledFixture === '1' || qaPhaseEFixture === '1';
     if (!wantsBundled || qaBundledFixtureInFlight.current) return;
     qaBundledFixtureInFlight.current = true;
+    setRedemptionQaReady(false);
     void (async () => {
       try {
         const db = await getDb();
@@ -220,12 +222,14 @@ export default function CampScreen() {
         } catch {
           /* smoke : le bloc UI retentera via DailyQuestsBlock */
         }
+        setRedemptionQaReady(true);
         router.setParams({
           qaBundledFixture: undefined,
           qaPhaseEFixture: undefined,
         } as Record<string, undefined>);
       } catch (err) {
         console.error('[qaBundledFixture]', err);
+        setRedemptionQaReady(false);
       } finally {
         qaBundledFixtureInFlight.current = false;
       }
@@ -233,7 +237,7 @@ export default function CampScreen() {
   }, [qaBundledFixture, qaPhaseEFixture, reloadCampOnFocus, router]);
 
   useEffect(() => {
-    if (qaEnsureAccueilMissions !== '1') return;
+    if (qaEnsureAccueilMissions !== '1' || qaPhaseEFixture === '1') return;
     void (async () => {
       try {
         const db = await getDb();
@@ -244,12 +248,13 @@ export default function CampScreen() {
         } catch {
           /* warm cache missions */
         }
+        setRedemptionQaReady(true);
         router.setParams({ qaEnsureAccueilMissions: undefined } as Record<string, undefined>);
       } catch (err) {
         console.error('[qaEnsureAccueilMissions]', err);
       }
     })();
-  }, [qaEnsureAccueilMissions, reloadCampOnFocus, router]);
+  }, [qaEnsureAccueilMissions, qaPhaseEFixture, reloadCampOnFocus, router]);
 
   const openDailyFromCamp = useCallback(
     (route: DailyOpenRoute) => {
@@ -507,6 +512,7 @@ export default function CampScreen() {
       header={<TabWalletTitleBar title="Accueil" />}
     >
         <View testID="lifestyle-camp-scroll">
+          {redemptionQaReady ? <View testID="camp-qa-redemption-ready" /> : null}
           {LIFESTYLE_PRODUCT ? (
             <MasterpieceHomeHero
               dateLabel={
