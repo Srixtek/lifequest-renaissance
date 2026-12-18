@@ -67,24 +67,9 @@ export default function CampScreen() {
     ? params.qaBundledFixture[0]
     : params.qaBundledFixture;
   const refresh = useAppStore((s) => s.refresh);
-  const bundledFixtureApplied = useRef(false);
+  const qaBundledFixtureInFlight = useRef(false);
   const semantic = useMasterpieceSemanticTokens();
 
-  useEffect(() => {
-    if (qaBundledFixture !== '1' || bundledFixtureApplied.current) return;
-    bundledFixtureApplied.current = true;
-    void (async () => {
-      try {
-        const db = await getDb();
-        await restoreBundledRedemptionFixtureForced(db);
-        await refresh();
-        router.setParams({ qaBundledFixture: undefined } as Record<string, undefined>);
-      } catch (err) {
-        console.error('[qaBundledFixture]', err);
-        bundledFixtureApplied.current = false;
-      }
-    })();
-  }, [qaBundledFixture, refresh, router]);
   const styles = useThemedStyles((colors) => ({
   heroOverlay: {
     marginBottom: spacing.sm,
@@ -137,6 +122,26 @@ export default function CampScreen() {
   const [vapeRunning, setVapeRunning] = useState(false);
   const [homeLayout, setHomeLayout] = useState<LifestyleHomeLayout>(DEFAULT_HOME_LAYOUT);
   const [chronoSectionVisible, setChronoSectionVisible] = useState(false);
+
+  useEffect(() => {
+    if (qaBundledFixture !== '1' || qaBundledFixtureInFlight.current) return;
+    qaBundledFixtureInFlight.current = true;
+    void (async () => {
+      try {
+        const db = await getDb();
+        await restoreBundledRedemptionFixtureForced(db);
+        await refresh();
+        if (LIFESTYLE_PRODUCT) {
+          setHomeLayout(await loadHomeLayout(db));
+        }
+        router.setParams({ qaBundledFixture: undefined } as Record<string, undefined>);
+      } catch (err) {
+        console.error('[qaBundledFixture]', err);
+      } finally {
+        qaBundledFixtureInFlight.current = false;
+      }
+    })();
+  }, [qaBundledFixture, refresh, router]);
 
   const activeGoals = useMemo(
     () => goals.filter((g) => g.status === 'active'),

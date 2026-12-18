@@ -779,14 +779,11 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
     || run_uia wait-testid lifestyle-camp-scroll 55 \
     || fail "Phase E — contenu Accueil non monté"
   run_uia scroll-camp-top 10 2>/dev/null || true
-  sleep 1
-  run_uia wait-contains "Missions du jour" 45 \
-    || run_uia scroll-until-contains "Missions du jour" 28 \
+  sleep 2
+  run_uia scroll-until-contains "Missions du jour" 20 2>/dev/null \
+    || run_uia wait-contains "Missions du jour" 30 \
     || fail "Phase E accueil — missions du jour non visibles"
-  run_uia wait-testid daily-missions-accept-progress 35 2>/dev/null \
-    || run_uia wait-contains "Disponible" 25 2>/dev/null \
-    || run_uia wait-contains "acceptées" 25 \
-    || fail "Phase E accueil — bloc missions non démontré"
+  wait_daily_missions_block_loaded || fail "Phase E accueil — bloc missions non démontré"
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/20-accueil-missions.png"
   open_deep_link "settings/appearance"
   sleep 2
