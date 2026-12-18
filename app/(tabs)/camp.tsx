@@ -123,26 +123,6 @@ export default function CampScreen() {
   const [homeLayout, setHomeLayout] = useState<LifestyleHomeLayout>(DEFAULT_HOME_LAYOUT);
   const [chronoSectionVisible, setChronoSectionVisible] = useState(false);
 
-  useEffect(() => {
-    if (qaBundledFixture !== '1' || qaBundledFixtureInFlight.current) return;
-    qaBundledFixtureInFlight.current = true;
-    void (async () => {
-      try {
-        const db = await getDb();
-        await restoreBundledRedemptionFixtureForced(db);
-        await refresh();
-        if (LIFESTYLE_PRODUCT) {
-          setHomeLayout(await loadHomeLayout(db));
-        }
-        router.setParams({ qaBundledFixture: undefined } as Record<string, undefined>);
-      } catch (err) {
-        console.error('[qaBundledFixture]', err);
-      } finally {
-        qaBundledFixtureInFlight.current = false;
-      }
-    })();
-  }, [qaBundledFixture, refresh, router]);
-
   const activeGoals = useMemo(
     () => goals.filter((g) => g.status === 'active'),
     [goals],
@@ -206,6 +186,23 @@ export default function CampScreen() {
       void reloadCampOnFocus();
     }, [reloadCampOnFocus]),
   );
+
+  useEffect(() => {
+    if (qaBundledFixture !== '1' || qaBundledFixtureInFlight.current) return;
+    qaBundledFixtureInFlight.current = true;
+    void (async () => {
+      try {
+        const db = await getDb();
+        await restoreBundledRedemptionFixtureForced(db);
+        await reloadCampOnFocus();
+        router.setParams({ qaBundledFixture: undefined } as Record<string, undefined>);
+      } catch (err) {
+        console.error('[qaBundledFixture]', err);
+      } finally {
+        qaBundledFixtureInFlight.current = false;
+      }
+    })();
+  }, [qaBundledFixture, reloadCampOnFocus, router]);
 
   const openDailyFromCamp = useCallback(
     (route: DailyOpenRoute) => {
@@ -349,7 +346,7 @@ export default function CampScreen() {
         );
       case 'missions':
         return LIFESTYLE_PRODUCT ? (
-          <>
+          <View testID="camp-section-missions">
             {homeSectionTitle(HOME_SECTION_LABELS.missions, Target)}
             <MasterpieceCard accentBorderColor={semantic.accent.interactive}>
               <View style={{ marginBottom: spacing.xs }}>
@@ -357,7 +354,7 @@ export default function CampScreen() {
               </View>
               <DailyQuestsBlock onOpenActivity={openDailyFromCamp} />
             </MasterpieceCard>
-          </>
+          </View>
         ) : (
           <CollapsibleSection title={HOME_SECTION_LABELS.missions} hint="Jusqu'à 3 réclamables" defaultOpen>
             <DailyQuestsBlock onOpenActivity={openDailyFromCamp} />

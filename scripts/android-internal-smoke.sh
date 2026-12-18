@@ -791,17 +791,19 @@ fi
 if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
   log "=== Phase E — paramètres, thèmes, accueil missions ==="
   open_deep_link "camp?qaBundledFixture=1"
-  sleep 4
+  sleep 5
   run_uia wait-any "Fixture90j" "$SYNTH_PROFILE" 75 \
     || fail "Phase E — fixture 90j / profil absent après gate M0"
   run_uia wait-testid lifestyle-camp-hero 55 2>/dev/null \
     || run_uia wait-testid lifestyle-camp-scroll 55 \
     || fail "Phase E — contenu Accueil non monté"
-  run_uia scroll-camp-top 10 2>/dev/null || true
+  sleep 6
+  run_uia scroll-camp-top 12 2>/dev/null || true
   sleep 2
-  run_uia scroll-until-contains "Missions du jour" 20 2>/dev/null \
-    || run_uia wait-contains "Missions du jour" 30 \
-    || fail "Phase E accueil — missions du jour non visibles"
+  run_uia scroll-until-testid camp-section-missions 22 2>/dev/null \
+    || run_uia scroll-until-contains "Missions quotidiennes" 18 2>/dev/null \
+    || run_uia scroll-until-contains "Missions du jour" 18 2>/dev/null \
+    || fail "Phase E accueil — section missions absente (layout)"
   wait_daily_missions_block_loaded || fail "Phase E accueil — bloc missions non démontré"
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/20-accueil-missions.png"
   open_deep_link "settings/appearance"
