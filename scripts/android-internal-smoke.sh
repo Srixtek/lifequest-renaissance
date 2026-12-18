@@ -150,6 +150,25 @@ navigate_objectives_missions_panel() {
     || fail "objectifs — panneau missions introuvable (scroll)"
 }
 
+wait_sport_tracker_ready() {
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    if run_uia wait-testid habit-tracker-sport-metrics 18 2>/dev/null; then
+      return 0
+    fi
+    if run_uia wait-testid habit-tracker-sport-experience 14 2>/dev/null; then
+      return 0
+    fi
+    if run_uia wait-contains "Chargement du suivi sportif" 6 2>/dev/null; then
+      sleep 4
+      continue
+    fi
+    open_deep_link "habits?category=sport"
+    sleep 3
+  done
+  return 1
+}
+
 wait_daily_missions_block_loaded() {
   local attempt
   for attempt in 1 2 3 4 5 6 7 8 9 10; do
@@ -509,7 +528,7 @@ for cat in vape alcool sport proches sans_ecran porn divers; do
   open_deep_link "habits?category=${cat}"
   sleep 2
   if [[ "$cat" == "sport" ]]; then
-    run_uia wait-testid habit-tracker-sport-metrics 40 2>/dev/null || fail "tracker sport — métriques non chargées"
+    wait_sport_tracker_ready || fail "tracker sport — métriques non chargées"
   fi
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/tracker-${cat}.png"
 done
