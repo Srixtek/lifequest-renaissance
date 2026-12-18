@@ -881,7 +881,7 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
   open_deep_link "settings"
   sleep 2
   open_deep_link "camp?qaBundledFixture=1&qaRestoreNonce=post-m0"
-  run_uia_long wait-testid camp-qa-redemption-ready 300 2>/dev/null \
+  wait_bundled_redemption_restore "camp?qaBundledFixture=1&qaRestoreNonce=post-m0" 0 \
     || fail "Phase E — fixture 90j post-M0"
   trigger_bundled_redemption_restore_phase_e
   run_uia_long wait-testid camp-qa-redemption-ready 180 2>/dev/null \

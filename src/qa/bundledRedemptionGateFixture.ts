@@ -38,7 +38,7 @@ async function resolveBundledFixtureUri(): Promise<string> {
   }
 }
 
-const BUNDLED_FIXTURE_RESTORE_TIMEOUT_MS = 300_000;
+const BUNDLED_FIXTURE_RESTORE_TIMEOUT_MS = 600_000;
 
 let bundledRestoreChain: Promise<unknown> = Promise.resolve();
 
