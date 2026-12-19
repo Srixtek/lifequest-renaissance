@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useGlobalSearchParams, useLocalSearchParams, useRouter } from 'expo-router';
 import { Body, SecondaryLink, TabScrollView } from '@/src/design-system/ui';
 import { CollapsibleSection } from '@/src/design-system/CollapsibleSection';
 import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
@@ -65,6 +65,10 @@ function todayStatusLabel(
   return 'Non renseigné';
 }
 
+function pickRouteParam(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
 async function warmDailyQuestBlockForQa(db: Awaited<ReturnType<typeof getDb>>): Promise<void> {
   try {
     await Promise.race([
@@ -80,30 +84,29 @@ async function warmDailyQuestBlockForQa(db: Awaited<ReturnType<typeof getDb>>): 
 
 export default function CampScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{
+  type QaRouteParams = {
     qaBundledFixture?: string | string[];
     qaEnsureAccueilMissions?: string | string[];
     qaPhaseEFixture?: string | string[];
     qaRestoreNonce?: string | string[];
     campQaPhaseE?: string | string[];
-  }>();
-  const qaBundledFixture = Array.isArray(params.qaBundledFixture)
-    ? params.qaBundledFixture[0]
-    : params.qaBundledFixture;
-  const qaEnsureAccueilMissions = Array.isArray(params.qaEnsureAccueilMissions)
-    ? params.qaEnsureAccueilMissions[0]
-    : params.qaEnsureAccueilMissions;
-  const qaPhaseEFixture = Array.isArray(params.qaPhaseEFixture)
-    ? params.qaPhaseEFixture[0]
-    : params.qaPhaseEFixture;
-  const campQaPhaseE = Array.isArray(params.campQaPhaseE)
-    ? params.campQaPhaseE[0]
-    : params.campQaPhaseE;
-  const qaRestoreNonce = Array.isArray(params.qaRestoreNonce)
-    ? params.qaRestoreNonce[0]
-    : params.qaRestoreNonce;
+  };
+  const localParams = useLocalSearchParams<QaRouteParams>();
+  const globalParams = useGlobalSearchParams<QaRouteParams>();
+  const qaBundledFixture =
+    pickRouteParam(globalParams.qaBundledFixture) ?? pickRouteParam(localParams.qaBundledFixture);
+  const qaEnsureAccueilMissions =
+    pickRouteParam(globalParams.qaEnsureAccueilMissions) ??
+    pickRouteParam(localParams.qaEnsureAccueilMissions);
+  const qaPhaseEFixture =
+    pickRouteParam(globalParams.qaPhaseEFixture) ?? pickRouteParam(localParams.qaPhaseEFixture);
+  const campQaPhaseE =
+    pickRouteParam(globalParams.campQaPhaseE) ?? pickRouteParam(localParams.campQaPhaseE);
+  const qaRestoreNonce =
+    pickRouteParam(globalParams.qaRestoreNonce) ?? pickRouteParam(localParams.qaRestoreNonce);
   const refresh = useAppStore((s) => s.refresh);
   const bundledRestoreHandledNonce = useRef<string | undefined>(undefined);
+  const ensureAccueilHandledNonce = useRef<string | undefined>(undefined);
   const semantic = useMasterpieceSemanticTokens();
 
   const styles = useThemedStyles((colors) => ({
@@ -269,21 +272,36 @@ export default function CampScreen() {
     })();
   }, [qaBundledFixture, qaPhaseEFixture, qaRestoreNonce, reloadCampOnFocus, router]);
 
-  useEffect(() => {
+  const runEnsureAccueilMissionsQa = useCallback(async () => {
     if (qaEnsureAccueilMissions !== '1') return;
-    void (async () => {
-      try {
-        const db = await getDb();
-        await ensureRedemptionAccueilMissionsVisible(db);
-        await reloadCampOnFocus();
-        await warmDailyQuestBlockForQa(db);
-        setRedemptionQaReady(true);
-        router.setParams({ qaEnsureAccueilMissions: undefined } as Record<string, undefined>);
-      } catch (err) {
-        console.error('[qaEnsureAccueilMissions]', err);
-      }
-    })();
-  }, [qaEnsureAccueilMissions, qaPhaseEFixture, qaRestoreNonce, reloadCampOnFocus, router]);
+    const nonceKey = `ensure:${qaRestoreNonce ?? '0'}`;
+    if (ensureAccueilHandledNonce.current === nonceKey) return;
+    ensureAccueilHandledNonce.current = nonceKey;
+    try {
+      const db = await getDb();
+      await ensureRedemptionAccueilMissionsVisible(db, { force: true });
+      await reloadCampOnFocus();
+      await warmDailyQuestBlockForQa(db);
+      setRedemptionQaReady(true);
+      router.setParams({
+        qaEnsureAccueilMissions: undefined,
+        qaRestoreNonce: undefined,
+      } as Record<string, undefined>);
+    } catch (err) {
+      console.error('[qaEnsureAccueilMissions]', err);
+      ensureAccueilHandledNonce.current = undefined;
+    }
+  }, [qaEnsureAccueilMissions, qaRestoreNonce, reloadCampOnFocus, router]);
+
+  useEffect(() => {
+    void runEnsureAccueilMissionsQa();
+  }, [runEnsureAccueilMissionsQa]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void runEnsureAccueilMissionsQa();
+    }, [runEnsureAccueilMissionsQa]),
+  );
 
   useEffect(() => {
     if (campQaPhaseE !== 'done' && campQaPhaseE !== 'failed') return;

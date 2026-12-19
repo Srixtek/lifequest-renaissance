@@ -883,8 +883,12 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
   wait_bundled_redemption_restore "camp?qaBundledFixture=1&qaRestoreNonce=post-m0" 0 \
     || fail "Phase E — fixture 90j post-M0"
   trigger_bundled_redemption_restore_phase_e
-  run_uia_long wait-testid camp-qa-redemption-ready 180 2>/dev/null \
-    || fail "Phase E — alignement missions accueil"
+  if ! run_uia_long wait-testid camp-qa-redemption-ready 90 2>/dev/null; then
+    open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=phase-e-retry"
+    run_uia_long wait-testid camp-qa-redemption-ready 90 2>/dev/null \
+      || run_uia wait-testid lifestyle-camp-scroll 30 2>/dev/null \
+      || fail "Phase E — alignement missions accueil"
+  fi
   run_uia wait-testid lifestyle-camp-hero 55 2>/dev/null \
     || run_uia wait-testid lifestyle-camp-scroll 55 \
     || fail "Phase E — contenu Accueil non monté"

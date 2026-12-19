@@ -77,7 +77,10 @@ async function restoreBundledFixtureInner(db: Db): Promise<void> {
  * La fixture / restore gate M0 peuvent masquer ou repousser « Missions » ;
  * smoke Phase E exige le bloc en tête d’accueil.
  */
-export async function ensureRedemptionAccueilMissionsVisible(db: Db): Promise<void> {
+export async function ensureRedemptionAccueilMissionsVisible(
+  db: Db,
+  opts?: { force?: boolean },
+): Promise<void> {
   const layout = await loadHomeLayout(db);
   const hidden = layout.hiddenSections.filter((id) => id !== 'missions');
   const sectionOrder: HomeSectionId[] = [
@@ -89,7 +92,7 @@ export async function ensureRedemptionAccueilMissionsVisible(db: Db): Promise<vo
     !next.hiddenSections.includes('missions') &&
     next.sectionOrder.includes('missions') &&
     next.sectionOrder[0] === 'missions';
-  if (missionsOk) return;
+  if (missionsOk && !opts?.force) return;
   await saveHomeLayout(db, next);
 }
 
