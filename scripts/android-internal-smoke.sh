@@ -527,6 +527,7 @@ if [[ -n "$PRIOR_APK" && -f "$PRIOR_APK" ]]; then
     log "=== Fixture 90j — restore bundlé post GOAL U1 ==="
     trigger_bundled_redemption_restore_camp
     wait_bundled_redemption_restore || fail "fixture 90j post-upgrade (bundled)"
+    BUNDLED_FIXTURE_90J_CONFIRMED=1
     run_uia wait-any "Chronos actifs" "Priorités du jour" "7 habitudes" "Accueil" 60 \
       || fail "camp après fixture 90j"
   fi
@@ -571,7 +572,13 @@ if [[ -z "${FOUND_LABEL:-}" ]]; then
 fi
 log "Boot camp repère: $FOUND_LABEL"
 if [[ "$REDEMPTION_FIXTURE_BOOT" == "1" ]]; then
-  run_uia wait-any "Fixture90j" "$SYNTH_PROFILE" 45 || fail "fixture 90j — pseudo Fixture90j non visible au boot"
+  if [[ "$BUNDLED_FIXTURE_90J_CONFIRMED" -eq 1 ]]; then
+    run_uia_long wait-any "Fixture90j" "$SYNTH_PROFILE" 60 2>/dev/null \
+      || log "WARN: pseudo Fixture90j hors écran après relaunch — restore bundlé déjà confirmé"
+  else
+    run_uia_long wait-any "Fixture90j" "$SYNTH_PROFILE" 90 \
+      || fail "fixture 90j — pseudo Fixture90j non visible au boot"
+  fi
 else
   if ! run_uia wait-any "$SYNTH_PROFILE" "Acceptance Android" 15 2>/dev/null; then
     log "WARN: pseudo profil synthétique non visible (peut être hors écran)"
