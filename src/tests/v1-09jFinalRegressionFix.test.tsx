@@ -35,6 +35,7 @@ jest.mock('expo-router', () => {
     useRouter: () => ({ push: mockPush, back: jest.fn(), setParams: jest.fn() }),
     useIsFocused: () => true,
     useLocalSearchParams: () => ({}),
+    useGlobalSearchParams: () => ({}),
     useFocusEffect: (cb: () => void | (() => void)) => {
       ReactRouter.useEffect(() => {
         const cleanup = cb();
