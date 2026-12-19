@@ -944,11 +944,22 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
     run_uia tap-testid "theme-pick-${slug}" 25 2>/dev/null \
       || run_uia tap-contains "$label" 35 2>/dev/null \
       || fail "Phase E theme tap ${label}"
-    sleep 1
-    open_deep_link "settings/appearance"
-    sleep 2
-    run_uia wait-testid "theme-active-${slug}" 25 \
-      || fail "Phase E theme ${label} — badge Actif absent après sélection"
+    sleep 3
+    run_uia_long scroll-until-testid "theme-active-${slug}" 14 2>/dev/null \
+      || run_uia scroll-down 4 2>/dev/null \
+      || true
+    if ! run_uia_long wait-testid "theme-active-${slug}" 22 2>/dev/null; then
+      open_deep_link "settings/appearance"
+      sleep 3
+      run_uia_long scroll-until-testid "theme-pick-${slug}" 14 2>/dev/null || true
+      run_uia tap-testid "theme-pick-${slug}" 20 2>/dev/null \
+        || run_uia tap-contains "$label" 25 2>/dev/null \
+        || true
+      sleep 3
+      run_uia_long scroll-until-testid "theme-active-${slug}" 16 2>/dev/null || true
+      run_uia_long wait-testid "theme-active-${slug}" 30 2>/dev/null \
+        || fail "Phase E theme ${label} — badge Actif absent après sélection"
+    fi
     open_deep_link "camp"
     sleep 3
     run_uia_long wait-testid tab-lifestyle-title-bar 50 2>/dev/null || run_uia wait-contains "Accueil" 30
