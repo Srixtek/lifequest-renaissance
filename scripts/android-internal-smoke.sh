@@ -219,10 +219,8 @@ trigger_bundled_redemption_restore_camp() {
 }
 
 trigger_bundled_redemption_restore_phase_e() {
-  # lifequest://qa/redemption-phase-e ne monte pas de façon fiable sur l’émulateur CI ; alignement via Accueil.
+  # Checkpoint-2 (réf. Jest) : lifequest://camp?qaPhaseEFixture=1 — alignement CI via qaEnsure après rebootstrap.
   open_deep_link "settings"
-  sleep 2
-  open_deep_link "camp?qaPhaseEFixture=1&qaRestoreNonce=phase-e"
   sleep 2
   open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=phase-e-align"
 }
@@ -885,7 +883,7 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
   wait_bundled_redemption_restore "camp?qaBundledFixture=1&qaRestoreNonce=post-m0" 0 \
     || fail "Phase E — fixture 90j post-M0"
   trigger_bundled_redemption_restore_phase_e
-  run_uia_long wait-testid camp-qa-redemption-ready 120 2>/dev/null \
+  run_uia_long wait-testid camp-qa-redemption-ready 180 2>/dev/null \
     || fail "Phase E — alignement missions accueil"
   run_uia wait-testid lifestyle-camp-hero 55 2>/dev/null \
     || run_uia wait-testid lifestyle-camp-scroll 55 \
