@@ -219,7 +219,12 @@ trigger_bundled_redemption_restore_camp() {
 }
 
 trigger_bundled_redemption_restore_phase_e() {
-  open_deep_link "qa/redemption-phase-e"
+  # lifequest://qa/redemption-phase-e ne monte pas de façon fiable sur l’émulateur CI ; alignement via Accueil.
+  open_deep_link "settings"
+  sleep 2
+  open_deep_link "camp?qaPhaseEFixture=1&qaRestoreNonce=phase-e"
+  sleep 2
+  open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=phase-e-align"
 }
 
 wait_bundled_redemption_restore() {
