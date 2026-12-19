@@ -204,23 +204,63 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const lock = useRef(false);
-  const reloadInFlight = useRef(false);
+  const reloadInFlight = useRef<Promise<void> | null>(null);
 
   const reload = useCallback(async () => {
-    if (reloadInFlight.current) return;
-    reloadInFlight.current = true;
+    if (reloadInFlight.current) {
+      await reloadInFlight.current;
+      return;
+    }
+    const runReload = async () => {
+      try {
+        setLoading(true);
+        setLoadError(null);
+        let lastErr: unknown;
+        for (let attempt = 0; attempt < 8; attempt++) {
+          try {
+            const db = await getDb();
+            const blockPromise = getDailyQuestBlock(db);
+            const timed = new Promise<Awaited<typeof blockPromise>>((resolve, reject) => {
+              const t = setTimeout(() => reject(new Error('database timeout')), 28_000);
+              blockPromise.then(
+                (v) => {
+                  clearTimeout(t);
+                  resolve(v);
+                },
+                (e) => {
+                  clearTimeout(t);
+                  reject(e);
+                },
+              );
+            });
+            setBlock(await timed);
+            setMsg(null);
+            void listDailyQuestHistory(db)
+              .then(setHistory)
+              .catch(() => setHistory([]));
+            return;
+          } catch (err) {
+            lastErr = err;
+            const raw = err instanceof Error ? err.message : String(err);
+            if (attempt < 7 && /locked|busy|not open|interrupt|timeout/i.test(raw)) {
+              await new Promise((r) => setTimeout(r, 220 * (attempt + 1)));
+              continue;
+            }
+            break;
+          }
+        }
+        const friendly = friendlyDbError(lastErr);
+        setLoadError(friendly);
+        setMsg(friendly);
+      } finally {
+        setLoading(false);
+      }
+    };
+    reloadInFlight.current = runReload();
     try {
-      setLoadError(null);
-      const db = await getDb();
-      setBlock(await getDailyQuestBlock(db));
-      setHistory(await listDailyQuestHistory(db));
-    } catch (err) {
-      const friendly = friendlyDbError(err);
-      setLoadError(friendly);
-      setMsg(friendly);
+      await reloadInFlight.current;
     } finally {
-      setLoading(false);
-      reloadInFlight.current = false;
+      reloadInFlight.current = null;
     }
   }, []);
 
@@ -249,7 +289,11 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
   };
 
   if (loading && !block) {
-    return <Text style={styles.loading}>Chargement des missions…</Text>;
+    return (
+      <Text style={styles.loading} testID="daily-missions-loading">
+        Chargement des missions…
+      </Text>
+    );
   }
 
   if (loadError && !block) {
@@ -262,6 +306,7 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
           variant="secondary"
           compact
           disabled={loading}
+          testID="daily-missions-retry"
           onPress={() => {
             setLoading(true);
             void reload();
@@ -272,7 +317,11 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
   }
 
   if (!block) {
-    return <Text style={styles.loading}>Missions indisponibles pour l&apos;instant.</Text>;
+    return (
+      <Text style={styles.loading} testID="daily-missions-unavailable">
+        Missions indisponibles pour l&apos;instant.
+      </Text>
+    );
   }
 
   const accept = (c: DailyQuestCard) =>
@@ -324,7 +373,7 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
     });
 
   return (
-    <View style={styles.block}>
+    <View style={styles.block} testID="daily-missions-block">
       <Text style={styles.heading}>Missions du jour</Text>
       <Text style={styles.caption}>
         {block.acceptedCount}/{block.maxAccepted} acceptées · encore{' '}

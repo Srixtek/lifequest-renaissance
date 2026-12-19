@@ -17,6 +17,14 @@ describeIf('LIFESTYLE 05 redemption E — grille visuelle', () => {
     expect(smoke).toMatch(/18-settings\.png/);
     expect(smoke).toMatch(/theme-\$\{slug\}\.png/);
     expect(smoke).toMatch(/ANDROID_INTERNAL_PHASE_E_CAPTURES/);
+    expect(smoke).toMatch(/fail "Phase E theme tap/);
+    expect(smoke).toMatch(/assert-testid-text lifestyle-active-theme-id/);
+    expect(smoke).not.toMatch(/WARN Phase E theme tap/);
+    expect(smoke).toMatch(/Fixture90j/);
+    expect(smoke).toMatch(/assert-absent-contains "Enregistrement impossible"/);
+    expect(smoke).toMatch(/pilot-nocturne-accueil\.png/);
+    expect(smoke).toMatch(/pilot-nocturne-habitudes\.png/);
+    expect(smoke).toMatch(/pilot-nocturne-bilan\.png/);
   });
 
   test('sync store — maps Phase D paires + Phase E étendue', () => {

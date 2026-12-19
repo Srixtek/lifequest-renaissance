@@ -13,6 +13,7 @@ import {
   claimLifestyleAchievementStars,
   getAchievementProgress,
   listLifestyleAchievementFamilies,
+  tierTitleInFamily,
   type LifestyleAchievementFamily,
 } from '../domain/services/lifestyleAchievementService';
 import { lifestyleAchievementStarPointsForAchievement } from '../domain/economy/lifestyleAchievementStarPolicy';
@@ -51,16 +52,13 @@ export function LifestyleAchievementFamiliesPanel() {
       marginBottom: spacing.md,
       zIndex: 1,
     },
-    family: {
-      marginTop: spacing.md,
-      padding: spacing.sm,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: colors.line,
-      backgroundColor: colors.card,
-    },
     familyHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    familyTitle: { ...typography.subtitle, color: colors.ink, marginBottom: spacing.xs, flex: 1 },
+    familyTitle: {
+      ...typography.subtitle,
+      color: semantic.text.primary,
+      marginBottom: spacing.xs,
+      flex: 1,
+    },
     tier: {
       flexDirection: 'row',
       alignItems: 'flex-start',
@@ -70,8 +68,8 @@ export function LifestyleAchievementFamiliesPanel() {
       borderTopWidth: 1,
       borderTopColor: colors.line,
     },
-    tierTitle: { ...typography.caption, color: colors.ink, flex: 1, flexShrink: 1, minWidth: 0 },
-    tierMeta: { ...typography.caption, color: colors.muted },
+    tierTitle: { ...typography.caption, color: semantic.text.primary, flex: 1, flexShrink: 1, minWidth: 0 },
+    tierMeta: { ...typography.caption, color: semantic.text.secondary },
     claimBtn: { flexShrink: 0, maxWidth: '46%' },
     expandHint: { ...typography.caption, color: colors.ember, fontWeight: '700' },
   }));
@@ -160,14 +158,15 @@ export function LifestyleAchievementFamiliesPanel() {
     return <Body muted>Succès disponibles uniquement en produit Lifestyle.</Body>;
   }
 
-  const renderTier = (def: LifestyleAchievementDef) => {
+  const renderTier = (def: LifestyleAchievementDef, familyLabel: string) => {
     const st = unlocks.get(def.id);
     const progLabel = progress[def.id] ?? achievementConditionLabel(def);
     const status = tierStatus(def, unlocks, satisfiedMap[def.id] ?? false);
+    const tierTitle = tierTitleInFamily(def, familyLabel);
     return (
       <View key={def.id} style={styles.tier} testID={`lifestyle-tier-${def.id}`}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.tierTitle}>{def.title}</Text>
+          <Text style={styles.tierTitle}>{tierTitle}</Text>
           <Text style={styles.tierMeta}>{st ? def.blurb : progLabel}</Text>
         </View>
         {status === 'claimable' ? (
@@ -250,7 +249,7 @@ export function LifestyleAchievementFamiliesPanel() {
               <Text style={styles.familyTitle}>{fam.label}</Text>
               <Text style={styles.expandHint}>{isOpen ? '▾' : '▸'} {visibleTiers.length} palier(s)</Text>
             </Pressable>
-            {isOpen ? visibleTiers.map((t) => renderTier(t)) : null}
+            {isOpen ? visibleTiers.map((t) => renderTier(t, fam.label)) : null}
           </MasterpieceCard>
         );
       })}

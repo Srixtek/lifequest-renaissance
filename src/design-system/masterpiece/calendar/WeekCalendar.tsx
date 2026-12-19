@@ -83,7 +83,13 @@ export function MasterpieceWeekCalendar({
     },
     cellSelected: { borderColor: semantic.accent.interactive, backgroundColor: semantic.surface.inset },
     cellToday: { borderColor: semantic.feedback.success },
-    dow: { ...typography.caption, fontSize: 10, color: semantic.text.secondary, textAlign: 'center' as const },
+    dow: {
+      ...typography.caption,
+      fontSize: 9,
+      color: semantic.text.secondary,
+      textAlign: 'center' as const,
+      width: '100%',
+    },
     num: { ...typography.caption, color: semantic.text.primary, fontWeight: '800', marginTop: 2 },
     dot: { marginTop: 4, borderRadius: 4, backgroundColor: semantic.accent.reward },
   }));
@@ -101,7 +107,7 @@ export function MasterpieceWeekCalendar({
             onPress={() => onSelectDate(d.localDate)}
             style={[styles.cell, d.selected && styles.cellSelected, d.isToday && styles.cellToday]}
           >
-            <Text style={styles.dow} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+            <Text style={styles.dow} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>
               {d.weekdayLabel}
             </Text>
             <Text style={styles.num}>{d.dayOfMonth}</Text>

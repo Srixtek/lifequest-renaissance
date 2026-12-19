@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useGlobalSearchParams, useLocalSearchParams, useRouter } from 'expo-router';
 import { Body, SecondaryLink, TabScrollView } from '@/src/design-system/ui';
 import { CollapsibleSection } from '@/src/design-system/CollapsibleSection';
 import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
@@ -19,8 +19,12 @@ import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
 import { HABIT_CATEGORIES } from '@/src/data/content/habitCategories';
 import { HabitCategoryIcon } from '@/src/design-system/HabitCategoryIcon';
 import { DailyQuestsBlock } from '@/src/design-system/DailyQuestsBlock';
+import { getDailyQuestBlock } from '@/src/domain/services/dailyQuestService';
 import type { DailyOpenRoute } from '@/src/domain/services/dailyQuestNavigation';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
+import { masterpieceDaVariantFor } from '@/src/config/masterpieceVisualMode';
+import { MasterpieceDaProvider } from '@/src/design-system/masterpiece/da/MasterpieceDaContext';
+import { nocturneCanvasColor } from '@/src/design-system/masterpiece/nocturne/nocturneSurfaces';
 import { localDateWithDayStart } from '@/src/domain/rules/dates';
 import { LifestyleQuickActions } from '@/src/design-system/LifestyleQuickActions';
 import { LifestyleRoutinesPanel } from '@/src/design-system/LifestyleRoutinesPanel';
@@ -39,6 +43,11 @@ import {
   type HomeSectionId,
   type LifestyleHomeLayout,
 } from '@/src/domain/services/lifestyleHomeLayoutService';
+import {
+  ensureRedemptionAccueilMissionsVisible,
+  restoreBundledRedemptionFixtureForced,
+  restoreBundledRedemptionFixtureForPhaseE,
+} from '@/src/qa/bundledRedemptionGateFixture';
 
 function todayStatusLabel(
   goal: GoalDefinition,
@@ -56,8 +65,50 @@ function todayStatusLabel(
   return 'Non renseigné';
 }
 
+function pickRouteParam(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+async function warmDailyQuestBlockForQa(db: Awaited<ReturnType<typeof getDb>>): Promise<void> {
+  try {
+    await Promise.race([
+      getDailyQuestBlock(db),
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 30_000);
+      }),
+    ]);
+  } catch {
+    /* smoke : le bloc UI retentera via DailyQuestsBlock */
+  }
+}
+
 export default function CampScreen() {
+  const router = useRouter();
+  type QaRouteParams = {
+    qaBundledFixture?: string | string[];
+    qaEnsureAccueilMissions?: string | string[];
+    qaPhaseEFixture?: string | string[];
+    qaRestoreNonce?: string | string[];
+    campQaPhaseE?: string | string[];
+  };
+  const localParams = useLocalSearchParams<QaRouteParams>();
+  const globalParams = useGlobalSearchParams<QaRouteParams>();
+  const qaBundledFixture =
+    pickRouteParam(globalParams.qaBundledFixture) ?? pickRouteParam(localParams.qaBundledFixture);
+  const qaEnsureAccueilMissions =
+    pickRouteParam(globalParams.qaEnsureAccueilMissions) ??
+    pickRouteParam(localParams.qaEnsureAccueilMissions);
+  const qaPhaseEFixture =
+    pickRouteParam(globalParams.qaPhaseEFixture) ?? pickRouteParam(localParams.qaPhaseEFixture);
+  const campQaPhaseE =
+    pickRouteParam(globalParams.campQaPhaseE) ?? pickRouteParam(localParams.campQaPhaseE);
+  const qaRestoreNonce =
+    pickRouteParam(globalParams.qaRestoreNonce) ?? pickRouteParam(localParams.qaRestoreNonce);
+  const refresh = useAppStore((s) => s.refresh);
+  const bundledRestoreHandledNonce = useRef<string | undefined>(undefined);
+  const ensureAccueilHandledNonce = useRef<string | undefined>(undefined);
   const semantic = useMasterpieceSemanticTokens();
+
   const styles = useThemedStyles((colors) => ({
   heroOverlay: {
     marginBottom: spacing.sm,
@@ -102,15 +153,15 @@ export default function CampScreen() {
   },
 }));
 
-  const router = useRouter();
   const profile = useAppStore((s) => s.profile);
   const goals = useAppStore((s) => s.goals);
   const todayTracking = useAppStore((s) => s.todayTracking);
-  const refresh = useAppStore((s) => s.refresh);
   const todayLabel = useAppStore((s) => s.today);
   const [vapeDelayMin, setVapeDelayMin] = useState<number | null>(null);
   const [vapeRunning, setVapeRunning] = useState(false);
   const [homeLayout, setHomeLayout] = useState<LifestyleHomeLayout>(DEFAULT_HOME_LAYOUT);
+  const [redemptionQaReady, setRedemptionQaReady] = useState(false);
+  const [bundledRestoreActive, setBundledRestoreActive] = useState(false);
   const [chronoSectionVisible, setChronoSectionVisible] = useState(false);
 
   const activeGoals = useMemo(
@@ -176,6 +227,102 @@ export default function CampScreen() {
       void reloadCampOnFocus();
     }, [reloadCampOnFocus]),
   );
+
+  useEffect(() => {
+    const wantsBundled = qaBundledFixture === '1' || qaPhaseEFixture === '1';
+    if (!wantsBundled) return;
+    const nonceKey = `${qaPhaseEFixture === '1' ? 'phase-e' : 'bundled'}:${qaRestoreNonce ?? '0'}`;
+    if (bundledRestoreHandledNonce.current === nonceKey) return;
+    bundledRestoreHandledNonce.current = nonceKey;
+    setRedemptionQaReady(false);
+    setBundledRestoreActive(true);
+    void (async () => {
+      try {
+        const db = await getDb();
+        if (qaPhaseEFixture === '1') {
+          await restoreBundledRedemptionFixtureForPhaseE(db);
+        } else {
+          const applied = await restoreBundledRedemptionFixtureForced(db);
+          if (!applied) {
+            throw new Error('Fixture 90j — bootstrap désactivé ou échec silencieux.');
+          }
+        }
+        const missionsLayout = await ensureRedemptionAccueilMissionsVisible(db, { force: true });
+        setHomeLayout(missionsLayout);
+        await reloadCampOnFocus();
+        await warmDailyQuestBlockForQa(db);
+        setRedemptionQaReady(true);
+        router.setParams({
+          qaBundledFixture: undefined,
+          qaPhaseEFixture: undefined,
+          qaRestoreNonce: undefined,
+        } as Record<string, undefined>);
+      } catch (err) {
+        console.error('[qaBundledFixture]', err);
+        try {
+          const db = await getDb();
+          const missionsLayout = await ensureRedemptionAccueilMissionsVisible(db, { force: true });
+          setHomeLayout(missionsLayout);
+          await reloadCampOnFocus();
+          await warmDailyQuestBlockForQa(db);
+          setRedemptionQaReady(true);
+        } catch {
+          setRedemptionQaReady(false);
+        }
+      } finally {
+        setBundledRestoreActive(false);
+      }
+    })();
+  }, [qaBundledFixture, qaPhaseEFixture, qaRestoreNonce, reloadCampOnFocus, router]);
+
+  const runEnsureAccueilMissionsQa = useCallback(async () => {
+    if (qaEnsureAccueilMissions !== '1') return;
+    const nonceKey = `ensure:${qaRestoreNonce ?? '0'}`;
+    if (ensureAccueilHandledNonce.current === nonceKey) return;
+    ensureAccueilHandledNonce.current = nonceKey;
+    try {
+      const db = await getDb();
+      const missionsLayout = await ensureRedemptionAccueilMissionsVisible(db, { force: true });
+      setHomeLayout(missionsLayout);
+      await reloadCampOnFocus();
+      await warmDailyQuestBlockForQa(db);
+      setRedemptionQaReady(true);
+      router.setParams({
+        qaEnsureAccueilMissions: undefined,
+        qaRestoreNonce: undefined,
+      } as Record<string, undefined>);
+    } catch (err) {
+      console.error('[qaEnsureAccueilMissions]', err);
+      ensureAccueilHandledNonce.current = undefined;
+    }
+  }, [qaEnsureAccueilMissions, qaRestoreNonce, reloadCampOnFocus, router]);
+
+  useEffect(() => {
+    void runEnsureAccueilMissionsQa();
+  }, [runEnsureAccueilMissionsQa]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void runEnsureAccueilMissionsQa();
+    }, [runEnsureAccueilMissionsQa]),
+  );
+
+  useEffect(() => {
+    if (campQaPhaseE !== 'done' && campQaPhaseE !== 'failed') return;
+    void (async () => {
+      try {
+        if (campQaPhaseE === 'done') {
+          await reloadCampOnFocus();
+          setRedemptionQaReady(true);
+        } else {
+          setRedemptionQaReady(false);
+        }
+        router.setParams({ campQaPhaseE: undefined } as Record<string, undefined>);
+      } catch (err) {
+        console.error('[campQaPhaseE]', err);
+      }
+    })();
+  }, [campQaPhaseE, reloadCampOnFocus, router]);
 
   const openDailyFromCamp = useCallback(
     (route: DailyOpenRoute) => {
@@ -319,7 +466,10 @@ export default function CampScreen() {
         );
       case 'missions':
         return LIFESTYLE_PRODUCT ? (
-          <>
+          <View
+            testID="camp-section-missions"
+            accessibilityLabel={HOME_SECTION_LABELS.missions}
+          >
             {homeSectionTitle(HOME_SECTION_LABELS.missions, Target)}
             <MasterpieceCard accentBorderColor={semantic.accent.interactive}>
               <View style={{ marginBottom: spacing.xs }}>
@@ -327,7 +477,7 @@ export default function CampScreen() {
               </View>
               <DailyQuestsBlock onOpenActivity={openDailyFromCamp} />
             </MasterpieceCard>
-          </>
+          </View>
         ) : (
           <CollapsibleSection title={HOME_SECTION_LABELS.missions} hint="Jusqu'à 3 réclamables" defaultOpen>
             <DailyQuestsBlock onOpenActivity={openDailyFromCamp} />
@@ -418,12 +568,25 @@ export default function CampScreen() {
     return ordered;
   }, [homeLayout.hiddenSections, homeLayout.sectionOrder, showChronoSummaries]);
 
+  const daVariant = masterpieceDaVariantFor('camp');
+  const nocturneBg =
+    daVariant === 'nocturne' ? { backgroundColor: nocturneCanvasColor(semantic.surface.canvas) } : undefined;
+
   return (
+    <MasterpieceDaProvider variant={daVariant}>
     <TabScrollView
       flushHorizontal
+      style={nocturneBg}
+      scrollTestID="lifestyle-camp-scroll"
       header={<TabWalletTitleBar title="Accueil" />}
     >
-        <View testID="lifestyle-camp-scroll">
+        <View>
+          {bundledRestoreActive ? (
+            <View testID="camp-qa-redemption-running" accessibilityLabel="camp-qa-redemption-running" />
+          ) : null}
+          {redemptionQaReady ? (
+            <View testID="camp-qa-redemption-ready" accessibilityLabel="camp-qa-redemption-ready" />
+          ) : null}
           {LIFESTYLE_PRODUCT ? (
             <MasterpieceHomeHero
               dateLabel={
@@ -486,5 +649,6 @@ export default function CampScreen() {
             </>
           )}
     </TabScrollView>
+    </MasterpieceDaProvider>
   );
 }

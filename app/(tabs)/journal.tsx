@@ -231,6 +231,15 @@ export default function JournalTabScreen() {
     if (!decoded) return;
     const bodyText = decoded.trim().replace(/,+$/g, '');
     if (!bodyText || qaJournalCommittedBody.current === bodyText) return;
+    if (
+      filteredTimeline.some(
+        (e) => e.kind === 'note' && (e.subtitle ?? '').trim() === bodyText,
+      )
+    ) {
+      qaJournalCommittedBody.current = bodyText;
+      router.setParams({ qaJournalCommit: undefined, qaBody: undefined } as Record<string, undefined>);
+      return;
+    }
     qaJournalCommitInFlight.current = true;
     setNoteOpen(false);
     try {
@@ -244,7 +253,7 @@ export default function JournalTabScreen() {
     } finally {
       qaJournalCommitInFlight.current = false;
     }
-  }, [today, params.qaJournalCommit, params.qaBody, saveNote]);
+  }, [today, params.qaJournalCommit, params.qaBody, saveNote, filteredTimeline, router]);
 
   useFocusEffect(
     useCallback(() => {

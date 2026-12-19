@@ -86,6 +86,8 @@ export function ThemeAppearanceSection({ embedded = false }: Props) {
               key={id}
               accessibilityRole="button"
               accessibilityState={{ selected }}
+              accessibilityLabel={meta.label}
+              testID={`theme-pick-${id}`}
               onPress={() => void setTheme(id)}
               style={[s.card, selected ? s.cardSelected : s.cardIdle]}
             >
@@ -97,7 +99,7 @@ export function ThemeAppearanceSection({ embedded = false }: Props) {
                 ))}
               </View>
               {selected ? (
-                <View style={s.badge}>
+                <View style={s.badge} testID={`theme-active-${id}`}>
                   <Text style={s.badgeText}>Actif</Text>
                 </View>
               ) : null}

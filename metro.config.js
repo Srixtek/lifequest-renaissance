@@ -4,7 +4,7 @@ const { getDefaultConfig } = require('expo/metro-config');
 const config = getDefaultConfig(__dirname);
 
 // V1-10E — expo-sqlite web (wa-sqlite.wasm) + assets audio QA
-config.resolver.assetExts.push('wasm', 'ogg');
+config.resolver.assetExts.push('wasm', 'ogg', 'lqbackup');
 
 // SharedArrayBuffer for expo-sqlite web during `expo start --web` / dev server
 const priorEnhance = config.server.enhanceMiddleware;
