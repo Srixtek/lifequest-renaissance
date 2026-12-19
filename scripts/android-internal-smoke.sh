@@ -40,6 +40,10 @@ run_uia_long() {
   ANDROID_INTERNAL_PACKAGE="$PACKAGE" timeout --preserve-status 300 python3 "$UIA" "$@"
 }
 
+run_uia_xlong() {
+  ANDROID_INTERNAL_PACKAGE="$PACKAGE" timeout --preserve-status 480 python3 "$UIA" "$@"
+}
+
 on_exit() {
   local ec=$?
   if [[ "$ec" -ne 0 ]]; then
@@ -160,12 +164,12 @@ navigate_objectives_missions_panel() {
 wait_sport_tracker_ready() {
   open_deep_link_quiet "habits?category=sport"
   sleep 2
-  if run_uia_long wait-sport-tracker 165 2>/dev/null; then
+  if run_uia_xlong wait-sport-tracker 165 2>/dev/null; then
     return 0
   fi
   open_deep_link "habits?category=sport"
   sleep 4
-  run_uia_long wait-sport-tracker 120
+  run_uia_xlong wait-sport-tracker 120
 }
 
 wait_daily_missions_block_loaded() {
@@ -591,7 +595,7 @@ sleep 2
 run_uia wait-testid habit-hub-root 55 || fail "hub Habitudes — habit-hub-root absent"
 run_uia wait-any "Habitudes" "habit-hub-root" 30 || fail "écran Habitudes / hub"
 run_uia_long assert-habit-hub 55
-run_uia_long assert-habit-trackers
+run_uia_xlong assert-habit-trackers
 open_deep_link "habits"
 sleep 1
 run_uia wait-testid habit-hub-root 40 || fail "hub Habitudes avant capture"

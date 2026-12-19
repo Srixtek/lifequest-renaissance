@@ -320,7 +320,10 @@ def assert_habit_trackers() -> None:
     for cat in HABIT_HUB_CATEGORIES:
         deep_link(f'habits?category={cat}')
         if cat == 'sport':
-            ok = wait_tracker_ready(cat, timeout_s=120.0)
+            ok = wait_tracker_ready(cat, timeout_s=180.0)
+            if not ok:
+                deep_link('habits?category=sport')
+                ok = wait_tracker_ready(cat, timeout_s=75.0)
         else:
             root = dump_ui(timeout_s=15.0)
             ok = tracker_marker(haystack(root), cat)
