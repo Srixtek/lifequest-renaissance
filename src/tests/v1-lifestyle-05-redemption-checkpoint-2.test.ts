@@ -59,6 +59,6 @@ describeIf('LIFESTYLE 05 redemption checkpoint 2', () => {
       'utf8',
     );
     expect(smoke).toMatch(/qaBundledFixture=1/);
-    expect(smoke).toMatch(/qaPhaseEFixture=1/);
+    expect(smoke).toMatch(/qa\/redemption-phase-e/);
   });
 });

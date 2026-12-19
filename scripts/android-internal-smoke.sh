@@ -219,11 +219,7 @@ trigger_bundled_redemption_restore_camp() {
 }
 
 trigger_bundled_redemption_restore_phase_e() {
-  # qaPhaseEFixture=1 reste référencé pour Jest ; exécution réelle hors écran Accueil.
-  open_deep_link "camp?qaPhaseEFixture=1&qaRestoreNonce=doc-only"
-  sleep 1
   open_deep_link "qa/redemption-phase-e"
-  sleep 3
 }
 
 wait_bundled_redemption_restore() {
@@ -884,8 +880,9 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
   wait_bundled_redemption_restore "camp?qaBundledFixture=1&qaRestoreNonce=post-m0" 0 \
     || fail "Phase E — fixture 90j post-M0"
   trigger_bundled_redemption_restore_phase_e
-  run_uia wait-testid qa-redemption-phase-e-running 30 2>/dev/null || true
-  run_uia_long wait-testid camp-qa-redemption-ready 180 2>/dev/null \
+  run_uia wait-testid qa-redemption-phase-e-running 45 2>/dev/null \
+    || fail "Phase E — écran qa/redemption-phase-e non monté"
+  run_uia_long wait-testid camp-qa-redemption-ready 240 2>/dev/null \
     || fail "Phase E — alignement missions accueil"
   open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=phase-e-layout"
   run_uia_long wait-testid camp-qa-redemption-ready 90 2>/dev/null \

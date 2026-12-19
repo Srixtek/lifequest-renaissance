@@ -37,7 +37,15 @@ export default function QaRedemptionPhaseE() {
           status = 'failed';
         }
       }
-      router.replace(`/(tabs)/camp?campQaPhaseE=${status}`);
+      router.replace({
+        pathname: '/(tabs)/camp',
+        params: {
+          campQaPhaseE: status,
+          ...(status === 'done'
+            ? { qaEnsureAccueilMissions: '1', qaRestoreNonce: 'phase-e-route' }
+            : {}),
+        },
+      });
     })();
   }, [router]);
 
