@@ -577,9 +577,10 @@ export default function CampScreen() {
     <TabScrollView
       flushHorizontal
       style={nocturneBg}
+      scrollTestID="lifestyle-camp-scroll"
       header={<TabWalletTitleBar title="Accueil" />}
     >
-        <View testID="lifestyle-camp-scroll">
+        <View>
           {bundledRestoreActive ? (
             <View testID="camp-qa-redemption-running" accessibilityLabel="camp-qa-redemption-running" />
           ) : null}

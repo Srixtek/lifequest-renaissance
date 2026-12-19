@@ -297,6 +297,8 @@ def daily_missions_ready(hay: str) -> bool:
 
 def wait_daily_missions_ready(timeout_s: float = 240.0) -> bool:
     deadline = time.time() + timeout_s
+    loops = 0
+    scroll_reset_camp_top(max_swipes=8)
     while time.time() < deadline:
         root = dump_ui(timeout_s=15.0)
         hay = haystack(root)
@@ -310,6 +312,13 @@ def wait_daily_missions_ready(timeout_s: float = 240.0) -> bool:
                 pass
         if 'daily-missions-unavailable' in hay or 'daily_missions_unavailable' in hay:
             deep_link('camp?qaEnsureAccueilMissions=1&qaRestoreNonce=daily-warm')
+        loops += 1
+        if loops % 4 == 0:
+            scroll_reset_camp_top(max_swipes=6)
+        elif loops % 2 == 0:
+            scroll_down_content()
+            time.sleep(0.4)
+            scroll_reset_camp_top(max_swipes=4)
         time.sleep(2.5)
     return False
 
@@ -422,6 +431,7 @@ def tap_tab(suffix: str) -> None:
 
 SCROLL_VIEW_MARKERS = (
     'habit-hub-scroll',
+    'lifestyle-camp-scroll',
     'lifestyle-settings-scroll',
 )
 
