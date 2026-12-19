@@ -381,9 +381,10 @@ def assert_habit_trackers() -> None:
     missing: list[str] = []
     for cat in HABIT_HUB_CATEGORIES:
         deep_link(f'habits?category={cat}')
-        if cat == 'sport':
-            ok = wait_tracker_ready(cat, timeout_s=180.0)
-            if not ok:
+        if cat in ('sport', 'proches', 'divers', 'sans_ecran'):
+            budget = 180.0 if cat == 'sport' else 90.0
+            ok = wait_tracker_ready(cat, timeout_s=budget)
+            if not ok and cat == 'sport':
                 deep_link('habits?category=sport')
                 ok = wait_tracker_ready(cat, timeout_s=75.0)
         else:
