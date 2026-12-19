@@ -938,8 +938,11 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
     label="${pair#*:}"
     open_deep_link "settings/appearance"
     sleep 2
-    run_uia tap-contains "$label" 35 2>/dev/null \
-      || run_uia tap-testid "theme-pick-${slug}" 25 \
+    run_uia_long scroll-until-testid "theme-pick-${slug}" 16 2>/dev/null \
+      || run_uia scroll-down 6 2>/dev/null \
+      || true
+    run_uia tap-testid "theme-pick-${slug}" 25 2>/dev/null \
+      || run_uia tap-contains "$label" 35 2>/dev/null \
       || fail "Phase E theme tap ${label}"
     sleep 1
     open_deep_link "settings/appearance"

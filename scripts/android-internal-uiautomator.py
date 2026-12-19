@@ -432,6 +432,7 @@ def tap_tab(suffix: str) -> None:
 SCROLL_VIEW_MARKERS = (
     'habit-hub-scroll',
     'lifestyle-camp-scroll',
+    'lifestyle-settings-appearance-scroll',
     'lifestyle-settings-scroll',
 )
 
