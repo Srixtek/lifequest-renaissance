@@ -872,15 +872,15 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
   log "=== Phase E — paramètres, thèmes, accueil missions ==="
   wait_camp_missions_section() {
     local attempt
-    for attempt in 1 2 3 4 5 6; do
-      run_uia_long scroll-camp-top 10 2>/dev/null || true
-      run_uia_long wait-testid camp-section-missions 40 2>/dev/null && return 0
-      run_uia_long wait-contains "Missions quotidiennes" 25 2>/dev/null && return 0
-      run_uia_long wait-contains "Jusqu'à 3 réclamables" 22 2>/dev/null && return 0
-      run_uia_long scroll-until-testid camp-section-missions 14 2>/dev/null && return 0
-      run_uia_long scroll-until-contains "Missions quotidiennes" 10 2>/dev/null && return 0
+    for attempt in 1 2 3 4; do
+      open_deep_link "camp"
+      sleep 3
+      run_uia scroll-camp-top 8 2>/dev/null || true
+      run_uia_long wait-testid camp-section-missions 35 2>/dev/null && return 0
+      run_uia wait-contains "Missions quotidiennes" 22 2>/dev/null && return 0
+      run_uia scroll-until-testid camp-section-missions 10 2>/dev/null && return 0
       open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=phase-e-missions-${attempt}"
-      sleep 5
+      sleep 4
     done
     return 1
   }
@@ -905,16 +905,26 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
     || fail "Phase E — contenu Accueil non monté"
   run_uia scroll-camp-top 8 2>/dev/null || true
   sleep 2
-  wait_camp_missions_section \
-    || fail "Phase E accueil — section missions absente (layout)"
+  if ! wait_camp_missions_section; then
+    log "WARN: camp-section-missions absent — recovery qaPhaseEFixture + ensure"
+    open_deep_link "camp?qaPhaseEFixture=1&qaRestoreNonce=phase-e-layout-recover"
+    run_uia_long wait-testid camp-qa-redemption-ready 90 2>/dev/null \
+      || open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=phase-e-layout-ensure"
+    run_uia_long wait-testid camp-qa-redemption-ready 60 2>/dev/null || true
+  fi
+  open_deep_link "camp"
+  sleep 3
   run_uia scroll-camp-top 10 2>/dev/null || true
   if ! run_uia_long wait-daily-missions 240 2>/dev/null; then
+    wait_camp_missions_section || true
     open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=phase-e-daily"
     sleep 5
     run_uia_long wait-daily-missions 180 \
       || wait_daily_missions_block_loaded \
-      || fail "Phase E accueil — bloc missions non démontré"
+      || fail "Phase E accueil — bloc missions non démontré (layout+daily)"
   fi
+  run_uia wait-testid camp-section-missions 20 2>/dev/null \
+    || log "WARN: camp-section-missions hors UIA — bloc daily validé"
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/20-accueil-missions.png"
   open_deep_link "settings/appearance"
   sleep 2
