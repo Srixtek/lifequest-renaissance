@@ -146,11 +146,14 @@ tap_tab_or_route() {
 navigate_objectives_missions_panel() {
   open_deep_link "objectives"
   sleep 3
-  run_uia tap-testid objectives-section-missions 25 2>/dev/null || true
-  sleep 1
-  run_uia scroll-until-contains "Missions du jour" 14 2>/dev/null \
-    || run_uia scroll-until-testid daily-missions-accept-progress 14 2>/dev/null \
-    || run_uia scroll-until-contains "Chargement des missions" 10 2>/dev/null \
+  run_uia_long wait-testid objectives-section-missions 40 2>/dev/null || true
+  run_uia_long tap-testid objectives-section-missions 25 2>/dev/null || true
+  sleep 2
+  run_uia_long wait-contains "Missions du jour" 50 2>/dev/null \
+    || run_uia_long wait-testid daily-missions-accept-progress 40 2>/dev/null \
+    || run_uia_long scroll-until-contains "Missions du jour" 18 2>/dev/null \
+    || run_uia_long scroll-until-testid daily-missions-accept-progress 18 2>/dev/null \
+    || run_uia_long scroll-until-contains "Chargement des missions" 14 2>/dev/null \
     || fail "objectifs — panneau missions introuvable (scroll)"
 }
 
