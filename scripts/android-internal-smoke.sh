@@ -485,6 +485,7 @@ if [[ ! -f "$APK" ]]; then
 fi
 
 UPGRADE_SKIP_FRESH_INSTALL=0
+BUNDLED_FIXTURE_90J_CONFIRMED=0
 PRIOR_APK="${ANDROID_INTERNAL_PRIOR_APK:-}"
 if [[ -n "$PRIOR_APK" && -f "$PRIOR_APK" ]]; then
   log "=== UPGRADE TEST (install over prior build) ==="
