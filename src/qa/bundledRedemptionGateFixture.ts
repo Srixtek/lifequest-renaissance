@@ -137,8 +137,15 @@ export async function restoreBundledRedemptionFixtureForPhaseE(db: Db): Promise<
     // Post M0 le pseudo est déjà Fixture90j : inutile de refaire un restore SQLite complet.
     if (profile?.pseudo === REDEMPTION_FIXTURE_PSEUDO) {
       await ensureRedemptionAccueilMissionsVisible(db, { force: true });
-      return;
+    } else {
+      await restoreBundledFixtureInner(db);
     }
-    await restoreBundledFixtureInner(db);
+    const { getDailyQuestBlock } = await import('../domain/services/dailyQuestService');
+    await Promise.race([
+      getDailyQuestBlock(db),
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 45_000);
+      }),
+    ]);
   });
 }

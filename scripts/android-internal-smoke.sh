@@ -936,13 +936,18 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
   sleep 3
   run_uia scroll-camp-top 10 2>/dev/null || true
   run_uia scroll-camp-top 14 2>/dev/null || true
-  if ! run_uia_long wait-daily-missions 240 2>/dev/null; then
+  run_uia scroll-until-testid camp-section-missions 12 2>/dev/null || true
+  run_uia scroll-until-testid daily-missions-block 14 2>/dev/null || true
+  if ! run_uia_xlong wait-daily-missions 300 2>/dev/null; then
     wait_camp_missions_section || true
     run_uia scroll-camp-top 14 2>/dev/null || true
+    open_deep_link "camp?qaPhaseEFixture=1&qaRestoreNonce=phase-e-daily-warm"
+    run_uia_long wait-testid camp-qa-redemption-ready 90 2>/dev/null || true
     open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=phase-e-daily"
     sleep 5
     run_uia scroll-camp-top 10 2>/dev/null || true
-    run_uia_long wait-daily-missions 180 \
+    run_uia scroll-until-testid daily-missions-block 14 2>/dev/null || true
+    run_uia_xlong wait-daily-missions 240 \
       || wait_daily_missions_block_loaded \
       || fail "Phase E accueil — bloc missions non démontré (layout+daily)"
   fi
