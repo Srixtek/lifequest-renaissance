@@ -9,6 +9,7 @@ import { MasterpieceCard } from './MasterpieceCard';
 import { MasterpieceProgressStrip } from './atelier/MasterpieceProgressStrip';
 import { atelierKpiValueStyle } from './atelier/atelierTypography';
 import { useMasterpieceSemanticTokens } from './semanticTokens';
+import { useNarrowGridCellWidth } from './useNarrowGridCellWidth';
 
 type Props = {
   categories: readonly HabitCategoryDef[];
@@ -26,9 +27,10 @@ export function MasterpieceHabitsHub({
   categoryProgress,
 }: Props) {
   const semantic = useMasterpieceSemanticTokens();
+  const cellWidth = useNarrowGridCellWidth('48%');
   const styles = useThemedStyles(() => ({
-    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'space-between' },
-    cell: { width: '48%', minWidth: 148 },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    cell: { width: cellWidth },
     title: { ...typography.body, fontWeight: '700', color: semantic.text.primary },
     sub: { ...typography.caption, color: semantic.text.secondary, marginTop: 2 },
     row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },

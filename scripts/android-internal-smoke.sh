@@ -944,22 +944,9 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
     run_uia tap-testid "theme-pick-${slug}" 25 2>/dev/null \
       || run_uia tap-contains "$label" 35 2>/dev/null \
       || fail "Phase E theme tap ${label}"
-    sleep 3
-    run_uia_long scroll-until-testid "theme-active-${slug}" 14 2>/dev/null \
-      || run_uia scroll-down 4 2>/dev/null \
-      || true
-    if ! run_uia_long wait-testid "theme-active-${slug}" 22 2>/dev/null; then
-      open_deep_link "settings/appearance"
-      sleep 3
-      run_uia_long scroll-until-testid "theme-pick-${slug}" 14 2>/dev/null || true
-      run_uia tap-testid "theme-pick-${slug}" 20 2>/dev/null \
-        || run_uia tap-contains "$label" 25 2>/dev/null \
-        || true
-      sleep 3
-      run_uia_long scroll-until-testid "theme-active-${slug}" 16 2>/dev/null || true
-      run_uia_long wait-testid "theme-active-${slug}" 30 2>/dev/null \
-        || fail "Phase E theme ${label} — badge Actif absent après sélection"
-    fi
+    sleep 2
+    run_uia_long assert-theme-pick-selected "${slug}" 28 2>/dev/null \
+      || fail "Phase E theme ${label} — carte palette non selected (accessibilityState)"
     open_deep_link "camp"
     sleep 3
     run_uia_long wait-testid tab-lifestyle-title-bar 50 2>/dev/null || run_uia wait-contains "Accueil" 30
@@ -971,6 +958,15 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
       || fail "Phase E theme ${label} — thème non appliqué sur Accueil"
     adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/theme-${slug}.png"
   done
+  log "Phase E — persistance palette après redémarrage (thème Ambre)"
+  adb_timeout shell am force-stop "$PACKAGE" 2>/dev/null || true
+  sleep 2
+  adb_timeout shell am start -n "$PACKAGE/.MainActivity" 2>/dev/null || adb_timeout shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1
+  sleep 8
+  open_deep_link "camp"
+  sleep 3
+  run_uia_long assert-testid-text lifestyle-active-theme-id ambre 45 2>/dev/null \
+    || fail "Phase E — thème Ambre non persisté après redémarrage"
   log "Phase E captures déposées (trackers/thèmes/settings voir artefacts nommés)"
 fi
 

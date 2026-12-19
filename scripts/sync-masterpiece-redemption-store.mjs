@@ -17,6 +17,8 @@ const STORE =
   '/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/media/masterpiece-redemption';
 const artifactDir = path.resolve(process.argv[2] || 'android-internal-artifacts');
 const commit = process.argv[3] || 'head';
+const nonValidated =
+  commit.includes('non-valide') || process.env.SYNC_NON_VALIDATED === '1';
 
 /** Paires avant (Phase A) / après (Phase D) — noms alignés sur before/*-phase-a.png */
 const PAIR_MAP = [
@@ -85,8 +87,21 @@ const pilots = [];
 for (const [srcName, dstName] of PILOT_NOCTURNE_MAP) {
   const src = path.join(artifactDir, srcName);
   if (!fs.existsSync(src)) continue;
-  fs.copyFileSync(src, path.join(pilotDir, dstName));
+  const dest = path.join(pilotDir, dstName);
+  fs.copyFileSync(src, dest);
   pilots.push({ srcName, dstName });
+}
+if (nonValidated && pilots.length > 0) {
+  const pilotReadme = `# Pilotes DA Nocturne — NON VALIDÉS
+
+Source artefact : commit/run référencé dans README racine (\`${commit}\`).
+Ne pas confondre avec une validation checkpoint 2 complète.
+
+| Fichier | Rôle |
+|---------|------|
+${pilots.map((p) => `| \`${p.dstName}\` | smoke \`${p.srcName}\` |`).join('\n')}
+`;
+  fs.writeFileSync(path.join(pilotDir, 'README.md'), pilotReadme);
 }
 
 const pairs = copied
@@ -152,9 +167,14 @@ ${onlyAfter
 </section>`
   : '';
 
+const validationBanner = nonValidated
+  ? `<p style="color:#f6a;border:1px solid #f6a;padding:12px;border-radius:8px"><strong>NON VALIDÉ</strong> — captures issues d’un smoke incomplet ou non revu propriétaire. Ne pas utiliser pour rollout DA.</p>`
+  : '';
+
 const pilotSection =
   pilots.length > 0
     ? `<section><h2>Pilotes DA — Nocturne cabinet (checkpoint 2)</h2>
+${validationBanner}
 <p>Accueil · Habitudes · Bilan — validation propriétaire avant rollout.</p>
 <div class="row">
 ${pilots
@@ -199,6 +219,7 @@ fs.writeFileSync(
 
 const readme = `# MASTERPIECE REDEMPTION — captures
 
+${nonValidated ? '> **STATUT : NON VALIDÉ** — smoke incomplet (ex. run 50490785697 / \`f1d2ada\`). Pilotes DA à relecture propriétaire uniquement.\n' : ''}
 Comparatifs : \`comparatif-phase-a-d-${commit}.html\` (A↔D) · \`comparatif-phase-e-${commit}.html\` (grille E).
 
 Smoke canonique : commit **${commit}** · sync \`node scripts/sync-masterpiece-redemption-store.mjs <artefacts> ${commit}\`

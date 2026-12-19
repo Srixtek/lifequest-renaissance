@@ -118,6 +118,38 @@ def haystack(root: ET.Element) -> str:
     return '\n'.join(f'{n.text}\t{n.desc}\t{n.resource_id}' for n in iter_nodes(root))
 
 
+def find_element(root: ET.Element, *, resource_id_suffix: str) -> ET.Element | None:
+    for el in root.iter('node'):
+        rid = el.attrib.get('resource-id', '') or ''
+        if rid.endswith(resource_id_suffix) or resource_id_suffix in rid:
+            return el
+    return None
+
+
+def element_accessibility_selected(el: ET.Element) -> bool:
+    """État RN accessibilityState.selected → attribut selected sur le nœud UIA."""
+    if el.attrib.get('selected', 'false').lower() == 'true':
+        return True
+    checked = el.attrib.get('checked', 'false').lower() == 'true'
+    return checked and el.attrib.get('checkable', 'false').lower() == 'true'
+
+
+def wait_theme_pick_selected(slug: str, *, timeout_s: float = 30.0) -> None:
+    suffix = f'theme-pick-{slug}'
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        root = dump_ui(timeout_s=12.0)
+        el = find_element(root, resource_id_suffix=suffix)
+        if el is not None and element_accessibility_selected(el):
+            return
+        time.sleep(1.2)
+    raise RuntimeError(f'theme pick {slug!r} not selected (accessibility selected/checked)')
+
+
+def assert_theme_pick_selected(slug: str, *, timeout_s: float = 25.0) -> None:
+    wait_theme_pick_selected(slug, timeout_s=timeout_s)
+
+
 def find_node(root: ET.Element, *, text: str | None = None, resource_id: str | None = None, desc: str | None = None) -> Node | None:
     for node in iter_nodes(root):
         if text is not None and node.text == text:
@@ -753,6 +785,11 @@ def main() -> int:
         timeout = float(sys.argv[2]) if len(sys.argv) > 2 else 240.0
         if not wait_daily_missions_ready(timeout_s=timeout):
             raise RuntimeError('daily missions block not ready')
+        return 0
+    if cmd == 'assert-theme-pick-selected':
+        slug = sys.argv[2]
+        timeout = float(sys.argv[3]) if len(sys.argv) > 3 else 25.0
+        assert_theme_pick_selected(slug, timeout_s=timeout)
         return 0
     if cmd == 'assert-habit-trackers':
         assert_habit_trackers()
