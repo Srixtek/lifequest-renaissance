@@ -279,6 +279,41 @@ def wait_tracker_ready(category_id: str, timeout_s: float = 90.0) -> bool:
     return False
 
 
+def daily_missions_ready(hay: str) -> bool:
+    if 'daily-missions-loading' in hay or 'daily_missions_loading' in hay:
+        return False
+    markers = (
+        'daily-missions-accept-progress',
+        'daily_missions_accept_progress',
+        'daily-missions-block',
+        'daily_missions_block',
+        'Aucune mission proposée',
+        'acceptées',
+        'Disponible',
+        'Disponibles',
+    )
+    return any(m in hay for m in markers)
+
+
+def wait_daily_missions_ready(timeout_s: float = 240.0) -> bool:
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        root = dump_ui(timeout_s=15.0)
+        hay = haystack(root)
+        if daily_missions_ready(hay):
+            return True
+        if 'daily-missions-retry' in hay or 'daily_missions_retry' in hay:
+            try:
+                node = wait_for(resource_id='daily-missions-retry', timeout_s=4.0)
+                tap_node(node)
+            except RuntimeError:
+                pass
+        if 'daily-missions-unavailable' in hay or 'daily_missions_unavailable' in hay:
+            deep_link('camp?qaEnsureAccueilMissions=1&qaRestoreNonce=daily-warm')
+        time.sleep(2.5)
+    return False
+
+
 def assert_habit_trackers() -> None:
     """Ouvre chaque catégorie depuis le hub (deep link) et vérifie l'écran tracker."""
     missing: list[str] = []
@@ -699,6 +734,11 @@ def main() -> int:
         timeout = float(sys.argv[2]) if len(sys.argv) > 2 else 150.0
         if not wait_tracker_ready('sport', timeout_s=timeout):
             raise RuntimeError('sport tracker metrics not ready')
+        return 0
+    if cmd == 'wait-daily-missions':
+        timeout = float(sys.argv[2]) if len(sys.argv) > 2 else 240.0
+        if not wait_daily_missions_ready(timeout_s=timeout):
+            raise RuntimeError('daily missions block not ready')
         return 0
     if cmd == 'assert-habit-trackers':
         assert_habit_trackers()

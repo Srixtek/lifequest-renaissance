@@ -74,7 +74,7 @@ async function warmDailyQuestBlockForQa(db: Awaited<ReturnType<typeof getDb>>): 
     await Promise.race([
       getDailyQuestBlock(db),
       new Promise<void>((resolve) => {
-        setTimeout(resolve, 12_000);
+        setTimeout(resolve, 30_000);
       }),
     ]);
   } catch {

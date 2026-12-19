@@ -317,7 +317,11 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
   }
 
   if (!block) {
-    return <Text style={styles.loading}>Missions indisponibles pour l&apos;instant.</Text>;
+    return (
+      <Text style={styles.loading} testID="daily-missions-unavailable">
+        Missions indisponibles pour l&apos;instant.
+      </Text>
+    );
   }
 
   const accept = (c: DailyQuestCard) =>
@@ -369,7 +373,7 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
     });
 
   return (
-    <View style={styles.block}>
+    <View style={styles.block} testID="daily-missions-block">
       <Text style={styles.heading}>Missions du jour</Text>
       <Text style={styles.caption}>
         {block.acceptedCount}/{block.maxAccepted} acceptées · encore{' '}

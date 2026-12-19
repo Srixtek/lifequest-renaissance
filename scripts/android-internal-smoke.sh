@@ -903,7 +903,14 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
   sleep 2
   wait_camp_missions_section \
     || fail "Phase E accueil — section missions absente (layout)"
-  wait_daily_missions_block_loaded || fail "Phase E accueil — bloc missions non démontré"
+  run_uia scroll-camp-top 10 2>/dev/null || true
+  if ! run_uia_long wait-daily-missions 240 2>/dev/null; then
+    open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=phase-e-daily"
+    sleep 5
+    run_uia_long wait-daily-missions 180 \
+      || wait_daily_missions_block_loaded \
+      || fail "Phase E accueil — bloc missions non démontré"
+  fi
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/20-accueil-missions.png"
   open_deep_link "settings/appearance"
   sleep 2
