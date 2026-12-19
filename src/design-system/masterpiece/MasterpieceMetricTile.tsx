@@ -32,8 +32,9 @@ export function MasterpieceMetricTile({
   const gradId = `metricGrad-${label.replace(/\s/g, '-')}`;
   const styles = useThemedStyles(() => ({
     wrap: {
-      flex: 1,
-      minWidth: 108,
+      flexGrow: 1,
+      flexBasis: '30%',
+      minWidth: 96,
       borderRadius: masterpieceElevation.cardRadius,
       overflow: 'hidden',
       borderWidth: masterpieceElevation.surfaceBorderWidth,

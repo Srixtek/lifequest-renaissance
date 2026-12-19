@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Screen } from '@/src/design-system/ui';
 import {
   Database,
@@ -23,6 +23,13 @@ export default function SettingsScreen() {
   return (
     <Screen style={{ padding: spacing.md, paddingBottom: spacing.xl * 2 }}>
       <View testID="lifestyle-settings-scroll">
+      <Text
+        accessibilityRole="header"
+        testID="lifestyle-settings-hub-title"
+        style={{ fontWeight: '800', fontSize: 20, marginBottom: spacing.sm }}
+      >
+        Paramètres
+      </Text>
       <LifestyleSettingsHub
         rows={[
           {

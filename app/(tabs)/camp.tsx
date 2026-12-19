@@ -471,10 +471,7 @@ export default function CampScreen() {
             accessibilityLabel={HOME_SECTION_LABELS.missions}
           >
             {homeSectionTitle(HOME_SECTION_LABELS.missions, Target)}
-            <MasterpieceCard accentBorderColor={semantic.accent.interactive}>
-              <View style={{ marginBottom: spacing.xs }}>
-                <Body muted>Jusqu&apos;à 3 réclamables</Body>
-              </View>
+            <MasterpieceCard accentBorderColor={semantic.accent.interactive} style={{ paddingVertical: spacing.sm }}>
               <DailyQuestsBlock onOpenActivity={openDailyFromCamp} />
             </MasterpieceCard>
           </View>
@@ -589,6 +586,7 @@ export default function CampScreen() {
           ) : null}
           {LIFESTYLE_PRODUCT ? (
             <MasterpieceHomeHero
+              compact
               dateLabel={
                 todayLabel
                   ? new Date(`${todayLabel}T12:00:00`).toLocaleDateString('fr-FR', {
@@ -601,7 +599,7 @@ export default function CampScreen() {
                     )
               }
               pseudo={profile?.pseudo ?? 'Bienvenue'}
-              tagline="Chronos, missions et priorités du jour — hors ligne"
+              tagline="Missions · chronos · priorités"
             />
           ) : (
             <View style={styles.heroOverlay}>

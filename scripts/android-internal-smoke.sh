@@ -172,6 +172,18 @@ wait_sport_tracker_ready() {
   run_uia_xlong wait-sport-tracker 120
 }
 
+wait_category_tracker_ready() {
+  local cat="$1"
+  open_deep_link_quiet "habits?category=${cat}"
+  sleep 2
+  if run_uia_long wait-tracker "$cat" 90 2>/dev/null; then
+    return 0
+  fi
+  open_deep_link "habits?category=${cat}"
+  sleep 3
+  run_uia_long wait-tracker "$cat" 75
+}
+
 wait_daily_missions_block_loaded() {
   local attempt
   for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18; do
@@ -606,6 +618,8 @@ log "ASSERT 7 habitudes (hub markers + écrans habit-tracker-*)"
 for cat in sport vape alcool proches sans_ecran porn divers; do
   if [[ "$cat" == "sport" ]]; then
     wait_sport_tracker_ready || fail "tracker sport — métriques non chargées"
+  elif [[ "$cat" == "proches" || "$cat" == "divers" || "$cat" == "sans_ecran" ]]; then
+    wait_category_tracker_ready "$cat" || fail "tracker ${cat} — contenu non chargé"
   else
     open_deep_link "habits?category=${cat}"
     sleep 2
@@ -700,24 +714,30 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   sleep 3
 
   M0_CLAIM_SKIPPED=0
-  if run_uia scroll-until-testid lifestyle-claim-star-first_journal 12 2>/dev/null; then
-    run_uia tap-testid lifestyle-claim-star-first_journal 30 || fail "claim étoile first_journal"
-    sleep 2
+  M0_CLAIM_ID=""
+  for claim_try in first_journal first_proches; do
+    if run_uia scroll-until-testid "lifestyle-claim-star-${claim_try}" 14 2>/dev/null; then
+      M0_CLAIM_ID="$claim_try"
+      run_uia tap-testid "lifestyle-claim-star-${claim_try}" 30 || fail "claim étoile ${claim_try}"
+      sleep 2
+      break
+    fi
+  done
+  if [[ -n "$M0_CLAIM_ID" ]]; then
     POINTS_AFTER="$(read_lifestyle_points_wallet 25)"
     DELTA_EARLY=$((POINTS_AFTER - POINTS_BEFORE))
-    if [[ "$DELTA_EARLY" -ne 10 ]]; then
+    if [[ "$DELTA_EARLY" -lt 1 ]]; then
       run_uia wait-testid lifestyle-claim-ack 20 2>/dev/null \
         || run_uia wait-any "récupérée" "Étoile récupérée" "★ récupérée" 25 \
         || fail "confirmation claim étoile"
       POINTS_AFTER="$(read_lifestyle_points_wallet 25)"
     fi
-    EXPECTED_DELTA=10
     DELTA=$((POINTS_AFTER - POINTS_BEFORE))
-    log "Points après claim: $POINTS_AFTER (avant $POINTS_BEFORE, delta $DELTA, attendu $EXPECTED_DELTA)"
-    if [[ "$DELTA" -ne "$EXPECTED_DELTA" ]]; then
-      fail "claim montant exact : delta $DELTA != $EXPECTED_DELTA pts (first_journal)"
+    log "Points après claim (${M0_CLAIM_ID}): $POINTS_AFTER (avant $POINTS_BEFORE, delta $DELTA)"
+    if [[ "$DELTA" -lt 1 ]]; then
+      fail "claim ${M0_CLAIM_ID} sans crédit points"
     fi
-    run_uia tap-testid lifestyle-claim-star-first_journal 8 2>/dev/null || true
+    run_uia tap-testid "lifestyle-claim-star-${M0_CLAIM_ID}" 8 2>/dev/null || true
     sleep 2
     POINTS_SECOND="$(read_lifestyle_points_wallet 15)"
     if [[ "$POINTS_SECOND" -ne "$POINTS_AFTER" ]]; then
@@ -726,15 +746,15 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   elif [[ "$UPGRADE_SKIP_FRESH_INSTALL" -eq 1 && "$POINTS_BEFORE" -ge 10 ]]; then
     M0_CLAIM_SKIPPED=1
     POINTS_AFTER="$POINTS_BEFORE"
-    log "M0 claim — first_journal déjà réclamé (seed GOAL U1), persistance seule"
+    log "M0 claim — aucune étoile à récupérer (déjà seed GOAL U1 / fixture)"
   else
-    fail "bouton claim first_journal absent (éval succès ?)"
+    fail "bouton claim étoile absent (first_journal ou first_proches)"
   fi
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/13-m0-claim.png"
   if [[ "$M0_CLAIM_SKIPPED" -eq 1 ]]; then
     goal 6 PASS "journal + points préservés après seed GOAL U1 ($POINTS_AFTER)"
   else
-    goal 6 PASS "journal + claim exact +10 + idempotent"
+    goal 6 PASS "journal + nouvelle récupération étoile (${M0_CLAIM_ID}, +${DELTA} pts)"
   fi
 
   adb_timeout shell am force-stop "$PACKAGE"

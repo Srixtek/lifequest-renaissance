@@ -508,6 +508,7 @@ export default function StatsScreen() {
               <Body muted>Routines et objectifs : pas de refonte M6-R ; taux limité aux occurrences enregistrées.</Body>
             </View>
           ) : null}
+          <Text style={s.section}>Tendances & séries</Text>
           <ChartCard
             title={`Évolution${evolutionUnitHint}`}
             points={evolutionPoints}

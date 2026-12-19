@@ -9,16 +9,17 @@ type Props = {
   dateLabel: string;
   pseudo: string;
   tagline?: string;
+  compact?: boolean;
 };
 
 /** En-tête Accueil MASTERPIECE (M2) — date, pseudo, repère visuel DS. */
-export function MasterpieceHomeHero({ dateLabel, pseudo, tagline }: Props) {
+export function MasterpieceHomeHero({ dateLabel, pseudo, tagline, compact }: Props) {
   const semantic = useMasterpieceSemanticTokens();
   const styles = useThemedStyles(() => ({
     row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
     iconWrap: {
-      width: 44,
-      height: 44,
+      width: compact ? 36 : 44,
+      height: compact ? 36 : 44,
       borderRadius: 12,
       alignItems: 'center',
       justifyContent: 'center',
@@ -27,8 +28,17 @@ export function MasterpieceHomeHero({ dateLabel, pseudo, tagline }: Props) {
       borderColor: semantic.border.strong,
     },
     date: { ...typography.caption, color: semantic.text.secondary, textTransform: 'capitalize' },
-    pseudo: { ...typography.hero, color: semantic.text.primary, marginTop: 4 },
-    tag: { ...typography.caption, color: semantic.text.secondary, marginTop: 4 },
+    pseudo: {
+      ...(compact ? typography.subtitle : typography.hero),
+      color: semantic.text.primary,
+      marginTop: compact ? 2 : 4,
+    },
+    tag: {
+      ...typography.caption,
+      color: semantic.text.secondary,
+      marginTop: 2,
+      fontSize: compact ? 11 : undefined,
+    },
   }));
 
   return (

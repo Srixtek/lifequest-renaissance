@@ -289,6 +289,27 @@ def tracker_marker(hay: str, category_id: str) -> bool:
             or 'habit-tracker-sport-actions' in hay
             or 'habit_tracker_sport_actions' in hay
         )
+    if category_id == 'proches':
+        return (
+            'habit-tracker-proches-metrics' in hay
+            or 'habit_tracker_proches_metrics' in hay
+            or 'habit-tracker-proches-experience' in hay
+            or 'habit_tracker_proches_experience' in hay
+        )
+    if category_id == 'divers':
+        return (
+            'habit-tracker-divers-metrics' in hay
+            or 'habit_tracker_divers_metrics' in hay
+            or 'habit-tracker-divers-experience' in hay
+            or 'habit_tracker_divers_experience' in hay
+        )
+    if category_id == 'sans_ecran':
+        return (
+            'habit-tracker-sans_ecran-experience' in hay
+            or 'habit_tracker_sans_ecran_experience' in hay
+            or 'habit-tracker-sans_ecran-timer' in hay
+            or 'habit_tracker_sans_ecran_timer' in hay
+        )
     dash = f'habit-tracker-{category_id}'
     under = dash.replace('-', '_')
     return dash in hay or under in hay
@@ -780,6 +801,12 @@ def main() -> int:
         timeout = float(sys.argv[2]) if len(sys.argv) > 2 else 150.0
         if not wait_tracker_ready('sport', timeout_s=timeout):
             raise RuntimeError('sport tracker metrics not ready')
+        return 0
+    if cmd == 'wait-tracker':
+        category = sys.argv[2]
+        timeout = float(sys.argv[3]) if len(sys.argv) > 3 else 90.0
+        if not wait_tracker_ready(category, timeout_s=timeout):
+            raise RuntimeError(f'tracker {category} not ready')
         return 0
     if cmd == 'wait-daily-missions':
         timeout = float(sys.argv[2]) if len(sys.argv) > 2 else 240.0

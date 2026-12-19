@@ -68,7 +68,7 @@ export function MasterpieceWeekCalendar({
   const semantic = useMasterpieceSemanticTokens();
   const days = buildWeekDays(weekAnchor, today, selectedDate, activityByDate);
   const styles = useThemedStyles(() => ({
-    row: { flexDirection: 'row', justifyContent: 'space-between', gap: 4, marginVertical: spacing.sm },
+    row: { flexDirection: 'row', justifyContent: 'space-between', gap: 3, marginVertical: spacing.sm },
     cell: {
       flex: 1,
       minWidth: 0,

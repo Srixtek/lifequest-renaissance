@@ -1,27 +1,30 @@
 {
-  "generatedAt": "2026-12-15T21:36:47.766Z",
+  "generatedAt": "2026-12-19T20:53:51.963Z",
   "stats": {
-    "pointsTotal": 163,
+    "pointsTotal": 292,
     "goalCount": 8,
     "journalEntries": 30,
     "routineCompletedRuns": 6,
-    "achievementUnlocks": 12,
+    "achievementUnlocks": 23,
     "categoriesWithGoals": 8,
     "personalQuestRunning": true,
-    "homeLayoutCustom": true
+    "homeLayoutCustom": true,
+    "trackerSportSessions": 13,
+    "trackerProchesCalls": 10,
+    "anchorEnd": "2026-12-19"
   },
   "gateDataSnapshot": {
-    "pointsTotal": 163,
-    "starsClaimedCount": 1,
+    "pointsTotal": 292,
+    "starsClaimedCount": 0,
     "journalEntries": 30,
     "goalCount": 8,
     "profilePseudo": "Fixture90j",
     "profileDayStartHour": 4,
     "timezone": "Europe/Paris",
     "vapeSessions": 0,
-    "challengeSessions": 0,
-    "achievementUnlocks": 12
+    "challengeSessions": 7,
+    "achievementUnlocks": 23
   },
-  "gatePointsSnapshot": 163,
-  "backupBytes": 29360
+  "gatePointsSnapshot": 292,
+  "backupBytes": 136678
 }

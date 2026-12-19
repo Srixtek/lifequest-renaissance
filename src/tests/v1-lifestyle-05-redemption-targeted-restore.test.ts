@@ -18,4 +18,9 @@ describeIf('LIFESTYLE 05 redemption targeted — restauration fixture', () => {
     expect(smoke).toMatch(/goal 10 PASS/);
     expect(smoke).toMatch(/compare points post-restore/);
   });
+
+  test('captures trackers — attente chargement Proches/Divers/Sans écran', () => {
+    expect(smoke).toMatch(/wait_category_tracker_ready/);
+    expect(smoke).toMatch(/wait-tracker/);
+  });
 });

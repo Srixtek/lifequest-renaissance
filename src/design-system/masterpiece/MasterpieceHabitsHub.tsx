@@ -17,6 +17,7 @@ type Props = {
   activeCountLabel: (n: number) => string;
   onSelect: (categoryId: HabitCategoryId) => void;
   categoryProgress?: Partial<Record<HabitCategoryId, { done: number; total: number }>>;
+  categoryWeekSuccess?: Partial<Record<HabitCategoryId, { done: number; target: number }>>;
 };
 
 export function MasterpieceHabitsHub({
@@ -25,6 +26,7 @@ export function MasterpieceHabitsHub({
   activeCountLabel,
   onSelect,
   categoryProgress,
+  categoryWeekSuccess,
 }: Props) {
   const semantic = useMasterpieceSemanticTokens();
   const cellWidth = useNarrowGridCellWidth('48%');
@@ -42,12 +44,21 @@ export function MasterpieceHabitsHub({
         const list = goalsByCategory[c.id];
         const count = Array.isArray(list) ? list.length : 0;
         const prog = categoryProgress?.[c.id];
+        const week = categoryWeekSuccess?.[c.id];
         const ratio =
-          prog && prog.total > 0 ? Math.min(1, prog.done / prog.total) : count > 0 ? 0.15 : 0;
+          week && week.target > 0
+            ? Math.min(1, week.done / week.target)
+            : prog && prog.total > 0
+              ? Math.min(1, prog.done / prog.total)
+              : count > 0
+                ? 0.15
+                : 0;
         const subtitle =
-          prog && prog.total > 0
-            ? `${prog.done}/${prog.total} renseigné(s) aujourd’hui`
-            : activeCountLabel(count);
+          week && week.target > 0
+            ? `Semaine ${week.done}/${week.target} j · ${prog && prog.total > 0 ? `${prog.done}/${prog.total} auj.` : activeCountLabel(count)}`
+            : prog && prog.total > 0
+              ? `${prog.done}/${prog.total} renseigné(s) aujourd’hui`
+              : activeCountLabel(count);
         return (
           <Animated.View key={c.id} entering={FadeInDown.delay(idx * 35).duration(280)} style={styles.cell}>
             <MasterpieceCard accentBorderColor={c.color} style={{ marginBottom: 0 }}>

@@ -250,6 +250,36 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
     return out;
   }, [goalsByCategory, todayTracking]);
 
+  const [habitCategoryWeekSuccess, setHabitCategoryWeekSuccess] = useState<
+    Partial<Record<HabitCategoryId, { done: number; target: number }>>
+  >({});
+
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      void (async () => {
+        const db = await getDb();
+        const { start, end } = weekBoundsMondaySunday(today);
+        const out: Partial<Record<HabitCategoryId, { done: number; target: number }>> = {};
+        for (const c of DAILY_HABIT_NAV_CATEGORIES) {
+          const list = goalsByCategory[c.id] ?? [];
+          if (!list.length) continue;
+          let bestDone = 0;
+          for (const g of list) {
+            const events = await listTrackingInRange(db, g.id, start, end);
+            const done = countWeeklySuccessDays(events, start, end);
+            if (done > bestDone) bestDone = done;
+          }
+          out[c.id] = { done: bestDone, target: 7 };
+        }
+        if (alive) setHabitCategoryWeekSuccess(out);
+      })();
+      return () => {
+        alive = false;
+      };
+    }, [today, goalsByCategory, activeGoalIdsKey]),
+  );
+
   useFocusEffect(
     useCallback(() => {
       if (paramHabitCategory) {
@@ -688,6 +718,7 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
               goalsByCategory={goalsByCategory}
               activeCountLabel={activeCountLabel}
               categoryProgress={habitCategoryProgress}
+              categoryWeekSuccess={habitCategoryWeekSuccess}
               onSelect={(id) => setCategoryId(id)}
             />
             <MasterpieceCard>

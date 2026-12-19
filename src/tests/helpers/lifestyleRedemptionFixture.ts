@@ -16,18 +16,13 @@ import {
   weekdayMaskForDays,
 } from '../../domain/services/lifestyleRoutineService';
 import { saveHomeLayout } from '../../domain/services/lifestyleHomeLayoutService';
-import {
-  claimLifestyleAchievementStars,
-  evaluateLifestyleAchievements,
-} from '../../domain/services/lifestyleAchievementService';
-import { confirmDiversActivity } from '../../domain/services/diversTrackerService';
+import { evaluateLifestyleAchievements } from '../../domain/services/lifestyleAchievementService';
 import * as profileRepo from '../../data/db/repositories/profileRepo';
 import * as routinesRepo from '../../data/db/repositories/lifestyleRoutinesRepo';
 import { createId } from '../../utils/id';
 import { addDays } from '../../domain/rules/dates';
-
-const TZ = 'Europe/Paris';
-const ANCHOR_END = '2026-09-30';
+import { isoAtLocalNoon, redemptionFixtureWindow } from './redemptionFixtureDates';
+import { seedRedemptionTrackerHistory } from './seedRedemptionTrackerHistory';
 
 const CATEGORY_TEMPLATE: Record<HabitCategoryId, string> = {
   vape: 'vape_sessions',
@@ -49,6 +44,9 @@ export type LifestyleRedemptionFixtureStats = {
   categoriesWithGoals: number;
   personalQuestRunning: boolean;
   homeLayoutCustom: boolean;
+  trackerSportSessions: number;
+  trackerProchesCalls: number;
+  anchorEnd: string;
 };
 
 async function sumLifestylePoints(db: Db): Promise<number> {
@@ -59,7 +57,8 @@ async function sumLifestylePoints(db: Db): Promise<number> {
 }
 
 export async function seedLifestyleRedemptionFixture(db: Db): Promise<LifestyleRedemptionFixtureStats> {
-  const at = '2026-06-01T08:00:00.000Z';
+  const { TZ, anchorEnd, anchorStart, profileAt } = redemptionFixtureWindow();
+  const at = profileAt;
   await profileRepo.upsertProfile(db, {
     id: 'redemption',
     pseudo: 'Fixture90j',
@@ -88,33 +87,36 @@ export async function seedLifestyleRedemptionFixture(db: Db): Promise<LifestyleR
     await db.runAsync(
       `INSERT OR REPLACE INTO goal_versions
        (id, goal_id, version, tier, target_value, schedule_kind, weekly_target_count, notes, effective_from, effective_to)
-       VALUES (?, ?, 1, 'normal', NULL, 'daily', NULL, NULL, '2026-06-01', NULL)`,
+       VALUES (?, ?, 1, 'normal', NULL, 'daily', NULL, NULL, ?, NULL)`,
       `gv_${cat.id}`,
       gid,
+      anchorStart,
     );
   }
 
+  const endIso = isoAtLocalNoon(anchorEnd);
+  const midIso = isoAtLocalNoon(addDays(anchorEnd, -30));
   await db.runAsync(
     `INSERT INTO lifestyle_points_ledger
      (id, amount, category, origin, evidence_key, idempotency_key, scale_version, occurred_at, created_at)
      VALUES (?, 84, 'mission', 'Fixture redemption', 'fixture:points', 'fixture:points:v1', 1, ?, ?)`,
     createId('lpt'),
-    `${ANCHOR_END}T12:00:00.000Z`,
-    `${ANCHOR_END}T12:00:00.000Z`,
+    endIso,
+    endIso,
   );
   await db.runAsync(
     `INSERT INTO lifestyle_points_ledger
      (id, amount, category, origin, evidence_key, idempotency_key, scale_version, occurred_at, created_at)
      VALUES (?, 66, 'habit', 'Fixture habitude', 'fixture:habit', 'fixture:habit:v1', 1, ?, ?)`,
     createId('lpt'),
-    '2026-08-15T10:00:00.000Z',
-    '2026-08-15T10:00:00.000Z',
+    midIso,
+    midIso,
   );
 
   let journalEntries = 0;
   for (let i = 0; i < 90; i += 3) {
-    const d = addDays('2026-07-02', i);
-    if (d > ANCHOR_END) break;
+    const d = addDays(anchorStart, i);
+    if (d > anchorEnd) break;
     await addJournalEntry(db, d, `Journal fixture jour ${d}`, null);
     journalEntries += 1;
   }
@@ -140,7 +142,8 @@ export async function seedLifestyleRedemptionFixture(db: Db): Promise<LifestyleR
 
   let routineCompletedRuns = 0;
   for (let i = 0; i < 30; i += 5) {
-    const d = addDays('2026-07-05', i);
+    const d = addDays(anchorStart, 5 + i);
+    if (d > anchorEnd) break;
     const run = await getOrStartRun(db, routineDone, d);
     const steps = await routinesRepo.listSteps(db, routineDone);
     for (const s of steps) {
@@ -148,10 +151,10 @@ export async function seedLifestyleRedemptionFixture(db: Db): Promise<LifestyleR
     }
     if (await tryCompleteRoutine(db, run.id, routineDone)) routineCompletedRuns += 1;
   }
-  const activeRun = await getOrStartRun(db, routineActive, ANCHOR_END);
+  const activeRun = await getOrStartRun(db, routineActive, anchorEnd);
   const activeStep = (await routinesRepo.listSteps(db, routineActive))[0]!;
   await completeRoutineStep(db, activeRun.id, activeStep.id, {
-    localDate: ANCHOR_END,
+    localDate: anchorEnd,
     step: activeStep,
     skipProof: true,
   });
@@ -167,26 +170,18 @@ export async function seedLifestyleRedemptionFixture(db: Db): Promise<LifestyleR
   const act = await activatePersonalQuest(db, personal.id, {
     timeZone: TZ,
     dayStartHour: 4,
-    now: new Date(`${ANCHOR_END}T09:00:00.000Z`),
+    now: new Date(isoAtLocalNoon(anchorEnd)),
   });
   if (!act.ok) throw new Error('activate personal');
-  await startPersonalQuestTimer(db, act.instanceId, { now: new Date(`${ANCHOR_END}T09:05:00.000Z`) });
+  await startPersonalQuestTimer(db, act.instanceId, { now: new Date(`${anchorEnd}T09:05:00.000Z`) });
 
-  const div = await confirmDiversActivity(db, 'pet_care', createId('dreq'), {
-    allowCatalog: true,
-    explicitNew: true,
-    timeZone: TZ,
-    dayStartHour: 4,
-    now: new Date('2026-08-01T11:00:00.000Z'),
-  });
-  if (!div.ok) throw new Error(`divers seed: ${div.code ?? 'failed'}`);
+  const trackerStats = await seedRedemptionTrackerHistory(db, anchorEnd);
 
   await evaluateLifestyleAchievements(db);
-  await claimLifestyleAchievementStars(db, 'first_journal');
 
   await saveHomeLayout(db, {
-    sectionOrder: ['missions', 'chronos', 'habits', 'routines', 'points_today', 'quick_actions', 'priorities'],
-    hiddenSections: ['tools', 'what_now'],
+    sectionOrder: ['missions', 'chronos', 'priorities', 'points_today', 'habits', 'routines', 'quick_actions'],
+    hiddenSections: ['tools', 'what_now', 'stats_summary', 'achievements'],
     shortcutIds: ['objectives', 'journal', 'stats'],
     detailLevel: 'compact',
   });
@@ -209,6 +204,9 @@ export async function seedLifestyleRedemptionFixture(db: Db): Promise<LifestyleR
     categoriesWithGoals: picker.length,
     personalQuestRunning: true,
     homeLayoutCustom: true,
+    trackerSportSessions: trackerStats.sportSessions,
+    trackerProchesCalls: trackerStats.prochesCalls,
+    anchorEnd,
   };
 }
 
@@ -218,4 +216,6 @@ export function assertFixtureNonEmpty(stats: LifestyleRedemptionFixtureStats): v
   if (stats.journalEntries < 10) throw new Error('lecture vide: journalEntries');
   if (stats.routineCompletedRuns < 3) throw new Error('lecture vide: routineCompletedRuns');
   if (stats.achievementUnlocks < 1) throw new Error('lecture vide: achievementUnlocks');
+  if (stats.trackerSportSessions < 3) throw new Error('lecture vide: trackerSportSessions');
+  if (stats.trackerProchesCalls < 3) throw new Error('lecture vide: trackerProchesCalls');
 }

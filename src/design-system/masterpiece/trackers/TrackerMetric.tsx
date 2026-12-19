@@ -38,7 +38,7 @@ export function TrackerMetric({ label, value, hint, testID }: Props) {
       <Text style={styles.label} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
         {label}
       </Text>
-      <Text style={styles.value} numberOfLines={1}>
+      <Text style={styles.value} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72}>
         {value}
       </Text>
       {hint ? (
