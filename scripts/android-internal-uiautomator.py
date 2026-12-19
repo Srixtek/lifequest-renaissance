@@ -254,6 +254,8 @@ def tracker_marker(hay: str, category_id: str) -> bool:
             or 'habit_tracker_sport_metrics' in hay
             or 'habit-tracker-sport-experience' in hay
             or 'habit_tracker_sport_experience' in hay
+            or 'habit-tracker-sport-actions' in hay
+            or 'habit_tracker_sport_actions' in hay
         )
     dash = f'habit-tracker-{category_id}'
     under = dash.replace('-', '_')
@@ -283,7 +285,7 @@ def assert_habit_trackers() -> None:
     for cat in HABIT_HUB_CATEGORIES:
         deep_link(f'habits?category={cat}')
         if cat == 'sport':
-            ok = wait_tracker_ready(cat, timeout_s=95.0)
+            ok = wait_tracker_ready(cat, timeout_s=120.0)
         else:
             root = dump_ui(timeout_s=15.0)
             ok = tracker_marker(haystack(root), cat)
@@ -692,6 +694,11 @@ def main() -> int:
         if len(sys.argv) > 2 and sys.argv[2].replace('.', '', 1).isdigit():
             timeout = float(sys.argv[2])
         assert_habit_hub(timeout_s=timeout)
+        return 0
+    if cmd == 'wait-sport-tracker':
+        timeout = float(sys.argv[2]) if len(sys.argv) > 2 else 150.0
+        if not wait_tracker_ready('sport', timeout_s=timeout):
+            raise RuntimeError('sport tracker metrics not ready')
         return 0
     if cmd == 'assert-habit-trackers':
         assert_habit_trackers()

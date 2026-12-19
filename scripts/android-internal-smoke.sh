@@ -158,26 +158,14 @@ navigate_objectives_missions_panel() {
 }
 
 wait_sport_tracker_ready() {
-  local attempt
-  for attempt in 1 2 3 4 5 6 7 8; do
-    if run_uia wait-testid habit-tracker-sport-metrics 22 2>/dev/null; then
-      return 0
-    fi
-    if run_uia wait-testid habit-tracker-sport-experience 18 2>/dev/null; then
-      return 0
-    fi
-    if run_uia wait-testid habit-tracker-sport 10 2>/dev/null; then
-      sleep 6
-      continue
-    fi
-    if run_uia wait-contains "Chargement du suivi sportif" 8 2>/dev/null; then
-      sleep 6
-      continue
-    fi
-    open_deep_link "habits?category=sport"
-    sleep 4
-  done
-  return 1
+  open_deep_link_quiet "habits?category=sport"
+  sleep 2
+  if run_uia_long wait-sport-tracker 165 2>/dev/null; then
+    return 0
+  fi
+  open_deep_link "habits?category=sport"
+  sleep 4
+  run_uia_long wait-sport-tracker 120
 }
 
 wait_daily_missions_block_loaded() {
@@ -612,10 +600,11 @@ cp "$ARTIFACT_DIR/05-seven-habits.png" "$ARTIFACT_DIR/pilot-nocturne-habitudes.p
 log "ASSERT 7 habitudes (hub markers + écrans habit-tracker-*)"
 # Sport en premier : la visite la plus sensible au chargement SQLite lent sur CI.
 for cat in sport vape alcool proches sans_ecran porn divers; do
-  open_deep_link "habits?category=${cat}"
-  sleep 2
   if [[ "$cat" == "sport" ]]; then
     wait_sport_tracker_ready || fail "tracker sport — métriques non chargées"
+  else
+    open_deep_link "habits?category=${cat}"
+    sleep 2
   fi
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/tracker-${cat}.png"
 done
