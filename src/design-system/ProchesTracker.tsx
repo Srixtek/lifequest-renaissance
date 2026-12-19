@@ -382,9 +382,11 @@ export function ProchesTracker({ intent }: { intent?: ActivityIntent | null } = 
 
   if (!dash) {
     return (
-      <FantasyPanel accent>
-        <Body muted>Chargement du suivi proches…</Body>
-      </FantasyPanel>
+      <View testID="habit-tracker-proches-loading">
+        <FantasyPanel accent>
+          <Body muted>Chargement du suivi proches…</Body>
+        </FantasyPanel>
+      </View>
     );
   }
 

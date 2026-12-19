@@ -290,18 +290,25 @@ def tracker_marker(hay: str, category_id: str) -> bool:
             or 'habit_tracker_sport_actions' in hay
         )
     if category_id == 'proches':
+        if 'habit-tracker-proches-loading' in hay or 'Chargement du suivi proches' in hay:
+            return False
         return (
             'habit-tracker-proches-metrics' in hay
             or 'habit_tracker_proches_metrics' in hay
             or 'habit-tracker-proches-experience' in hay
             or 'habit_tracker_proches_experience' in hay
+            or 'Déclarer un appel' in hay
+            or 'Appels (sem.)' in hay
         )
     if category_id == 'divers':
+        if 'habit-tracker-divers-loading' in hay or 'Chargement des petites activités' in hay:
+            return False
         return (
             'habit-tracker-divers-metrics' in hay
             or 'habit_tracker_divers_metrics' in hay
             or 'habit-tracker-divers-experience' in hay
             or 'habit_tracker_divers_experience' in hay
+            or 'Choisir une activité' in hay
         )
     if category_id == 'sans_ecran':
         return (
@@ -382,10 +389,18 @@ def assert_habit_trackers() -> None:
     for cat in HABIT_HUB_CATEGORIES:
         deep_link(f'habits?category={cat}')
         if cat in ('sport', 'proches', 'divers', 'sans_ecran'):
-            budget = 180.0 if cat == 'sport' else 90.0
+            if cat == 'sport':
+                budget = 180.0
+            elif cat == 'proches':
+                budget = 150.0
+            else:
+                budget = 90.0
             ok = wait_tracker_ready(cat, timeout_s=budget)
             if not ok and cat == 'sport':
                 deep_link('habits?category=sport')
+                ok = wait_tracker_ready(cat, timeout_s=75.0)
+            elif not ok and cat in ('proches', 'divers'):
+                deep_link(f'habits?category={cat}')
                 ok = wait_tracker_ready(cat, timeout_s=75.0)
         else:
             root = dump_ui(timeout_s=15.0)

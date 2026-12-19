@@ -366,9 +366,11 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
 
   if (!dash) {
     return (
-      <FantasyPanel accent>
-        <Body muted>Chargement des petites activités…</Body>
-      </FantasyPanel>
+      <View testID="habit-tracker-divers-loading">
+        <FantasyPanel accent>
+          <Body muted>Chargement des petites activités…</Body>
+        </FantasyPanel>
+      </View>
     );
   }
 
