@@ -591,8 +591,8 @@ open_deep_link "habits"
 sleep 2
 run_uia wait-testid habit-hub-root 55 || fail "hub Habitudes — habit-hub-root absent"
 run_uia wait-any "Habitudes" "habit-hub-root" 30 || fail "écran Habitudes / hub"
-run_uia assert-habit-hub 55
-run_uia assert-habit-trackers
+run_uia_long assert-habit-hub 55
+run_uia_long assert-habit-trackers
 open_deep_link "habits"
 sleep 1
 run_uia wait-testid habit-hub-root 40 || fail "hub Habitudes avant capture"
