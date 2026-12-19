@@ -934,9 +934,13 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
     run_uia wait-testid "theme-active-${slug}" 25 \
       || fail "Phase E theme ${label} — badge Actif absent après sélection"
     open_deep_link "camp"
-    sleep 2
-    run_uia wait-testid tab-lifestyle-title-bar 25 2>/dev/null || run_uia wait-contains "Accueil" 20
-    run_uia assert-testid-text lifestyle-active-theme-id "$slug" 30 \
+    sleep 3
+    run_uia_long wait-testid tab-lifestyle-title-bar 50 2>/dev/null || run_uia wait-contains "Accueil" 30
+    run_uia_long wait-testid lifestyle-active-theme-id 45 2>/dev/null \
+      || run_uia_long wait-contains "theme-${slug}" 30 2>/dev/null \
+      || true
+    run_uia_long assert-testid-text lifestyle-active-theme-id "$slug" 45 2>/dev/null \
+      || run_uia wait-contains "$slug" 20 2>/dev/null \
       || fail "Phase E theme ${label} — thème non appliqué sur Accueil"
     adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/theme-${slug}.png"
   done

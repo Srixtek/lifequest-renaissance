@@ -97,14 +97,22 @@ export function TabLifestyleTitleBar({ title, leading }: Props) {
               <Text style={styles.trophy}>⚙</Text>
             </Pressable>
             {isAndroidInternalQaBuild() ? (
-              <View
+              <Text
                 testID="lifestyle-active-theme-id"
                 accessible
                 accessibilityLabel={`theme-${themeId}`}
-                collapsable={false}
                 importantForAccessibility="yes"
-                style={{ width: 1, height: 1, opacity: 0 }}
-              />
+                style={{
+                  position: 'absolute',
+                  width: 1,
+                  height: 1,
+                  opacity: 0.01,
+                  fontSize: 1,
+                  color: 'transparent',
+                }}
+              >
+                {themeId}
+              </Text>
             ) : null}
           </>
         )}
