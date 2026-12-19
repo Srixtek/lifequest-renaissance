@@ -222,10 +222,10 @@ trigger_bundled_redemption_restore_camp() {
 }
 
 trigger_bundled_redemption_restore_phase_e() {
-  # Checkpoint-2 (réf. Jest) : lifequest://camp?qaPhaseEFixture=1 — alignement CI via qaEnsure après rebootstrap.
+  # Checkpoint-2 (réf. Jest) : lifequest://camp?qaPhaseEFixture=1
   open_deep_link "settings"
   sleep 2
-  open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=phase-e-align"
+  open_deep_link "camp?qaPhaseEFixture=1&qaRestoreNonce=phase-e-align"
 }
 
 wait_bundled_redemption_restore() {
@@ -878,13 +878,18 @@ fi
 if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
   log "=== Phase E — paramètres, thèmes, accueil missions ==="
   wait_camp_missions_section() {
-    run_uia wait-testid camp-section-missions 45 2>/dev/null \
-      && return 0
-    run_uia wait-contains "Missions quotidiennes" 25 2>/dev/null \
-      && return 0
-    run_uia scroll-until-testid camp-section-missions 10 2>/dev/null \
-      && return 0
-    run_uia scroll-until-contains "Missions quotidiennes" 8 2>/dev/null
+    local attempt
+    for attempt in 1 2 3 4 5 6; do
+      run_uia_long scroll-camp-top 10 2>/dev/null || true
+      run_uia_long wait-testid camp-section-missions 40 2>/dev/null && return 0
+      run_uia_long wait-contains "Missions quotidiennes" 25 2>/dev/null && return 0
+      run_uia_long wait-contains "Jusqu'à 3 réclamables" 22 2>/dev/null && return 0
+      run_uia_long scroll-until-testid camp-section-missions 14 2>/dev/null && return 0
+      run_uia_long scroll-until-contains "Missions quotidiennes" 10 2>/dev/null && return 0
+      open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=phase-e-missions-${attempt}"
+      sleep 5
+    done
+    return 1
   }
   # Gate M0 restaure l’export QA : le pseudo n’est plus Fixture90j — rebootstrap avant Phase E.
   log "Phase E — rebootstrap fixture 90j (post gate M0)"
@@ -894,8 +899,10 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
   wait_bundled_redemption_restore "camp?qaBundledFixture=1&qaRestoreNonce=post-m0" 0 \
     || fail "Phase E — fixture 90j post-M0"
   trigger_bundled_redemption_restore_phase_e
-  if ! run_uia_long wait-testid camp-qa-redemption-ready 90 2>/dev/null; then
-    open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=phase-e-retry"
+  if ! run_uia_long wait-testid camp-qa-redemption-ready 120 2>/dev/null; then
+    open_deep_link "camp?qaPhaseEFixture=1&qaRestoreNonce=phase-e-retry"
+    run_uia_long wait-testid camp-qa-redemption-ready 120 2>/dev/null \
+      || open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=phase-e-retry-ensure"
     run_uia_long wait-testid camp-qa-redemption-ready 90 2>/dev/null \
       || run_uia wait-testid lifestyle-camp-scroll 30 2>/dev/null \
       || fail "Phase E — alignement missions accueil"

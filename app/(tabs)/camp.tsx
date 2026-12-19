@@ -247,6 +247,8 @@ export default function CampScreen() {
             throw new Error('Fixture 90j — bootstrap désactivé ou échec silencieux.');
           }
         }
+        const missionsLayout = await ensureRedemptionAccueilMissionsVisible(db, { force: true });
+        setHomeLayout(missionsLayout);
         await reloadCampOnFocus();
         await warmDailyQuestBlockForQa(db);
         setRedemptionQaReady(true);
@@ -259,7 +261,8 @@ export default function CampScreen() {
         console.error('[qaBundledFixture]', err);
         try {
           const db = await getDb();
-          await ensureRedemptionAccueilMissionsVisible(db);
+          const missionsLayout = await ensureRedemptionAccueilMissionsVisible(db, { force: true });
+          setHomeLayout(missionsLayout);
           await reloadCampOnFocus();
           await warmDailyQuestBlockForQa(db);
           setRedemptionQaReady(true);
@@ -279,7 +282,8 @@ export default function CampScreen() {
     ensureAccueilHandledNonce.current = nonceKey;
     try {
       const db = await getDb();
-      await ensureRedemptionAccueilMissionsVisible(db, { force: true });
+      const missionsLayout = await ensureRedemptionAccueilMissionsVisible(db, { force: true });
+      setHomeLayout(missionsLayout);
       await reloadCampOnFocus();
       await warmDailyQuestBlockForQa(db);
       setRedemptionQaReady(true);

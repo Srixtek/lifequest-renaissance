@@ -10,6 +10,7 @@ import {
   normalizeHomeLayout,
   saveHomeLayout,
   type HomeSectionId,
+  type LifestyleHomeLayout,
 } from '../domain/services/lifestyleHomeLayoutService';
 
 export const REDEMPTION_FIXTURE_PSEUDO = 'Fixture90j';
@@ -80,7 +81,7 @@ async function restoreBundledFixtureInner(db: Db): Promise<void> {
 export async function ensureRedemptionAccueilMissionsVisible(
   db: Db,
   opts?: { force?: boolean },
-): Promise<void> {
+): Promise<LifestyleHomeLayout> {
   const layout = await loadHomeLayout(db);
   const hidden = layout.hiddenSections.filter((id) => id !== 'missions');
   const sectionOrder: HomeSectionId[] = [
@@ -92,8 +93,9 @@ export async function ensureRedemptionAccueilMissionsVisible(
     !next.hiddenSections.includes('missions') &&
     next.sectionOrder.includes('missions') &&
     next.sectionOrder[0] === 'missions';
-  if (missionsOk && !opts?.force) return;
+  if (missionsOk && !opts?.force) return layout;
   await saveHomeLayout(db, next);
+  return next;
 }
 
 /**
@@ -119,7 +121,7 @@ export async function restoreBundledRedemptionFixtureForced(db: Db): Promise<boo
     if (profile?.pseudo !== REDEMPTION_FIXTURE_PSEUDO) {
       await restoreBundledFixtureInner(db);
     } else {
-      await ensureRedemptionAccueilMissionsVisible(db);
+      await ensureRedemptionAccueilMissionsVisible(db, { force: true });
     }
   });
   return true;
@@ -134,7 +136,7 @@ export async function restoreBundledRedemptionFixtureForPhaseE(db: Db): Promise<
     const profile = await profileRepo.getProfile(db);
     // Post M0 le pseudo est déjà Fixture90j : inutile de refaire un restore SQLite complet.
     if (profile?.pseudo === REDEMPTION_FIXTURE_PSEUDO) {
-      await ensureRedemptionAccueilMissionsVisible(db);
+      await ensureRedemptionAccueilMissionsVisible(db, { force: true });
       return;
     }
     await restoreBundledFixtureInner(db);
