@@ -28,7 +28,13 @@ export function LifestyleSettingsHub({ rows }: { rows: Row[] }) {
       borderBottomColor: semantic.border.subtle,
       gap: spacing.sm,
     },
-    title: { ...typography.body, color: colors.ink, fontWeight: '700', flex: 1 },
+    title: {
+      ...typography.body,
+      color: colors.ink,
+      fontWeight: '700',
+      flex: 1,
+      minWidth: 0,
+    },
     sub: { ...typography.caption, color: semantic.text.secondary, marginTop: 2 },
     chev: { color: semantic.text.secondary },
   }));
@@ -47,8 +53,14 @@ export function LifestyleSettingsHub({ rows }: { rows: Row[] }) {
           style={mp.row}
         >
           <View style={{ flex: 1 }}>
-            <Text style={mp.title}>{r.title}</Text>
-            {r.subtitle ? <Text style={mp.sub}>{r.subtitle}</Text> : null}
+            <Text style={mp.title} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.9}>
+              {r.title}
+            </Text>
+            {r.subtitle ? (
+              <Text style={mp.sub} numberOfLines={2}>
+                {r.subtitle}
+              </Text>
+            ) : null}
           </View>
           <ChevronRight size={20} color={mp.chev.color} />
         </Pressable>

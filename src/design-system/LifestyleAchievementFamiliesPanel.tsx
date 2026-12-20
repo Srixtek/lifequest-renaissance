@@ -207,17 +207,17 @@ export function LifestyleAchievementFamiliesPanel() {
         Collection évolutive par familles. Débloque un palier, puis récupère l’étoile une seule fois.
       </Body>
       <View style={styles.summaryRow}>
-        <View style={{ width: '32%' }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
           <MasterpieceMetricTile label="Paliers" value={`${stats.claimed} / ${stats.total}`} hint="Récupérés" />
         </View>
-        <View style={{ width: '32%' }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
           <MasterpieceMetricTile
             label="À récupérer"
             value={String(stats.claimable)}
             accent={stats.claimable > 0}
           />
         </View>
-        <View style={{ width: '32%' }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
           <MasterpieceMetricTile label="En cours" value={String(stats.inProgress)} />
         </View>
       </View>
@@ -257,7 +257,9 @@ export function LifestyleAchievementFamiliesPanel() {
               onPress={() => setExpanded((e) => ({ ...e, [fam.familyId]: !isOpen }))}
               style={styles.familyHead}
             >
-              <Text style={styles.familyTitle}>{fam.label}</Text>
+              <Text style={styles.familyTitle} numberOfLines={2}>
+                {fam.label}
+              </Text>
               <Text style={styles.expandHint}>{isOpen ? '▾' : '▸'} {visibleTiers.length} palier(s)</Text>
             </Pressable>
             {isOpen ? visibleTiers.map((t) => renderTier(t, fam.label)) : null}

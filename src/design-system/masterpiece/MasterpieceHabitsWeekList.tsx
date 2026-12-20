@@ -15,9 +15,11 @@ import { useMasterpieceDaVariant } from './da/MasterpieceDaContext';
 type Props = {
   overview: HabitsWeekOverview;
   onSelect: (categoryId: HabitCategoryId) => void;
+  /** Titre écran déjà dans TabWalletTitleBar (pilote nocturne). */
+  showScreenTitle?: boolean;
 };
 
-export function MasterpieceHabitsWeekList({ overview, onSelect }: Props) {
+export function MasterpieceHabitsWeekList({ overview, onSelect, showScreenTitle = false }: Props) {
   const semantic = useMasterpieceSemanticTokens();
   const daVariant = useMasterpieceDaVariant();
   const radius = masterpieceElevationForDa(daVariant).cardRadius;
@@ -28,8 +30,8 @@ export function MasterpieceHabitsWeekList({ overview, onSelect }: Props) {
       color: semantic.text.primary,
       marginBottom: spacing.sm,
     },
-    kpiRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
-    kpi: { flex: 1 },
+    kpiRow: { flexDirection: 'row', gap: 8, marginBottom: spacing.md, alignItems: 'stretch' },
+    kpi: { flex: 1, minWidth: 0 },
     section: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -68,9 +70,11 @@ export function MasterpieceHabitsWeekList({ overview, onSelect }: Props) {
 
   return (
     <View testID="habits-week-list-root">
-      <Text style={styles.h1} accessibilityRole="header">
-        Habitudes
-      </Text>
+      {showScreenTitle ? (
+        <Text style={styles.h1} accessibilityRole="header">
+          Habitudes
+        </Text>
+      ) : null}
       <View style={styles.kpiRow}>
         <View style={styles.kpi}>
           <MasterpieceMetricTile
@@ -118,18 +122,23 @@ export function MasterpieceHabitsWeekList({ overview, onSelect }: Props) {
                 pressed && { opacity: 0.92 },
               ]}
             >
-              <View style={[styles.icon, { backgroundColor: mixToward(cat.color, '#ffffff', 0.11) }]}>
+              <View
+                style={[
+                  styles.icon,
+                  { backgroundColor: mixToward(cat.color, '#0a1518', 0.72), borderWidth: 1, borderColor: mixToward(cat.color, '#ffffff', 0.22) },
+                ]}
+              >
                 <HabitCategoryIcon categoryId={row.categoryId} size={20} color={cat.color} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[styles.title, { color: cat.color }]} numberOfLines={1}>
+                <Text style={[styles.title, { color: semantic.text.primary }]} numberOfLines={1}>
                   {cat.label}
                 </Text>
-                <Text style={styles.sub} numberOfLines={2}>
+                <Text style={styles.sub} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
                   {row.summaryLine}
                 </Text>
               </View>
-              <HabitWeekSparkline values={row.sparkValues} color={cat.color} />
+              <HabitWeekSparkline values={row.sparkValues} color={cat.color} width={72} height={28} />
               <ChevronRight size={15} color={semantic.text.secondary} />
             </Pressable>
           );

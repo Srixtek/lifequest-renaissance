@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
 import type { HabitCategoryId } from '../../domain/models/types';
 import type { DailyQuestCard } from '../../domain/services/dailyQuestService';
 import { dailyActionLabel, resolveDailyOpenRoute } from '../../domain/services/dailyQuestNavigation';
@@ -88,6 +88,8 @@ export function MasterpieceMissionCompactRow({
   onOpen,
 }: CompactRowProps) {
   const semantic = useMasterpieceSemanticTokens();
+  const { width } = useWindowDimensions();
+  const stackActions = width < 380;
   const t = card.template;
   if (!t?.title?.trim()) return null;
 
@@ -112,8 +114,8 @@ export function MasterpieceMissionCompactRow({
 
   const styles = useThemedStyles(() => ({
     row: {
-      flexDirection: 'row' as const,
-      alignItems: 'center' as const,
+      flexDirection: (stackActions ? 'column' : 'row') as 'row' | 'column',
+      alignItems: stackActions ? ('stretch' as const) : ('center' as const),
       gap: 10,
       paddingHorizontal: 12,
       paddingVertical: 12,
@@ -130,10 +132,18 @@ export function MasterpieceMissionCompactRow({
       justifyContent: 'center' as const,
       backgroundColor: mixToward(categoryColor, '#ffffff', 0.11),
     },
-    main: { flex: 1, minWidth: 0 },
+    main: { flex: 1, minWidth: 0, width: stackActions ? '100%' : undefined },
     title: { fontSize: 14, fontWeight: '700' as const, color: semantic.text.primary },
     sub: { ...typography.caption, fontSize: 12, color: semantic.text.secondary, marginTop: 3 },
-    actions: { flexDirection: 'row' as const, flexShrink: 0, gap: 6, alignItems: 'center' as const },
+    actions: {
+      flexDirection: 'row' as const,
+      flexShrink: 0,
+      flexWrap: 'wrap' as const,
+      gap: 6,
+      alignItems: 'center' as const,
+      justifyContent: stackActions ? ('flex-end' as const) : ('flex-start' as const),
+      width: stackActions ? '100%' : undefined,
+    },
   }));
 
   const action = (() => {
@@ -175,16 +185,18 @@ export function MasterpieceMissionCompactRow({
 
   return (
     <View style={styles.row}>
-      <View style={styles.icon}>
-        <HabitCategoryIcon categoryId={categoryId} size={20} color={categoryColor} />
-      </View>
-      <View style={styles.main}>
-        <Text style={styles.title} numberOfLines={2} testID={`daily-mission-title-${card.offerId}`}>
-          {t.title}
-        </Text>
-        <Text style={styles.sub} numberOfLines={2}>
-          {subline}
-        </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+        <View style={styles.icon}>
+          <HabitCategoryIcon categoryId={categoryId} size={20} color={categoryColor} />
+        </View>
+        <View style={styles.main}>
+          <Text style={styles.title} numberOfLines={2} testID={`daily-mission-title-${card.offerId}`}>
+            {t.title}
+          </Text>
+          <Text style={styles.sub} numberOfLines={2}>
+            {subline}
+          </Text>
+        </View>
       </View>
       <View style={styles.actions}>{action}</View>
     </View>

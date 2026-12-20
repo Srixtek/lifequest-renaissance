@@ -26,7 +26,7 @@ export function HautesTerresHomeHero({ dateLabel, pseudo, routineSummary }: Prop
   const semantic = useMasterpieceSemanticTokens();
   const { width } = useWindowDimensions();
   const compact = width <= 365;
-  const heroHeight = compact ? 155 : 170;
+  const heroHeight = compact ? 162 : 178;
   const hour = new Date().getHours();
   const greeting = greetingForHour(hour);
   const routinePct =
@@ -37,7 +37,7 @@ export function HautesTerresHomeHero({ dateLabel, pseudo, routineSummary }: Prop
   const styles = useThemedStyles(() => ({
     shell: {
       marginHorizontal: -hautesTerresRhythm.screenPaddingH,
-      marginBottom: hautesTerresRhythm.sectionGap,
+      marginBottom: hautesTerresRhythm.sectionGap - 6,
       minHeight: heroHeight,
       paddingHorizontal: compact ? 16 : 18,
       paddingTop: 22,

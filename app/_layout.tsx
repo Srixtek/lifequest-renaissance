@@ -68,6 +68,10 @@ function RootStack() {
         }}
       />
       <Stack.Screen
+        name="tools/hautes-terres-capture"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
         name="journal/index"
         options={{
           headerShown: true,
@@ -137,7 +141,9 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (!ready) return;
-    const qaHarness = segments[0] === 'tools' && segments.includes('visual-preview');
+    const qaHarness =
+      segments[0] === 'tools' &&
+      (segments.includes('visual-preview') || segments.includes('hautes-terres-capture'));
     if (qaHarness) return;
     const inOnboarding = segments[0] === 'onboarding';
     if (!profile?.onboardingDone && !inOnboarding) {
@@ -150,7 +156,8 @@ export default function RootLayout() {
     }
   }, [ready, profile, segments, router, qaOnboardingGateRestore]);
 
-  const visualQaCaptureBuild = process.env.EXPO_PUBLIC_VISUAL_QA === '1';
+  const visualQaCaptureBuild =
+    process.env.EXPO_PUBLIC_VISUAL_QA === '1' || process.env.EXPO_PUBLIC_HAUTES_TERRES_CAPTURE === '1';
   if (!ready && !visualQaCaptureBuild) {
     return (
       <SafeAreaProvider>

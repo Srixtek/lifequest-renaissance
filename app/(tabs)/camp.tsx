@@ -445,7 +445,10 @@ export default function CampScreen() {
         if (!showChronoSummaries) return null;
         return (
           <View style={styles.compactBlock}>
-            {(!LIFESTYLE_PRODUCT || chronoSectionVisible) ? homeSectionTitle(HOME_SECTION_LABELS.chronos, Timer) : null}
+            {(!LIFESTYLE_PRODUCT || chronoSectionVisible) &&
+            masterpieceDaVariantFor('camp') !== 'nocturne'
+              ? homeSectionTitle(HOME_SECTION_LABELS.chronos, Timer)
+              : null}
             <CampChronoSummaries
               showSectionTitle={!LIFESTYLE_PRODUCT}
               onHasVisibleContent={LIFESTYLE_PRODUCT ? setChronoSectionVisible : undefined}
@@ -504,7 +507,9 @@ export default function CampScreen() {
             testID="camp-section-missions"
             accessibilityLabel={HOME_SECTION_LABELS.missions}
           >
-            {homeSectionTitle(HOME_SECTION_LABELS.missions, Target)}
+            {masterpieceDaVariantFor('camp') !== 'nocturne'
+              ? homeSectionTitle(HOME_SECTION_LABELS.missions, Target)
+              : null}
             {masterpieceDaVariantFor('camp') === 'nocturne' ? (
               <DailyQuestsBlock variant="compact" onOpenActivity={openDailyFromCamp} />
             ) : (

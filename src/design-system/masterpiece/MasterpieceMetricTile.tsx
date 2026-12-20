@@ -15,6 +15,8 @@ type Props = {
   leading?: ReactNode;
   onPress?: () => void;
   testID?: string;
+  /** Répartition égale en rangée (pilotes nocturne, petits viewports). */
+  distribute?: boolean;
 };
 
 export function MasterpieceMetricTile({
@@ -27,31 +29,38 @@ export function MasterpieceMetricTile({
   leading,
   onPress,
   testID,
+  distribute = true,
 }: Props) {
   const semantic = useMasterpieceSemanticTokens();
   const gradId = `metricGrad-${label.replace(/\s/g, '-')}`;
   const styles = useThemedStyles(() => ({
     wrap: {
-      flexGrow: 1,
-      flexBasis: '31%',
-      flexShrink: 1,
-      minWidth: 96,
-      maxWidth: '34%',
+      ...(distribute
+        ? { flex: 1, flexBasis: 0, minWidth: 0, flexShrink: 1 }
+        : { flexGrow: 1, flexBasis: '31%', flexShrink: 1, minWidth: 72 }),
       borderRadius: masterpieceElevation.cardRadius,
       overflow: 'hidden',
       borderWidth: masterpieceElevation.surfaceBorderWidth,
       borderColor: borderColor ?? semantic.border.strong,
-      minHeight: 72,
+      minHeight: 68,
       justifyContent: 'flex-end',
-      padding: spacing.sm,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xs + 2,
     },
     labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    label: { ...typography.caption, color: semantic.text.secondary, flex: 1 },
+    label: {
+      ...typography.caption,
+      fontSize: 11,
+      color: semantic.text.secondary,
+      flex: 1,
+      minWidth: 0,
+    },
     value: {
       ...typography.subtitle,
+      fontSize: 17,
       color: accent ? semantic.accent.rewardBright : semantic.text.primary,
       fontWeight: '800',
-      marginTop: 4,
+      marginTop: 2,
     },
     hint: { ...typography.caption, fontSize: 10, color: semantic.text.secondary, marginTop: 2 },
   }));
@@ -69,13 +78,23 @@ export function MasterpieceMetricTile({
       </Svg>
       <View style={styles.labelRow}>
         {leading}
-        <Text style={styles.label} numberOfLines={1}>
+        <Text style={styles.label} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
           {label}
         </Text>
       </View>
-      <Text style={styles.value}>{value}</Text>
-      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
-      {secondaryHint ? <Text style={styles.hint}>{secondaryHint}</Text> : null}
+      <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+        {value}
+      </Text>
+      {hint ? (
+        <Text style={styles.hint} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
+          {hint}
+        </Text>
+      ) : null}
+      {secondaryHint ? (
+        <Text style={styles.hint} numberOfLines={2}>
+          {secondaryHint}
+        </Text>
+      ) : null}
     </>
   );
 

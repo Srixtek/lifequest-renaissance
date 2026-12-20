@@ -22,15 +22,17 @@ describeIf('LIFESTYLE 05 redemption checkpoint 2 — rendu ciblé', () => {
       'utf8',
     );
     expect(cal).toMatch(/ScrollView/);
-    expect(cal).toMatch(/width: 46/);
+    expect(cal).toMatch(/useWindowDimensions/);
+    expect(cal).toMatch(/cellWidth/);
   });
 
-  test('succès KPI — tuiles en grille 32%', () => {
+  test('succès KPI — tuiles flex égales sans ellipsis largeur fixe', () => {
     const panel = fs.readFileSync(
       path.join(__dirname, '../design-system/LifestyleAchievementFamiliesPanel.tsx'),
       'utf8',
     );
-    expect(panel).toMatch(/width: '32%'/);
+    expect(panel).toMatch(/flex: 1,\s*minWidth: 0/);
+    expect(panel).toMatch(/numberOfLines=\{2\}/);
   });
 
   test('missions accueil — reload thème + filtre titres', () => {

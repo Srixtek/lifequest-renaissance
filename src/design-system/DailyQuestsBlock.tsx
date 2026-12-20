@@ -412,7 +412,7 @@ export function DailyQuestsBlock({
 
   return (
     <View style={styles.block} testID="daily-missions-block">
-      <Text style={styles.heading}>Missions du jour</Text>
+      {!compact ? <Text style={styles.heading}>Missions du jour</Text> : null}
       {compact ? (
         <Text style={styles.caption}>
           <Text style={{ color: styles.caption.color, fontWeight: '600' }}>

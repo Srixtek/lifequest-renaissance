@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { spacing, typography, useThemedStyles } from './theme';
 import { Body, Button } from './ui';
@@ -131,6 +131,8 @@ type Props = {
 };
 
 export function CampChronoSummaries({ showSectionTitle = false, onHasVisibleContent }: Props) {
+  const { width } = useWindowDimensions();
+  const chronoSingleCol = width < 360;
   const styles = useThemedStyles((colors) => ({
     block: { marginTop: spacing.sm, marginBottom: spacing.xs },
     nocturnePair: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'stretch' },
@@ -520,7 +522,9 @@ export function CampChronoSummaries({ showSectionTitle = false, onHasVisibleCont
               enteringDelayMs={index * 40}
               cardStyle={
                 LIFESTYLE_PRODUCT
-                  ? { width: '48%', flexGrow: 1, minWidth: 158, marginBottom: 10 }
+                  ? chronoSingleCol
+                    ? { width: '100%', marginBottom: 10 }
+                    : { width: '48%', flexGrow: 1, minWidth: 148, maxWidth: '49%', marginBottom: 10 }
                   : undefined
               }
               onStart={() => void handleStart(r)}

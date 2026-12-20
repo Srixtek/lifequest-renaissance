@@ -19,21 +19,15 @@ export function MasterpieceBilanHautesTerresSynth({ synth, periodDaysLabel }: Pr
   const daVariant = useMasterpieceDaVariant();
   const radius = masterpieceElevationForDa(daVariant).cardRadius;
   const styles = useThemedStyles(() => ({
-    h1: {
-      fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' }),
-      fontSize: 22,
-      color: semantic.text.primary,
-      marginBottom: spacing.sm,
-    },
-    kpiRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
-    kpi: { flex: 1 },
+    kpiRow: { flexDirection: 'row', gap: 8, marginBottom: spacing.sm, alignItems: 'stretch' },
+    kpi: { flex: 1, minWidth: 0 },
     card: {
       borderRadius: radius,
       borderWidth: 1,
       borderColor: semantic.border.subtle,
       backgroundColor: semantic.surface.card,
-      padding: spacing.md,
-      marginBottom: spacing.md,
+      padding: spacing.sm + 2,
+      marginBottom: spacing.sm,
     },
     cardTitle: { ...typography.subtitle, color: semantic.text.primary, marginBottom: 4 },
     cardSub: { ...typography.caption, color: semantic.text.secondary, marginBottom: spacing.sm },
@@ -60,7 +54,6 @@ export function MasterpieceBilanHautesTerresSynth({ synth, periodDaysLabel }: Pr
 
   return (
     <View testID="bilan-hautes-terres-synth">
-      <Text style={styles.h1}>Bilan</Text>
       <View style={styles.kpiRow}>
         <View style={styles.kpi}>
           <MasterpieceMetricTile
@@ -80,18 +73,21 @@ export function MasterpieceBilanHautesTerresSynth({ synth, periodDaysLabel }: Pr
           />
         </View>
       </View>
-      <Text style={styles.mute}>
-        Sur les {periodDaysLabel}, {synth.prevActiveDays} jours actifs sur la période précédente.
+      <Text style={styles.mute} numberOfLines={2}>
+        Période {periodDaysLabel} · {synth.prevActiveDays} j actifs période préc.
       </Text>
-      <View style={[styles.card, { marginTop: spacing.md }]}>
-        <Text style={styles.cardTitle}>Habitudes actives par jour</Text>
-        <Text style={styles.cardSub}>Nombre de catégories renseignées (trackers + journal)</Text>
+      <View style={[styles.card, { marginTop: spacing.sm }]}>
+        <Text style={styles.cardTitle}>Catégories actives / jour</Text>
+        <Text style={styles.cardSub} numberOfLines={2}>
+          Moyenne sur la période (trackers + journal)
+        </Text>
         <View testID="bilan-hautes-terres-histogram">
           <MasterpieceBarChart points={chartPoints} accent={semantic.accent.reward} />
         </View>
       </View>
-      <Text style={[styles.cardTitle, { marginTop: spacing.sm }]}>Régularité</Text>
-      <View style={styles.card}>
+      <View style={[styles.card, { marginTop: spacing.sm }]}>
+        <Text style={styles.cardTitle}>Régularité 7 habitudes</Text>
+        <Text style={styles.cardSub}>Jours renseignés sur la période</Text>
         {synth.regularity.map((line, index) => (
           <View
             key={line.categoryId}
@@ -99,7 +95,14 @@ export function MasterpieceBilanHautesTerresSynth({ synth, periodDaysLabel }: Pr
           >
             <HabitCategoryIcon categoryId={line.categoryId} size={20} color={line.color} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ fontWeight: '700', color: semantic.text.primary }}>{line.label}</Text>
+              <Text
+                style={{ fontWeight: '700', color: semantic.text.primary }}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
+              >
+                {line.label}
+              </Text>
               <MasterpieceProgressStrip
                 progress={line.periodDays > 0 ? line.days / line.periodDays : 0}
                 color={line.color}

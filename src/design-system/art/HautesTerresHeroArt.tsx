@@ -44,14 +44,14 @@ export function HautesTerresHeroArt({ height = 170 }: { height?: number }) {
             <Stop offset="1" stopColor="#09181e" />
           </LinearGradient>
           <LinearGradient id="ht-vignette-r" x1="1" y1="0" x2="0" y2="0">
-            <Stop offset="0" stopColor="#09181e" stopOpacity="0.98" />
-            <Stop offset="0.4" stopColor="#09181e" stopOpacity="0.75" />
+            <Stop offset="0" stopColor="#09181e" stopOpacity="0.72" />
+            <Stop offset="0.45" stopColor="#09181e" stopOpacity="0.35" />
             <Stop offset="1" stopColor="#09181e" stopOpacity="0" />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="360" height="170" fill="url(#ht-sky)" />
-        <Circle cx="270" cy="58" r="78" fill="url(#ht-moon-glow)" />
-        <Circle cx="270" cy="58" r="27" fill="#ffe2ad" />
+        <Circle cx="248" cy="52" r="78" fill="url(#ht-moon-glow)" />
+        <Circle cx="248" cy="52" r="27" fill="#ffe2ad" />
         {STARS.map(([x, y, w], i) => (
           <Rect key={i} x={x} y={y} width={w} height={1} fill="#ffffffcc" />
         ))}
