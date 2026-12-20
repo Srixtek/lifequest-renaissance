@@ -39,8 +39,12 @@ import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import { masterpieceDaVariantFor } from '@/src/config/masterpieceVisualMode';
 import { MasterpieceDaProvider } from '@/src/design-system/masterpiece/da/MasterpieceDaContext';
-import { nocturneCanvasColor } from '@/src/design-system/masterpiece/nocturne/nocturneSurfaces';
-import { useMasterpieceSemanticTokens } from '@/src/design-system/masterpiece/semanticTokens';
+import { hautesTerresPilotCanvas } from '@/src/design-system/masterpiece/nocturne/nocturneSurfaces';
+import {
+  buildMasterpieceSemanticTokens,
+  useMasterpieceSemanticTokens,
+} from '@/src/design-system/masterpiece/semanticTokens';
+import { useThemeStore } from '@/src/state/themeStore';
 import { MasterpieceHabitsHub } from '@/src/design-system/masterpiece/MasterpieceHabitsHub';
 import { MasterpieceCard } from '@/src/design-system/masterpiece/MasterpieceCard';
 import { MasterpieceListRowContent } from '@/src/design-system/masterpiece/MasterpieceListRow';
@@ -91,11 +95,13 @@ type GoalsTabScreenProps = {
 
 export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) {
   const semantic = useMasterpieceSemanticTokens();
+  const themeId = useThemeStore((s) => s.themeId);
+  const pilotCanvasSemantic = useMemo(() => buildMasterpieceSemanticTokens(themeId), [themeId]);
   const daVariant =
     LIFESTYLE_PRODUCT && fixedMode === 'habitudes' ? masterpieceDaVariantFor('habits') : 'atelier';
   const nocturneBg =
     daVariant === 'nocturne'
-      ? { backgroundColor: nocturneCanvasColor(semantic.surface.canvas) }
+      ? { backgroundColor: hautesTerresPilotCanvas(pilotCanvasSemantic) }
       : undefined;
   const styles = useThemedStyles((colors) => ({
   screenTitle: { ...typography.subtitle, color: colors.ink },

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { spacing, useThemedStyles } from '../theme';
-import { masterpieceElevation } from './tokens';
+import { masterpieceElevation, masterpieceElevationForDa } from './tokens';
 import { useMasterpieceSemanticTokens } from './semanticTokens';
 import { useMasterpieceDaVariant } from './da/MasterpieceDaContext';
 import { nocturneCardElevation } from './nocturne/nocturneSurfaces';
@@ -21,10 +21,11 @@ export function MasterpieceCard({ children, style, enteringDelayMs = 0, accentBo
   const semantic = useMasterpieceSemanticTokens();
   const daVariant = useMasterpieceDaVariant();
   const nocturne = daVariant === 'nocturne';
+  const elevation = masterpieceElevationForDa(daVariant);
   const styles = useThemedStyles(() => ({
     card: {
       padding: spacing.md,
-      borderRadius: masterpieceElevation.cardRadius,
+      borderRadius: elevation.cardRadius,
       marginBottom: spacing.sm,
       ...(nocturne
         ? nocturneCardElevation(semantic)

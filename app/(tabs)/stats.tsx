@@ -21,7 +21,9 @@ import { useAppStore } from '@/src/state/appStore';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import { masterpieceDaVariantFor } from '@/src/config/masterpieceVisualMode';
 import { MasterpieceDaProvider } from '@/src/design-system/masterpiece/da/MasterpieceDaContext';
-import { nocturneCanvasColor } from '@/src/design-system/masterpiece/nocturne/nocturneSurfaces';
+import { hautesTerresPilotCanvas } from '@/src/design-system/masterpiece/nocturne/nocturneSurfaces';
+import { buildMasterpieceSemanticTokens } from '@/src/design-system/masterpiece/semanticTokens';
+import { useThemeStore } from '@/src/state/themeStore';
 import { SecondaryLink } from '@/src/design-system/ui';
 import { MasterpieceFilterChip } from '@/src/design-system/masterpiece/MasterpieceFilterChip';
 import { MasterpieceMetricTile } from '@/src/design-system/masterpiece/MasterpieceMetricTile';
@@ -84,10 +86,12 @@ type BilanViewTab = 'overview' | 'calendar' | 'category';
 export default function StatsScreen() {
   const router = useRouter();
   const semantic = useMasterpieceSemanticTokens();
+  const themeId = useThemeStore((s) => s.themeId);
+  const pilotCanvasSemantic = useMemo(() => buildMasterpieceSemanticTokens(themeId), [themeId]);
   const daVariant = LIFESTYLE_PRODUCT ? masterpieceDaVariantFor('bilan') : 'atelier';
   const nocturneBg =
     daVariant === 'nocturne'
-      ? { backgroundColor: nocturneCanvasColor(semantic.surface.canvas) }
+      ? { backgroundColor: hautesTerresPilotCanvas(pilotCanvasSemantic) }
       : undefined;
   const styles = useThemedStyles((colors) => ({
     kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },

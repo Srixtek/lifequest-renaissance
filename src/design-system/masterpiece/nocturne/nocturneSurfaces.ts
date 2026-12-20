@@ -1,4 +1,10 @@
 import type { MasterpieceSemanticTokens } from '../semanticTokens';
+import { applyHautesTerresNocturneSemantic } from './hautesTerresSemantic';
+
+/** Fond écran pilote nocturne (blend DA Hautes Terres). */
+export function hautesTerresPilotCanvas(semantic: MasterpieceSemanticTokens): string {
+  return applyHautesTerresNocturneSemantic(semantic).surface.canvas;
+}
 
 /** Assombrit légèrement le canvas pour l’effet « cabinet nocturne ». */
 export function nocturneCanvasColor(hex: string): string {
@@ -13,10 +19,11 @@ export function nocturneCanvasColor(hex: string): string {
 }
 
 export function nocturneCardElevation(semantic: MasterpieceSemanticTokens) {
+  const blended = applyHautesTerresNocturneSemantic(semantic);
   return {
-    backgroundColor: semantic.surface.card,
+    backgroundColor: blended.surface.card,
     borderWidth: 1,
-    borderColor: semantic.border.subtle,
+    borderColor: blended.border.subtle,
     borderLeftWidth: 1,
     shadowColor: '#000000',
     shadowOpacity: 0.22,

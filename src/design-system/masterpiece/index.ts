@@ -5,7 +5,14 @@ export { MasterpieceMetricTile } from './MasterpieceMetricTile';
 export { MasterpieceHabitsHub } from './MasterpieceHabitsHub';
 export { MasterpieceTrackerShell } from './MasterpieceTrackerShell';
 export { MasterpiecePointsSparkline } from './MasterpiecePointsSparkline';
-export { masterpieceRhythm, masterpieceElevation, MASTERPIECE_THEME_IDS } from './tokens';
+export {
+  masterpieceRhythm,
+  masterpieceElevation,
+  hautesTerresRhythm,
+  masterpieceRhythmForDa,
+  masterpieceElevationForDa,
+  MASTERPIECE_THEME_IDS,
+} from './tokens';
 export {
   buildMasterpieceSemanticTokens,
   useMasterpieceSemanticTokens,
