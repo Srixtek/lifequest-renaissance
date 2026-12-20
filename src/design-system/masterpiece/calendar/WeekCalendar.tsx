@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { addDays } from '@/src/domain/rules/dates';
 import { weekBoundsMondaySunday } from '@/src/domain/rules/weeklyTracking';
 import { spacing, typography, useThemedStyles } from '../../theme';
@@ -68,17 +68,17 @@ export function MasterpieceWeekCalendar({
   const semantic = useMasterpieceSemanticTokens();
   const days = buildWeekDays(weekAnchor, today, selectedDate, activityByDate);
   const styles = useThemedStyles(() => ({
-    row: { flexDirection: 'row', justifyContent: 'space-between', gap: 3, marginVertical: spacing.sm },
+    row: { flexDirection: 'row', gap: 4, marginVertical: spacing.sm, paddingHorizontal: 1 },
     cell: {
-      flex: 1,
-      minWidth: 0,
+      width: 46,
+      flexShrink: 0,
       alignItems: 'center',
       paddingVertical: spacing.xs,
       paddingHorizontal: 2,
       borderRadius: 10,
       borderWidth: 1,
       borderColor: semantic.border.subtle,
-      minHeight: 58,
+      minHeight: 56,
       backgroundColor: semantic.surface.card,
     },
     cellSelected: { borderColor: semantic.accent.interactive, backgroundColor: semantic.surface.inset },
@@ -95,7 +95,13 @@ export function MasterpieceWeekCalendar({
   }));
 
   return (
-    <View style={styles.row} accessibilityRole="tablist" testID={testID}>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      accessibilityRole="tablist"
+      testID={testID}
+      contentContainerStyle={styles.row}
+    >
       {days.map((d) => {
         const dotW = d.activityLevel === 0 ? 0 : 6 + d.activityLevel * 2;
         return (
@@ -115,6 +121,6 @@ export function MasterpieceWeekCalendar({
           </Pressable>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }

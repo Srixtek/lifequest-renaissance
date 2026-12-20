@@ -41,7 +41,8 @@ export function LifestyleAchievementFamiliesPanel() {
     summaryRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: spacing.sm,
+      gap: spacing.xs,
+      justifyContent: 'space-between',
       marginTop: spacing.sm,
       marginBottom: spacing.md,
     },
@@ -206,9 +207,19 @@ export function LifestyleAchievementFamiliesPanel() {
         Collection évolutive par familles. Débloque un palier, puis récupère l’étoile une seule fois.
       </Body>
       <View style={styles.summaryRow}>
-        <MasterpieceMetricTile label="Paliers" value={`${stats.claimed} / ${stats.total}`} hint="Récupérés" />
-        <MasterpieceMetricTile label="À récupérer" value={String(stats.claimable)} accent={stats.claimable > 0} />
-        <MasterpieceMetricTile label="En cours" value={String(stats.inProgress)} />
+        <View style={{ width: '32%' }}>
+          <MasterpieceMetricTile label="Paliers" value={`${stats.claimed} / ${stats.total}`} hint="Récupérés" />
+        </View>
+        <View style={{ width: '32%' }}>
+          <MasterpieceMetricTile
+            label="À récupérer"
+            value={String(stats.claimable)}
+            accent={stats.claimable > 0}
+          />
+        </View>
+        <View style={{ width: '32%' }}>
+          <MasterpieceMetricTile label="En cours" value={String(stats.inProgress)} />
+        </View>
       </View>
       <View style={styles.filterRow}>
         {filters.map((f) => (

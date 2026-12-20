@@ -33,8 +33,10 @@ export function MasterpieceMetricTile({
   const styles = useThemedStyles(() => ({
     wrap: {
       flexGrow: 1,
-      flexBasis: '30%',
+      flexBasis: '31%',
+      flexShrink: 1,
       minWidth: 96,
+      maxWidth: '34%',
       borderRadius: masterpieceElevation.cardRadius,
       overflow: 'hidden',
       borderWidth: masterpieceElevation.surfaceBorderWidth,

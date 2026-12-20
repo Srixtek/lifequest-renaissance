@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { Body } from './ui';
-import { spacing, typography, useThemedStyles } from './theme';
+import { spacing, typography, useColors, useThemedStyles } from './theme';
 import { useAppStore } from '../state/appStore';
 import { useMasterpieceThemedStyles } from './masterpiece/semanticTokens';
 
@@ -18,6 +18,7 @@ type Row = {
 export function LifestyleSettingsHub({ rows }: { rows: Row[] }) {
   const router = useRouter();
   const profile = useAppStore((s) => s.profile);
+  const colors = useColors();
   const mp = useMasterpieceThemedStyles((_c, semantic) => ({
     row: {
       flexDirection: 'row',
@@ -27,7 +28,7 @@ export function LifestyleSettingsHub({ rows }: { rows: Row[] }) {
       borderBottomColor: semantic.border.subtle,
       gap: spacing.sm,
     },
-    title: { ...typography.body, color: semantic.text.primary, fontWeight: '700', flex: 1 },
+    title: { ...typography.body, color: colors.ink, fontWeight: '700', flex: 1 },
     sub: { ...typography.caption, color: semantic.text.secondary, marginTop: 2 },
     chev: { color: semantic.text.secondary },
   }));

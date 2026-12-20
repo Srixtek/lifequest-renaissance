@@ -27,6 +27,7 @@ import {
 } from './masterpiece/MasterpieceMissionCardShell';
 import { useMasterpieceSemanticTokens } from './masterpiece/semanticTokens';
 import { MasterpieceProgressStrip } from './masterpiece/atelier/MasterpieceProgressStrip';
+import { useThemeStore } from '../state/themeStore';
 
 export type { DailyCategoryTarget, DailyOpenRoute } from '../domain/services/dailyQuestNavigation';
 export { resolveDailyOpenRoute } from '../domain/services/dailyQuestNavigation';
@@ -75,6 +76,9 @@ function MissionCard({
   const semantic = useMasterpieceSemanticTokens();
   const styles = LIFESTYLE_PRODUCT ? mpStyles : legacyStyles;
   const t = card.template;
+  if (!t?.title?.trim()) {
+    return null;
+  }
   const badge = badgeTone(palette)[card.state];
   const badgeColor = LIFESTYLE_PRODUCT
     ? ({
@@ -90,7 +94,7 @@ function MissionCard({
   const body = (
     <>
       <View style={styles.cardHead}>
-        <Text style={styles.cardTitle} numberOfLines={2}>
+        <Text style={styles.cardTitle} numberOfLines={2} testID={`daily-mission-title-${card.offerId}`}>
           {t.title}
         </Text>
         <View style={[styles.badge, { borderColor: badgeColor }]}>
@@ -183,20 +187,27 @@ function useCardStyles() {
 }
 
 function useBlockStyles() {
-  return useThemedStyles((colors) => ({
-    block: { marginTop: spacing.sm },
-    heading: { ...typography.subtitle, color: colors.ink },
-    caption: { ...typography.caption, color: colors.muted, marginTop: 2, marginBottom: spacing.xs },
-    loading: { ...typography.caption, color: colors.muted, marginTop: spacing.sm },
-    small: { ...typography.caption, color: colors.muted, marginTop: 4 },
-    msg: { ...typography.body, color: colors.ember, marginTop: spacing.xs },
-    histRow: { marginTop: spacing.xs },
-    histTitle: { ...typography.caption, color: colors.ink },
-  }));
+  const semantic = useMasterpieceSemanticTokens();
+  return useThemedStyles((colors) => {
+    const ink = LIFESTYLE_PRODUCT ? semantic.text.primary : colors.ink;
+    const muted = LIFESTYLE_PRODUCT ? semantic.text.secondary : colors.muted;
+    const accent = LIFESTYLE_PRODUCT ? semantic.accent.interactive : colors.ember;
+    return {
+      block: { marginTop: spacing.sm },
+      heading: { ...typography.subtitle, color: ink },
+      caption: { ...typography.caption, color: muted, marginTop: 2, marginBottom: spacing.xs },
+      loading: { ...typography.caption, color: muted, marginTop: spacing.sm },
+      small: { ...typography.caption, color: muted, marginTop: 4 },
+      msg: { ...typography.body, color: accent, marginTop: spacing.xs },
+      histRow: { marginTop: spacing.xs },
+      histTitle: { ...typography.caption, color: ink },
+    };
+  });
 }
 
 export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: DailyOpenRoute) => void }) {
   const styles = useBlockStyles();
+  const themeId = useThemeStore((s) => s.themeId);
   const [block, setBlock] = useState<DailyQuestBlock | null>(null);
   const [history, setHistory] = useState<DailyHistoryEntry[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
@@ -266,9 +277,14 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
 
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
   useEffect(() => {
+    void reload();
+  }, [themeId, reload]);
+  useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') void reload(); });
     return () => sub.remove();
   }, [reload]);
+
+  const renderableCards = block?.cards.filter((c) => c.template?.title?.trim()) ?? [];
 
   const run = async (fn: () => Promise<string>) => {
     if (lock.current) return;
@@ -387,14 +403,14 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
       ) : null}
       {msg ? <Text style={styles.msg}>{msg}</Text> : null}
 
-      {block.cards.length === 0 ? (
+      {renderableCards.length === 0 ? (
         <Body muted>Aucune mission proposée aujourd&apos;hui — reviens demain ou vérifie tes habitudes actives.</Body>
       ) : null}
 
-      {block.cards.some((c) => c.state === 'ready') ? (
+      {renderableCards.some((c) => c.state === 'ready') ? (
         <>
           <Text style={[styles.heading, { fontSize: 14, marginTop: spacing.sm }]}>À réclamer</Text>
-          {block.cards
+          {renderableCards
             .filter((c) => c.state === 'ready')
             .map((c) => (
               <MissionCard
@@ -411,10 +427,10 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
             ))}
         </>
       ) : null}
-      {block.cards.some((c) => c.state === 'active') ? (
+      {renderableCards.some((c) => c.state === 'active') ? (
         <>
           <Text style={[styles.heading, { fontSize: 14, marginTop: spacing.sm }]}>En cours</Text>
-          {block.cards
+          {renderableCards
             .filter((c) => c.state === 'active')
             .map((c) => (
               <MissionCard
@@ -431,10 +447,10 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
             ))}
         </>
       ) : null}
-      {block.cards.some((c) => c.state === 'offered') ? (
+      {renderableCards.some((c) => c.state === 'offered') ? (
         <>
           <Text style={[styles.heading, { fontSize: 14, marginTop: spacing.sm }]}>Disponibles</Text>
-          {block.cards
+          {renderableCards
             .filter((c) => c.state === 'offered')
             .map((c) => (
               <MissionCard
@@ -451,7 +467,7 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
             ))}
         </>
       ) : null}
-      {block.cards
+      {renderableCards
         .filter((c) => !['ready', 'active', 'offered'].includes(c.state))
         .map((c) => (
           <MissionCard

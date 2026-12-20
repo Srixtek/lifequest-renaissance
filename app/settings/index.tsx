@@ -12,10 +12,11 @@ import {
 } from 'lucide-react-native';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import { LifestyleSettingsHub } from '@/src/design-system/LifestyleSettingsHub';
-import { spacing } from '@/src/design-system/theme';
+import { spacing, useColors } from '@/src/design-system/theme';
 import SettingsLegacyRpgScreen from './legacy-rpg';
 
 export default function SettingsScreen() {
+  const colors = useColors();
   if (!LIFESTYLE_PRODUCT) {
     return <SettingsLegacyRpgScreen />;
   }
@@ -26,7 +27,7 @@ export default function SettingsScreen() {
       <Text
         accessibilityRole="header"
         testID="lifestyle-settings-hub-title"
-        style={{ fontWeight: '800', fontSize: 20, marginBottom: spacing.sm }}
+        style={{ fontWeight: '800', fontSize: 20, marginBottom: spacing.sm, color: colors.ink }}
       >
         Paramètres
       </Text>
