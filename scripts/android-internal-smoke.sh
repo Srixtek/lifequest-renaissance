@@ -444,20 +444,50 @@ m0_seed_journal_and_claim_star() {
   fi
   adb_timeout shell input keyevent 111 2>/dev/null || true
   sleep 0.5
-  local before after delta
+  local before after delta claim_id="" attempt claim_try
   before="$(read_lifestyle_points_wallet 25)"
-  open_deep_link "achievements/lifestyle"
-  sleep 3
-  run_uia scroll-until-testid lifestyle-claim-star-first_journal 12 \
-    || fail "GOAL U1 seed — bouton claim first_journal absent"
-  run_uia tap-testid lifestyle-claim-star-first_journal 30 || fail "GOAL U1 seed — tap claim"
+  # Evaluation étoiles asynchrone + chargement panel : même logique que M0 (first_journal | first_proches).
+  for attempt in 1 2 3 4 5 6; do
+    open_deep_link "achievements/lifestyle"
+    sleep 5
+    run_uia wait-testid lifestyle-achievement-families 50 2>/dev/null || true
+    run_uia tap-testid lifestyle-achievement-filter-claimable 25 2>/dev/null || true
+    sleep 2
+    for claim_try in first_journal first_proches; do
+      if run_uia scroll-until-testid "lifestyle-claim-star-${claim_try}" 16 2>/dev/null; then
+        claim_id="$claim_try"
+        break 2
+      fi
+    done
+    open_deep_link "journal/index?qaJournalCommit=1&qaBody=${enc}"
+    sleep 6
+    sleep 4
+  done
+  if [[ -z "$claim_id" ]]; then
+    after="$(read_lifestyle_points_wallet 25)"
+    if [[ "$after" -ge 10 && "$after" -gt "$before" ]]; then
+      log "GOAL U1 seed — étoile déjà récupérée (points $before → $after)"
+      open_deep_link "camp"
+      sleep 3
+      return 0
+    fi
+    fail "GOAL U1 seed — bouton claim absent (first_journal ou first_proches)"
+  fi
+  run_uia tap-testid "lifestyle-claim-star-${claim_id}" 30 || fail "GOAL U1 seed — tap claim ${claim_id}"
   sleep 2
   after="$(read_lifestyle_points_wallet 25)"
   delta=$((after - before))
   if [[ "$delta" -lt 1 ]]; then
-    fail "GOAL U1 seed — claim sans crédit points (avant=$before après=$after)"
+    run_uia wait-testid lifestyle-claim-ack 20 2>/dev/null \
+      || run_uia wait-any "récupérée" "Étoile récupérée" 25 2>/dev/null \
+      || true
+    after="$(read_lifestyle_points_wallet 25)"
+    delta=$((after - before))
   fi
-  log "GOAL U1 seed terminé — points $before → $after (delta $delta)"
+  if [[ "$delta" -lt 1 ]]; then
+    fail "GOAL U1 seed — claim ${claim_id} sans crédit points (avant=$before après=$after)"
+  fi
+  log "GOAL U1 seed terminé — claim ${claim_id}, points $before → $after (delta $delta)"
   open_deep_link "camp"
   sleep 3
 }
