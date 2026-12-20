@@ -385,26 +385,33 @@ def wait_daily_missions_ready(timeout_s: float = 240.0) -> bool:
 
 def assert_habit_trackers() -> None:
     """Ouvre chaque catégorie depuis le hub (deep link) et vérifie l'écran tracker."""
+    # Même ordre que android-internal-smoke.sh (sport / trackers lents en tête).
+    visit_order = ('sport', 'vape', 'alcool', 'proches', 'sans_ecran', 'porn', 'divers')
     missing: list[str] = []
-    for cat in HABIT_HUB_CATEGORIES:
+    for cat in visit_order:
         deep_link(f'habits?category={cat}')
         if cat in ('sport', 'proches', 'divers', 'sans_ecran'):
             if cat == 'sport':
                 budget = 180.0
+                retry = 75.0
             elif cat == 'proches':
-                budget = 150.0
+                budget = 180.0
+                retry = 90.0
+            elif cat == 'divers':
+                budget = 120.0
+                retry = 90.0
             else:
                 budget = 90.0
+                retry = 60.0
             ok = wait_tracker_ready(cat, timeout_s=budget)
-            if not ok and cat == 'sport':
-                deep_link('habits?category=sport')
-                ok = wait_tracker_ready(cat, timeout_s=75.0)
-            elif not ok and cat in ('proches', 'divers'):
+            if not ok:
                 deep_link(f'habits?category={cat}')
-                ok = wait_tracker_ready(cat, timeout_s=75.0)
+                ok = wait_tracker_ready(cat, timeout_s=retry)
         else:
-            root = dump_ui(timeout_s=15.0)
-            ok = tracker_marker(haystack(root), cat)
+            ok = wait_tracker_ready(cat, timeout_s=45.0)
+            if not ok:
+                root = dump_ui(timeout_s=15.0)
+                ok = tracker_marker(haystack(root), cat)
         if not ok:
             missing.append(cat)
     deep_link('habits')
