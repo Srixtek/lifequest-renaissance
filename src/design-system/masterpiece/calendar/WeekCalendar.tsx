@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { addDays } from '@/src/domain/rules/dates';
 import { weekBoundsMondaySunday } from '@/src/domain/rules/weeklyTracking';
 import { spacing, typography, useThemedStyles } from '../../theme';
@@ -66,11 +66,13 @@ export function MasterpieceWeekCalendar({
   testID = 'journal-week-calendar',
 }: Props) {
   const semantic = useMasterpieceSemanticTokens();
+  const { width: windowW } = useWindowDimensions();
+  const cellWidth = Math.min(46, Math.max(38, Math.floor((windowW - 34 - 6 * 4) / 7)));
   const days = buildWeekDays(weekAnchor, today, selectedDate, activityByDate);
   const styles = useThemedStyles(() => ({
     row: { flexDirection: 'row', gap: 4, marginVertical: spacing.sm, paddingHorizontal: 1 },
     cell: {
-      width: 46,
+      width: cellWidth,
       flexShrink: 0,
       alignItems: 'center',
       paddingVertical: spacing.xs,
