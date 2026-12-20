@@ -46,6 +46,11 @@ import {
 } from '@/src/design-system/masterpiece/semanticTokens';
 import { useThemeStore } from '@/src/state/themeStore';
 import { MasterpieceHabitsHub } from '@/src/design-system/masterpiece/MasterpieceHabitsHub';
+import { MasterpieceHabitsWeekList } from '@/src/design-system/masterpiece/MasterpieceHabitsWeekList';
+import {
+  loadHabitsWeekOverview,
+  type HabitsWeekOverview,
+} from '@/src/domain/services/habitsWeekAggregateService';
 import { MasterpieceCard } from '@/src/design-system/masterpiece/MasterpieceCard';
 import { MasterpieceListRowContent } from '@/src/design-system/masterpiece/MasterpieceListRow';
 import { MasterpieceField } from '@/src/design-system/masterpiece/MasterpieceField';
@@ -99,6 +104,7 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
   const pilotCanvasSemantic = useMemo(() => buildMasterpieceSemanticTokens(themeId), [themeId]);
   const daVariant =
     LIFESTYLE_PRODUCT && fixedMode === 'habitudes' ? masterpieceDaVariantFor('habits') : 'atelier';
+  const habitsNocturneList = LIFESTYLE_PRODUCT && fixedMode === 'habitudes' && daVariant === 'nocturne';
   const nocturneBg =
     daVariant === 'nocturne'
       ? { backgroundColor: hautesTerresPilotCanvas(pilotCanvasSemantic) }
@@ -259,6 +265,7 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
   const [habitCategoryWeekSuccess, setHabitCategoryWeekSuccess] = useState<
     Partial<Record<HabitCategoryId, { done: number; target: number }>>
   >({});
+  const [habitsWeekOverview, setHabitsWeekOverview] = useState<HabitsWeekOverview | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -284,6 +291,27 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
         alive = false;
       };
     }, [today, goalsByCategory, activeGoalIdsKey]),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!habitsNocturneList || !today) {
+        setHabitsWeekOverview(null);
+        return;
+      }
+      let alive = true;
+      void (async () => {
+        const db = await getDb();
+        const categoriesActiveToday = Object.values(habitCategoryProgress).filter(
+          (p) => p && p.done > 0,
+        ).length;
+        const overview = await loadHabitsWeekOverview(db, today, goalsByCategory, categoriesActiveToday);
+        if (alive) setHabitsWeekOverview(overview);
+      })();
+      return () => {
+        alive = false;
+      };
+    }, [habitsNocturneList, today, goalsByCategory, habitCategoryProgress, activeGoalIdsKey]),
   );
 
   useFocusEffect(
@@ -665,7 +693,7 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
     categoryHeader != null ? (
       categoryHeader
     ) : (
-      <TabWalletTitleBar title={listTitle} />
+      <TabWalletTitleBar title={listTitle} showBrandWordmark={habitsNocturneList} />
     );
 
   return (
@@ -719,14 +747,21 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
         {(fixedMode === undefined || fixedMode === 'habitudes') && mode === 'habitudes' && !inCategory ? (
           LIFESTYLE_PRODUCT ? (
             <>
-            <MasterpieceHabitsHub
-              categories={DAILY_HABIT_NAV_CATEGORIES}
-              goalsByCategory={goalsByCategory}
-              activeCountLabel={activeCountLabel}
-              categoryProgress={habitCategoryProgress}
-              categoryWeekSuccess={habitCategoryWeekSuccess}
-              onSelect={(id) => setCategoryId(id)}
-            />
+            {habitsNocturneList && habitsWeekOverview ? (
+              <MasterpieceHabitsWeekList
+                overview={habitsWeekOverview}
+                onSelect={(id) => setCategoryId(id)}
+              />
+            ) : (
+              <MasterpieceHabitsHub
+                categories={DAILY_HABIT_NAV_CATEGORIES}
+                goalsByCategory={goalsByCategory}
+                activeCountLabel={activeCountLabel}
+                categoryProgress={habitCategoryProgress}
+                categoryWeekSuccess={habitCategoryWeekSuccess}
+                onSelect={(id) => setCategoryId(id)}
+              />
+            )}
             <MasterpieceCard>
               <Text style={styles.screenTitle}>Habitude personnalisée</Text>
               <Body muted>Création directe — rangée dans la catégorie choisie (pas seulement Paramètres).</Body>
