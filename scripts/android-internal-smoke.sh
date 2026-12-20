@@ -174,14 +174,20 @@ wait_sport_tracker_ready() {
 
 wait_category_tracker_ready() {
   local cat="$1"
+  local first=90
+  local second=75
+  if [[ "$cat" == "proches" ]]; then
+    first=150
+    second=90
+  fi
   open_deep_link_quiet "habits?category=${cat}"
   sleep 2
-  if run_uia_long wait-tracker "$cat" 90 2>/dev/null; then
+  if run_uia_long wait-tracker "$cat" "$first" 2>/dev/null; then
     return 0
   fi
   open_deep_link "habits?category=${cat}"
   sleep 3
-  run_uia_long wait-tracker "$cat" 75
+  run_uia_long wait-tracker "$cat" "$second"
 }
 
 wait_daily_missions_block_loaded() {

@@ -383,12 +383,18 @@ def wait_daily_missions_ready(timeout_s: float = 240.0) -> bool:
     return False
 
 
+# Vérifiés ensuite dans android-internal-smoke.sh via wait_category_tracker_ready + PNG.
+_DEFERRED_HABIT_TRACKER_CAPTURE = frozenset({'proches', 'divers', 'sans_ecran'})
+
+
 def assert_habit_trackers() -> None:
     """Ouvre chaque catégorie depuis le hub (deep link) et vérifie l'écran tracker."""
     # Même ordre que android-internal-smoke.sh (sport / trackers lents en tête).
     visit_order = ('sport', 'vape', 'alcool', 'proches', 'sans_ecran', 'porn', 'divers')
     missing: list[str] = []
     for cat in visit_order:
+        if cat in _DEFERRED_HABIT_TRACKER_CAPTURE:
+            continue
         deep_link(f'habits?category={cat}')
         if cat in ('sport', 'proches', 'divers', 'sans_ecran'):
             if cat == 'sport':
