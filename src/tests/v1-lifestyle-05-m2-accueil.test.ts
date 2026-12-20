@@ -36,12 +36,19 @@ describeIf('LIFESTYLE 05 M2 — Accueil chronos & ergonomie', () => {
   });
 
   test('composants M2 — hero, anneau SVG, actions DS', () => {
-    const hero = fs.readFileSync(
+    const hautesTerresHero = fs.readFileSync(
+      path.join(__dirname, '../design-system/masterpiece/HautesTerresHomeHero.tsx'),
+      'utf8',
+    );
+    expect(hautesTerresHero).toMatch(/lifestyle-camp-hero/);
+    expect(hautesTerresHero).toMatch(/HautesTerresHeroArt/);
+    expect(hautesTerresHero).toMatch(/FadeInDown/);
+
+    const legacyHero = fs.readFileSync(
       path.join(__dirname, '../design-system/masterpiece/MasterpieceHomeHero.tsx'),
       'utf8',
     );
-    expect(hero).toMatch(/lifestyle-camp-hero/);
-    expect(hero).toMatch(/FadeInDown/);
+    expect(legacyHero).toMatch(/lifestyle-camp-hero/);
 
     const ring = fs.readFileSync(
       path.join(__dirname, '../design-system/masterpiece/MasterpieceChronoProgressRing.tsx'),
@@ -55,7 +62,7 @@ describeIf('LIFESTYLE 05 M2 — Accueil chronos & ergonomie', () => {
     expect(quick).toMatch(/lifestyle-quick-actions/);
 
     const camp = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/camp.tsx'), 'utf8');
-    expect(camp).toMatch(/MasterpieceHomeHero/);
+    expect(camp).toMatch(/HautesTerresHomeHero/);
     expect(camp).toMatch(/lifestyle-camp-scroll/);
     expect(camp).toMatch(/chronoSectionVisible/);
   });

@@ -4,7 +4,10 @@ import { useFocusEffect, useGlobalSearchParams, useLocalSearchParams, useRouter 
 import { Body, SecondaryLink, TabScrollView } from '@/src/design-system/ui';
 import { CollapsibleSection } from '@/src/design-system/CollapsibleSection';
 import { spacing, typography, useThemedStyles } from '@/src/design-system/theme';
-import { useMasterpieceSemanticTokens } from '@/src/design-system/masterpiece/semanticTokens';
+import {
+  buildMasterpieceSemanticTokens,
+  useMasterpieceSemanticTokens,
+} from '@/src/design-system/masterpiece/semanticTokens';
 import { EmptyState, QuestCard } from '@/src/design-system/QuestCard';
 import { CATEGORY_SHORT } from '@/src/design-system/categoryLabels';
 import { GOAL_TEMPLATES } from '@/src/data/content/goalTemplates';
@@ -24,7 +27,11 @@ import type { DailyOpenRoute } from '@/src/domain/services/dailyQuestNavigation'
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import { masterpieceDaVariantFor } from '@/src/config/masterpieceVisualMode';
 import { MasterpieceDaProvider } from '@/src/design-system/masterpiece/da/MasterpieceDaContext';
-import { nocturneCanvasColor } from '@/src/design-system/masterpiece/nocturne/nocturneSurfaces';
+import { hautesTerresPilotCanvas } from '@/src/design-system/masterpiece/nocturne/nocturneSurfaces';
+import { useThemeStore } from '@/src/state/themeStore';
+import { HautesTerresHomeHero } from '@/src/design-system/masterpiece/HautesTerresHomeHero';
+import { listTodayRoutines } from '@/src/domain/services/lifestyleRoutineService';
+import type { HautesTerresRoutineSummary } from '@/src/design-system/masterpiece/HautesTerresHomeHero';
 import { localDateWithDayStart } from '@/src/domain/rules/dates';
 import { LifestyleQuickActions } from '@/src/design-system/LifestyleQuickActions';
 import { LifestyleRoutinesPanel } from '@/src/design-system/LifestyleRoutinesPanel';
@@ -157,12 +164,39 @@ export default function CampScreen() {
   const goals = useAppStore((s) => s.goals);
   const todayTracking = useAppStore((s) => s.todayTracking);
   const todayLabel = useAppStore((s) => s.today);
+  const themeId = useThemeStore((s) => s.themeId);
+  const [routineHeroSummary, setRoutineHeroSummary] = useState<HautesTerresRoutineSummary | null>(null);
   const [vapeDelayMin, setVapeDelayMin] = useState<number | null>(null);
   const [vapeRunning, setVapeRunning] = useState(false);
   const [homeLayout, setHomeLayout] = useState<LifestyleHomeLayout>(DEFAULT_HOME_LAYOUT);
   const [redemptionQaReady, setRedemptionQaReady] = useState(false);
   const [bundledRestoreActive, setBundledRestoreActive] = useState(false);
   const [chronoSectionVisible, setChronoSectionVisible] = useState(false);
+
+  useEffect(() => {
+    if (!todayLabel || !LIFESTYLE_PRODUCT) {
+      setRoutineHeroSummary(null);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const db = await getDb();
+      const wd = new Date(`${todayLabel}T12:00:00`).getDay();
+      const weekdayIndex = wd === 0 ? 6 : wd - 1;
+      const rows = await listTodayRoutines(db, todayLabel, weekdayIndex);
+      let done = 0;
+      let total = 0;
+      for (const row of rows) {
+        total += row.steps.length;
+        done += row.doneStepIds.size;
+      }
+      if (cancelled) return;
+      setRoutineHeroSummary(total > 0 ? { done, total, label: 'étapes du soir' } : null);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [todayLabel]);
 
   const activeGoals = useMemo(
     () => goals.filter((g) => g.status === 'active'),
@@ -566,8 +600,19 @@ export default function CampScreen() {
   }, [homeLayout.hiddenSections, homeLayout.sectionOrder, showChronoSummaries]);
 
   const daVariant = masterpieceDaVariantFor('camp');
+  const pilotCanvasSemantic = useMemo(() => buildMasterpieceSemanticTokens(themeId), [themeId]);
   const nocturneBg =
-    daVariant === 'nocturne' ? { backgroundColor: nocturneCanvasColor(semantic.surface.canvas) } : undefined;
+    daVariant === 'nocturne'
+      ? { backgroundColor: hautesTerresPilotCanvas(pilotCanvasSemantic) }
+      : undefined;
+
+  const heroDateLabel = todayLabel
+    ? new Date(`${todayLabel}T12:00:00`).toLocaleDateString('fr-FR', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+      })
+    : String(localDateWithDayStart(new Date(), profile?.dayStartHour ?? 4, profile?.timezone));
 
   return (
     <MasterpieceDaProvider variant={daVariant}>
@@ -585,22 +630,20 @@ export default function CampScreen() {
             <View testID="camp-qa-redemption-ready" accessibilityLabel="camp-qa-redemption-ready" />
           ) : null}
           {LIFESTYLE_PRODUCT ? (
-            <MasterpieceHomeHero
-              compact
-              dateLabel={
-                todayLabel
-                  ? new Date(`${todayLabel}T12:00:00`).toLocaleDateString('fr-FR', {
-                      weekday: 'long',
-                      day: 'numeric',
-                      month: 'long',
-                    })
-                  : String(
-                      localDateWithDayStart(new Date(), profile?.dayStartHour ?? 4, profile?.timezone),
-                    )
-              }
-              pseudo={profile?.pseudo ?? 'Bienvenue'}
-              tagline="Missions · chronos · priorités"
-            />
+            daVariant === 'nocturne' ? (
+              <HautesTerresHomeHero
+                dateLabel={heroDateLabel}
+                pseudo={profile?.pseudo ?? 'Bienvenue'}
+                routineSummary={routineHeroSummary}
+              />
+            ) : (
+              <MasterpieceHomeHero
+                compact
+                dateLabel={heroDateLabel}
+                pseudo={profile?.pseudo ?? 'Bienvenue'}
+                tagline="Missions · chronos · priorités"
+              />
+            )
           ) : (
             <View style={styles.heroOverlay}>
               <Text style={styles.dateLine}>
