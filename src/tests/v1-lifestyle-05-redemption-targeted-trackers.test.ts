@@ -22,6 +22,11 @@ describeIf('LIFESTYLE 05 redemption targeted — trackers hub', () => {
     expect(hub).toMatch(/habit-hub-/);
   });
 
+  test('smoke — habits nocturne liste semaine ou hub historique', () => {
+    expect(smoke).toMatch(/habits-week-list-root/);
+    expect(smoke).toMatch(/habit-hub-root/);
+  });
+
   test('liste semaine nocturne', () => {
     const weekList = fs.readFileSync(
       path.join(__dirname, '../design-system/masterpiece/MasterpieceHabitsWeekList.tsx'),

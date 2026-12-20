@@ -643,16 +643,26 @@ tap_tab_or_route habits
 sleep 2
 open_deep_link "habits"
 sleep 2
-if ! run_uia wait-testid habit-hub-root 12 2>/dev/null; then
-  run_uia wait-testid habits-week-list-root 55 || fail "hub Habitudes — habits-week-list-root absent (pilote nocturne)"
+HABITS_WEEK_LIST=0
+if run_uia wait-testid habits-week-list-root 55 2>/dev/null; then
+  HABITS_WEEK_LIST=1
+  log "Habitudes — liste semaine nocturne (habits-week-list-root)"
+elif run_uia wait-testid habit-hub-root 55 2>/dev/null; then
+  log "Habitudes — hub grille (habit-hub-root)"
+else
+  fail "écran Habitudes — ni habits-week-list-root ni habit-hub-root"
 fi
-run_uia wait-any "Habitudes" "habit-hub-root" "habits-week-list-root" 30 || fail "écran Habitudes / hub"
-run_uia_long assert-habit-hub 55
+run_uia wait-any "Habitudes" "habits-week-list-root" "habit-hub-root" 30 || fail "écran Habitudes / titres"
+if [[ "$HABITS_WEEK_LIST" -eq 0 ]]; then
+  run_uia_long assert-habit-hub 55
+fi
 run_uia_xlong assert-habit-trackers
 open_deep_link "habits"
 sleep 1
-if ! run_uia wait-testid habit-hub-root 8 2>/dev/null; then
-  run_uia wait-testid habits-week-list-root 40 || fail "habitudes semaine avant capture"
+if [[ "$HABITS_WEEK_LIST" -eq 1 ]]; then
+  run_uia wait-testid habits-week-list-root 40 || fail "liste semaine Habitudes avant capture"
+else
+  run_uia wait-testid habit-hub-root 40 || fail "hub Habitudes avant capture"
 fi
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/05-seven-habits.png"
 cp "$ARTIFACT_DIR/05-seven-habits.png" "$ARTIFACT_DIR/pilot-nocturne-habitudes.png"
