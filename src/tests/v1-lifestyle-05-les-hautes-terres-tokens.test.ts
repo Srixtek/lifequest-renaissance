@@ -16,6 +16,7 @@ import {
   masterpieceRhythmForDa,
   MASTERPIECE_THEME_IDS,
 } from '../design-system/masterpiece/tokens';
+import { tierCapDurationSec } from '../design-system/masterpiece/MasterpieceChronoDial';
 
 const run = process.env.JEST_LIFESTYLE_PRODUCT === '1';
 const describeIf = run ? describe : describe.skip;
@@ -43,6 +44,10 @@ describeIf('Les Hautes Terres — jetons nocturne', () => {
   test('mixToward — extrêmes', () => {
     expect(mixToward('#ffffff', '#000000', 0)).toBe('#ffffff');
     expect(mixToward('#ffffff', '#000000', 1)).toBe('#000000');
+  });
+
+  test('tierCapDurationSec — palier cohérent', () => {
+    expect(tierCapDurationSec({ progress: 0.5, remainingSec: 900 })).toBe(1800);
   });
 
   test('HautesTerresHeroArt — testID décoratif', () => {

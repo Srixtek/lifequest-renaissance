@@ -50,12 +50,24 @@ describeIf('LIFESTYLE 05 M2 — Accueil chronos & ergonomie', () => {
     );
     expect(legacyHero).toMatch(/lifestyle-camp-hero/);
 
-    const ring = fs.readFileSync(
+    const progressRing = fs.readFileSync(
       path.join(__dirname, '../design-system/masterpiece/MasterpieceChronoProgressRing.tsx'),
       'utf8',
     );
-    expect(ring).toMatch(/react-native-svg/);
-    expect(ring).toMatch(/semantic\.accent\.reward/);
+    const dial = fs.readFileSync(
+      path.join(__dirname, '../design-system/masterpiece/MasterpieceChronoDial.tsx'),
+      'utf8',
+    );
+    expect(dial).toMatch(/lifestyle-camp-chrono-dial/);
+    expect(dial).toMatch(/tabular-nums/);
+
+    const chronoCard = fs.readFileSync(
+      path.join(__dirname, '../design-system/masterpiece/MasterpieceCampChronoCard.tsx'),
+      'utf8',
+    );
+    expect(chronoCard).toMatch(/MasterpieceChronoDial/);
+    expect(progressRing).toMatch(/react-native-svg/);
+    expect(progressRing).toMatch(/semantic\.accent\.reward/);
 
     const quick = fs.readFileSync(path.join(__dirname, '../design-system/LifestyleQuickActions.tsx'), 'utf8');
     expect(quick).toMatch(/MasterpieceFilterChip/);

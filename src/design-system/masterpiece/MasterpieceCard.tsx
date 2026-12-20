@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { type StyleProp, View, type ViewStyle } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { spacing, useThemedStyles } from '../theme';
 import { masterpieceElevation, masterpieceElevationForDa } from './tokens';
@@ -9,7 +9,7 @@ import { nocturneCardElevation } from './nocturne/nocturneSurfaces';
 
 type Props = {
   children: ReactNode;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   /** Délai d’entrée Reanimated (ms). */
   enteringDelayMs?: number;
   /** Bord gauche coloré (Lumière atelier — catégorie / section). */
