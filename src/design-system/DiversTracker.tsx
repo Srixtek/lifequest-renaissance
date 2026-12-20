@@ -197,14 +197,26 @@ export function DiversTracker({ intent }: { intent?: ActivityIntent | null } = {
   const handledIntent = useRef<number | null>(null);
   const [calTick, setCalTick] = useState(0);
   const lock = useRef(false);
+  const reloadFlight = useRef<Promise<void> | null>(null);
 
   const reload = useCallback(async () => {
+    if (reloadFlight.current) {
+      await reloadFlight.current.catch(() => undefined);
+      return;
+    }
+    reloadFlight.current = (async () => {
+      try {
+        const db = await getDb();
+        setDash(await getDiversDashboard(db));
+        setCalTick((n) => n + 1);
+      } catch (err) {
+        setMsg(friendlyDbError(err));
+      }
+    })();
     try {
-      const db = await getDb();
-      setDash(await getDiversDashboard(db));
-      setCalTick((n) => n + 1);
-    } catch (err) {
-      setMsg(friendlyDbError(err));
+      await reloadFlight.current;
+    } finally {
+      reloadFlight.current = null;
     }
   }, []);
 

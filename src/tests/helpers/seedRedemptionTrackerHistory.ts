@@ -3,8 +3,13 @@ import { addDays } from '../../domain/rules/dates';
 import { confirmGoalDay } from '../../domain/services/trackingService';
 import { validateSessionForm, type ValidatedSession } from '../../domain/rules/sport';
 import { addSession } from '../../domain/services/sportTrackerService';
-import { addContact, addCall } from '../../domain/services/prochesTrackerService';
-import { confirmDiversActivity } from '../../domain/services/diversTrackerService';
+import {
+  addCall,
+  addContact,
+  getProchesDashboard,
+  setWeeklyCallGoal,
+} from '../../domain/services/prochesTrackerService';
+import { confirmDiversActivity, getDiversDashboard } from '../../domain/services/diversTrackerService';
 import {
   completeScreenChallenge,
   startChallengeSession,
@@ -118,6 +123,12 @@ export async function seedRedemptionTrackerHistory(
   }
 
   await confirmGoalDay(db, goalIds.sport!, anchorEnd, 'success', 25, null);
+
+  const anchorEndIso = isoAtLocalNoon(anchorEnd);
+  const warmOpts = opts(anchorEndIso);
+  await setWeeklyCallGoal(db, 3, warmOpts);
+  await getProchesDashboard(db, warmOpts);
+  await getDiversDashboard(db, warmOpts);
 
   return { sportSessions, prochesCalls, diversActs, screenChallenges };
 }

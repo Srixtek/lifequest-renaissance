@@ -53,6 +53,22 @@ async function withSerializedBundledRestore<T>(fn: () => Promise<T>): Promise<T>
   return run;
 }
 
+/** Précharge les dashboards SQLite lents (smoke habits?category=proches|divers). */
+async function warmRedemptionSlowTrackers(db: Db): Promise<void> {
+  const withTimeout = async (fn: () => Promise<unknown>): Promise<void> => {
+    await Promise.race([
+      fn(),
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 45_000);
+      }),
+    ]);
+  };
+  const { getProchesDashboard } = await import('../domain/services/prochesTrackerService');
+  const { getDiversDashboard } = await import('../domain/services/diversTrackerService');
+  await withTimeout(() => getProchesDashboard(db));
+  await withTimeout(() => getDiversDashboard(db));
+}
+
 async function restoreBundledFixtureInner(db: Db): Promise<void> {
   const uri = await resolveBundledFixtureUri();
   const result = await Promise.race([
@@ -72,6 +88,7 @@ async function restoreBundledFixtureInner(db: Db): Promise<void> {
     throw new Error('Fixture 90j : pseudo attendu introuvable après restore.');
   }
   await ensureRedemptionAccueilMissionsVisible(db);
+  await warmRedemptionSlowTrackers(db);
 }
 
 /**
@@ -137,6 +154,7 @@ export async function restoreBundledRedemptionFixtureForPhaseE(db: Db): Promise<
     // Post M0 le pseudo est déjà Fixture90j : inutile de refaire un restore SQLite complet.
     if (profile?.pseudo === REDEMPTION_FIXTURE_PSEUDO) {
       await ensureRedemptionAccueilMissionsVisible(db, { force: true });
+      await warmRedemptionSlowTrackers(db);
     } else {
       await restoreBundledFixtureInner(db);
     }
