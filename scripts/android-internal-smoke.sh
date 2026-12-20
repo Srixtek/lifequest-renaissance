@@ -643,13 +643,17 @@ tap_tab_or_route habits
 sleep 2
 open_deep_link "habits"
 sleep 2
-run_uia wait-testid habit-hub-root 55 || fail "hub Habitudes — habit-hub-root absent"
-run_uia wait-any "Habitudes" "habit-hub-root" 30 || fail "écran Habitudes / hub"
+if ! run_uia wait-testid habit-hub-root 12 2>/dev/null; then
+  run_uia wait-testid habits-week-list-root 55 || fail "hub Habitudes — habits-week-list-root absent (pilote nocturne)"
+fi
+run_uia wait-any "Habitudes" "habit-hub-root" "habits-week-list-root" 30 || fail "écran Habitudes / hub"
 run_uia_long assert-habit-hub 55
 run_uia_xlong assert-habit-trackers
 open_deep_link "habits"
 sleep 1
-run_uia wait-testid habit-hub-root 40 || fail "hub Habitudes avant capture"
+if ! run_uia wait-testid habit-hub-root 8 2>/dev/null; then
+  run_uia wait-testid habits-week-list-root 40 || fail "habitudes semaine avant capture"
+fi
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/05-seven-habits.png"
 cp "$ARTIFACT_DIR/05-seven-habits.png" "$ARTIFACT_DIR/pilot-nocturne-habitudes.png"
 log "ASSERT 7 habitudes (hub markers + écrans habit-tracker-*)"
@@ -686,9 +690,10 @@ adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/07-journal.png"
 log "ASSERT journal"
 
 tap_tab_or_route stats
-run_uia wait-any "Vue d'ensemble" "Calendrier" "Bilan" 45 || fail "bilan — chargement incomplet"
+run_uia wait-any "Vue d'ensemble" "Calendrier" "Bilan" "Jours actifs" 45 || fail "bilan — chargement incomplet"
 sleep 2
-run_uia assert-any "Vue d'ensemble" "Calendrier"
+run_uia wait-testid bilan-hautes-terres-synth 8 2>/dev/null \
+  || run_uia assert-any "Vue d'ensemble" "Calendrier" "Jours actifs"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/08-bilan.png"
 cp "$ARTIFACT_DIR/08-bilan.png" "$ARTIFACT_DIR/pilot-nocturne-bilan.png"
 log "ASSERT bilan"

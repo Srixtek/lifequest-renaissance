@@ -25,6 +25,8 @@ describeIf('LIFESTYLE 05 redemption E — grille visuelle', () => {
     expect(smoke).toMatch(/pilot-nocturne-accueil\.png/);
     expect(smoke).toMatch(/pilot-nocturne-habitudes\.png/);
     expect(smoke).toMatch(/pilot-nocturne-bilan\.png/);
+    expect(smoke).toMatch(/habits-week-list-root/);
+    expect(smoke).toMatch(/bilan-hautes-terres-synth/);
   });
 
   test('sync store — maps Phase D paires + Phase E étendue', () => {

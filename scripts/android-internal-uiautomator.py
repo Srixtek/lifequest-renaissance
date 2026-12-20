@@ -254,9 +254,11 @@ DEFAULT_ANDROID_PACKAGE = 'lifequest.renaissance.internalqa'
 def habit_hub_marker(hay: str, category_id: str) -> bool:
     """RN testID / accessibilityLabel dans la hiérarchie Android."""
     dash = f'habit-hub-{category_id}'
+    week_row = f'habit-week-row-{category_id}'
     under = dash.replace('-', '_')
+    week_under = week_row.replace('-', '_')
     tracker = f'habit-tracker-{category_id}'.replace('-', '_')
-    if dash in hay or under in hay or tracker in hay:
+    if dash in hay or under in hay or week_row in hay or week_under in hay or tracker in hay:
         return True
     label = HABIT_HUB_LABELS.get(category_id, '')
     return bool(label and label in hay)
