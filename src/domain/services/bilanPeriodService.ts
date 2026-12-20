@@ -114,8 +114,6 @@ export async function countActiveDaysBetween(db: Db, from: string, to: string): 
     to,
     from,
     to,
-    from,
-    to,
   );
   return Number(r?.c ?? 0);
 }

@@ -71,6 +71,11 @@ import {
   type BilanLifestyleOverviewLine,
 } from '@/src/domain/services/bilanAdvancedService';
 import { resolveBilanRange } from '@/src/domain/services/bilanPeriodService';
+import {
+  loadBilanHautesTerresSynth,
+  type BilanHautesTerresSynth,
+} from '@/src/domain/services/bilanHautesTerresSynthService';
+import { MasterpieceBilanHautesTerresSynth } from '@/src/design-system/masterpiece/MasterpieceBilanHautesTerresSynth';
 import { lastDayOfMonth, monthTitleFr, parseYearMonth, shiftMonth } from '@/src/domain/rules/bilanCalendar';
 import { bilanChartUnitLabel } from '@/src/domain/services/bilanAnalyticsService';
 import type { ChartBucket } from '@/src/domain/services/bilanAnalyticsService';
@@ -165,7 +170,7 @@ export default function StatsScreen() {
   const [monthYear, setMonthYear] = useState(initialYm.year);
   const [month, setMonth] = useState(initialYm.month);
   const [selectedDate, setSelectedDate] = useState(today);
-  const [period, setPeriod] = useState<BilanPeriod>('30d');
+  const [period, setPeriod] = useState<BilanPeriod>(LIFESTYLE_PRODUCT ? '90d' : '30d');
   const [periodLabel, setPeriodLabel] = useState('');
   const [monthDays, setMonthDays] = useState<BilanMonthDay[]>([]);
   const [journalActivityByDate, setJournalActivityByDate] = useState<Record<string, number>>({});
@@ -180,6 +185,8 @@ export default function StatsScreen() {
   const [personnelKpi, setPersonnelKpi] = useState<BilanPersonnelPeriodKpi | null>(null);
   const [evolutionMetric, setEvolutionMetric] = useState<BilanEvolutionMetricId | null>(null);
   const [alcoholDistSlices, setAlcoholDistSlices] = useState<Array<{ label: string; value: number; color: string }>>([]);
+  const [hautesTerresSynth, setHautesTerresSynth] = useState<BilanHautesTerresSynth | null>(null);
+  const [resolvedPeriodDays, setResolvedPeriodDays] = useState(0);
 
   const habitCategoryId: HabitCategoryId | null = categoryFilter;
 
@@ -213,6 +220,10 @@ export default function StatsScreen() {
       (async () => {
         const db = await getDb();
         const rangeMeta = await resolveBilanRange(db, period, periodAnchor);
+        const synthNext =
+          LIFESTYLE_PRODUCT && daVariant === 'nocturne' && viewTab === 'overview'
+            ? await loadBilanHautesTerresSynth(db, period, periodAnchor)
+            : null;
         const kpisNext =
           viewTab === 'category' && categoryFilter === 'porn'
             ? await getPornCategoryKpis(db, period, periodAnchor)
@@ -287,6 +298,8 @@ export default function StatsScreen() {
         setMonthDays(monthDaysNext);
         setJournalActivityByDate(journalCounts);
         setJournalDaySummary(daySummary);
+        setHautesTerresSynth(synthNext);
+        setResolvedPeriodDays(rangeMeta.dates.length);
       })();
       return () => {
         alive = false;
@@ -306,6 +319,7 @@ export default function StatsScreen() {
       palette.danger,
       palette.line,
       palette.success,
+      daVariant,
     ]),
   );
 
@@ -331,7 +345,10 @@ export default function StatsScreen() {
 
   return (
     <MasterpieceDaProvider variant={daVariant}>
-    <TabScrollView style={nocturneBg} header={<TabWalletTitleBar title="Bilan" />}>
+    <TabScrollView
+      style={nocturneBg}
+      header={<TabWalletTitleBar title="Bilan" showBrandWordmark={daVariant === 'nocturne'} />}
+    >
       <Body muted>
         {LIFESTYLE_PRODUCT
           ? 'Statistiques de tes habitudes et trackers — consultation seule.'
@@ -446,6 +463,12 @@ export default function StatsScreen() {
 
       {viewTab === 'overview' ? (
         <>
+          {daVariant === 'nocturne' && hautesTerresSynth ? (
+            <MasterpieceBilanHautesTerresSynth
+              synth={hautesTerresSynth}
+              periodDaysLabel={`${resolvedPeriodDays} j`}
+            />
+          ) : null}
           {LIFESTYLE_PRODUCT ? (
             <>
               <Text style={s.section}>Succès</Text>
@@ -459,21 +482,23 @@ export default function StatsScreen() {
               />
             </>
           ) : null}
-          <StatCard title={"Vue d'ensemble"} accentColor={accent}>
-            {overviewLines.map((k) => {
-              const compareNote =
-                'compareNote' in k && typeof k.compareNote === 'string' ? k.compareNote : null;
-              return (
-                <View key={k.label} style={s.kpiRow}>
-                  <View style={{ flex: 1 }}>
-                    <Body muted>{k.label}</Body>
-                    {compareNote ? <Body muted>{compareNote}</Body> : null}
+          {daVariant === 'nocturne' ? null : (
+            <StatCard title={"Vue d'ensemble"} accentColor={accent}>
+              {overviewLines.map((k) => {
+                const compareNote =
+                  'compareNote' in k && typeof k.compareNote === 'string' ? k.compareNote : null;
+                return (
+                  <View key={k.label} style={s.kpiRow}>
+                    <View style={{ flex: 1 }}>
+                      <Body muted>{k.label}</Body>
+                      {compareNote ? <Body muted>{compareNote}</Body> : null}
+                    </View>
+                    <Text style={s.kpiVal}>{k.value}</Text>
                   </View>
-                  <Text style={s.kpiVal}>{k.value}</Text>
-                </View>
-              );
-            })}
-          </StatCard>
+                );
+              })}
+            </StatCard>
+          )}
           {LIFESTYLE_PRODUCT ? (
             <View style={s.card}>
               <Text style={s.cardTitle}>7 catégories — indicateurs période</Text>
