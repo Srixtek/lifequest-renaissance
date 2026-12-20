@@ -33,3 +33,21 @@ export function countWeeklySuccessDays(
 export function formatWeeklyProgress(done: number, target: number): string {
   return `${done}/${target} jours avec appel cette semaine`;
 }
+
+/** Libellé court de semaine lun–dim pour navigation journal (ex. « 14–20 déc. »). */
+export function formatShortWeekRangeFr(start: string, end: string): string {
+  const startDay = Number(start.split('-')[2]);
+  const endDay = Number(end.split('-')[2]);
+  const endDt = new Date(`${end}T12:00:00Z`);
+  const month = endDt.toLocaleDateString('fr-FR', { month: 'short', timeZone: 'UTC' }).replace(/\.$/, '');
+  const startMonth = start.slice(5, 7);
+  const endMonth = end.slice(5, 7);
+  if (startMonth !== endMonth) {
+    const startDt = new Date(`${start}T12:00:00Z`);
+    const startMonthLbl = startDt
+      .toLocaleDateString('fr-FR', { month: 'short', timeZone: 'UTC' })
+      .replace(/\.$/, '');
+    return `${startDay} ${startMonthLbl} – ${endDay} ${month}`;
+  }
+  return `${startDay}–${endDay} ${month}`;
+}

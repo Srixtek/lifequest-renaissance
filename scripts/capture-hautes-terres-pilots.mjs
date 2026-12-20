@@ -22,11 +22,25 @@ const VIEWPORTS = [
   { id: '430x932', width: 430, height: 932 },
 ];
 
-const PANELS = [
-  { panel: 'accueil', base: 'accueil', protoIdx: 0 },
-  { panel: 'habitudes', base: 'habitudes', protoIdx: 1 },
-  { panel: 'bilan', base: 'bilan', protoIdx: 4 },
-];
+const REVALIDATION = process.env.HT_REVALIDATION === '1';
+const REVALIDATION_REF = process.env.HT_REVALIDATION_REF || 'e917521';
+const PILOTS_BASE =
+  '/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/media/les-hautes-terres-pilots';
+
+const PANELS = REVALIDATION
+  ? [
+      { panel: 'parametres', base: 'parametres' },
+      { panel: 'journal', base: 'journal' },
+      { panel: 'accueil', base: 'accueil', protoIdx: 0 },
+      { panel: 'habitudes', base: 'habitudes', protoIdx: 1 },
+      { panel: 'bilan', base: 'bilan', protoIdx: 4 },
+      { panel: 'bilan-scroll', base: 'bilan-scroll', scrollRecords: true },
+    ]
+  : [
+      { panel: 'accueil', base: 'accueil', protoIdx: 0 },
+      { panel: 'habitudes', base: 'habitudes', protoIdx: 1 },
+      { panel: 'bilan', base: 'bilan', protoIdx: 4 },
+    ];
 
 function gitSha() {
   const r = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' });
@@ -130,11 +144,17 @@ async function captureRn(chromium, store) {
     for (const vp of VIEWPORTS) {
       const page = await browser.newPage();
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      for (const { panel, base } of PANELS) {
+      for (const item of PANELS) {
+        const { panel, base, scrollRecords } = item;
         const url = `${baseUrl}/tools/hautes-terres-capture?panel=${panel}`;
         await page.goto(url, { waitUntil: 'load', timeout: 180_000 });
         await page.getByTestId('hautes-terres-capture-ready').waitFor({ state: 'visible', timeout: 120_000 });
         await page.waitForTimeout(600);
+        if (scrollRecords) {
+          const anchor = page.getByTestId('bilan-hautes-terres-records-capture');
+          await anchor.scrollIntoViewIfNeeded();
+          await page.waitForTimeout(250);
+        }
         const file = path.join(store, `${base}-${vp.id}.png`);
         await page.screenshot({ path: file, fullPage: false });
         if (vp.id === '390x844') {
@@ -150,7 +170,82 @@ async function captureRn(chromium, store) {
   }
 }
 
+function copyAvantSnapshots(store) {
+  const avantDir = path.join(store, 'avant');
+  fs.mkdirSync(avantDir, { recursive: true });
+  const copies = [
+    [path.join(PILOTS_BASE, 'android-accueil.png'), 'accueil-390x844.png'],
+    [path.join(PILOTS_BASE, 'android-habitudes.png'), 'habitudes-390x844.png'],
+    [path.join(PILOTS_BASE, 'android-bilan.png'), 'bilan-390x844.png'],
+    [
+      '/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/media/masterpiece-redemption/after/10-settings-phase-e.png',
+      'parametres-390x844.png',
+    ],
+  ];
+  for (const [src, name] of copies) {
+    if (!fs.existsSync(src)) {
+      console.warn('avant missing', src);
+      continue;
+    }
+    fs.copyFileSync(src, path.join(avantDir, name));
+    for (const vp of VIEWPORTS) {
+      if (vp.id === '390x844') continue;
+      fs.copyFileSync(src, path.join(avantDir, name.replace('390x844', vp.id)));
+    }
+  }
+}
+
+function writeComparatifRevalidation(store) {
+  const ref = REVALIDATION_REF;
+  const defects = [
+    { id: 'parametres', title: 'Paramètres — titres lisibles' },
+    { id: 'journal', title: 'Journal — semaine courte + 7 jours' },
+    { id: 'accueil', title: 'Accueil — hero + 2 chronos' },
+    { id: 'habitudes', title: 'Habitudes — unités métier' },
+    { id: 'bilan', title: 'Bilan — synthèse compacte' },
+    { id: 'bilan-scroll', title: 'Bilan — catégories & records (scroll)' },
+  ];
+  const vpBlock = VIEWPORTS.map(
+    (vp) => `
+<h2>${vp.width}×${vp.height}</h2>
+${defects
+  .map((d) => {
+    const avant = path.join(store, 'avant', `${d.id}-${vp.id}.png`);
+    const avantFig = fs.existsSync(avant)
+      ? `<figure><figcaption>Avant · ${ref}</figcaption><img src="avant/${d.id}-${vp.id}.png" alt="avant ${d.id}"/></figure>`
+      : `<figure><figcaption>Avant · ${ref}</figcaption><p class="missing">Pas de capture Android ${d.id} au ref.</p></figure>`;
+    return `
+<section>
+  <h3>${d.title}</h3>
+  <div class="pair">
+    ${avantFig}
+    <figure><figcaption>Après · ${COMMIT}</figcaption><img src="${d.id}-${vp.id}.png" alt="apres ${d.id}"/></figure>
+  </div>
+</section>`;
+  })
+  .join('')}
+`,
+  ).join('');
+  const html = `<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"/><title>Revalidation ${ref} → ${COMMIT}</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#060e12;color:#e8f0ef;font:14px system-ui;padding:24px;max-width:1200px}
+  h1{font:600 22px Georgia;color:#f6d395}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:800px){.pair{grid-template-columns:1fr}}
+  figure{margin:0 0 20px}figcaption{font-size:12px;color:#a4b9b8;margin-bottom:6px}
+  img{width:100%;max-width:430px;border-radius:14px;border:1px solid #ffffff14}.missing{color:#8aa;font-size:12px}h2{margin:28px 0 10px;color:#c9dde8}h3{margin:12px 0 6px;font-size:15px}
+</style></head><body>
+<h1>Comparatif avant / après — défauts ciblés</h1>
+<p>Référence owner <code>${ref}</code> · capture harness <code>${COMMIT}</code></p>
+${vpBlock}
+</body></html>`;
+  fs.writeFileSync(path.join(store, 'comparatif-avant-apres.html'), html);
+}
+
 function writeComparatif(store) {
+  if (REVALIDATION) {
+    writeComparatifRevalidation(store);
+    return;
+  }
   const vpRows = VIEWPORTS.map(
     (vp) => `
 <h2>Viewport ${vp.width}×${vp.height}</h2>
@@ -188,9 +283,10 @@ ${vpRows}
 
 async function main() {
   fs.mkdirSync(STORE, { recursive: true });
+  if (REVALIDATION) copyAvantSnapshots(STORE);
   await runExport();
   const { chromium } = await import('playwright');
-  await capturePrototype(chromium, STORE);
+  if (!REVALIDATION) await capturePrototype(chromium, STORE);
   await captureRn(chromium, STORE);
   writeComparatif(STORE);
   console.log('done →', STORE);

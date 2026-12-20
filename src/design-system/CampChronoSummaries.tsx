@@ -132,9 +132,9 @@ type Props = {
 
 export function CampChronoSummaries({ showSectionTitle = false, onHasVisibleContent }: Props) {
   const { width } = useWindowDimensions();
-  const chronoSingleCol = width < 360;
+  const chronoSingleCol = width < 300;
   const styles = useThemedStyles((colors) => ({
-    block: { marginTop: spacing.sm, marginBottom: spacing.xs },
+    block: { marginTop: spacing.xs, marginBottom: 2 },
     nocturnePair: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'stretch' },
     title: { ...typography.subtitle, color: colors.ink, marginBottom: spacing.xs, fontSize: 16 },
     row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

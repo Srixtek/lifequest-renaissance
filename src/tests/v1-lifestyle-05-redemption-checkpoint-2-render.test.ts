@@ -24,6 +24,29 @@ describeIf('LIFESTYLE 05 redemption checkpoint 2 — rendu ciblé', () => {
     expect(cal).toMatch(/ScrollView/);
     expect(cal).toMatch(/useWindowDimensions/);
     expect(cal).toMatch(/cellWidth/);
+    expect(cal).toMatch(/fitWithoutScroll/);
+  });
+
+  test('paramètres hub — pas de réduction auto du titre', () => {
+    const hub = fs.readFileSync(path.join(__dirname, '../design-system/LifestyleSettingsHub.tsx'), 'utf8');
+    expect(hub).not.toMatch(/adjustsFontSizeToFit/);
+    expect(hub).not.toMatch(/title:\s*\{[^}]*flex:\s*1/s);
+  });
+
+  test('journal — titre semaine court', () => {
+    const journal = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/journal.tsx'), 'utf8');
+    expect(journal).toMatch(/formatShortWeekRangeFr/);
+    const weekly = fs.readFileSync(path.join(__dirname, '../domain/rules/weeklyTracking.ts'), 'utf8');
+    expect(weekly).toMatch(/formatShortWeekRangeFr/);
+  });
+
+  test('habitudes — libellés semaine sans pts·j', () => {
+    const svc = fs.readFileSync(
+      path.join(__dirname, '../domain/services/habitsWeekAggregateService.ts'),
+      'utf8',
+    );
+    expect(svc).not.toMatch(/pts-j/);
+    expect(svc).toMatch(/formatHabitWeekSummaryLine/);
   });
 
   test('succès KPI — tuiles flex égales sans ellipsis largeur fixe', () => {

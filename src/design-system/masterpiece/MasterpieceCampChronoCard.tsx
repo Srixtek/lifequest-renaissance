@@ -123,8 +123,8 @@ export function MasterpieceCampChronoCard({
   const nocturneCardTint: ViewStyle | undefined = nocturne
     ? {
         backgroundColor: mixToward(semantic.surface.card, categoryColor, 0.11),
-        paddingVertical: 13,
-        paddingHorizontal: 10,
+        paddingVertical: 11,
+        paddingHorizontal: 8,
       }
     : undefined;
 

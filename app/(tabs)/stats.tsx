@@ -349,11 +349,9 @@ export default function StatsScreen() {
       style={nocturneBg}
       header={<TabWalletTitleBar title="Bilan" showBrandWordmark={daVariant === 'nocturne'} />}
     >
-      <Body muted>
-        {LIFESTYLE_PRODUCT
-          ? 'Statistiques de tes habitudes et trackers — consultation seule.'
-          : 'Consultation uniquement — détails RPG : onglet Héros.'}
-      </Body>
+      {!LIFESTYLE_PRODUCT ? (
+        <Body muted>Consultation uniquement — détails RPG : onglet Héros.</Body>
+      ) : null}
 
       <BilanViewTabs
         value={viewTab}
@@ -372,8 +370,31 @@ export default function StatsScreen() {
       />
       {viewTab !== 'calendar' ? (
         <>
-          <PeriodSelector value={period} onChange={setPeriod} showCalendarMonth={false} />
-          {periodLabel ? <PeriodCoverageBanner label={periodLabel} /> : null}
+          {LIFESTYLE_PRODUCT && daVariant === 'nocturne' ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.xs }}>
+              {(
+                [
+                  { id: '7d' as const, label: '7 j' },
+                  { id: '30d' as const, label: '30 j' },
+                  { id: '90d' as const, label: '90 j' },
+                  { id: '365d' as const, label: '1 an' },
+                ] as const
+              ).map((c) => (
+                <MasterpieceFilterChip
+                  key={c.id}
+                  label={c.label}
+                  selected={period === c.id}
+                  onPress={() => setPeriod(c.id)}
+                  testID={`bilan-period-${c.id}`}
+                />
+              ))}
+            </View>
+          ) : (
+            <PeriodSelector value={period} onChange={setPeriod} showCalendarMonth={false} />
+          )}
+          {periodLabel && !(LIFESTYLE_PRODUCT && daVariant === 'nocturne') ? (
+            <PeriodCoverageBanner label={periodLabel} />
+          ) : null}
         </>
       ) : null}
 

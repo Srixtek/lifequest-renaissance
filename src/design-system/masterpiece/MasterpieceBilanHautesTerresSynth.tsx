@@ -19,7 +19,7 @@ export function MasterpieceBilanHautesTerresSynth({ synth, periodDaysLabel }: Pr
   const daVariant = useMasterpieceDaVariant();
   const radius = masterpieceElevationForDa(daVariant).cardRadius;
   const styles = useThemedStyles(() => ({
-    kpiRow: { flexDirection: 'row', gap: 8, marginBottom: spacing.sm, alignItems: 'stretch' },
+    kpiRow: { flexDirection: 'row', gap: 8, marginBottom: spacing.xs, alignItems: 'stretch' },
     kpi: { flex: 1, minWidth: 0 },
     card: {
       borderRadius: radius,
@@ -39,7 +39,7 @@ export function MasterpieceBilanHautesTerresSynth({ synth, periodDaysLabel }: Pr
       borderTopWidth: 1,
       borderTopColor: semantic.border.subtle,
     },
-    mute: { ...typography.caption, color: semantic.text.secondary, marginTop: spacing.xs },
+    mute: { ...typography.caption, color: semantic.text.secondary, marginTop: 2, marginBottom: spacing.xs },
   }));
 
   const delta =
@@ -76,10 +76,10 @@ export function MasterpieceBilanHautesTerresSynth({ synth, periodDaysLabel }: Pr
       <Text style={styles.mute} numberOfLines={2}>
         Période {periodDaysLabel} · {synth.prevActiveDays} j actifs période préc.
       </Text>
-      <View style={[styles.card, { marginTop: spacing.sm }]}>
+      <View style={[styles.card, { marginTop: spacing.xs }]}>
         <Text style={styles.cardTitle}>Catégories actives / jour</Text>
-        <Text style={styles.cardSub} numberOfLines={2}>
-          Moyenne sur la période (trackers + journal)
+        <Text style={styles.cardSub} numberOfLines={1}>
+          Moyenne · trackers + journal
         </Text>
         <View testID="bilan-hautes-terres-histogram">
           <MasterpieceBarChart points={chartPoints} accent={semantic.accent.reward} />

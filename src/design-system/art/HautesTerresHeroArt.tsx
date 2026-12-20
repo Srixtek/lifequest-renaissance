@@ -40,12 +40,12 @@ export function HautesTerresHeroArt({ height = 170 }: { height?: number }) {
           </LinearGradient>
           <LinearGradient id="ht-vignette-b" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor="#09181e" stopOpacity="0" />
-            <Stop offset="0.55" stopColor="#09181e" stopOpacity="0.45" />
-            <Stop offset="1" stopColor="#09181e" />
+            <Stop offset="0.62" stopColor="#09181e" stopOpacity="0.28" />
+            <Stop offset="1" stopColor="#09181e" stopOpacity="0.88" />
           </LinearGradient>
           <LinearGradient id="ht-vignette-r" x1="1" y1="0" x2="0" y2="0">
-            <Stop offset="0" stopColor="#09181e" stopOpacity="0.72" />
-            <Stop offset="0.45" stopColor="#09181e" stopOpacity="0.35" />
+            <Stop offset="0" stopColor="#09181e" stopOpacity="0.48" />
+            <Stop offset="0.45" stopColor="#09181e" stopOpacity="0.18" />
             <Stop offset="1" stopColor="#09181e" stopOpacity="0" />
           </LinearGradient>
         </Defs>

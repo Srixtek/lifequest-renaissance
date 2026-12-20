@@ -67,13 +67,24 @@ export function MasterpieceWeekCalendar({
 }: Props) {
   const semantic = useMasterpieceSemanticTokens();
   const { width: windowW } = useWindowDimensions();
-  const cellWidth = Math.min(46, Math.max(38, Math.floor((windowW - 34 - 6 * 4) / 7)));
+  const gap = 4;
+  const rowPad = 2;
+  const cellWidth = Math.max(36, Math.floor((windowW - 34 - rowPad * 2 - gap * 6) / 7));
+  const fitWithoutScroll = cellWidth * 7 + gap * 6 + rowPad * 2 <= windowW - 24;
   const days = buildWeekDays(weekAnchor, today, selectedDate, activityByDate);
   const styles = useThemedStyles(() => ({
-    row: { flexDirection: 'row', gap: 4, marginVertical: spacing.sm, paddingHorizontal: 1 },
+    row: {
+      flexDirection: 'row',
+      gap,
+      marginVertical: spacing.sm,
+      paddingHorizontal: rowPad,
+      width: fitWithoutScroll ? '100%' : undefined,
+    },
     cell: {
-      width: cellWidth,
+      width: fitWithoutScroll ? undefined : cellWidth,
+      flex: fitWithoutScroll ? 1 : undefined,
       flexShrink: 0,
+      minWidth: fitWithoutScroll ? 34 : cellWidth,
       alignItems: 'center',
       paddingVertical: spacing.xs,
       paddingHorizontal: 2,
@@ -96,14 +107,8 @@ export function MasterpieceWeekCalendar({
     dot: { marginTop: 4, borderRadius: 4, backgroundColor: semantic.accent.reward },
   }));
 
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      accessibilityRole="tablist"
-      testID={testID}
-      contentContainerStyle={styles.row}
-    >
+  const dayCells = (
+    <>
       {days.map((d) => {
         const dotW = d.activityLevel === 0 ? 0 : 6 + d.activityLevel * 2;
         return (
@@ -115,7 +120,7 @@ export function MasterpieceWeekCalendar({
             onPress={() => onSelectDate(d.localDate)}
             style={[styles.cell, d.selected && styles.cellSelected, d.isToday && styles.cellToday]}
           >
-            <Text style={styles.dow} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>
+            <Text style={styles.dow} numberOfLines={1}>
               {d.weekdayLabel}
             </Text>
             <Text style={styles.num}>{d.dayOfMonth}</Text>
@@ -123,6 +128,26 @@ export function MasterpieceWeekCalendar({
           </Pressable>
         );
       })}
+    </>
+  );
+
+  if (fitWithoutScroll) {
+    return (
+      <View accessibilityRole="tablist" testID={testID} style={styles.row}>
+        {dayCells}
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      accessibilityRole="tablist"
+      testID={testID}
+      contentContainerStyle={styles.row}
+    >
+      {dayCells}
     </ScrollView>
   );
 }

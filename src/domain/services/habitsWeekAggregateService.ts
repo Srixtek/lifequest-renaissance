@@ -2,7 +2,7 @@ import type { Db } from '../../data/db/client';
 import { DAILY_HABIT_NAV_CATEGORIES } from '../../data/content/habitCategories';
 import type { GoalDefinition, HabitCategoryId } from '../models/types';
 import { listTrackingInRange } from '../../data/db/repositories/goalRepo';
-import { weekBoundsMondaySunday } from '../rules/weeklyTracking';
+import { formatShortWeekRangeFr, weekBoundsMondaySunday } from '../rules/weeklyTracking';
 import { addDays } from '../rules/dates';
 import { countActiveDaysBetween } from './bilanPeriodService';
 
@@ -26,11 +26,46 @@ export type HabitsWeekOverview = {
 };
 
 function formatWeekLabel(start: string, end: string): string {
-  const fmt = (d: string) => {
-    const dt = new Date(`${d}T12:00:00`);
-    return dt.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-  };
-  return `${fmt(start)} au ${fmt(end)}`;
+  return formatShortWeekRangeFr(start, end);
+}
+
+function formatMinutesHm(totalMinutes: number): string {
+  const m = Math.max(0, Math.round(totalMinutes));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return r > 0 ? `${h} h ${r} min` : `${h} h`;
+}
+
+function formatHabitWeekSummaryLine(
+  categoryId: HabitCategoryId,
+  weekTotal: number,
+  activeDays: number,
+): string {
+  const active = `${activeDays} j. actifs`;
+  if (activeDays === 0 && weekTotal <= 0) return active;
+  switch (categoryId) {
+    case 'vape':
+      return weekTotal > 0 || activeDays > 0 ? `${activeDays} j. sans vape` : active;
+    case 'alcool':
+    case 'porn':
+      return activeDays > 0 ? `${activeDays} j. sobres` : active;
+    case 'sport':
+    case 'sans_ecran':
+      return weekTotal > 0
+        ? `${formatMinutesHm(weekTotal)} · ${activeDays} j. actifs`
+        : active;
+    case 'proches':
+      return weekTotal > 0
+        ? `${Math.round(weekTotal)} appel${Math.round(weekTotal) > 1 ? 's' : ''} · ${activeDays} j. actifs`
+        : active;
+    case 'divers':
+      return weekTotal > 0
+        ? `${Math.round(weekTotal)} activité${Math.round(weekTotal) > 1 ? 's' : ''}`
+        : active;
+    default:
+      return weekTotal > 0 ? `${Math.round(weekTotal)} · ${activeDays} j. actifs` : active;
+  }
 }
 
 function dayScore(
@@ -73,10 +108,7 @@ export async function loadHabitsWeekOverview(
     useDates.forEach((d, i) => {
       if (sparkValues[i]! > 0) perDayCategorySets[i]!.add(cat.id);
     });
-    const summaryLine =
-      weekTotal > 0
-        ? `${Math.round(weekTotal)} pts-j · ${activeDays} j actifs`
-        : `${activeDays} j actifs`;
+    const summaryLine = formatHabitWeekSummaryLine(cat.id, weekTotal, activeDays);
     rows.push({
       categoryId: cat.id,
       sparkValues,

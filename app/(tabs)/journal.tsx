@@ -26,7 +26,7 @@ import {
   type JournalTimelineEvent,
 } from '@/src/domain/services/journalDayAggregateService';
 import { addDays } from '@/src/domain/rules/dates';
-import { weekBoundsMondaySunday } from '@/src/domain/rules/weeklyTracking';
+import { formatShortWeekRangeFr, weekBoundsMondaySunday } from '@/src/domain/rules/weeklyTracking';
 import { lastDayOfMonth, monthTitleFr, parseYearMonth, shiftMonth } from '@/src/domain/rules/bilanCalendar';
 import {
   CalendarLegend,
@@ -172,7 +172,7 @@ export default function JournalTabScreen() {
 
   const weekTitle = useMemo(() => {
     const { start, end } = weekBoundsMondaySunday(weekStart);
-    return `Sem. ${start} → ${end}`;
+    return formatShortWeekRangeFr(start, end);
   }, [weekStart]);
 
   const saveNote = useCallback(

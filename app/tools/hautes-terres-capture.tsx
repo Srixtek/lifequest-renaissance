@@ -10,7 +10,15 @@ const ENABLED = __DEV__ || process.env.EXPO_PUBLIC_HAUTES_TERRES_CAPTURE === '1'
 
 function parsePanel(raw: string | string[] | undefined): HautesTerresCapturePanelId {
   const v = Array.isArray(raw) ? raw[0] : raw;
-  if (v === 'habitudes' || v === 'bilan') return v;
+  if (
+    v === 'habitudes' ||
+    v === 'bilan' ||
+    v === 'bilan-scroll' ||
+    v === 'journal' ||
+    v === 'parametres'
+  ) {
+    return v;
+  }
   return 'accueil';
 }
 

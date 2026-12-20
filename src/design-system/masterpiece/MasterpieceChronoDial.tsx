@@ -2,7 +2,7 @@ import { Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { typography, useThemedStyles } from '../theme';
 
-const DIAL_SIZE = 107;
+const DIAL_SIZE = 100;
 const RING_PADDING = 4;
 const STROKE = 7;
 
@@ -26,7 +26,7 @@ export function MasterpieceChronoDial({
   testID = 'lifestyle-camp-chrono-dial',
 }: Props) {
   const styles = useThemedStyles(() => ({
-    wrap: { alignItems: 'center', marginVertical: 6 },
+    wrap: { alignItems: 'center', marginVertical: 4 },
     dialOuter: {
       width: DIAL_SIZE,
       height: DIAL_SIZE,

@@ -50,7 +50,7 @@ export const HT_CAPTURE_MISSION_CARDS: DailyQuestCard[] = [
 ];
 
 export const HT_CAPTURE_HABITS_OVERVIEW: HabitsWeekOverview = {
-  weekLabel: '9 au 15 déc.',
+  weekLabel: '9–15 déc.',
   weekDates: ['2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15'],
   kpis: {
     activeDaysInWeek: 5,
@@ -102,6 +102,12 @@ export const HT_CAPTURE_HABITS_OVERVIEW: HabitsWeekOverview = {
     },
   ],
 };
+
+export const HT_CAPTURE_BILAN_RECORDS: { label: string; value: string }[] = [
+  { label: 'Marche / jour', value: '94 min' },
+  { label: 'Sans écran / jour', value: '3 h 12' },
+  { label: 'Série vape', value: '21 j' },
+];
 
 export const HT_CAPTURE_BILAN_SYNTH: BilanHautesTerresSynth = {
   activeDays: 52,

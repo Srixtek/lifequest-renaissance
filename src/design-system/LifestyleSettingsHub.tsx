@@ -27,16 +27,23 @@ export function LifestyleSettingsHub({ rows }: { rows: Row[] }) {
       borderBottomWidth: 1,
       borderBottomColor: semantic.border.subtle,
       gap: spacing.sm,
+      minHeight: 52,
+    },
+    textCol: {
+      flex: 1,
+      minWidth: 0,
+      justifyContent: 'center',
     },
     title: {
       ...typography.body,
       color: colors.ink,
       fontWeight: '700',
-      flex: 1,
-      minWidth: 0,
+      fontSize: 16,
+      lineHeight: 22,
     },
-    sub: { ...typography.caption, color: semantic.text.secondary, marginTop: 2 },
-    chev: { color: semantic.text.secondary },
+    sub: { ...typography.caption, color: semantic.text.secondary, marginTop: 2, lineHeight: 18 },
+    chev: { color: semantic.text.secondary, flexShrink: 0 },
+    iconSlot: { width: 28, alignItems: 'center', flexShrink: 0 },
   }));
 
   return (
@@ -52,8 +59,15 @@ export function LifestyleSettingsHub({ rows }: { rows: Row[] }) {
           onPress={() => router.push(r.route as never)}
           style={mp.row}
         >
-          <View style={{ flex: 1 }}>
-            <Text style={mp.title} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.9}>
+          {r.icon ? (
+            <View style={mp.iconSlot}>
+              <r.icon size={22} color={colors.ink} />
+            </View>
+          ) : (
+            <View style={mp.iconSlot} />
+          )}
+          <View style={mp.textCol}>
+            <Text style={mp.title} numberOfLines={2}>
               {r.title}
             </Text>
             {r.subtitle ? (
