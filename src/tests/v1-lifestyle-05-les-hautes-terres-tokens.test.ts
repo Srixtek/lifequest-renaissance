@@ -50,6 +50,39 @@ describeIf('Les Hautes Terres — jetons nocturne', () => {
     expect(tierCapDurationSec({ progress: 0.5, remainingSec: 900 })).toBe(1800);
   });
 
+  test('bilan 90d + synthèse Hautes Terres', () => {
+    const period = fs.readFileSync(
+      path.join(__dirname, '../domain/services/bilanAnalyticsService.ts'),
+      'utf8',
+    );
+    expect(period).toMatch(/'90d'/);
+    const synth = fs.readFileSync(
+      path.join(__dirname, '../domain/services/bilanHautesTerresSynthService.ts'),
+      'utf8',
+    );
+    expect(synth).toMatch(/loadBilanHautesTerresSynth/);
+    const { longestActiveStreak } = require('../domain/services/bilanHautesTerresSynthService');
+    expect(longestActiveStreak(['2026-01-01', '2026-01-02'], new Set(['2026-01-01']))).toBe(1);
+  });
+
+  test('tab bar + wordmark pilote', () => {
+    const layout = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/_layout.tsx'), 'utf8');
+    expect(layout).toMatch(/#0e2026/);
+    const titleBar = fs.readFileSync(
+      path.join(__dirname, '../design-system/ux/TabWalletTitleBar.tsx'),
+      'utf8',
+    );
+    expect(titleBar).toMatch(/LifeQuestWordmark/);
+    expect(titleBar).toMatch(/showBrandWordmark/);
+    const camp = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/camp.tsx'), 'utf8');
+    expect(camp).toMatch(/showBrandWordmark=\{daVariant === 'nocturne'\}/);
+    const wordmark = fs.readFileSync(
+      path.join(__dirname, '../design-system/masterpiece/LifeQuestWordmark.tsx'),
+      'utf8',
+    );
+    expect(wordmark).toMatch(/lifestyle-wordmark/);
+  });
+
   test('missions compact — groupe Accueil nocturne', () => {
     const camp = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/camp.tsx'), 'utf8');
     expect(camp).toMatch(/variant="compact"/);

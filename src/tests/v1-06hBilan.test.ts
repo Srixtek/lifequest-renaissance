@@ -21,6 +21,17 @@ describe('V1-06H — Bilan calendrier & analytics', () => {
     expect(src).not.toMatch(/XP totale/);
     expect(src).toMatch(/MonthlyCalendar/);
     expect(src).toMatch(/getCategoryKpis/);
+    expect(src).toMatch(/MasterpieceBilanHautesTerresSynth/);
+  });
+
+  test('période 90 jours — analytics & UI', () => {
+    const analytics = fs.readFileSync(
+      path.join(__dirname, '../domain/services/bilanAnalyticsService.ts'),
+      'utf8',
+    );
+    expect(analytics).toMatch(/'90d'/);
+    const ui = fs.readFileSync(path.join(__dirname, '../design-system/bilan/BilanStatsUi.tsx'), 'utf8');
+    expect(ui).toMatch(/90 jours/);
   });
 
   test('granularité graphique 1 an', () => {

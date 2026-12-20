@@ -21,4 +21,14 @@ describeIf('LIFESTYLE 05 redemption targeted — trackers hub', () => {
     expect(hub).toMatch(/useNarrowGridCellWidth/);
     expect(hub).toMatch(/habit-hub-/);
   });
+
+  test('liste semaine nocturne', () => {
+    const weekList = fs.readFileSync(
+      path.join(__dirname, '../design-system/masterpiece/MasterpieceHabitsWeekList.tsx'),
+      'utf8',
+    );
+    expect(weekList).toMatch(/habits-week-list-root/);
+    const goals = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/goals.tsx'), 'utf8');
+    expect(goals).toMatch(/MasterpieceHabitsWeekList/);
+  });
 });
