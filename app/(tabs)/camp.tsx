@@ -505,9 +505,13 @@ export default function CampScreen() {
             accessibilityLabel={HOME_SECTION_LABELS.missions}
           >
             {homeSectionTitle(HOME_SECTION_LABELS.missions, Target)}
-            <MasterpieceCard accentBorderColor={semantic.accent.interactive} style={{ paddingVertical: spacing.sm }}>
-              <DailyQuestsBlock onOpenActivity={openDailyFromCamp} />
-            </MasterpieceCard>
+            {masterpieceDaVariantFor('camp') === 'nocturne' ? (
+              <DailyQuestsBlock variant="compact" onOpenActivity={openDailyFromCamp} />
+            ) : (
+              <MasterpieceCard accentBorderColor={semantic.accent.interactive} style={{ paddingVertical: spacing.sm }}>
+                <DailyQuestsBlock onOpenActivity={openDailyFromCamp} />
+              </MasterpieceCard>
+            )}
           </View>
         ) : (
           <CollapsibleSection title={HOME_SECTION_LABELS.missions} hint="Jusqu'à 3 réclamables" defaultOpen>

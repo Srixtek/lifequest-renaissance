@@ -50,6 +50,16 @@ describeIf('Les Hautes Terres — jetons nocturne', () => {
     expect(tierCapDurationSec({ progress: 0.5, remainingSec: 900 })).toBe(1800);
   });
 
+  test('missions compact — groupe Accueil nocturne', () => {
+    const camp = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/camp.tsx'), 'utf8');
+    expect(camp).toMatch(/variant="compact"/);
+    const group = fs.readFileSync(
+      path.join(__dirname, '../design-system/masterpiece/MasterpieceMissionListGroup.tsx'),
+      'utf8',
+    );
+    expect(group).toMatch(/sortDailyCardsForCompactGroup/);
+  });
+
   test('HautesTerresHeroArt — testID décoratif', () => {
     const art = fs.readFileSync(
       path.join(__dirname, '../design-system/art/HautesTerresHeroArt.tsx'),

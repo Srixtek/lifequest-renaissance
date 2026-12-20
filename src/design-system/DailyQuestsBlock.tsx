@@ -27,6 +27,11 @@ import {
 } from './masterpiece/MasterpieceMissionCardShell';
 import { useMasterpieceSemanticTokens } from './masterpiece/semanticTokens';
 import { MasterpieceProgressStrip } from './masterpiece/atelier/MasterpieceProgressStrip';
+import {
+  MasterpieceMissionCompactRow,
+  MasterpieceMissionListGroup,
+  sortDailyCardsForCompactGroup,
+} from './masterpiece/MasterpieceMissionListGroup';
 import { useThemeStore } from '../state/themeStore';
 
 export type { DailyCategoryTarget, DailyOpenRoute } from '../domain/services/dailyQuestNavigation';
@@ -205,7 +210,16 @@ function useBlockStyles() {
   });
 }
 
-export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: DailyOpenRoute) => void }) {
+export type DailyQuestsBlockVariant = 'default' | 'compact';
+
+export function DailyQuestsBlock({
+  onOpenActivity,
+  variant = 'default',
+}: {
+  onOpenActivity: (route: DailyOpenRoute) => void;
+  variant?: DailyQuestsBlockVariant;
+}) {
+  const compact = LIFESTYLE_PRODUCT && variant === 'compact';
   const styles = useBlockStyles();
   const themeId = useThemeStore((s) => s.themeId);
   const [block, setBlock] = useState<DailyQuestBlock | null>(null);
@@ -388,14 +402,32 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
       return (await abandonRenewableQuest(db, c.instanceId)).message;
     });
 
+  const compactSorted = compact ? sortDailyCardsForCompactGroup(renderableCards) : [];
+  const terminées = compact
+    ? renderableCards.filter((c) => c.state === 'claimed').length
+    : 0;
+  const compactDenom = compact
+    ? renderableCards.filter((c) => !['expired', 'failed'].includes(c.state)).length
+    : 0;
+
   return (
     <View style={styles.block} testID="daily-missions-block">
       <Text style={styles.heading}>Missions du jour</Text>
-      <Text style={styles.caption}>
-        {block.acceptedCount}/{block.maxAccepted} acceptées · encore{' '}
-        {block.dailyGoldRemaining} {LIFESTYLE_PRODUCT ? 'pts' : 'or'} aujourd&apos;hui
-      </Text>
-      {LIFESTYLE_PRODUCT ? (
+      {compact ? (
+        <Text style={styles.caption}>
+          <Text style={{ color: styles.caption.color, fontWeight: '600' }}>
+            {terminées} / {compactDenom || renderableCards.length} terminées
+          </Text>
+          {' · '}
+          encore {block.dailyGoldRemaining} pts aujourd&apos;hui
+        </Text>
+      ) : (
+        <Text style={styles.caption}>
+          {block.acceptedCount}/{block.maxAccepted} acceptées · encore{' '}
+          {block.dailyGoldRemaining} {LIFESTYLE_PRODUCT ? 'pts' : 'or'} aujourd&apos;hui
+        </Text>
+      )}
+      {LIFESTYLE_PRODUCT && !compact ? (
         <MasterpieceProgressStrip
           progress={block.maxAccepted > 0 ? block.acceptedCount / block.maxAccepted : 0}
           testID="daily-missions-accept-progress"
@@ -407,7 +439,26 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
         <Body muted>Aucune mission proposée aujourd&apos;hui — reviens demain ou vérifie tes habitudes actives.</Body>
       ) : null}
 
-      {renderableCards.some((c) => c.state === 'ready') ? (
+      {compact && compactSorted.length > 0 ? (
+        <MasterpieceMissionListGroup>
+          {compactSorted.map((c, index) => (
+            <MasterpieceMissionCompactRow
+              key={c.offerId}
+              card={c}
+              busy={busy}
+              slotsFull={block.slotsFull}
+              showDivider={index > 0}
+              onAccept={() => void accept(c)}
+              onReplace={() => void replace(c)}
+              onClaim={() => void claim(c)}
+              onAbandon={() => void abandon(c)}
+              onOpen={() => onOpenActivity(resolveDailyOpenRoute(c))}
+            />
+          ))}
+        </MasterpieceMissionListGroup>
+      ) : null}
+
+      {!compact && renderableCards.some((c) => c.state === 'ready') ? (
         <>
           <Text style={[styles.heading, { fontSize: 14, marginTop: spacing.sm }]}>À réclamer</Text>
           {renderableCards
@@ -427,7 +478,7 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
             ))}
         </>
       ) : null}
-      {renderableCards.some((c) => c.state === 'active') ? (
+      {!compact && renderableCards.some((c) => c.state === 'active') ? (
         <>
           <Text style={[styles.heading, { fontSize: 14, marginTop: spacing.sm }]}>En cours</Text>
           {renderableCards
@@ -447,7 +498,7 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
             ))}
         </>
       ) : null}
-      {renderableCards.some((c) => c.state === 'offered') ? (
+      {!compact && renderableCards.some((c) => c.state === 'offered') ? (
         <>
           <Text style={[styles.heading, { fontSize: 14, marginTop: spacing.sm }]}>Disponibles</Text>
           {renderableCards
@@ -467,9 +518,10 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
             ))}
         </>
       ) : null}
-      {renderableCards
-        .filter((c) => !['ready', 'active', 'offered'].includes(c.state))
-        .map((c) => (
+      {!compact
+        ? renderableCards
+            .filter((c) => !['ready', 'active', 'offered'].includes(c.state))
+            .map((c) => (
           <MissionCard
             key={c.offerId}
             card={c}
@@ -481,7 +533,8 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
             onAbandon={() => void abandon(c)}
             onOpen={() => onOpenActivity(resolveDailyOpenRoute(c))}
           />
-        ))}
+            ))
+        : null}
 
       <CollapsibleSection title="Infos missions du jour" hint="Règles et historique" defaultOpen={false}>
         <Body muted>

@@ -39,5 +39,8 @@ describeIf('LIFESTYLE 05 redemption checkpoint 2 — rendu ciblé', () => {
     expect(block).toMatch(/renderableCards/);
     expect(block).toMatch(/daily-mission-title-/);
     expect(block).toMatch(/semantic\.text\.primary/);
+    expect(block).toMatch(/variant === 'compact'/);
+    expect(block).toMatch(/MasterpieceMissionListGroup/);
+    expect(block).toMatch(/MasterpieceMissionCompactRow/);
   });
 });
