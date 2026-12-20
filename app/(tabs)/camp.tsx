@@ -624,7 +624,7 @@ export default function CampScreen() {
       flushHorizontal
       style={nocturneBg}
       scrollTestID="lifestyle-camp-scroll"
-      header={<TabWalletTitleBar title="Accueil" />}
+      header={<TabWalletTitleBar title="Accueil" showBrandWordmark={daVariant === 'nocturne'} />}
     >
         <View>
           {bundledRestoreActive ? (

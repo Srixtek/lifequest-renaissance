@@ -7,15 +7,18 @@ import { useAppStore } from '@/src/state/appStore';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import { isAndroidInternalQaBuild } from '@/src/data/db/dbIdentity';
 import { useThemeStore } from '@/src/state/themeStore';
+import { LifeQuestWordmark } from '@/src/design-system/masterpiece/LifeQuestWordmark';
 
 type Props = {
   title: ReactNode;
   /** Zone à gauche (ex. bouton retour déjà rendu par le parent). */
   leading?: React.ReactNode;
+  /** Wordmark LIFEQUEST (pilotes Hautes Terres). */
+  showBrandWordmark?: boolean;
 };
 
 /** En-tête compact — étoile points motivation (5 onglets Lifestyle). */
-export function TabLifestyleTitleBar({ title, leading }: Props) {
+export function TabLifestyleTitleBar({ title, leading, showBrandWordmark }: Props) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const points = useAppStore((s) => s.lifestylePointsTotal);
@@ -55,6 +58,11 @@ export function TabLifestyleTitleBar({ title, leading }: Props) {
 
   return (
     <View style={styles.wrap} testID="tab-lifestyle-title-bar">
+      {showBrandWordmark ? (
+        <View style={{ marginBottom: 4 }}>
+          <LifeQuestWordmark />
+        </View>
+      ) : null}
       <View style={[styles.row, inCategory && { flexWrap: 'wrap' }]}>
         {leading}
         {typeof title === 'string' ? (
@@ -121,9 +129,13 @@ export function TabLifestyleTitleBar({ title, leading }: Props) {
   );
 }
 
-export function TabWalletTitleBar({ title, leading }: Props) {
+export function TabWalletTitleBar({
+  title,
+  leading,
+  showBrandWordmark,
+}: Props) {
   if (LIFESTYLE_PRODUCT) {
-    return <TabLifestyleTitleBar title={title} leading={leading} />;
+    return <TabLifestyleTitleBar title={title} leading={leading} showBrandWordmark={showBrandWordmark} />;
   }
   const insets = useSafeAreaInsets();
   const gold = useAppStore((s) => s.goldBalance);
