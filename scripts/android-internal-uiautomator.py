@@ -308,7 +308,10 @@ def tracker_marker(hay: str, category_id: str) -> bool:
             or 'habit_tracker_divers_metrics' in hay
             or 'habit-tracker-divers-experience' in hay
             or 'habit_tracker_divers_experience' in hay
+            or 'habit-tracker-divers-actions' in hay
+            or 'habit_tracker_divers_actions' in hay
             or 'Choisir une activité' in hay
+            or 'Nouvelle activité' in hay
         )
     if category_id == 'sans_ecran':
         return (

@@ -176,9 +176,12 @@ wait_category_tracker_ready() {
   local cat="$1"
   local first=90
   local second=75
-  if [[ "$cat" == "proches" ]]; then
+  if [[ "$cat" == "proches" || "$cat" == "divers" ]]; then
     first=150
     second=90
+  elif [[ "$cat" == "sans_ecran" ]]; then
+    first=120
+    second=75
   fi
   open_deep_link_quiet "habits?category=${cat}"
   sleep 2
@@ -465,8 +468,8 @@ m0_seed_journal_and_claim_star() {
   done
   if [[ -z "$claim_id" ]]; then
     after="$(read_lifestyle_points_wallet 25)"
-    if [[ "$after" -ge 10 && "$after" -gt "$before" ]]; then
-      log "GOAL U1 seed — étoile déjà récupérée (points $before → $after)"
+    if [[ "$after" -ge 10 ]]; then
+      log "GOAL U1 seed — solde déjà crédité ($after), skip claim"
       open_deep_link "camp"
       sleep 3
       return 0
