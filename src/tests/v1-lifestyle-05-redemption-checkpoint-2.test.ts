@@ -47,14 +47,14 @@ describeIf('LIFESTYLE 05 redemption checkpoint 2', () => {
     expect(src).toMatch(/testID=\{`theme-active-\$\{id\}`\}/);
   });
 
-  test('CI redemption checkpoint 2 — versionCode 1124', () => {
+  test('CI redemption checkpoint 2 — versionCode 1125 (accueil)', () => {
     const workflow = require('fs').readFileSync(
       require('path').join(__dirname, '../../.github/workflows/android-internal-qa.yml'),
       'utf8',
     );
     expect(workflow).toMatch(/REDEMPTION_CHECKPOINT_2_CI/);
-    expect(workflow).toMatch(/1124/);
-    expect(workflow).toMatch(/redemption-checkpoint-2-qa/);
+    expect(workflow).toMatch(/1125/);
+    expect(workflow).toMatch(/redemption-checkpoint-2-accueil-qa/);
     expect(workflow).toMatch(/cursor\/redemption-checkpoint-2-0843/);
   });
 

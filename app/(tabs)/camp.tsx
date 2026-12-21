@@ -474,8 +474,13 @@ export default function CampScreen() {
         );
       case 'priorities':
         return (
-          <View style={styles.compactBlock}>
-            {homeSectionTitle(HOME_SECTION_LABELS.priorities, Target)}
+          <View style={styles.compactBlock} collapsable={false} testID="camp-section-priorities">
+            {/* Keep the header in native flow as the async mission list above changes height. */}
+            {LIFESTYLE_PRODUCT ? (
+              <MasterpieceSectionHeader title={HOME_SECTION_LABELS.priorities} icon={Target} animateEntry={false} />
+            ) : (
+              homeSectionTitle(HOME_SECTION_LABELS.priorities, Target)
+            )}
             {priorityGoals.length === 0 ? (
               <EmptyState title="Rien à suivre pour l'instant" hint="Ajoute une habitude depuis l'onglet Habitudes." />
             ) : (

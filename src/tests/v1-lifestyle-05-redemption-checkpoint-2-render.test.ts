@@ -58,6 +58,19 @@ describeIf('LIFESTYLE 05 redemption checkpoint 2 — rendu ciblé', () => {
     expect(panel).toMatch(/numberOfLines=\{2\}/);
   });
 
+  test('objectifs personnels — en-tête statique sans Reanimated entry', () => {
+    const camp = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/camp.tsx'), 'utf8');
+    expect(camp).toMatch(/camp-section-priorities/);
+    expect(camp).toMatch(/collapsable=\{false\}/);
+    expect(camp).toMatch(/animateEntry=\{false\}/);
+    const header = fs.readFileSync(
+      path.join(__dirname, '../design-system/masterpiece/MasterpieceSectionHeader.tsx'),
+      'utf8',
+    );
+    expect(header).toMatch(/animateEntry\?: boolean/);
+    expect(header).toMatch(/if \(!animateEntry\) return <View style=\{styles\.row\}>/);
+  });
+
   test('missions accueil — reload thème + filtre titres', () => {
     const block = fs.readFileSync(path.join(__dirname, '../design-system/DailyQuestsBlock.tsx'), 'utf8');
     expect(block).toMatch(/useThemeStore/);

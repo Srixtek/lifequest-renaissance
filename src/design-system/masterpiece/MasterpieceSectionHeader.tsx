@@ -11,9 +11,10 @@ type Props = {
   subtitle?: string;
   icon?: LucideIcon;
   trailing?: ReactNode;
+  animateEntry?: boolean;
 };
 
-export function MasterpieceSectionHeader({ title, subtitle, icon: Icon, trailing }: Props) {
+export function MasterpieceSectionHeader({ title, subtitle, icon: Icon, trailing, animateEntry = true }: Props) {
   const semantic = useMasterpieceSemanticTokens();
   const nocturne = useMasterpieceDaVariant() === 'nocturne';
   const styles = useThemedStyles(() => ({
@@ -47,8 +48,8 @@ export function MasterpieceSectionHeader({ title, subtitle, icon: Icon, trailing
     sub: { ...typography.caption, color: semantic.text.secondary, marginTop: 2 },
   }));
 
-  return (
-    <Animated.View entering={FadeInRight.duration(300)} style={styles.row}>
+  const content = (
+    <>
       <View style={styles.left}>
         {Icon ? (
           <View style={styles.iconWrap}>
@@ -61,6 +62,13 @@ export function MasterpieceSectionHeader({ title, subtitle, icon: Icon, trailing
         </View>
       </View>
       {trailing}
+    </>
+  );
+
+  if (!animateEntry) return <View style={styles.row}>{content}</View>;
+  return (
+    <Animated.View entering={FadeInRight.duration(300)} style={styles.row}>
+      {content}
     </Animated.View>
   );
 }

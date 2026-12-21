@@ -36,8 +36,8 @@ env:
   EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
   INTERNAL_QA_PACKAGE: lifequest.renaissance.internalqa
   INTERNAL_QA_APP_NAME: LifeQuest Internal QA
-  INTERNAL_QA_VERSION_CODE_LIFESTYLE: ${{ (github.ref == 'refs/heads/cursor/redemption-checkpoint-2-0843' || (github.event_name == 'pull_request' && github.head_ref == 'cursor/redemption-checkpoint-2-0843')) && '1124' || '1123' }}
-  INTERNAL_QA_VERSION_NAME_LIFESTYLE: ${{ (github.ref == 'refs/heads/cursor/redemption-checkpoint-2-0843' || (github.event_name == 'pull_request' && github.head_ref == 'cursor/redemption-checkpoint-2-0843')) && '0.2.0-lifestyle.5-redemption-checkpoint-2-qa' || '0.2.0-lifestyle.5-masterpiece-final-qa' }}
+  INTERNAL_QA_VERSION_CODE_LIFESTYLE: ${{ (github.ref == 'refs/heads/cursor/redemption-checkpoint-2-0843' || (github.event_name == 'pull_request' && github.head_ref == 'cursor/redemption-checkpoint-2-0843')) && '1125' || '1123' }}
+  INTERNAL_QA_VERSION_NAME_LIFESTYLE: ${{ (github.ref == 'refs/heads/cursor/redemption-checkpoint-2-0843' || (github.event_name == 'pull_request' && github.head_ref == 'cursor/redemption-checkpoint-2-0843')) && '0.2.0-lifestyle.5-redemption-checkpoint-2-accueil-qa' || '0.2.0-lifestyle.5-masterpiece-final-qa' }}
   INTERNAL_PRIOR_APK_URL: https://github.com/Srixtek/lifequest-renaissance/releases/download/v0.2.0-lifestyle.5-masterpiece-m6-r-qa/lifequest-internalqa-v0.2.0-lifestyle.5-masterpiece-m6-r-qa.apk
   INTERNAL_QA_VERSION_CODE_11F: '1106'
   INTERNAL_QA_VERSION_NAME_11F: 0.2.0-11f-qa
