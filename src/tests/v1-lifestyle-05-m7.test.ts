@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { openNodeSqliteDb, nodeSqliteAvailable } from './helpers/nodeSqliteDb';
+import { lifestyleInternalQaVersionCodeMax } from './helpers/internalQaWorkflowVersion';
 import { listCampPersonalChronos } from '../domain/services/campPersonalChronoService';
 import * as profileRepo from '../data/db/repositories/profileRepo';
 import {
@@ -124,7 +125,7 @@ describeIf('LIFESTYLE 05 M7 — final stabilisation', () => {
       path.join(__dirname, '../../.github/workflows/android-internal-qa.yml'),
       'utf8',
     );
-    expect(Number(wf.match(/INTERNAL_QA_VERSION_CODE_LIFESTYLE: '(\d+)'/)![1])).toBeGreaterThanOrEqual(1123);
+    expect(lifestyleInternalQaVersionCodeMax()).toBeGreaterThanOrEqual(1123);
     expect(wf).toMatch(/masterpiece-final-qa/);
     expect(wf).toMatch(/INTERNAL_PRIOR_APK_URL/);
   });

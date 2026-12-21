@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { openNodeSqliteDb, nodeSqliteAvailable } from './helpers/nodeSqliteDb';
+import { lifestyleInternalQaVersionCodeMax } from './helpers/internalQaWorkflowVersion';
 import * as goalRepo from '../data/db/repositories/goalRepo';
 import { createCustomGoal } from '../domain/services/goalCreationService';
 import {
@@ -251,6 +252,6 @@ describeIf('LIFESTYLE 05 M6-R — habitudes, objectifs, routines', () => {
       path.join(__dirname, '../../.github/workflows/android-internal-qa.yml'),
       'utf8',
     );
-    expect(Number(wf.match(/INTERNAL_QA_VERSION_CODE_LIFESTYLE: '(\d+)'/)![1])).toBeGreaterThanOrEqual(1122);
+    expect(lifestyleInternalQaVersionCodeMax()).toBeGreaterThanOrEqual(1122);
   });
 });

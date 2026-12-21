@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { computeCampChronoProjection } from '../domain/services/campChronoProjection';
+import { lifestyleInternalQaVersionCodeMax } from './helpers/internalQaWorkflowVersion';
 
 const run = process.env.JEST_LIFESTYLE_PRODUCT === '1';
 const describeIf = run ? describe : describe.skip;
@@ -80,12 +81,6 @@ describeIf('LIFESTYLE 05 M2 — Accueil chronos & ergonomie', () => {
   });
 
   test('CI — versionCode M2 > 1115', () => {
-    const wf = fs.readFileSync(
-      path.join(__dirname, '../../.github/workflows/android-internal-qa.yml'),
-      'utf8',
-    );
-    const m = wf.match(/INTERNAL_QA_VERSION_CODE_LIFESTYLE: '(\d+)'/);
-    expect(m).not.toBeNull();
-    expect(Number(m![1])).toBeGreaterThan(1115);
+    expect(lifestyleInternalQaVersionCodeMax()).toBeGreaterThan(1115);
   });
 });
