@@ -10,7 +10,9 @@ describeIf('LIFESTYLE 05 redemption targeted — missions accueil', () => {
 
   test('scroll camp ScrollView + wait daily missions', () => {
     expect(camp).toMatch(/scrollTestID="lifestyle-camp-scroll"/);
+    expect(camp).toMatch(/camp-accueil-sections-ready/);
     expect(uia).toMatch(/lifestyle-camp-scroll/);
+    expect(smoke).toMatch(/wait_accueil_missions_visible/);
     expect(smoke).toMatch(/wait-daily-missions/);
     expect(smoke).toMatch(/scroll-camp-top/);
   });

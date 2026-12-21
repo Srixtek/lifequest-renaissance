@@ -47,6 +47,17 @@ describeIf('LIFESTYLE 05 redemption checkpoint 2', () => {
     expect(src).toMatch(/testID=\{`theme-active-\$\{id\}`\}/);
   });
 
+  test('CI redemption checkpoint 2 — versionCode 1124', () => {
+    const workflow = require('fs').readFileSync(
+      require('path').join(__dirname, '../../.github/workflows/android-internal-qa.yml'),
+      'utf8',
+    );
+    expect(workflow).toMatch(/REDEMPTION_CHECKPOINT_2_CI/);
+    expect(workflow).toMatch(/1124/);
+    expect(workflow).toMatch(/redemption-checkpoint-2-qa/);
+    expect(workflow).toMatch(/cursor\/redemption-checkpoint-2-0843/);
+  });
+
   test('fixture 90j — ne remplace pas profil existant (upgrade U1)', () => {
     const src = require('fs').readFileSync(
       require('path').join(__dirname, '../qa/bundledRedemptionGateFixture.ts'),

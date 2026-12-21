@@ -195,7 +195,7 @@ export async function categoryDocumentedDaySet(
   return tracked;
 }
 
-/** Jour avec abstinence confirmée (déclaration ou chrono clôturé volontairement) — pas une consommation seule. */
+/** Jour avec abstinence confirmée (déclaration manuelle succès / zéro alcool) — pas une session chrono clôturée seule. */
 export async function categoryAbstinenceDaySet(
   db: Db,
   categoryId: HabitCategoryId,
@@ -218,14 +218,6 @@ export async function categoryAbstinenceDaySet(
       to,
     );
     for (const r of rows) tracked.add(r.local_date);
-  }
-  if (categoryId === 'vape') {
-    const voluntary = await logicalDatesFromVapeSessions(db, from, to, ctx, 'voluntary');
-    for (const d of voluntary) tracked.add(d);
-  }
-  if (categoryId === 'porn') {
-    const voluntary = await logicalDatesFromPornSessions(db, from, to, ctx, 'voluntary');
-    for (const d of voluntary) tracked.add(d);
   }
   return tracked;
 }

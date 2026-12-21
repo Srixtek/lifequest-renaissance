@@ -193,6 +193,25 @@ wait_category_tracker_ready() {
   run_uia_long wait-tracker "$cat" "$second"
 }
 
+wait_accueil_missions_visible() {
+  local label="${1:-accueil}"
+  run_uia_long wait-testid camp-accueil-sections-ready 90 2>/dev/null \
+    || run_uia_long wait-testid lifestyle-camp-scroll 45 2>/dev/null \
+    || true
+  run_uia scroll-camp-top 10 2>/dev/null || true
+  run_uia scroll-until-testid camp-section-missions 12 2>/dev/null || true
+  run_uia scroll-until-testid daily-missions-block 14 2>/dev/null || true
+  if run_uia_xlong wait-daily-missions 180 2>/dev/null; then
+    return 0
+  fi
+  wait_daily_missions_block_loaded && return 0
+  run_uia wait-testid daily-missions-block 25 2>/dev/null \
+    || run_uia wait-testid camp-section-missions 25 2>/dev/null \
+    || run_uia wait-contains "terminées" 25 2>/dev/null \
+    || run_uia wait-contains "Disponible" 25 2>/dev/null \
+    || fail "${label} — missions accueil non visibles"
+}
+
 wait_daily_missions_block_loaded() {
   local attempt
   for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18; do
@@ -628,6 +647,7 @@ else
   fi
 fi
 run_uia wait-testid lifestyle-camp-scroll 40 2>/dev/null || true
+wait_accueil_missions_visible "boot camp"
 sleep 2
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/02-camp.png"
 cp "$ARTIFACT_DIR/02-camp.png" "$ARTIFACT_DIR/pilot-nocturne-accueil.png"
@@ -713,6 +733,8 @@ run_uia assert-any "tab-lifestyle-title-bar" "Habitudes" "Accueil" 2>/dev/null |
 if run_uia assert-text " or " 2>/dev/null; then
   fail "portefeuille or encore visible en Lifestyle"
 fi
+wait_accueil_missions_visible "nav accueil"
+sleep 2
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/09-accueil.png"
 log "ASSERT accueil sans wallet RPG"
 goal 3 PASS "nav 5 onglets + 7 habitudes + bilan"

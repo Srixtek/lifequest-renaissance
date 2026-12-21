@@ -14,11 +14,13 @@ on:
       - v1/lifestyle-04-r3
       - v1/lifestyle-04-r4
       - v1/lifestyle-05-masterpiece
+      - cursor/redemption-checkpoint-2-0843
     paths-ignore:
       - 'internal/**'
   pull_request:
     branches:
       - v1/lifestyle-05-masterpiece
+      - cursor/redemption-checkpoint-2-0843
     paths-ignore:
       - 'internal/**'
   workflow_dispatch:
@@ -28,13 +30,14 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  LIFESTYLE_05_MASTERPIECE_CI: ${{ github.ref == 'refs/heads/v1/lifestyle-05-masterpiece' || (github.event_name == 'pull_request' && github.base_ref == 'v1/lifestyle-05-masterpiece') }}
+  LIFESTYLE_05_MASTERPIECE_CI: ${{ github.ref == 'refs/heads/v1/lifestyle-05-masterpiece' || github.ref == 'refs/heads/cursor/redemption-checkpoint-2-0843' || (github.event_name == 'pull_request' && (github.base_ref == 'v1/lifestyle-05-masterpiece' || github.head_ref == 'cursor/redemption-checkpoint-2-0843')) }}
+  REDEMPTION_CHECKPOINT_2_CI: ${{ github.ref == 'refs/heads/cursor/redemption-checkpoint-2-0843' || (github.event_name == 'pull_request' && github.head_ref == 'cursor/redemption-checkpoint-2-0843') }}
   LIFEQUEST_RELEASE_SIGNING: debug
   EXPO_PUBLIC_ANDROID_INTERNAL_QA: '1'
   INTERNAL_QA_PACKAGE: lifequest.renaissance.internalqa
   INTERNAL_QA_APP_NAME: LifeQuest Internal QA
-  INTERNAL_QA_VERSION_CODE_LIFESTYLE: '1123'
-  INTERNAL_QA_VERSION_NAME_LIFESTYLE: 0.2.0-lifestyle.5-masterpiece-final-qa
+  INTERNAL_QA_VERSION_CODE_LIFESTYLE: ${{ (github.ref == 'refs/heads/cursor/redemption-checkpoint-2-0843' || (github.event_name == 'pull_request' && github.head_ref == 'cursor/redemption-checkpoint-2-0843')) && '1124' || '1123' }}
+  INTERNAL_QA_VERSION_NAME_LIFESTYLE: ${{ (github.ref == 'refs/heads/cursor/redemption-checkpoint-2-0843' || (github.event_name == 'pull_request' && github.head_ref == 'cursor/redemption-checkpoint-2-0843')) && '0.2.0-lifestyle.5-redemption-checkpoint-2-qa' || '0.2.0-lifestyle.5-masterpiece-final-qa' }}
   INTERNAL_PRIOR_APK_URL: https://github.com/Srixtek/lifequest-renaissance/releases/download/v0.2.0-lifestyle.5-masterpiece-m6-r-qa/lifequest-internalqa-v0.2.0-lifestyle.5-masterpiece-m6-r-qa.apk
   INTERNAL_QA_VERSION_CODE_11F: '1106'
   INTERNAL_QA_VERSION_NAME_11F: 0.2.0-11f-qa
@@ -165,7 +168,8 @@ jobs:
             ref === 'v1/lifestyle-04-r2' ||
             ref === 'v1/lifestyle-04-r3' ||
             ref === 'v1/lifestyle-04-r4' ||
-            ref === 'v1/lifestyle-05-masterpiece';
+            ref === 'v1/lifestyle-05-masterpiece' ||
+            ref === 'cursor/redemption-checkpoint-2-0843';
           const versionName = lifestyle
             ? (process.env.INTERNAL_QA_VERSION_NAME_LIFESTYLE || '0.2.0-lifestyle.1-qa')
             : (process.env.INTERNAL_QA_VERSION_NAME_11F || '0.2.0-11f-qa');
@@ -375,7 +379,7 @@ jobs:
   publish-internal-qa-release:
     needs: [build-internal-apk, emulator-smoke]
     # PR #95 / redemption : pas de gh release tant que le propriétaire n'a pas validé les captures refonte.
-    if: github.ref == 'refs/heads/v1/lifestyle-01' || github.ref == 'refs/heads/v1/lifestyle-02' || github.ref == 'refs/heads/v1/lifestyle-03' || github.ref == 'refs/heads/v1/lifestyle-04' || github.ref == 'refs/heads/v1/lifestyle-04-r' || github.ref == 'refs/heads/v1/lifestyle-04-r2' || github.ref == 'refs/heads/v1/lifestyle-04-r3' || github.ref == 'refs/heads/v1/lifestyle-04-r4'
+    if: github.ref == 'refs/heads/v1/lifestyle-01' || github.ref == 'refs/heads/v1/lifestyle-02' || github.ref == 'refs/heads/v1/lifestyle-03' || github.ref == 'refs/heads/v1/lifestyle-04' || github.ref == 'refs/heads/v1/lifestyle-04-r' || github.ref == 'refs/heads/v1/lifestyle-04-r2' || github.ref == 'refs/heads/v1/lifestyle-04-r3' || github.ref == 'refs/heads/v1/lifestyle-04-r4' || github.ref == 'refs/heads/cursor/redemption-checkpoint-2-0843'
     runs-on: ubuntu-24.04
     permissions:
       contents: write

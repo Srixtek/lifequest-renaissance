@@ -122,7 +122,10 @@ export async function ensureRedemptionAccueilMissionsVisible(
 export async function ensureBundledRedemptionFixture(db: Db): Promise<boolean> {
   if (!shouldBootstrapRedemptionFixture()) return false;
   const profile = await profileRepo.getProfile(db);
-  if (profile?.pseudo === REDEMPTION_FIXTURE_PSEUDO) return true;
+  if (profile?.pseudo === REDEMPTION_FIXTURE_PSEUDO) {
+    await ensureRedemptionAccueilMissionsVisible(db);
+    return true;
+  }
   if (profile && profile.pseudo !== REDEMPTION_FIXTURE_PSEUDO) {
     return false;
   }

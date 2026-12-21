@@ -52,9 +52,11 @@ import {
 } from '@/src/domain/services/lifestyleHomeLayoutService';
 import {
   ensureRedemptionAccueilMissionsVisible,
+  REDEMPTION_FIXTURE_PSEUDO,
   restoreBundledRedemptionFixtureForced,
   restoreBundledRedemptionFixtureForPhaseE,
 } from '@/src/qa/bundledRedemptionGateFixture';
+import { isAndroidInternalQaBuild } from '@/src/data/db/dbIdentity';
 
 function todayStatusLabel(
   goal: GoalDefinition,
@@ -172,6 +174,7 @@ export default function CampScreen() {
   const [redemptionQaReady, setRedemptionQaReady] = useState(false);
   const [bundledRestoreActive, setBundledRestoreActive] = useState(false);
   const [chronoSectionVisible, setChronoSectionVisible] = useState(false);
+  const [accueilSectionsReady, setAccueilSectionsReady] = useState(!LIFESTYLE_PRODUCT);
 
   useEffect(() => {
     if (!todayLabel || !LIFESTYLE_PRODUCT) {
@@ -252,7 +255,14 @@ export default function CampScreen() {
     setVapeRunning(running);
     const db = await getDb();
     if (LIFESTYLE_PRODUCT) {
-      setHomeLayout(await loadHomeLayout(db));
+      const pseudo = useAppStore.getState().profile?.pseudo;
+      let layout = await loadHomeLayout(db);
+      if (isAndroidInternalQaBuild() && pseudo === REDEMPTION_FIXTURE_PSEUDO) {
+        layout = await ensureRedemptionAccueilMissionsVisible(db);
+      }
+      setHomeLayout(layout);
+      await warmDailyQuestBlockForQa(db);
+      setAccueilSectionsReady(true);
     }
   }, [refresh]);
 
@@ -638,6 +648,9 @@ export default function CampScreen() {
           {redemptionQaReady ? (
             <View testID="camp-qa-redemption-ready" accessibilityLabel="camp-qa-redemption-ready" />
           ) : null}
+          {accueilSectionsReady ? (
+            <View testID="camp-accueil-sections-ready" accessibilityLabel="camp-accueil-sections-ready" />
+          ) : null}
           {LIFESTYLE_PRODUCT ? (
             daVariant === 'nocturne' ? (
               <HautesTerresHomeHero
@@ -670,9 +683,11 @@ export default function CampScreen() {
           )}
         </View>
 
-        {lifestyleSections
+        {lifestyleSections && accueilSectionsReady
           ? lifestyleSections.map((sectionId) => <View key={sectionId}>{renderHomeSection(sectionId)}</View>)
-          : (
+          : lifestyleSections
+            ? null
+            : (
             <>
               <Text style={styles.sectionTitle}>7 habitudes</Text>
               <View style={styles.habitRow}>
