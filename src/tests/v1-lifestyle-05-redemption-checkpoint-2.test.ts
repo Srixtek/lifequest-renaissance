@@ -1,5 +1,6 @@
 /**
  * MASTERPIECE redemption — checkpoint 2 guards (fixture 90j, DA nocturne pilotes, smoke strict).
+ * Internal QA accueil release uses versionCode 1125 on cursor/redemption-checkpoint-2-0843.
  */
 const run = process.env.JEST_LIFESTYLE_PRODUCT === '1';
 const describeIf = run ? describe : describe.skip;
