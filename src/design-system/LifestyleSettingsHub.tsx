@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { Body } from './ui';
-import { spacing, typography, useThemedStyles } from './theme';
+import { spacing, typography, useColors, useThemedStyles } from './theme';
 import { useAppStore } from '../state/appStore';
 import { useMasterpieceThemedStyles } from './masterpiece/semanticTokens';
 
@@ -18,6 +18,7 @@ type Row = {
 export function LifestyleSettingsHub({ rows }: { rows: Row[] }) {
   const router = useRouter();
   const profile = useAppStore((s) => s.profile);
+  const colors = useColors();
   const mp = useMasterpieceThemedStyles((_c, semantic) => ({
     row: {
       flexDirection: 'row',
@@ -26,10 +27,23 @@ export function LifestyleSettingsHub({ rows }: { rows: Row[] }) {
       borderBottomWidth: 1,
       borderBottomColor: semantic.border.subtle,
       gap: spacing.sm,
+      minHeight: 52,
     },
-    title: { ...typography.body, color: semantic.text.primary, fontWeight: '700', flex: 1 },
-    sub: { ...typography.caption, color: semantic.text.secondary, marginTop: 2 },
-    chev: { color: semantic.text.secondary },
+    textCol: {
+      flex: 1,
+      minWidth: 0,
+      justifyContent: 'center',
+    },
+    title: {
+      ...typography.body,
+      color: colors.ink,
+      fontWeight: '700',
+      fontSize: 16,
+      lineHeight: 22,
+    },
+    sub: { ...typography.caption, color: semantic.text.secondary, marginTop: 2, lineHeight: 18 },
+    chev: { color: semantic.text.secondary, flexShrink: 0 },
+    iconSlot: { width: 28, alignItems: 'center', flexShrink: 0 },
   }));
 
   return (
@@ -45,9 +59,22 @@ export function LifestyleSettingsHub({ rows }: { rows: Row[] }) {
           onPress={() => router.push(r.route as never)}
           style={mp.row}
         >
-          <View style={{ flex: 1 }}>
-            <Text style={mp.title}>{r.title}</Text>
-            {r.subtitle ? <Text style={mp.sub}>{r.subtitle}</Text> : null}
+          {r.icon ? (
+            <View style={mp.iconSlot}>
+              <r.icon size={22} color={colors.ink} />
+            </View>
+          ) : (
+            <View style={mp.iconSlot} />
+          )}
+          <View style={mp.textCol}>
+            <Text style={mp.title} numberOfLines={2}>
+              {r.title}
+            </Text>
+            {r.subtitle ? (
+              <Text style={mp.sub} numberOfLines={2}>
+                {r.subtitle}
+              </Text>
+            ) : null}
           </View>
           <ChevronRight size={20} color={mp.chev.color} />
         </Pressable>

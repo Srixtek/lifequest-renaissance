@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { type StyleProp, View, type ViewStyle } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { spacing, useThemedStyles } from '../theme';
-import { masterpieceElevation } from './tokens';
+import { masterpieceElevation, masterpieceElevationForDa } from './tokens';
 import { useMasterpieceSemanticTokens } from './semanticTokens';
+import { useMasterpieceDaVariant } from './da/MasterpieceDaContext';
+import { nocturneCardElevation } from './nocturne/nocturneSurfaces';
 
 type Props = {
   children: ReactNode;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   /** Délai d’entrée Reanimated (ms). */
   enteringDelayMs?: number;
   /** Bord gauche coloré (Lumière atelier — catégorie / section). */
@@ -17,21 +19,28 @@ type Props = {
 /** Carte surface premium Lifestyle MASTERPIECE — marges et relief unifiés. */
 export function MasterpieceCard({ children, style, enteringDelayMs = 0, accentBorderColor }: Props) {
   const semantic = useMasterpieceSemanticTokens();
+  const daVariant = useMasterpieceDaVariant();
+  const nocturne = daVariant === 'nocturne';
+  const elevation = masterpieceElevationForDa(daVariant);
   const styles = useThemedStyles(() => ({
     card: {
       padding: spacing.md,
-      borderRadius: masterpieceElevation.cardRadius,
-      borderWidth: masterpieceElevation.surfaceBorderWidth,
-      borderColor: semantic.border.strong,
-      backgroundColor: semantic.surface.card,
+      borderRadius: elevation.cardRadius,
       marginBottom: spacing.sm,
-      ...(accentBorderColor
-        ? {
-            borderLeftWidth: 3,
-            borderLeftColor: accentBorderColor,
-            paddingLeft: spacing.md - 1,
-          }
-        : null),
+      ...(nocturne
+        ? nocturneCardElevation(semantic)
+        : {
+            borderWidth: masterpieceElevation.surfaceBorderWidth,
+            borderColor: semantic.border.strong,
+            backgroundColor: semantic.surface.card,
+            ...(accentBorderColor
+              ? {
+                  borderLeftWidth: 3,
+                  borderLeftColor: accentBorderColor,
+                  paddingLeft: spacing.md - 1,
+                }
+              : null),
+          }),
     },
   }));
 

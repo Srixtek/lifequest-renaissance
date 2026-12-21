@@ -22,7 +22,8 @@ export function PeriodSelector({
   const chips: Array<{ id: BilanPeriod; label: string }> = [
     { id: '7d', label: '7 jours' },
     { id: '30d', label: '30 jours' },
-    { id: '365d', label: '365 jours' },
+    { id: '90d', label: '90 jours' },
+    { id: '365d', label: '1 an' },
     { id: 'all', label: 'Depuis le début' },
   ];
   if (showCalendarMonth) chips.push({ id: 'month', label: 'Mois calendrier' });

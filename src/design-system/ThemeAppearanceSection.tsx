@@ -4,12 +4,14 @@ import { Body, Button, SectionTitle } from './ui';
 import { useThemeStore } from '../state/themeStore';
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 import { useMasterpieceThemedStyles } from './masterpiece/semanticTokens';
+import { useNarrowGridCellWidth } from './masterpiece/useNarrowGridCellWidth';
 
 const THEME_ORDER: ThemeId[] = ['emeraude', 'saphir', 'rubis', 'obsidienne', 'amethyste', 'ambre'];
 
 type Props = { embedded?: boolean };
 
 export function ThemeAppearanceSection({ embedded = false }: Props) {
+  const themeCardWidth = useNarrowGridCellWidth('47%');
   const themeId = useThemeStore((s) => s.themeId);
   const setTheme = useThemeStore((s) => s.setTheme);
   const resetTheme = useThemeStore((s) => s.resetTheme);
@@ -17,8 +19,7 @@ export function ThemeAppearanceSection({ embedded = false }: Props) {
   const styles = useThemedStyles((colors) => ({
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
     card: {
-      width: '47%',
-      minWidth: 150,
+      width: themeCardWidth,
       borderRadius: radius.lg,
       borderWidth: 2,
       padding: spacing.md,
@@ -45,8 +46,7 @@ export function ThemeAppearanceSection({ embedded = false }: Props) {
   const mpStyles = useMasterpieceThemedStyles((colors, semantic) => ({
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
     card: {
-      width: '47%',
-      minWidth: 150,
+      width: themeCardWidth,
       borderRadius: radius.lg,
       borderWidth: 2,
       padding: spacing.md,
@@ -86,6 +86,8 @@ export function ThemeAppearanceSection({ embedded = false }: Props) {
               key={id}
               accessibilityRole="button"
               accessibilityState={{ selected }}
+              accessibilityLabel={meta.label}
+              testID={`theme-pick-${id}`}
               onPress={() => void setTheme(id)}
               style={[s.card, selected ? s.cardSelected : s.cardIdle]}
             >
@@ -97,7 +99,7 @@ export function ThemeAppearanceSection({ embedded = false }: Props) {
                 ))}
               </View>
               {selected ? (
-                <View style={s.badge}>
+                <View style={s.badge} testID={`theme-active-${id}`}>
                   <Text style={s.badgeText}>Actif</Text>
                 </View>
               ) : null}

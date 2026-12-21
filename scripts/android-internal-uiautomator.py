@@ -118,6 +118,38 @@ def haystack(root: ET.Element) -> str:
     return '\n'.join(f'{n.text}\t{n.desc}\t{n.resource_id}' for n in iter_nodes(root))
 
 
+def find_element(root: ET.Element, *, resource_id_suffix: str) -> ET.Element | None:
+    for el in root.iter('node'):
+        rid = el.attrib.get('resource-id', '') or ''
+        if rid.endswith(resource_id_suffix) or resource_id_suffix in rid:
+            return el
+    return None
+
+
+def element_accessibility_selected(el: ET.Element) -> bool:
+    """État RN accessibilityState.selected → attribut selected sur le nœud UIA."""
+    if el.attrib.get('selected', 'false').lower() == 'true':
+        return True
+    checked = el.attrib.get('checked', 'false').lower() == 'true'
+    return checked and el.attrib.get('checkable', 'false').lower() == 'true'
+
+
+def wait_theme_pick_selected(slug: str, *, timeout_s: float = 30.0) -> None:
+    suffix = f'theme-pick-{slug}'
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        root = dump_ui(timeout_s=12.0)
+        el = find_element(root, resource_id_suffix=suffix)
+        if el is not None and element_accessibility_selected(el):
+            return
+        time.sleep(1.2)
+    raise RuntimeError(f'theme pick {slug!r} not selected (accessibility selected/checked)')
+
+
+def assert_theme_pick_selected(slug: str, *, timeout_s: float = 25.0) -> None:
+    wait_theme_pick_selected(slug, timeout_s=timeout_s)
+
+
 def find_node(root: ET.Element, *, text: str | None = None, resource_id: str | None = None, desc: str | None = None) -> Node | None:
     for node in iter_nodes(root):
         if text is not None and node.text == text:
@@ -222,9 +254,11 @@ DEFAULT_ANDROID_PACKAGE = 'lifequest.renaissance.internalqa'
 def habit_hub_marker(hay: str, category_id: str) -> bool:
     """RN testID / accessibilityLabel dans la hiérarchie Android."""
     dash = f'habit-hub-{category_id}'
+    week_row = f'habit-week-row-{category_id}'
     under = dash.replace('-', '_')
+    week_under = week_row.replace('-', '_')
     tracker = f'habit-tracker-{category_id}'.replace('-', '_')
-    if dash in hay or under in hay or tracker in hay:
+    if dash in hay or under in hay or week_row in hay or week_under in hay or tracker in hay:
         return True
     label = HABIT_HUB_LABELS.get(category_id, '')
     return bool(label and label in hay)
@@ -248,6 +282,46 @@ def deep_link(path: str) -> None:
 
 
 def tracker_marker(hay: str, category_id: str) -> bool:
+    if category_id == 'sport':
+        return (
+            'habit-tracker-sport-metrics' in hay
+            or 'habit_tracker_sport_metrics' in hay
+            or 'habit-tracker-sport-experience' in hay
+            or 'habit_tracker_sport_experience' in hay
+            or 'habit-tracker-sport-actions' in hay
+            or 'habit_tracker_sport_actions' in hay
+        )
+    if category_id == 'proches':
+        if 'habit-tracker-proches-loading' in hay or 'Chargement du suivi proches' in hay:
+            return False
+        return (
+            'habit-tracker-proches-metrics' in hay
+            or 'habit_tracker_proches_metrics' in hay
+            or 'habit-tracker-proches-experience' in hay
+            or 'habit_tracker_proches_experience' in hay
+            or 'Déclarer un appel' in hay
+            or 'Appels (sem.)' in hay
+        )
+    if category_id == 'divers':
+        if 'habit-tracker-divers-loading' in hay or 'Chargement des petites activités' in hay:
+            return False
+        return (
+            'habit-tracker-divers-metrics' in hay
+            or 'habit_tracker_divers_metrics' in hay
+            or 'habit-tracker-divers-experience' in hay
+            or 'habit_tracker_divers_experience' in hay
+            or 'habit-tracker-divers-actions' in hay
+            or 'habit_tracker_divers_actions' in hay
+            or 'Choisir une activité' in hay
+            or 'Nouvelle activité' in hay
+        )
+    if category_id == 'sans_ecran':
+        return (
+            'habit-tracker-sans_ecran-experience' in hay
+            or 'habit_tracker_sans_ecran_experience' in hay
+            or 'habit-tracker-sans_ecran-timer' in hay
+            or 'habit_tracker_sans_ecran_timer' in hay
+        )
     dash = f'habit-tracker-{category_id}'
     under = dash.replace('-', '_')
     return dash in hay or under in hay
@@ -260,13 +334,96 @@ def verify_habit_category(category_id: str) -> bool:
     return tracker_marker(hay, category_id)
 
 
+def wait_tracker_ready(category_id: str, timeout_s: float = 90.0) -> bool:
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        root = dump_ui(timeout_s=15.0)
+        if tracker_marker(haystack(root), category_id):
+            return True
+        time.sleep(2.5)
+    return False
+
+
+def daily_missions_ready(hay: str) -> bool:
+    if 'daily-missions-loading' in hay or 'daily_missions_loading' in hay:
+        return False
+    markers = (
+        'daily-missions-accept-progress',
+        'daily_missions_accept_progress',
+        'daily-missions-block',
+        'daily_missions_block',
+        'Aucune mission proposée',
+        'acceptées',
+        'Disponible',
+        'Disponibles',
+    )
+    return any(m in hay for m in markers)
+
+
+def wait_daily_missions_ready(timeout_s: float = 240.0) -> bool:
+    deadline = time.time() + timeout_s
+    loops = 0
+    scroll_reset_camp_top(max_swipes=8)
+    while time.time() < deadline:
+        root = dump_ui(timeout_s=15.0)
+        hay = haystack(root)
+        if daily_missions_ready(hay):
+            return True
+        if 'daily-missions-retry' in hay or 'daily_missions_retry' in hay:
+            try:
+                node = wait_for(resource_id='daily-missions-retry', timeout_s=4.0)
+                tap_node(node)
+            except RuntimeError:
+                pass
+        if 'daily-missions-unavailable' in hay or 'daily_missions_unavailable' in hay:
+            deep_link('camp?qaEnsureAccueilMissions=1&qaRestoreNonce=daily-warm')
+        loops += 1
+        if loops % 4 == 0:
+            scroll_reset_camp_top(max_swipes=6)
+        elif loops % 2 == 0:
+            scroll_down_content()
+            time.sleep(0.4)
+            scroll_reset_camp_top(max_swipes=4)
+        time.sleep(2.5)
+    return False
+
+
+# Vérifiés ensuite dans android-internal-smoke.sh via wait_category_tracker_ready + PNG.
+_DEFERRED_HABIT_TRACKER_CAPTURE = frozenset({'proches', 'divers', 'sans_ecran'})
+
+
 def assert_habit_trackers() -> None:
     """Ouvre chaque catégorie depuis le hub (deep link) et vérifie l'écran tracker."""
+    # Même ordre que android-internal-smoke.sh (sport / trackers lents en tête).
+    visit_order = ('sport', 'vape', 'alcool', 'proches', 'sans_ecran', 'porn', 'divers')
     missing: list[str] = []
-    for cat in HABIT_HUB_CATEGORIES:
+    for cat in visit_order:
+        if cat in _DEFERRED_HABIT_TRACKER_CAPTURE:
+            continue
         deep_link(f'habits?category={cat}')
-        root = dump_ui(timeout_s=15.0)
-        if not tracker_marker(haystack(root), cat):
+        if cat in ('sport', 'proches', 'divers', 'sans_ecran'):
+            if cat == 'sport':
+                budget = 180.0
+                retry = 75.0
+            elif cat == 'proches':
+                budget = 180.0
+                retry = 90.0
+            elif cat == 'divers':
+                budget = 120.0
+                retry = 90.0
+            else:
+                budget = 90.0
+                retry = 60.0
+            ok = wait_tracker_ready(cat, timeout_s=budget)
+            if not ok:
+                deep_link(f'habits?category={cat}')
+                ok = wait_tracker_ready(cat, timeout_s=retry)
+        else:
+            ok = wait_tracker_ready(cat, timeout_s=45.0)
+            if not ok:
+                root = dump_ui(timeout_s=15.0)
+                ok = tracker_marker(haystack(root), cat)
+        if not ok:
             missing.append(cat)
     deep_link('habits')
     if missing:
@@ -361,6 +518,8 @@ def tap_tab(suffix: str) -> None:
 
 SCROLL_VIEW_MARKERS = (
     'habit-hub-scroll',
+    'lifestyle-camp-scroll',
+    'lifestyle-settings-appearance-scroll',
     'lifestyle-settings-scroll',
 )
 
@@ -421,6 +580,12 @@ def scroll_up_content() -> None:
 
 
 def scroll_reset_settings_top(*, max_swipes: int = 10) -> None:
+    for _ in range(max_swipes):
+        scroll_up_content()
+        time.sleep(0.35)
+
+
+def scroll_reset_camp_top(*, max_swipes: int = 12) -> None:
     for _ in range(max_swipes):
         scroll_up_content()
         time.sleep(0.35)
@@ -529,6 +694,20 @@ def read_lifestyle_points(timeout_s: float = 20.0) -> int:
     raise RuntimeError('Points motivation introuvables dans la hiérarchie UI')
 
 
+def assert_absent_contains(fragment: str) -> None:
+    root = dump_ui(timeout_s=10.0)
+    hay = haystack(root).lower()
+    if fragment.lower() in hay:
+        raise RuntimeError(f'Texte interdit encore visible: {fragment!r}')
+
+
+def assert_testid_text(suffix: str, expected: str, *, timeout_s: float = 30.0) -> None:
+    node = wait_for(resource_id=suffix, timeout_s=timeout_s)
+    hay = f'{node.text or ""} {node.desc or ""}'
+    if expected not in hay:
+        raise RuntimeError(f'testID {suffix!r} text {hay!r} — attendu fragment {expected!r}')
+
+
 def main() -> int:
     cmd = sys.argv[1]
     if cmd == 'wait':
@@ -555,13 +734,25 @@ def main() -> int:
         tap_node(node)
         return 0
     if cmd == 'tap-contains':
-        node = wait_for(contains=sys.argv[2])
+        timeout = 45.0
+        if len(sys.argv) > 3 and sys.argv[3].replace('.', '', 1).isdigit():
+            timeout = float(sys.argv[3])
+        node = wait_for(contains=sys.argv[2], timeout_s=timeout)
         tap_node(node)
         return 0
     if cmd == 'wait-testid':
         suffix = sys.argv[2]
         timeout = float(sys.argv[3]) if len(sys.argv) > 3 else 45.0
         wait_for(resource_id=suffix, timeout_s=timeout)
+        return 0
+    if cmd == 'assert-absent-contains':
+        assert_absent_contains(sys.argv[2])
+        return 0
+    if cmd == 'assert-testid-text':
+        suffix = sys.argv[2]
+        expected = sys.argv[3]
+        timeout = float(sys.argv[4]) if len(sys.argv) > 4 else 30.0
+        assert_testid_text(suffix, expected, timeout_s=timeout)
         return 0
     if cmd == 'tap-testid':
         suffix = sys.argv[2]
@@ -593,6 +784,10 @@ def main() -> int:
         needle = sys.argv[2]
         max_swipes = int(sys.argv[3]) if len(sys.argv) > 3 else 10
         scroll_until_contains(needle, max_swipes=max_swipes)
+        return 0
+    if cmd == 'scroll-camp-top':
+        max_swipes = int(sys.argv[2]) if len(sys.argv) > 2 else 12
+        scroll_reset_camp_top(max_swipes=max_swipes)
         return 0
     if cmd == 'input-text':
         input_text(sys.argv[2])
@@ -635,6 +830,27 @@ def main() -> int:
         if len(sys.argv) > 2 and sys.argv[2].replace('.', '', 1).isdigit():
             timeout = float(sys.argv[2])
         assert_habit_hub(timeout_s=timeout)
+        return 0
+    if cmd == 'wait-sport-tracker':
+        timeout = float(sys.argv[2]) if len(sys.argv) > 2 else 150.0
+        if not wait_tracker_ready('sport', timeout_s=timeout):
+            raise RuntimeError('sport tracker metrics not ready')
+        return 0
+    if cmd == 'wait-tracker':
+        category = sys.argv[2]
+        timeout = float(sys.argv[3]) if len(sys.argv) > 3 else 90.0
+        if not wait_tracker_ready(category, timeout_s=timeout):
+            raise RuntimeError(f'tracker {category} not ready')
+        return 0
+    if cmd == 'wait-daily-missions':
+        timeout = float(sys.argv[2]) if len(sys.argv) > 2 else 240.0
+        if not wait_daily_missions_ready(timeout_s=timeout):
+            raise RuntimeError('daily missions block not ready')
+        return 0
+    if cmd == 'assert-theme-pick-selected':
+        slug = sys.argv[2]
+        timeout = float(sys.argv[3]) if len(sys.argv) > 3 else 25.0
+        assert_theme_pick_selected(slug, timeout_s=timeout)
         return 0
     if cmd == 'assert-habit-trackers':
         assert_habit_trackers()

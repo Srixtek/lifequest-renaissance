@@ -17,6 +17,8 @@ const STORE =
   '/cursor/stores/bc-a1167d28-b363-45dd-81da-abe99d485f64/media/masterpiece-redemption';
 const artifactDir = path.resolve(process.argv[2] || 'android-internal-artifacts');
 const commit = process.argv[3] || 'head';
+const nonValidated =
+  commit.includes('non-valide') || process.env.SYNC_NON_VALIDATED === '1';
 
 /** Paires avant (Phase A) / après (Phase D) — noms alignés sur before/*-phase-a.png */
 const PAIR_MAP = [
@@ -52,7 +54,15 @@ const PHASE_E_MAP = [
   ['theme-ambre.png', 'theme-ambre-phase-e.png'],
 ];
 
+/** Checkpoint 2 — pilotes DA Nocturne (Accueil / Habitudes / Bilan). */
+const PILOT_NOCTURNE_MAP = [
+  ['pilot-nocturne-accueil.png', 'pilot-nocturne-accueil.png'],
+  ['pilot-nocturne-habitudes.png', 'pilot-nocturne-habitudes.png'],
+  ['pilot-nocturne-bilan.png', 'pilot-nocturne-bilan.png'],
+];
+
 const afterDir = path.join(STORE, 'after');
+const pilotDir = path.join(STORE, 'pilots-nocturne');
 const beforeDir = path.join(STORE, 'before');
 fs.mkdirSync(afterDir, { recursive: true });
 
@@ -70,6 +80,28 @@ for (const [srcName, dstName] of PHASE_E_MAP) {
   if (!fs.existsSync(src)) continue;
   fs.copyFileSync(src, path.join(afterDir, dstName));
   phaseE.push({ srcName, dstName });
+}
+
+fs.mkdirSync(pilotDir, { recursive: true });
+const pilots = [];
+for (const [srcName, dstName] of PILOT_NOCTURNE_MAP) {
+  const src = path.join(artifactDir, srcName);
+  if (!fs.existsSync(src)) continue;
+  const dest = path.join(pilotDir, dstName);
+  fs.copyFileSync(src, dest);
+  pilots.push({ srcName, dstName });
+}
+if (nonValidated && pilots.length > 0) {
+  const pilotReadme = `# Pilotes DA Nocturne — NON VALIDÉS
+
+Source artefact : commit/run référencé dans README racine (\`${commit}\`).
+Ne pas confondre avec une validation checkpoint 2 complète.
+
+| Fichier | Rôle |
+|---------|------|
+${pilots.map((p) => `| \`${p.dstName}\` | smoke \`${p.srcName}\` |`).join('\n')}
+`;
+  fs.writeFileSync(path.join(pilotDir, 'README.md'), pilotReadme);
 }
 
 const pairs = copied
@@ -135,6 +167,25 @@ ${onlyAfter
 </section>`
   : '';
 
+const validationBanner = nonValidated
+  ? `<p style="color:#f6a;border:1px solid #f6a;padding:12px;border-radius:8px"><strong>NON VALIDÉ</strong> — captures issues d’un smoke incomplet ou non revu propriétaire. Ne pas utiliser pour rollout DA.</p>`
+  : '';
+
+const pilotSection =
+  pilots.length > 0
+    ? `<section><h2>Pilotes DA — Nocturne cabinet (checkpoint 2)</h2>
+${validationBanner}
+<p>Accueil · Habitudes · Bilan — validation propriétaire avant rollout.</p>
+<div class="row">
+${pilots
+  .map(
+    (p) => `<div class="col"><h3>${p.dstName.replace('.png', '').replace(/-/g, ' ')}</h3>
+<img src="../pilots-nocturne/${p.dstName}" alt="${p.dstName}"/></div>`,
+  )
+  .join('\n')}
+</div></section>`
+    : '';
+
 const phaseEChecklist = `
 <section><h2>Grille Phase E — couverture</h2>
 <table>
@@ -162,12 +213,13 @@ fs.writeFileSync(
   htmlShell(
     `MASTERPIECE redemption — grille Phase E — ${commit}`,
     `Comparatif étendu (onglets, trackers, thèmes, M0). Commit smoke <strong>${commit}</strong>.`,
-    pairSections + adHtml + phaseEChecklist,
+    pilotSection + pairSections + adHtml + phaseEChecklist,
   ),
 );
 
 const readme = `# MASTERPIECE REDEMPTION — captures
 
+${nonValidated ? '> **STATUT : NON VALIDÉ** — smoke incomplet (ex. run 50490785697 / \`f1d2ada\`). Pilotes DA à relecture propriétaire uniquement.\n' : ''}
 Comparatifs : \`comparatif-phase-a-d-${commit}.html\` (A↔D) · \`comparatif-phase-e-${commit}.html\` (grille E).
 
 Smoke canonique : commit **${commit}** · sync \`node scripts/sync-masterpiece-redemption-store.mjs <artefacts> ${commit}\`
@@ -196,6 +248,8 @@ Voir README racine + comparatif Phase E.
 `;
 fs.writeFileSync(path.join(afterDir, 'README.md'), afterReadme);
 
-console.log(`sync-masterpiece-redemption-store: ${copied.length} phase-d, ${phaseE.length} phase-e → ${afterDir}`);
+console.log(
+  `sync-masterpiece-redemption-store: ${copied.length} phase-d, ${phaseE.length} phase-e, ${pilots.length} pilots → ${STORE}`,
+);
 console.log(`comparatif A/D: ${path.join(STORE, `comparatif-phase-a-d-${commit}.html`)}`);
 console.log(`comparatif E: ${path.join(STORE, `comparatif-phase-e-${commit}.html`)}`);

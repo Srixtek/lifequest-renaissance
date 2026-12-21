@@ -3,6 +3,7 @@ import { weekBoundsMondaySunday } from '../domain/rules/weeklyTracking';
 import { isoWeekdayFromLocalDate } from '../domain/rules/bilanCalendar';
 import { projectJournalEntries } from '../domain/services/journalProjection';
 import { openNodeSqliteDb, nodeSqliteAvailable } from './helpers/nodeSqliteDb';
+import { lifestyleInternalQaVersionCodeMax } from './helpers/internalQaWorkflowVersion';
 import * as dbClient from '../data/db/client';
 import { addJournalEntry, deleteJournalEntry, updateJournalEntry } from '../domain/services/toolsService';
 import {
@@ -74,8 +75,7 @@ describeIf('LIFESTYLE 05 M4 — journal & calendrier', () => {
       path.join(__dirname, '../../.github/workflows/android-internal-qa.yml'),
       'utf8',
     );
-    const m = wf.match(/INTERNAL_QA_VERSION_CODE_LIFESTYLE: '(\d+)'/);
-    expect(Number(m![1])).toBeGreaterThanOrEqual(1118);
+    expect(lifestyleInternalQaVersionCodeMax()).toBeGreaterThanOrEqual(1118);
     expect(wf).toMatch(/masterpiece-m[456]/);
   });
 

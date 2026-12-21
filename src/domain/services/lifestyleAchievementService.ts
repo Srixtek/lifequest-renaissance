@@ -264,6 +264,43 @@ function tierOrder(def: LifestyleAchievementDef): number {
   return parsed?.target ?? 0;
 }
 
+function stripLeadingTierNumber(title: string): string {
+  return title.replace(/^\d+\s*/, '').trim();
+}
+
+/** Libellé famille distinct (évite répétition de la catégorie sur chaque carte). */
+function familyLabelFromTiers(tiers: readonly LifestyleAchievementDef[]): string {
+  if (tiers.length === 1) return tiers[0]!.title;
+  const titles = tiers.map((t) => stripLeadingTierNumber(t.title));
+  const first = titles[0]!;
+  let end = first.length;
+  for (const t of titles.slice(1)) {
+    let i = 0;
+    while (i < end && i < t.length && first[i] === t[i]) i += 1;
+    end = i;
+  }
+  let prefix = first.slice(0, end).replace(/[\s—–-]+$/, '').trim();
+  if (prefix.length >= 6) return prefix;
+  const def = tiers[0]!;
+  const parsed = parseGeRule(def.rule);
+  const cat = LIFESTYLE_ACHIEVEMENT_CATEGORY_LABELS[def.category];
+  if (parsed?.metric) {
+    const human = parsed.metric.replace(/_/g, ' ');
+    return `${cat} · ${human}`;
+  }
+  return first;
+}
+
+export function tierTitleInFamily(def: LifestyleAchievementDef, familyLabel: string): string {
+  const bare = stripLeadingTierNumber(def.title);
+  if (bare.length <= familyLabel.length + 2) return def.title;
+  if (bare.toLowerCase().startsWith(familyLabel.toLowerCase())) {
+    const rest = bare.slice(familyLabel.length).replace(/^[\s—–:·]+/, '').trim();
+    return rest ? `Palier ${tierOrder(def)}${rest ? ` · ${rest}` : ''}` : `Palier ${tierOrder(def)}`;
+  }
+  return def.title;
+}
+
 export type LifestyleAchievementFamily = {
   familyId: string;
   label: string;
@@ -282,13 +319,21 @@ export function listLifestyleAchievementFamilies(): LifestyleAchievementFamily[]
   const families: LifestyleAchievementFamily[] = [];
   for (const [familyId, tiers] of byFamily) {
     const sorted = [...tiers].sort((a, b) => tierOrder(a) - tierOrder(b));
-    const label = sorted[0]?.title.replace(/^\d+\s*/, '') ?? familyId;
     families.push({
       familyId,
-      label: tiers.length > 1 ? (LIFESTYLE_ACHIEVEMENT_CATEGORY_LABELS[sorted[0]!.category] ?? label) : sorted[0]!.title,
+      label: familyLabelFromTiers(sorted),
       category: sorted[0]!.category,
       tiers: sorted,
     });
+  }
+  const labelCounts = new Map<string, number>();
+  for (const f of families) {
+    labelCounts.set(f.label, (labelCounts.get(f.label) ?? 0) + 1);
+  }
+  for (const f of families) {
+    if ((labelCounts.get(f.label) ?? 0) <= 1) continue;
+    const tail = f.familyId.includes(':') ? f.familyId.split(':').slice(1).join(' · ') : f.familyId;
+    f.label = `${f.label} · ${tail.replace(/_/g, ' ')}`;
   }
   families.sort((a, b) => a.label.localeCompare(b.label, 'fr'));
   return families;

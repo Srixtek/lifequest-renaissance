@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { computeCampChronoProjection } from '../domain/services/campChronoProjection';
+import { lifestyleInternalQaVersionCodeMax } from './helpers/internalQaWorkflowVersion';
 
 const run = process.env.JEST_LIFESTYLE_PRODUCT === '1';
 const describeIf = run ? describe : describe.skip;
@@ -36,37 +37,50 @@ describeIf('LIFESTYLE 05 M2 — Accueil chronos & ergonomie', () => {
   });
 
   test('composants M2 — hero, anneau SVG, actions DS', () => {
-    const hero = fs.readFileSync(
+    const hautesTerresHero = fs.readFileSync(
+      path.join(__dirname, '../design-system/masterpiece/HautesTerresHomeHero.tsx'),
+      'utf8',
+    );
+    expect(hautesTerresHero).toMatch(/lifestyle-camp-hero/);
+    expect(hautesTerresHero).toMatch(/HautesTerresHeroArt/);
+    expect(hautesTerresHero).toMatch(/FadeInDown/);
+
+    const legacyHero = fs.readFileSync(
       path.join(__dirname, '../design-system/masterpiece/MasterpieceHomeHero.tsx'),
       'utf8',
     );
-    expect(hero).toMatch(/lifestyle-camp-hero/);
-    expect(hero).toMatch(/FadeInDown/);
+    expect(legacyHero).toMatch(/lifestyle-camp-hero/);
 
-    const ring = fs.readFileSync(
+    const progressRing = fs.readFileSync(
       path.join(__dirname, '../design-system/masterpiece/MasterpieceChronoProgressRing.tsx'),
       'utf8',
     );
-    expect(ring).toMatch(/react-native-svg/);
-    expect(ring).toMatch(/semantic\.accent\.reward/);
+    const dial = fs.readFileSync(
+      path.join(__dirname, '../design-system/masterpiece/MasterpieceChronoDial.tsx'),
+      'utf8',
+    );
+    expect(dial).toMatch(/lifestyle-camp-chrono-dial/);
+    expect(dial).toMatch(/tabular-nums/);
+
+    const chronoCard = fs.readFileSync(
+      path.join(__dirname, '../design-system/masterpiece/MasterpieceCampChronoCard.tsx'),
+      'utf8',
+    );
+    expect(chronoCard).toMatch(/MasterpieceChronoDial/);
+    expect(progressRing).toMatch(/react-native-svg/);
+    expect(progressRing).toMatch(/semantic\.accent\.reward/);
 
     const quick = fs.readFileSync(path.join(__dirname, '../design-system/LifestyleQuickActions.tsx'), 'utf8');
     expect(quick).toMatch(/MasterpieceFilterChip/);
     expect(quick).toMatch(/lifestyle-quick-actions/);
 
     const camp = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/camp.tsx'), 'utf8');
-    expect(camp).toMatch(/MasterpieceHomeHero/);
+    expect(camp).toMatch(/HautesTerresHomeHero/);
     expect(camp).toMatch(/lifestyle-camp-scroll/);
     expect(camp).toMatch(/chronoSectionVisible/);
   });
 
   test('CI — versionCode M2 > 1115', () => {
-    const wf = fs.readFileSync(
-      path.join(__dirname, '../../.github/workflows/android-internal-qa.yml'),
-      'utf8',
-    );
-    const m = wf.match(/INTERNAL_QA_VERSION_CODE_LIFESTYLE: '(\d+)'/);
-    expect(m).not.toBeNull();
-    expect(Number(m![1])).toBeGreaterThan(1115);
+    expect(lifestyleInternalQaVersionCodeMax()).toBeGreaterThan(1115);
   });
 });

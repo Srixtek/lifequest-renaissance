@@ -19,6 +19,11 @@ import { TabWalletTitleBar } from '@/src/design-system/ux/TabWalletTitleBar';
 import { spacing, useColors, useThemedStyles } from '@/src/design-system/theme';
 import { useAppStore } from '@/src/state/appStore';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
+import { masterpieceDaVariantFor } from '@/src/config/masterpieceVisualMode';
+import { MasterpieceDaProvider } from '@/src/design-system/masterpiece/da/MasterpieceDaContext';
+import { hautesTerresPilotCanvas } from '@/src/design-system/masterpiece/nocturne/nocturneSurfaces';
+import { buildMasterpieceSemanticTokens } from '@/src/design-system/masterpiece/semanticTokens';
+import { useThemeStore } from '@/src/state/themeStore';
 import { SecondaryLink } from '@/src/design-system/ui';
 import { MasterpieceFilterChip } from '@/src/design-system/masterpiece/MasterpieceFilterChip';
 import { MasterpieceMetricTile } from '@/src/design-system/masterpiece/MasterpieceMetricTile';
@@ -66,6 +71,11 @@ import {
   type BilanLifestyleOverviewLine,
 } from '@/src/domain/services/bilanAdvancedService';
 import { resolveBilanRange } from '@/src/domain/services/bilanPeriodService';
+import {
+  loadBilanHautesTerresSynth,
+  type BilanHautesTerresSynth,
+} from '@/src/domain/services/bilanHautesTerresSynthService';
+import { MasterpieceBilanHautesTerresSynth } from '@/src/design-system/masterpiece/MasterpieceBilanHautesTerresSynth';
 import { lastDayOfMonth, monthTitleFr, parseYearMonth, shiftMonth } from '@/src/domain/rules/bilanCalendar';
 import { bilanChartUnitLabel } from '@/src/domain/services/bilanAnalyticsService';
 import type { ChartBucket } from '@/src/domain/services/bilanAnalyticsService';
@@ -80,6 +90,14 @@ type BilanViewTab = 'overview' | 'calendar' | 'category';
 
 export default function StatsScreen() {
   const router = useRouter();
+  const semantic = useMasterpieceSemanticTokens();
+  const themeId = useThemeStore((s) => s.themeId);
+  const pilotCanvasSemantic = useMemo(() => buildMasterpieceSemanticTokens(themeId), [themeId]);
+  const daVariant = LIFESTYLE_PRODUCT ? masterpieceDaVariantFor('bilan') : 'atelier';
+  const nocturneBg =
+    daVariant === 'nocturne'
+      ? { backgroundColor: hautesTerresPilotCanvas(pilotCanvasSemantic) }
+      : undefined;
   const styles = useThemedStyles((colors) => ({
     kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
     section: { color: colors.ember, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm },
@@ -143,7 +161,6 @@ export default function StatsScreen() {
   const s = LIFESTYLE_PRODUCT ? mpStyles : styles;
 
   const palette = useColors();
-  const semantic = useMasterpieceSemanticTokens();
   const goals = useAppStore((st) => st.goals);
   const today = useAppStore((st) => st.today);
   const initialYm = parseYearMonth(today);
@@ -153,7 +170,7 @@ export default function StatsScreen() {
   const [monthYear, setMonthYear] = useState(initialYm.year);
   const [month, setMonth] = useState(initialYm.month);
   const [selectedDate, setSelectedDate] = useState(today);
-  const [period, setPeriod] = useState<BilanPeriod>('30d');
+  const [period, setPeriod] = useState<BilanPeriod>(LIFESTYLE_PRODUCT ? '90d' : '30d');
   const [periodLabel, setPeriodLabel] = useState('');
   const [monthDays, setMonthDays] = useState<BilanMonthDay[]>([]);
   const [journalActivityByDate, setJournalActivityByDate] = useState<Record<string, number>>({});
@@ -168,6 +185,8 @@ export default function StatsScreen() {
   const [personnelKpi, setPersonnelKpi] = useState<BilanPersonnelPeriodKpi | null>(null);
   const [evolutionMetric, setEvolutionMetric] = useState<BilanEvolutionMetricId | null>(null);
   const [alcoholDistSlices, setAlcoholDistSlices] = useState<Array<{ label: string; value: number; color: string }>>([]);
+  const [hautesTerresSynth, setHautesTerresSynth] = useState<BilanHautesTerresSynth | null>(null);
+  const [resolvedPeriodDays, setResolvedPeriodDays] = useState(0);
 
   const habitCategoryId: HabitCategoryId | null = categoryFilter;
 
@@ -201,6 +220,10 @@ export default function StatsScreen() {
       (async () => {
         const db = await getDb();
         const rangeMeta = await resolveBilanRange(db, period, periodAnchor);
+        const synthNext =
+          LIFESTYLE_PRODUCT && daVariant === 'nocturne' && viewTab === 'overview'
+            ? await loadBilanHautesTerresSynth(db, period, periodAnchor)
+            : null;
         const kpisNext =
           viewTab === 'category' && categoryFilter === 'porn'
             ? await getPornCategoryKpis(db, period, periodAnchor)
@@ -275,6 +298,8 @@ export default function StatsScreen() {
         setMonthDays(monthDaysNext);
         setJournalActivityByDate(journalCounts);
         setJournalDaySummary(daySummary);
+        setHautesTerresSynth(synthNext);
+        setResolvedPeriodDays(rangeMeta.dates.length);
       })();
       return () => {
         alive = false;
@@ -294,6 +319,7 @@ export default function StatsScreen() {
       palette.danger,
       palette.line,
       palette.success,
+      daVariant,
     ]),
   );
 
@@ -318,12 +344,14 @@ export default function StatsScreen() {
   const overviewLines = LIFESTYLE_PRODUCT ? lifestyleOverview : overview;
 
   return (
-    <TabScrollView header={<TabWalletTitleBar title="Bilan" />}>
-      <Body muted>
-        {LIFESTYLE_PRODUCT
-          ? 'Statistiques de tes habitudes et trackers — consultation seule.'
-          : 'Consultation uniquement — détails RPG : onglet Héros.'}
-      </Body>
+    <MasterpieceDaProvider variant={daVariant}>
+    <TabScrollView
+      style={nocturneBg}
+      header={<TabWalletTitleBar title="Bilan" showBrandWordmark={daVariant === 'nocturne'} />}
+    >
+      {!LIFESTYLE_PRODUCT ? (
+        <Body muted>Consultation uniquement — détails RPG : onglet Héros.</Body>
+      ) : null}
 
       <BilanViewTabs
         value={viewTab}
@@ -342,8 +370,31 @@ export default function StatsScreen() {
       />
       {viewTab !== 'calendar' ? (
         <>
-          <PeriodSelector value={period} onChange={setPeriod} showCalendarMonth={false} />
-          {periodLabel ? <PeriodCoverageBanner label={periodLabel} /> : null}
+          {LIFESTYLE_PRODUCT && daVariant === 'nocturne' ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.xs }}>
+              {(
+                [
+                  { id: '7d' as const, label: '7 j' },
+                  { id: '30d' as const, label: '30 j' },
+                  { id: '90d' as const, label: '90 j' },
+                  { id: '365d' as const, label: '1 an' },
+                ] as const
+              ).map((c) => (
+                <MasterpieceFilterChip
+                  key={c.id}
+                  label={c.label}
+                  selected={period === c.id}
+                  onPress={() => setPeriod(c.id)}
+                  testID={`bilan-period-${c.id}`}
+                />
+              ))}
+            </View>
+          ) : (
+            <PeriodSelector value={period} onChange={setPeriod} showCalendarMonth={false} />
+          )}
+          {periodLabel && !(LIFESTYLE_PRODUCT && daVariant === 'nocturne') ? (
+            <PeriodCoverageBanner label={periodLabel} />
+          ) : null}
         </>
       ) : null}
 
@@ -433,6 +484,12 @@ export default function StatsScreen() {
 
       {viewTab === 'overview' ? (
         <>
+          {daVariant === 'nocturne' && hautesTerresSynth ? (
+            <MasterpieceBilanHautesTerresSynth
+              synth={hautesTerresSynth}
+              periodDaysLabel={`${resolvedPeriodDays} j`}
+            />
+          ) : null}
           {LIFESTYLE_PRODUCT ? (
             <>
               <Text style={s.section}>Succès</Text>
@@ -446,21 +503,23 @@ export default function StatsScreen() {
               />
             </>
           ) : null}
-          <StatCard title={"Vue d'ensemble"} accentColor={accent}>
-            {overviewLines.map((k) => {
-              const compareNote =
-                'compareNote' in k && typeof k.compareNote === 'string' ? k.compareNote : null;
-              return (
-                <View key={k.label} style={s.kpiRow}>
-                  <View style={{ flex: 1 }}>
-                    <Body muted>{k.label}</Body>
-                    {compareNote ? <Body muted>{compareNote}</Body> : null}
+          {daVariant === 'nocturne' ? null : (
+            <StatCard title={"Vue d'ensemble"} accentColor={accent}>
+              {overviewLines.map((k) => {
+                const compareNote =
+                  'compareNote' in k && typeof k.compareNote === 'string' ? k.compareNote : null;
+                return (
+                  <View key={k.label} style={s.kpiRow}>
+                    <View style={{ flex: 1 }}>
+                      <Body muted>{k.label}</Body>
+                      {compareNote ? <Body muted>{compareNote}</Body> : null}
+                    </View>
+                    <Text style={s.kpiVal}>{k.value}</Text>
                   </View>
-                  <Text style={s.kpiVal}>{k.value}</Text>
-                </View>
-              );
-            })}
-          </StatCard>
+                );
+              })}
+            </StatCard>
+          )}
           {LIFESTYLE_PRODUCT ? (
             <View style={s.card}>
               <Text style={s.cardTitle}>7 catégories — indicateurs période</Text>
@@ -499,6 +558,7 @@ export default function StatsScreen() {
               <Body muted>Routines et objectifs : pas de refonte M6-R ; taux limité aux occurrences enregistrées.</Body>
             </View>
           ) : null}
+          <Text style={s.section}>Tendances & séries</Text>
           <ChartCard
             title={`Évolution${evolutionUnitHint}`}
             points={evolutionPoints}
@@ -652,5 +712,6 @@ export default function StatsScreen() {
         </View>
       )}
     </TabScrollView>
+    </MasterpieceDaProvider>
   );
 }

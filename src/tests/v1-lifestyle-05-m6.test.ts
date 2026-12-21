@@ -2,6 +2,7 @@ import { normalizeHomeLayout as normHome } from '../domain/services/lifestyleHom
 import { projectJournalEntries } from '../domain/services/journalProjection';
 import { LIFESTYLE_ACHIEVEMENT_STAR_REWARDS_STABLE_V2 } from '../domain/economy/lifestyleAchievementStarRewardsStable';
 import { LIFESTYLE_ACHIEVEMENT_BY_ID } from '../data/content/lifestyleAchievementsCatalog';
+import { lifestyleInternalQaVersionCodeMax } from './helpers/internalQaWorkflowVersion';
 
 const describeIf = process.env.JEST_LIFESTYLE_PRODUCT === '1' ? describe : describe.skip;
 
@@ -47,12 +48,6 @@ describeIf('LIFESTYLE 05 M6 — paramètres & corrections M5', () => {
   });
 
   test('CI M6 — versionCode toujours ≥ 1121 (héritage M6)', () => {
-    const fs = require('fs');
-    const path = require('path');
-    const wf = fs.readFileSync(
-      path.join(__dirname, '../../.github/workflows/android-internal-qa.yml'),
-      'utf8',
-    );
-    expect(Number(wf.match(/INTERNAL_QA_VERSION_CODE_LIFESTYLE: '(\d+)'/)![1])).toBeGreaterThanOrEqual(1121);
+    expect(lifestyleInternalQaVersionCodeMax()).toBeGreaterThanOrEqual(1121);
   });
 });

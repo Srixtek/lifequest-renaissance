@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { nodeSqliteAvailable, openNodeSqliteDb } from './helpers/nodeSqliteDb';
+import { lifestyleInternalQaVersionCodeMax } from './helpers/internalQaWorkflowVersion';
 import * as dbClient from '../data/db/client';
 
 const run = process.env.JEST_LIFESTYLE_PRODUCT === '1';
@@ -116,9 +117,7 @@ describeIf('LIFESTYLE 05 M3 — refonte intérieure 7 trackers', () => {
       path.join(__dirname, '../../.github/workflows/android-internal-qa.yml'),
       'utf8',
     );
-    const m = wf.match(/INTERNAL_QA_VERSION_CODE_LIFESTYLE: '(\d+)'/);
-    expect(m).not.toBeNull();
-    expect(Number(m![1])).toBeGreaterThanOrEqual(1117);
+    expect(lifestyleInternalQaVersionCodeMax()).toBeGreaterThanOrEqual(1117);
   });
 
   (nodeSqliteAvailable() ? test : test.skip)('quickAlcoholZeroDay — enregistre un jour sans alcool', async () => {

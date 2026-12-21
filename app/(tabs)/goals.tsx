@@ -37,7 +37,20 @@ import {
 import { HELP_LINES, HEALTH_GUARDRAIL } from '@/src/data/content/helpLines';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
+import { masterpieceDaVariantFor } from '@/src/config/masterpieceVisualMode';
+import { MasterpieceDaProvider } from '@/src/design-system/masterpiece/da/MasterpieceDaContext';
+import { hautesTerresPilotCanvas } from '@/src/design-system/masterpiece/nocturne/nocturneSurfaces';
+import {
+  buildMasterpieceSemanticTokens,
+  useMasterpieceSemanticTokens,
+} from '@/src/design-system/masterpiece/semanticTokens';
+import { useThemeStore } from '@/src/state/themeStore';
 import { MasterpieceHabitsHub } from '@/src/design-system/masterpiece/MasterpieceHabitsHub';
+import { MasterpieceHabitsWeekList } from '@/src/design-system/masterpiece/MasterpieceHabitsWeekList';
+import {
+  loadHabitsWeekOverview,
+  type HabitsWeekOverview,
+} from '@/src/domain/services/habitsWeekAggregateService';
 import { MasterpieceCard } from '@/src/design-system/masterpiece/MasterpieceCard';
 import { MasterpieceListRowContent } from '@/src/design-system/masterpiece/MasterpieceListRow';
 import { MasterpieceField } from '@/src/design-system/masterpiece/MasterpieceField';
@@ -86,6 +99,16 @@ type GoalsTabScreenProps = {
 };
 
 export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) {
+  const semantic = useMasterpieceSemanticTokens();
+  const themeId = useThemeStore((s) => s.themeId);
+  const pilotCanvasSemantic = useMemo(() => buildMasterpieceSemanticTokens(themeId), [themeId]);
+  const daVariant =
+    LIFESTYLE_PRODUCT && fixedMode === 'habitudes' ? masterpieceDaVariantFor('habits') : 'atelier';
+  const habitsNocturneList = LIFESTYLE_PRODUCT && fixedMode === 'habitudes' && daVariant === 'nocturne';
+  const nocturneBg =
+    daVariant === 'nocturne'
+      ? { backgroundColor: hautesTerresPilotCanvas(pilotCanvasSemantic) }
+      : undefined;
   const styles = useThemedStyles((colors) => ({
   screenTitle: { ...typography.subtitle, color: colors.ink },
   topRow: {
@@ -239,6 +262,58 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
     return out;
   }, [goalsByCategory, todayTracking]);
 
+  const [habitCategoryWeekSuccess, setHabitCategoryWeekSuccess] = useState<
+    Partial<Record<HabitCategoryId, { done: number; target: number }>>
+  >({});
+  const [habitsWeekOverview, setHabitsWeekOverview] = useState<HabitsWeekOverview | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      void (async () => {
+        const db = await getDb();
+        const { start, end } = weekBoundsMondaySunday(today);
+        const out: Partial<Record<HabitCategoryId, { done: number; target: number }>> = {};
+        for (const c of DAILY_HABIT_NAV_CATEGORIES) {
+          const list = goalsByCategory[c.id] ?? [];
+          if (!list.length) continue;
+          let bestDone = 0;
+          for (const g of list) {
+            const events = await listTrackingInRange(db, g.id, start, end);
+            const done = countWeeklySuccessDays(events, start, end);
+            if (done > bestDone) bestDone = done;
+          }
+          out[c.id] = { done: bestDone, target: 7 };
+        }
+        if (alive) setHabitCategoryWeekSuccess(out);
+      })();
+      return () => {
+        alive = false;
+      };
+    }, [today, goalsByCategory, activeGoalIdsKey]),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!habitsNocturneList || !today) {
+        setHabitsWeekOverview(null);
+        return;
+      }
+      let alive = true;
+      void (async () => {
+        const db = await getDb();
+        const categoriesActiveToday = Object.values(habitCategoryProgress).filter(
+          (p) => p && p.done > 0,
+        ).length;
+        const overview = await loadHabitsWeekOverview(db, today, goalsByCategory, categoriesActiveToday);
+        if (alive) setHabitsWeekOverview(overview);
+      })();
+      return () => {
+        alive = false;
+      };
+    }, [habitsNocturneList, today, goalsByCategory, habitCategoryProgress, activeGoalIdsKey]),
+  );
+
   useFocusEffect(
     useCallback(() => {
       if (paramHabitCategory) {
@@ -262,8 +337,12 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
         const t = setTimeout(() => setVisualHighlightId(null), 5000);
         return () => clearTimeout(t);
       }
+      if (fixedMode === 'habitudes') {
+        setCategoryId(null);
+        setActivityIntent(null);
+      }
       return undefined;
-    }, [paramInstanceId, paramHabitCategory, paramAction, paramActivityId]),
+    }, [fixedMode, paramInstanceId, paramHabitCategory, paramAction, paramActivityId]),
   );
 
   const [activityIntent, setActivityIntent] = useState<ActivityIntent | null>(null);
@@ -598,7 +677,11 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
       <CategoryHeader
         title={categoryDef.label}
         categoryId={categoryDef.id}
-        onBack={() => setCategoryId(null)}
+        onBack={() => {
+          setCategoryId(null);
+          setActivityIntent(null);
+          router.setParams({ category: undefined, habitCategory: undefined } as Record<string, undefined>);
+        }}
         onSettings={() => router.push('/settings')}
       />
     ) : null;
@@ -610,13 +693,15 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
     categoryHeader != null ? (
       categoryHeader
     ) : (
-      <TabWalletTitleBar title={listTitle} />
+      <TabWalletTitleBar title={listTitle} showBrandWordmark={habitsNocturneList} />
     );
 
   return (
+    <MasterpieceDaProvider variant={daVariant}>
     <TabScrollView
       scrollRef={scrollRef}
       header={scrollHeader}
+      style={nocturneBg}
       scrollTestID={
         LIFESTYLE_PRODUCT && mode === 'habitudes' && !inCategory ? 'habit-hub-scroll' : undefined
       }
@@ -662,13 +747,21 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
         {(fixedMode === undefined || fixedMode === 'habitudes') && mode === 'habitudes' && !inCategory ? (
           LIFESTYLE_PRODUCT ? (
             <>
-            <MasterpieceHabitsHub
-              categories={DAILY_HABIT_NAV_CATEGORIES}
-              goalsByCategory={goalsByCategory}
-              activeCountLabel={activeCountLabel}
-              categoryProgress={habitCategoryProgress}
-              onSelect={(id) => setCategoryId(id)}
-            />
+            {habitsNocturneList && habitsWeekOverview ? (
+              <MasterpieceHabitsWeekList
+                overview={habitsWeekOverview}
+                onSelect={(id) => setCategoryId(id)}
+              />
+            ) : (
+              <MasterpieceHabitsHub
+                categories={DAILY_HABIT_NAV_CATEGORIES}
+                goalsByCategory={goalsByCategory}
+                activeCountLabel={activeCountLabel}
+                categoryProgress={habitCategoryProgress}
+                categoryWeekSuccess={habitCategoryWeekSuccess}
+                onSelect={(id) => setCategoryId(id)}
+              />
+            )}
             <MasterpieceCard>
               <Text style={styles.screenTitle}>Habitude personnalisée</Text>
               <Body muted>Création directe — rangée dans la catégorie choisie (pas seulement Paramètres).</Body>
@@ -1043,6 +1136,7 @@ export function GoalsTabScreen({ fixedMode, screenTitle }: GoalsTabScreenProps) 
         ) : null}
 
     </TabScrollView>
+    </MasterpieceDaProvider>
   );
 }
 

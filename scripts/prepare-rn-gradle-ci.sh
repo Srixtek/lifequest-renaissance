@@ -231,6 +231,39 @@ ktfmt_gradle_plugin_in_m2() {
   [[ -s "$HOME/.m2/repository/com/ncorti/ktfmt/gradle/plugin/$ver/plugin-$ver.jar" ]]
 }
 
+# react-native-worklets/android applies Spotless — portal flakes on GHA.
+warm_spotless_gradle_plugin() {
+  local ver="${1:-8.1.0}"
+  local marker_dir="$HOME/.m2/repository/com/diffplug/spotless/com.diffplug.spotless.gradle.plugin/$ver"
+  local impl_dir="$HOME/.m2/repository/com/diffplug/spotless/spotless-plugin-gradle/$ver"
+  mkdir -p "$marker_dir" "$impl_dir"
+  if [[ -s "$impl_dir/spotless-plugin-gradle-$ver.jar" && -s "$marker_dir/com.diffplug.spotless.gradle.plugin-$ver.pom" ]]; then
+    echo "spotless Gradle plugin $ver already in ~/.m2"
+    return 0
+  fi
+  local attempt code
+  for attempt in 1 2 3 4 5 6; do
+    code="$(curl_http_get \
+      "https://plugins.gradle.org/m2/com/diffplug/spotless/com.diffplug.spotless.gradle.plugin/$ver/com.diffplug.spotless.gradle.plugin-$ver.pom" \
+      "$marker_dir/com.diffplug.spotless.gradle.plugin-$ver.pom")"
+    if [[ "$code" == "200" ]]; then
+      curl_http_get \
+        "$MAVEN_CENTRAL_MIRROR/com/diffplug/spotless/spotless-plugin-gradle/$ver/spotless-plugin-gradle-$ver.jar" \
+        "$impl_dir/spotless-plugin-gradle-$ver.jar" >/dev/null || true
+      curl_http_get \
+        "$MAVEN_CENTRAL_MIRROR/com/diffplug/spotless/spotless-plugin-gradle/$ver/spotless-plugin-gradle-$ver.pom" \
+        "$impl_dir/spotless-plugin-gradle-$ver.pom" >/dev/null || true
+      if [[ -s "$impl_dir/spotless-plugin-gradle-$ver.jar" ]]; then
+        echo "spotless Gradle plugin $ver warmed in ~/.m2"
+        return 0
+      fi
+    fi
+    sleep $((attempt * 8))
+  done
+  echo "spotless Gradle plugin $ver prefetch failed" >&2
+  return 1
+}
+
 # Portal plugin markers expose a POM only (no .jar at plugins.gradle.org/m2/...).
 fetch_kotlin_jvm_artifacts() {
   local ver="${1:-2.2.0}"
@@ -394,6 +427,11 @@ if [[ "${GITHUB_ACTIONS:-}" == "true" && "${GRADLE_KEEP_FOOJAY:-}" != "1" ]]; th
   ensure_kotlin_jvm_plugin "$KOTLIN_PIN"
   if ! warm_ktfmt_gradle_plugin "$KTFMT_PIN"; then
     echo "ERROR: ktfmt Gradle plugin $KTFMT_PIN prefetch failed (RN composite build)" >&2
+    exit 1
+  fi
+  SPOTLESS_PIN="${GRADLE_SPOTLESS_PIN:-8.1.0}"
+  if ! warm_spotless_gradle_plugin "$SPOTLESS_PIN"; then
+    echo "ERROR: spotless Gradle plugin $SPOTLESS_PIN prefetch failed (react-native-worklets)" >&2
     exit 1
   fi
   if [[ "${GRADLE_SKIP_COMPOSITE_WARMUP:-0}" != "1" ]]; then

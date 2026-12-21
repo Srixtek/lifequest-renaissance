@@ -103,19 +103,31 @@ export function ProchesTracker({ intent }: { intent?: ActivityIntent | null } = 
   const [renameDraft, setRenameDraft] = useState('');
   const [callDetailsOpen, setCallDetailsOpen] = useState(false);
   const lock = useRef(false);
+  const reloadFlight = useRef<Promise<void> | null>(null);
   const selectedRef = useRef<string | null>(null);
   selectedRef.current = selectedDate;
 
   const reload = useCallback(async () => {
+    if (reloadFlight.current) {
+      await reloadFlight.current.catch(() => undefined);
+      return;
+    }
+    reloadFlight.current = (async () => {
+      try {
+        const db = await getDb();
+        const d = await getProchesDashboard(db);
+        setDash(d);
+        setContacts(await listContacts(db, true));
+        setEntries(await listDayCalls(db, selectedRef.current ?? d.today, true));
+        if (d.weekTarget != null) setGoalDraft(String(d.weekTarget));
+      } catch (err) {
+        setMsg(friendlyDbError(err));
+      }
+    })();
     try {
-      const db = await getDb();
-      const d = await getProchesDashboard(db);
-      setDash(d);
-      setContacts(await listContacts(db, true));
-      setEntries(await listDayCalls(db, selectedRef.current ?? d.today, true));
-      if (d.weekTarget != null) setGoalDraft(String(d.weekTarget));
-    } catch (err) {
-      setMsg(friendlyDbError(err));
+      await reloadFlight.current;
+    } finally {
+      reloadFlight.current = null;
     }
   }, []);
 
@@ -382,9 +394,11 @@ export function ProchesTracker({ intent }: { intent?: ActivityIntent | null } = 
 
   if (!dash) {
     return (
-      <FantasyPanel accent>
-        <Body muted>Chargement du suivi proches…</Body>
-      </FantasyPanel>
+      <View testID="habit-tracker-proches-loading">
+        <FantasyPanel accent>
+          <Body muted>Chargement du suivi proches…</Body>
+        </FantasyPanel>
+      </View>
     );
   }
 

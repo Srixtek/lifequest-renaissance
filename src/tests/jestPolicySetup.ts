@@ -4,6 +4,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn(), setParams: jest.fn() }),
   useFocusEffect: (fn: () => void | (() => void)) => fn(),
   useLocalSearchParams: () => ({}),
+  useGlobalSearchParams: () => ({}),
   useSegments: () => [],
   Link: ({ children }: { children: unknown }) => children,
   Redirect: () => null,

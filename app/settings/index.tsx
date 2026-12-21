@@ -1,4 +1,5 @@
-import { ScrollView } from 'react-native';
+import { Text, View } from 'react-native';
+import { Screen } from '@/src/design-system/ui';
 import {
   Database,
   LifeBuoy,
@@ -11,19 +12,25 @@ import {
 } from 'lucide-react-native';
 import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 import { LifestyleSettingsHub } from '@/src/design-system/LifestyleSettingsHub';
-import { spacing } from '@/src/design-system/theme';
+import { spacing, useColors } from '@/src/design-system/theme';
 import SettingsLegacyRpgScreen from './legacy-rpg';
 
 export default function SettingsScreen() {
+  const colors = useColors();
   if (!LIFESTYLE_PRODUCT) {
     return <SettingsLegacyRpgScreen />;
   }
 
   return (
-    <ScrollView
-      contentContainerStyle={{ padding: spacing.md, paddingBottom: spacing.xl * 2 }}
-      testID="lifestyle-settings-scroll"
-    >
+    <Screen style={{ padding: spacing.md, paddingBottom: spacing.xl * 2 }}>
+      <View testID="lifestyle-settings-scroll">
+      <Text
+        accessibilityRole="header"
+        testID="lifestyle-settings-hub-title"
+        style={{ fontWeight: '800', fontSize: 20, marginBottom: spacing.sm, color: colors.ink }}
+      >
+        Paramètres
+      </Text>
       <LifestyleSettingsHub
         rows={[
           {
@@ -87,6 +94,7 @@ export default function SettingsScreen() {
           },
         ]}
       />
-    </ScrollView>
+      </View>
+    </Screen>
   );
 }

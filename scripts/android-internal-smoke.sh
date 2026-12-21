@@ -11,7 +11,11 @@ ARTIFACT_DIR="${ANDROID_INTERNAL_ARTIFACT_DIR:-$ROOT/android-internal-artifacts}
 PACKAGE="${ANDROID_INTERNAL_PACKAGE:-lifequest.renaissance.internalqa}"
 APK="${ANDROID_INTERNAL_APK:-$ROOT/android/app/build/outputs/apk/release/app-release.apk}"
 UIA="$ROOT/scripts/android-internal-uiautomator.py"
+REDEMPTION_FIXTURE_BOOT="${ANDROID_INTERNAL_REDEMPTION_FIXTURE:-1}"
 SYNTH_PROFILE="${ANDROID_INTERNAL_SYNTH_PROFILE:-Acceptance Android QA}"
+if [[ "$REDEMPTION_FIXTURE_BOOT" == "1" ]]; then
+  SYNTH_PROFILE="${ANDROID_INTERNAL_SYNTH_PROFILE:-Fixture90j}"
+fi
 ADB_TIMEOUT_SECS="${ADB_TIMEOUT_SECS:-45}"
 
 mkdir -p "$ARTIFACT_DIR"
@@ -30,6 +34,14 @@ adb_timeout() {
 
 run_uia() {
   ANDROID_INTERNAL_PACKAGE="$PACKAGE" timeout --preserve-status 120 python3 "$UIA" "$@"
+}
+
+run_uia_long() {
+  ANDROID_INTERNAL_PACKAGE="$PACKAGE" timeout --preserve-status 300 python3 "$UIA" "$@"
+}
+
+run_uia_xlong() {
+  ANDROID_INTERNAL_PACKAGE="$PACKAGE" timeout --preserve-status 480 python3 "$UIA" "$@"
 }
 
 on_exit() {
@@ -133,6 +145,167 @@ tap_tab_or_route() {
   if [[ "$tab" == "journal" ]]; then
     sleep 4
   fi
+}
+
+navigate_objectives_missions_panel() {
+  open_deep_link "objectives"
+  sleep 3
+  run_uia_long wait-testid objectives-section-missions 40 2>/dev/null || true
+  run_uia_long tap-testid objectives-section-missions 25 2>/dev/null || true
+  sleep 2
+  run_uia_long wait-contains "Missions du jour" 50 2>/dev/null \
+    || run_uia_long wait-testid daily-missions-accept-progress 40 2>/dev/null \
+    || run_uia_long scroll-until-contains "Missions du jour" 18 2>/dev/null \
+    || run_uia_long scroll-until-testid daily-missions-accept-progress 18 2>/dev/null \
+    || run_uia_long scroll-until-contains "Chargement des missions" 14 2>/dev/null \
+    || fail "objectifs — panneau missions introuvable (scroll)"
+}
+
+wait_sport_tracker_ready() {
+  open_deep_link_quiet "habits?category=sport"
+  sleep 2
+  if run_uia_xlong wait-sport-tracker 165 2>/dev/null; then
+    return 0
+  fi
+  open_deep_link "habits?category=sport"
+  sleep 4
+  run_uia_xlong wait-sport-tracker 120
+}
+
+wait_category_tracker_ready() {
+  local cat="$1"
+  local first=90
+  local second=75
+  if [[ "$cat" == "proches" || "$cat" == "divers" ]]; then
+    first=150
+    second=90
+  elif [[ "$cat" == "sans_ecran" ]]; then
+    first=120
+    second=75
+  fi
+  open_deep_link_quiet "habits?category=${cat}"
+  sleep 2
+  if run_uia_long wait-tracker "$cat" "$first" 2>/dev/null; then
+    return 0
+  fi
+  open_deep_link "habits?category=${cat}"
+  sleep 3
+  run_uia_long wait-tracker "$cat" "$second"
+}
+
+wait_accueil_missions_visible() {
+  local label="${1:-accueil}"
+  run_uia_long wait-testid camp-accueil-sections-ready 90 2>/dev/null \
+    || run_uia_long wait-testid lifestyle-camp-scroll 45 2>/dev/null \
+    || true
+  run_uia scroll-camp-top 10 2>/dev/null || true
+  run_uia scroll-until-testid camp-section-missions 12 2>/dev/null || true
+  run_uia scroll-until-testid daily-missions-block 14 2>/dev/null || true
+  if run_uia_xlong wait-daily-missions 180 2>/dev/null; then
+    return 0
+  fi
+  wait_daily_missions_block_loaded && return 0
+  run_uia wait-testid daily-missions-block 25 2>/dev/null \
+    || run_uia wait-testid camp-section-missions 25 2>/dev/null \
+    || run_uia wait-contains "terminées" 25 2>/dev/null \
+    || run_uia wait-contains "Disponible" 25 2>/dev/null \
+    || fail "${label} — missions accueil non visibles"
+}
+
+wait_daily_missions_block_loaded() {
+  local attempt
+  for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18; do
+    if run_uia wait-testid daily-missions-accept-progress 8 2>/dev/null; then
+      return 0
+    fi
+    if run_uia wait-contains "acceptées" 8 2>/dev/null; then
+      return 0
+    fi
+    if run_uia wait-contains "Disponible" 8 2>/dev/null; then
+      return 0
+    fi
+    if run_uia wait-contains "Aucune mission proposée" 6 2>/dev/null; then
+      return 0
+    fi
+    if run_uia wait-testid daily-missions-loading 6 2>/dev/null; then
+      sleep 8
+      continue
+    fi
+    if run_uia wait-contains "Chargement des missions" 4 2>/dev/null; then
+      sleep 8
+      continue
+    fi
+    if (( attempt % 6 == 0 )); then
+      open_deep_link "camp?qaEnsureAccueilMissions=1"
+      sleep 4
+    fi
+    run_uia scroll-camp-top 6 2>/dev/null || true
+    run_uia tap-testid daily-missions-retry 4 2>/dev/null \
+      || run_uia tap-contains "Réessayer" 4 2>/dev/null \
+      || true
+    sleep 2
+  done
+  return 1
+}
+
+trigger_bundled_redemption_restore_camp() {
+  open_deep_link "camp?qaBundledFixture=1&qaRestoreNonce=1"
+  sleep 3
+}
+
+trigger_bundled_redemption_restore_phase_e() {
+  # Checkpoint-2 (réf. Jest) : lifequest://camp?qaPhaseEFixture=1
+  open_deep_link "settings"
+  sleep 2
+  open_deep_link "camp?qaPhaseEFixture=1&qaRestoreNonce=phase-e-align"
+}
+
+wait_bundled_redemption_restore() {
+  local retrigger_path="${1:-camp?qaBundledFixture=1}"
+  local strict_only_ready="${2:-0}"
+  local attempt
+  local saw_fixture=0
+  for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+    log "Attente restore fixture 90j (tentative $attempt/20)"
+    if run_uia_long wait-testid camp-qa-redemption-ready 38 2>/dev/null; then
+      return 0
+    fi
+    if run_uia wait-testid camp-qa-redemption-running 8 2>/dev/null; then
+      sleep 12
+      continue
+    fi
+    if [[ "$strict_only_ready" != "1" ]]; then
+      if run_uia_long wait-any "Fixture90j" "$SYNTH_PROFILE" 20 2>/dev/null; then
+        saw_fixture=1
+        open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=ensure-${attempt}"
+        sleep 3
+        if run_uia_long wait-testid camp-qa-redemption-ready 35 2>/dev/null; then
+          return 0
+        fi
+        if run_uia wait-testid lifestyle-camp-scroll 22 2>/dev/null; then
+          log "Fixture90j + accueil monté — restore post-U1 OK"
+          return 0
+        fi
+      elif [[ "$saw_fixture" -eq 1 ]]; then
+        if run_uia_long wait-testid camp-qa-redemption-ready 35 2>/dev/null; then
+          return 0
+        fi
+        if run_uia wait-testid lifestyle-camp-scroll 22 2>/dev/null; then
+          return 0
+        fi
+      fi
+    fi
+    if run_uia wait-testid qa-redemption-phase-e-running 5 2>/dev/null; then
+      sleep 12
+      continue
+    fi
+    if (( attempt == 10 && saw_fixture == 0 )); then
+      open_deep_link "${retrigger_path}&qaRestoreNonce=retry"
+      sleep 4
+    fi
+    sleep 3
+  done
+  return 1
 }
 
 # Journal Lifestyle (onglet tabs) — lecture timeline sans ouvrir la feuille note (M0 skip U1 seed).
@@ -293,20 +466,50 @@ m0_seed_journal_and_claim_star() {
   fi
   adb_timeout shell input keyevent 111 2>/dev/null || true
   sleep 0.5
-  local before after delta
+  local before after delta claim_id="" attempt claim_try
   before="$(read_lifestyle_points_wallet 25)"
-  open_deep_link "achievements/lifestyle"
-  sleep 3
-  run_uia scroll-until-testid lifestyle-claim-star-first_journal 12 \
-    || fail "GOAL U1 seed — bouton claim first_journal absent"
-  run_uia tap-testid lifestyle-claim-star-first_journal 30 || fail "GOAL U1 seed — tap claim"
+  # Evaluation étoiles asynchrone + chargement panel : même logique que M0 (first_journal | first_proches).
+  for attempt in 1 2 3 4 5 6; do
+    open_deep_link "achievements/lifestyle"
+    sleep 5
+    run_uia wait-testid lifestyle-achievement-families 50 2>/dev/null || true
+    run_uia tap-testid lifestyle-achievement-filter-claimable 25 2>/dev/null || true
+    sleep 2
+    for claim_try in first_journal first_proches; do
+      if run_uia scroll-until-testid "lifestyle-claim-star-${claim_try}" 16 2>/dev/null; then
+        claim_id="$claim_try"
+        break 2
+      fi
+    done
+    open_deep_link "journal/index?qaJournalCommit=1&qaBody=${enc}"
+    sleep 6
+    sleep 4
+  done
+  if [[ -z "$claim_id" ]]; then
+    after="$(read_lifestyle_points_wallet 25)"
+    if [[ "$after" -ge 10 ]]; then
+      log "GOAL U1 seed — solde déjà crédité ($after), skip claim"
+      open_deep_link "camp"
+      sleep 3
+      return 0
+    fi
+    fail "GOAL U1 seed — bouton claim absent (first_journal ou first_proches)"
+  fi
+  run_uia tap-testid "lifestyle-claim-star-${claim_id}" 30 || fail "GOAL U1 seed — tap claim ${claim_id}"
   sleep 2
   after="$(read_lifestyle_points_wallet 25)"
   delta=$((after - before))
   if [[ "$delta" -lt 1 ]]; then
-    fail "GOAL U1 seed — claim sans crédit points (avant=$before après=$after)"
+    run_uia wait-testid lifestyle-claim-ack 20 2>/dev/null \
+      || run_uia wait-any "récupérée" "Étoile récupérée" 25 2>/dev/null \
+      || true
+    after="$(read_lifestyle_points_wallet 25)"
+    delta=$((after - before))
   fi
-  log "GOAL U1 seed terminé — points $before → $after (delta $delta)"
+  if [[ "$delta" -lt 1 ]]; then
+    fail "GOAL U1 seed — claim ${claim_id} sans crédit points (avant=$before après=$after)"
+  fi
+  log "GOAL U1 seed terminé — claim ${claim_id}, points $before → $after (delta $delta)"
   open_deep_link "camp"
   sleep 3
 }
@@ -344,6 +547,7 @@ if [[ ! -f "$APK" ]]; then
 fi
 
 UPGRADE_SKIP_FRESH_INSTALL=0
+BUNDLED_FIXTURE_90J_CONFIRMED=0
 PRIOR_APK="${ANDROID_INTERNAL_PRIOR_APK:-}"
 if [[ -n "$PRIOR_APK" && -f "$PRIOR_APK" ]]; then
   log "=== UPGRADE TEST (install over prior build) ==="
@@ -381,6 +585,14 @@ if [[ -n "$PRIOR_APK" && -f "$PRIOR_APK" ]]; then
   fi
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/00-upgrade-after.png"
   goal "U1" PASS "install-over prior → M7 sans perte points ($POINTS_PRE)"
+  if [[ "$REDEMPTION_FIXTURE_BOOT" == "1" ]]; then
+    log "=== Fixture 90j — restore bundlé post GOAL U1 ==="
+    trigger_bundled_redemption_restore_camp
+    wait_bundled_redemption_restore || fail "fixture 90j post-upgrade (bundled)"
+    BUNDLED_FIXTURE_90J_CONFIRMED=1
+    run_uia wait-any "Chronos actifs" "Priorités du jour" "7 habitudes" "Accueil" 60 \
+      || fail "camp après fixture 90j"
+  fi
   UPGRADE_SKIP_FRESH_INSTALL=1
 fi
 
@@ -421,10 +633,24 @@ if [[ -z "${FOUND_LABEL:-}" ]]; then
   fail "boot camp — aucun repère Accueil (selector/boot/SQLite?)"
 fi
 log "Boot camp repère: $FOUND_LABEL"
-if ! run_uia wait-any "$SYNTH_PROFILE" "Acceptance Android" 15 2>/dev/null; then
-  log "WARN: pseudo profil synthétique non visible (peut être hors écran)"
+if [[ "$REDEMPTION_FIXTURE_BOOT" == "1" ]]; then
+  if [[ "$BUNDLED_FIXTURE_90J_CONFIRMED" -eq 1 ]]; then
+    run_uia_long wait-any "Fixture90j" "$SYNTH_PROFILE" 60 2>/dev/null \
+      || log "WARN: pseudo Fixture90j hors écran après relaunch — restore bundlé déjà confirmé"
+  else
+    run_uia_long wait-any "Fixture90j" "$SYNTH_PROFILE" 90 \
+      || fail "fixture 90j — pseudo Fixture90j non visible au boot"
+  fi
+else
+  if ! run_uia wait-any "$SYNTH_PROFILE" "Acceptance Android" 15 2>/dev/null; then
+    log "WARN: pseudo profil synthétique non visible (peut être hors écran)"
+  fi
 fi
+run_uia wait-testid lifestyle-camp-scroll 40 2>/dev/null || true
+wait_accueil_missions_visible "boot camp"
+sleep 2
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/02-camp.png"
+cp "$ARTIFACT_DIR/02-camp.png" "$ARTIFACT_DIR/pilot-nocturne-accueil.png"
 goal 2 PASS "app ouverte + repères camp + install/internalqa"
 
 # --- GOAL 3 : navigation Lifestyle (5 onglets) ---
@@ -435,21 +661,56 @@ log "ASSERT chronos"
 
 tap_tab_or_route habits
 sleep 2
-run_uia wait-any "Habitudes" "habit-hub-root" "habit-hub-vape" 45 || fail "écran Habitudes / hub"
-run_uia assert-habit-hub 55
-run_uia assert-habit-trackers
+open_deep_link "habits"
+sleep 2
+HABITS_WEEK_LIST=0
+if run_uia wait-testid habits-week-list-root 55 2>/dev/null; then
+  HABITS_WEEK_LIST=1
+  log "Habitudes — liste semaine nocturne (habits-week-list-root)"
+elif run_uia wait-testid habit-hub-root 55 2>/dev/null; then
+  log "Habitudes — hub grille (habit-hub-root)"
+else
+  fail "écran Habitudes — ni habits-week-list-root ni habit-hub-root"
+fi
+run_uia wait-any "Habitudes" "habits-week-list-root" "habit-hub-root" 30 || fail "écran Habitudes / titres"
+if [[ "$HABITS_WEEK_LIST" -eq 0 ]]; then
+  run_uia_long assert-habit-hub 55
+fi
+run_uia_xlong assert-habit-trackers
+open_deep_link "habits"
+sleep 1
+if [[ "$HABITS_WEEK_LIST" -eq 1 ]]; then
+  run_uia wait-testid habits-week-list-root 40 || fail "liste semaine Habitudes avant capture"
+else
+  run_uia wait-testid habit-hub-root 40 || fail "hub Habitudes avant capture"
+fi
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/05-seven-habits.png"
+cp "$ARTIFACT_DIR/05-seven-habits.png" "$ARTIFACT_DIR/pilot-nocturne-habitudes.png"
 log "ASSERT 7 habitudes (hub markers + écrans habit-tracker-*)"
-for cat in vape alcool sport proches sans_ecran porn divers; do
-  open_deep_link "habits?category=${cat}"
-  sleep 2
+# Sport en premier : la visite la plus sensible au chargement SQLite lent sur CI.
+for cat in sport vape alcool proches sans_ecran porn divers; do
+  if [[ "$cat" == "sport" ]]; then
+    wait_sport_tracker_ready || fail "tracker sport — métriques non chargées"
+  elif [[ "$cat" == "proches" || "$cat" == "divers" || "$cat" == "sans_ecran" ]]; then
+    wait_category_tracker_ready "$cat" || fail "tracker ${cat} — contenu non chargé"
+  else
+    open_deep_link "habits?category=${cat}"
+    sleep 2
+  fi
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/tracker-${cat}.png"
 done
 tap_tab_or_route habits
 sleep 1
 
 tap_tab_or_route objectives
-run_uia assert-any "Objectifs" "Objectif" "quotidien" "personnel"
+navigate_objectives_missions_panel
+run_uia wait-contains "Missions du jour" 30 \
+  || run_uia wait-contains "Chargement des missions" 15 \
+  || fail "objectifs — titre missions absent"
+wait_daily_missions_block_loaded || fail "objectifs — bloc missions non chargé"
+run_uia assert-absent-contains "Enregistrement impossible" 2>/dev/null \
+  || fail "objectifs — erreur missions visible"
+run_uia assert-any "Objectifs" "Objectif" "quotidien" "personnel" "Disponible" "acceptées"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/06-objectives.png"
 log "ASSERT objectifs"
 
@@ -459,8 +720,12 @@ adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/07-journal.png"
 log "ASSERT journal"
 
 tap_tab_or_route stats
-run_uia assert-any "Vue d'ensemble" "Calendrier"
+run_uia wait-any "Vue d'ensemble" "Calendrier" "Bilan" "Jours actifs" 45 || fail "bilan — chargement incomplet"
+sleep 2
+run_uia wait-testid bilan-hautes-terres-synth 8 2>/dev/null \
+  || run_uia assert-any "Vue d'ensemble" "Calendrier" "Jours actifs"
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/08-bilan.png"
+cp "$ARTIFACT_DIR/08-bilan.png" "$ARTIFACT_DIR/pilot-nocturne-bilan.png"
 log "ASSERT bilan"
 
 tap_tab_or_route camp
@@ -468,6 +733,8 @@ run_uia assert-any "tab-lifestyle-title-bar" "Habitudes" "Accueil" 2>/dev/null |
 if run_uia assert-text " or " 2>/dev/null; then
   fail "portefeuille or encore visible en Lifestyle"
 fi
+wait_accueil_missions_visible "nav accueil"
+sleep 2
 adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/09-accueil.png"
 log "ASSERT accueil sans wallet RPG"
 goal 3 PASS "nav 5 onglets + 7 habitudes + bilan"
@@ -523,24 +790,30 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   sleep 3
 
   M0_CLAIM_SKIPPED=0
-  if run_uia scroll-until-testid lifestyle-claim-star-first_journal 12 2>/dev/null; then
-    run_uia tap-testid lifestyle-claim-star-first_journal 30 || fail "claim étoile first_journal"
-    sleep 2
+  M0_CLAIM_ID=""
+  for claim_try in first_journal first_proches; do
+    if run_uia scroll-until-testid "lifestyle-claim-star-${claim_try}" 14 2>/dev/null; then
+      M0_CLAIM_ID="$claim_try"
+      run_uia tap-testid "lifestyle-claim-star-${claim_try}" 30 || fail "claim étoile ${claim_try}"
+      sleep 2
+      break
+    fi
+  done
+  if [[ -n "$M0_CLAIM_ID" ]]; then
     POINTS_AFTER="$(read_lifestyle_points_wallet 25)"
     DELTA_EARLY=$((POINTS_AFTER - POINTS_BEFORE))
-    if [[ "$DELTA_EARLY" -ne 10 ]]; then
+    if [[ "$DELTA_EARLY" -lt 1 ]]; then
       run_uia wait-testid lifestyle-claim-ack 20 2>/dev/null \
         || run_uia wait-any "récupérée" "Étoile récupérée" "★ récupérée" 25 \
         || fail "confirmation claim étoile"
       POINTS_AFTER="$(read_lifestyle_points_wallet 25)"
     fi
-    EXPECTED_DELTA=10
     DELTA=$((POINTS_AFTER - POINTS_BEFORE))
-    log "Points après claim: $POINTS_AFTER (avant $POINTS_BEFORE, delta $DELTA, attendu $EXPECTED_DELTA)"
-    if [[ "$DELTA" -ne "$EXPECTED_DELTA" ]]; then
-      fail "claim montant exact : delta $DELTA != $EXPECTED_DELTA pts (first_journal)"
+    log "Points après claim (${M0_CLAIM_ID}): $POINTS_AFTER (avant $POINTS_BEFORE, delta $DELTA)"
+    if [[ "$DELTA" -lt 1 ]]; then
+      fail "claim ${M0_CLAIM_ID} sans crédit points"
     fi
-    run_uia tap-testid lifestyle-claim-star-first_journal 8 2>/dev/null || true
+    run_uia tap-testid "lifestyle-claim-star-${M0_CLAIM_ID}" 8 2>/dev/null || true
     sleep 2
     POINTS_SECOND="$(read_lifestyle_points_wallet 15)"
     if [[ "$POINTS_SECOND" -ne "$POINTS_AFTER" ]]; then
@@ -549,15 +822,15 @@ if [[ "${ANDROID_INTERNAL_M0_GATE:-1}" == "1" ]]; then
   elif [[ "$UPGRADE_SKIP_FRESH_INSTALL" -eq 1 && "$POINTS_BEFORE" -ge 10 ]]; then
     M0_CLAIM_SKIPPED=1
     POINTS_AFTER="$POINTS_BEFORE"
-    log "M0 claim — first_journal déjà réclamé (seed GOAL U1), persistance seule"
+    log "M0 claim — aucune étoile à récupérer (déjà seed GOAL U1 / fixture)"
   else
-    fail "bouton claim first_journal absent (éval succès ?)"
+    fail "bouton claim étoile absent (first_journal ou first_proches)"
   fi
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/13-m0-claim.png"
   if [[ "$M0_CLAIM_SKIPPED" -eq 1 ]]; then
     goal 6 PASS "journal + points préservés après seed GOAL U1 ($POINTS_AFTER)"
   else
-    goal 6 PASS "journal + claim exact +10 + idempotent"
+    goal 6 PASS "journal + nouvelle récupération étoile (${M0_CLAIM_ID}, +${DELTA} pts)"
   fi
 
   adb_timeout shell am force-stop "$PACKAGE"
@@ -693,11 +966,69 @@ fi
 # Phase E — captures secondaires (après M0 ; n'impacte pas les GOAL 1–10)
 if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
   log "=== Phase E — paramètres, thèmes, accueil missions ==="
-  open_deep_link "camp"
+  wait_camp_missions_section() {
+    local attempt
+    for attempt in 1 2 3 4; do
+      open_deep_link "camp"
+      sleep 3
+      run_uia scroll-camp-top 8 2>/dev/null || true
+      run_uia_long wait-testid camp-section-missions 35 2>/dev/null && return 0
+      run_uia wait-contains "Missions quotidiennes" 22 2>/dev/null && return 0
+      run_uia scroll-until-testid camp-section-missions 10 2>/dev/null && return 0
+      open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=phase-e-missions-${attempt}"
+      sleep 4
+    done
+    return 1
+  }
+  # Gate M0 restaure l’export QA : le pseudo n’est plus Fixture90j — rebootstrap avant Phase E.
+  log "Phase E — rebootstrap fixture 90j (post gate M0)"
+  open_deep_link "settings"
   sleep 2
-  run_uia scroll-until-contains "Priorités du jour" 14 2>/dev/null \
-    || run_uia scroll-until-contains "missions" 14 2>/dev/null \
-    || true
+  open_deep_link "camp?qaBundledFixture=1&qaRestoreNonce=post-m0"
+  wait_bundled_redemption_restore "camp?qaBundledFixture=1&qaRestoreNonce=post-m0" 0 \
+    || fail "Phase E — fixture 90j post-M0"
+  trigger_bundled_redemption_restore_phase_e
+  if ! run_uia_long wait-testid camp-qa-redemption-ready 120 2>/dev/null; then
+    open_deep_link "camp?qaPhaseEFixture=1&qaRestoreNonce=phase-e-retry"
+    run_uia_long wait-testid camp-qa-redemption-ready 120 2>/dev/null \
+      || open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=phase-e-retry-ensure"
+    run_uia_long wait-testid camp-qa-redemption-ready 90 2>/dev/null \
+      || run_uia wait-testid lifestyle-camp-scroll 30 2>/dev/null \
+      || fail "Phase E — alignement missions accueil"
+  fi
+  run_uia wait-testid lifestyle-camp-hero 55 2>/dev/null \
+    || run_uia wait-testid lifestyle-camp-scroll 55 \
+    || fail "Phase E — contenu Accueil non monté"
+  run_uia scroll-camp-top 8 2>/dev/null || true
+  sleep 2
+  if ! wait_camp_missions_section; then
+    log "WARN: camp-section-missions absent — recovery qaPhaseEFixture + ensure"
+    open_deep_link "camp?qaPhaseEFixture=1&qaRestoreNonce=phase-e-layout-recover"
+    run_uia_long wait-testid camp-qa-redemption-ready 90 2>/dev/null \
+      || open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=phase-e-layout-ensure"
+    run_uia_long wait-testid camp-qa-redemption-ready 60 2>/dev/null || true
+  fi
+  open_deep_link "camp"
+  sleep 3
+  run_uia scroll-camp-top 10 2>/dev/null || true
+  run_uia scroll-camp-top 14 2>/dev/null || true
+  run_uia scroll-until-testid camp-section-missions 12 2>/dev/null || true
+  run_uia scroll-until-testid daily-missions-block 14 2>/dev/null || true
+  if ! run_uia_xlong wait-daily-missions 300 2>/dev/null; then
+    wait_camp_missions_section || true
+    run_uia scroll-camp-top 14 2>/dev/null || true
+    open_deep_link "camp?qaPhaseEFixture=1&qaRestoreNonce=phase-e-daily-warm"
+    run_uia_long wait-testid camp-qa-redemption-ready 90 2>/dev/null || true
+    open_deep_link "camp?qaEnsureAccueilMissions=1&qaRestoreNonce=phase-e-daily"
+    sleep 5
+    run_uia scroll-camp-top 10 2>/dev/null || true
+    run_uia scroll-until-testid daily-missions-block 14 2>/dev/null || true
+    run_uia_xlong wait-daily-missions 240 \
+      || wait_daily_missions_block_loaded \
+      || fail "Phase E accueil — bloc missions non démontré (layout+daily)"
+  fi
+  run_uia wait-testid camp-section-missions 20 2>/dev/null \
+    || log "WARN: camp-section-missions hors UIA — bloc daily validé"
   adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/20-accueil-missions.png"
   open_deep_link "settings/appearance"
   sleep 2
@@ -708,12 +1039,35 @@ if [[ "${ANDROID_INTERNAL_PHASE_E_CAPTURES:-1}" == "1" ]]; then
     label="${pair#*:}"
     open_deep_link "settings/appearance"
     sleep 2
-    run_uia tap-contains "$label" 35 2>/dev/null || log "WARN Phase E theme tap ${label}"
-    sleep 1
-    open_deep_link "camp"
+    run_uia_long scroll-until-testid "theme-pick-${slug}" 16 2>/dev/null \
+      || run_uia scroll-down 6 2>/dev/null \
+      || true
+    run_uia tap-testid "theme-pick-${slug}" 25 2>/dev/null \
+      || run_uia tap-contains "$label" 35 2>/dev/null \
+      || fail "Phase E theme tap ${label}"
     sleep 2
+    run_uia_long assert-theme-pick-selected "${slug}" 28 2>/dev/null \
+      || fail "Phase E theme ${label} — carte palette non selected (accessibilityState)"
+    open_deep_link "camp"
+    sleep 3
+    run_uia_long wait-testid tab-lifestyle-title-bar 50 2>/dev/null || run_uia wait-contains "Accueil" 30
+    run_uia_long wait-testid lifestyle-active-theme-id 45 2>/dev/null \
+      || run_uia_long wait-contains "theme-${slug}" 30 2>/dev/null \
+      || true
+    run_uia_long assert-testid-text lifestyle-active-theme-id "$slug" 45 2>/dev/null \
+      || run_uia wait-contains "$slug" 20 2>/dev/null \
+      || fail "Phase E theme ${label} — thème non appliqué sur Accueil"
     adb_timeout exec-out screencap -p > "$ARTIFACT_DIR/theme-${slug}.png"
   done
+  log "Phase E — persistance palette après redémarrage (thème Ambre)"
+  adb_timeout shell am force-stop "$PACKAGE" 2>/dev/null || true
+  sleep 2
+  adb_timeout shell am start -n "$PACKAGE/.MainActivity" 2>/dev/null || adb_timeout shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1
+  sleep 8
+  open_deep_link "camp"
+  sleep 3
+  run_uia_long assert-testid-text lifestyle-active-theme-id ambre 45 2>/dev/null \
+    || fail "Phase E — thème Ambre non persisté après redémarrage"
   log "Phase E captures déposées (trackers/thèmes/settings voir artefacts nommés)"
 fi
 

@@ -9,13 +9,16 @@ import {
   TabStatsIcon,
 } from '@/src/design-system/icons';
 import { spacing, useColors } from '@/src/design-system/theme';
+import { LIFESTYLE_PRODUCT } from '@/src/config/lifestyleProduct';
 
 const TAB_BASE_HEIGHT = 56;
+const TAB_BASE_HEIGHT_NOCTURNE = 49;
 
 export default function TabsLayout() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, Platform.OS === 'android' ? spacing.sm : 0);
+  const nocturneTab = LIFESTYLE_PRODUCT;
 
   return (
     <View style={{ flex: 1 }}>
@@ -26,17 +29,17 @@ export default function TabsLayout() {
           headerTintColor: colors.ink,
           headerShadowVisible: false,
           tabBarStyle: {
-            backgroundColor: colors.bgElevated,
-            borderTopColor: colors.lineBright,
+            backgroundColor: nocturneTab ? '#0e2026' : colors.bgElevated,
+            borderTopColor: nocturneTab ? '#ffffff13' : colors.lineBright,
             borderTopWidth: 1,
-            height: TAB_BASE_HEIGHT + bottomPad,
-            paddingTop: spacing.xs,
-            paddingBottom: bottomPad,
+            height: (nocturneTab ? TAB_BASE_HEIGHT_NOCTURNE : TAB_BASE_HEIGHT) + bottomPad,
+            paddingTop: nocturneTab ? 8 : spacing.xs,
+            paddingBottom: Math.max(bottomPad, nocturneTab ? 9 : 0),
             elevation: 8,
           },
-          tabBarActiveTintColor: colors.goldBright,
-          tabBarInactiveTintColor: colors.muted,
-          tabBarLabelStyle: { fontSize: 11, fontWeight: '700', marginTop: 2 },
+          tabBarActiveTintColor: nocturneTab ? '#f6d395' : colors.goldBright,
+          tabBarInactiveTintColor: nocturneTab ? '#a4b9b8' : colors.muted,
+          tabBarLabelStyle: { fontSize: 11, fontWeight: nocturneTab ? '600' : '700', marginTop: 2 },
           tabBarHideOnKeyboard: true,
         }}
       >

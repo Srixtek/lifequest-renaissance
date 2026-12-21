@@ -3,6 +3,8 @@ import { StyleSheet, type ImageStyle, type TextStyle, type ViewStyle } from 'rea
 import { getThemeColors, THEME_CATALOG, type ThemeColors, type ThemeId } from '../themePalettes';
 import { useThemeStore } from '../../state/themeStore';
 import { MASTERPIECE_THEME_IDS } from './tokens';
+import { useMasterpieceDaVariant } from './da/MasterpieceDaContext';
+import { applyHautesTerresNocturneSemantic } from './nocturne/hautesTerresSemantic';
 
 type NamedStyles<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle };
 
@@ -91,7 +93,11 @@ export function buildMasterpieceSemanticTokens(themeId: ThemeId): MasterpieceSem
 
 export function useMasterpieceSemanticTokens(): MasterpieceSemanticTokens {
   const themeId = useThemeStore((s) => s.themeId);
-  return useMemo(() => buildMasterpieceSemanticTokens(themeId), [themeId]);
+  const daVariant = useMasterpieceDaVariant();
+  return useMemo(() => {
+    const base = buildMasterpieceSemanticTokens(themeId);
+    return daVariant === 'nocturne' ? applyHautesTerresNocturneSemantic(base) : base;
+  }, [themeId, daVariant]);
 }
 
 /** Styles camp / objectifs — palette + rôles sémantiques (M1). */

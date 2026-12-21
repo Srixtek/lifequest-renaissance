@@ -27,6 +27,12 @@ import {
 } from './masterpiece/MasterpieceMissionCardShell';
 import { useMasterpieceSemanticTokens } from './masterpiece/semanticTokens';
 import { MasterpieceProgressStrip } from './masterpiece/atelier/MasterpieceProgressStrip';
+import {
+  MasterpieceMissionCompactRow,
+  MasterpieceMissionListGroup,
+  sortDailyCardsForCompactGroup,
+} from './masterpiece/MasterpieceMissionListGroup';
+import { useThemeStore } from '../state/themeStore';
 
 export type { DailyCategoryTarget, DailyOpenRoute } from '../domain/services/dailyQuestNavigation';
 export { resolveDailyOpenRoute } from '../domain/services/dailyQuestNavigation';
@@ -75,6 +81,9 @@ function MissionCard({
   const semantic = useMasterpieceSemanticTokens();
   const styles = LIFESTYLE_PRODUCT ? mpStyles : legacyStyles;
   const t = card.template;
+  if (!t?.title?.trim()) {
+    return null;
+  }
   const badge = badgeTone(palette)[card.state];
   const badgeColor = LIFESTYLE_PRODUCT
     ? ({
@@ -90,7 +99,7 @@ function MissionCard({
   const body = (
     <>
       <View style={styles.cardHead}>
-        <Text style={styles.cardTitle} numberOfLines={2}>
+        <Text style={styles.cardTitle} numberOfLines={2} testID={`daily-mission-title-${card.offerId}`}>
           {t.title}
         </Text>
         <View style={[styles.badge, { borderColor: badgeColor }]}>
@@ -183,20 +192,36 @@ function useCardStyles() {
 }
 
 function useBlockStyles() {
-  return useThemedStyles((colors) => ({
-    block: { marginTop: spacing.sm },
-    heading: { ...typography.subtitle, color: colors.ink },
-    caption: { ...typography.caption, color: colors.muted, marginTop: 2, marginBottom: spacing.xs },
-    loading: { ...typography.caption, color: colors.muted, marginTop: spacing.sm },
-    small: { ...typography.caption, color: colors.muted, marginTop: 4 },
-    msg: { ...typography.body, color: colors.ember, marginTop: spacing.xs },
-    histRow: { marginTop: spacing.xs },
-    histTitle: { ...typography.caption, color: colors.ink },
-  }));
+  const semantic = useMasterpieceSemanticTokens();
+  return useThemedStyles((colors) => {
+    const ink = LIFESTYLE_PRODUCT ? semantic.text.primary : colors.ink;
+    const muted = LIFESTYLE_PRODUCT ? semantic.text.secondary : colors.muted;
+    const accent = LIFESTYLE_PRODUCT ? semantic.accent.interactive : colors.ember;
+    return {
+      block: { marginTop: spacing.sm },
+      heading: { ...typography.subtitle, color: ink },
+      caption: { ...typography.caption, color: muted, marginTop: 2, marginBottom: spacing.xs },
+      loading: { ...typography.caption, color: muted, marginTop: spacing.sm },
+      small: { ...typography.caption, color: muted, marginTop: 4 },
+      msg: { ...typography.body, color: accent, marginTop: spacing.xs },
+      histRow: { marginTop: spacing.xs },
+      histTitle: { ...typography.caption, color: ink },
+    };
+  });
 }
 
-export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: DailyOpenRoute) => void }) {
+export type DailyQuestsBlockVariant = 'default' | 'compact';
+
+export function DailyQuestsBlock({
+  onOpenActivity,
+  variant = 'default',
+}: {
+  onOpenActivity: (route: DailyOpenRoute) => void;
+  variant?: DailyQuestsBlockVariant;
+}) {
+  const compact = LIFESTYLE_PRODUCT && variant === 'compact';
   const styles = useBlockStyles();
+  const themeId = useThemeStore((s) => s.themeId);
   const [block, setBlock] = useState<DailyQuestBlock | null>(null);
   const [history, setHistory] = useState<DailyHistoryEntry[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
@@ -204,31 +229,76 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const lock = useRef(false);
-  const reloadInFlight = useRef(false);
+  const reloadInFlight = useRef<Promise<void> | null>(null);
 
   const reload = useCallback(async () => {
-    if (reloadInFlight.current) return;
-    reloadInFlight.current = true;
+    if (reloadInFlight.current) {
+      await reloadInFlight.current;
+      return;
+    }
+    const runReload = async () => {
+      try {
+        setLoading(true);
+        setLoadError(null);
+        let lastErr: unknown;
+        for (let attempt = 0; attempt < 8; attempt++) {
+          try {
+            const db = await getDb();
+            const blockPromise = getDailyQuestBlock(db);
+            const timed = new Promise<Awaited<typeof blockPromise>>((resolve, reject) => {
+              const t = setTimeout(() => reject(new Error('database timeout')), 28_000);
+              blockPromise.then(
+                (v) => {
+                  clearTimeout(t);
+                  resolve(v);
+                },
+                (e) => {
+                  clearTimeout(t);
+                  reject(e);
+                },
+              );
+            });
+            setBlock(await timed);
+            setMsg(null);
+            void listDailyQuestHistory(db)
+              .then(setHistory)
+              .catch(() => setHistory([]));
+            return;
+          } catch (err) {
+            lastErr = err;
+            const raw = err instanceof Error ? err.message : String(err);
+            if (attempt < 7 && /locked|busy|not open|interrupt|timeout/i.test(raw)) {
+              await new Promise((r) => setTimeout(r, 220 * (attempt + 1)));
+              continue;
+            }
+            break;
+          }
+        }
+        const friendly = friendlyDbError(lastErr);
+        setLoadError(friendly);
+        setMsg(friendly);
+      } finally {
+        setLoading(false);
+      }
+    };
+    reloadInFlight.current = runReload();
     try {
-      setLoadError(null);
-      const db = await getDb();
-      setBlock(await getDailyQuestBlock(db));
-      setHistory(await listDailyQuestHistory(db));
-    } catch (err) {
-      const friendly = friendlyDbError(err);
-      setLoadError(friendly);
-      setMsg(friendly);
+      await reloadInFlight.current;
     } finally {
-      setLoading(false);
-      reloadInFlight.current = false;
+      reloadInFlight.current = null;
     }
   }, []);
 
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
   useEffect(() => {
+    void reload();
+  }, [themeId, reload]);
+  useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') void reload(); });
     return () => sub.remove();
   }, [reload]);
+
+  const renderableCards = block?.cards.filter((c) => c.template?.title?.trim()) ?? [];
 
   const run = async (fn: () => Promise<string>) => {
     if (lock.current) return;
@@ -249,7 +319,11 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
   };
 
   if (loading && !block) {
-    return <Text style={styles.loading}>Chargement des missions…</Text>;
+    return (
+      <Text style={styles.loading} testID="daily-missions-loading">
+        Chargement des missions…
+      </Text>
+    );
   }
 
   if (loadError && !block) {
@@ -262,6 +336,7 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
           variant="secondary"
           compact
           disabled={loading}
+          testID="daily-missions-retry"
           onPress={() => {
             setLoading(true);
             void reload();
@@ -272,7 +347,11 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
   }
 
   if (!block) {
-    return <Text style={styles.loading}>Missions indisponibles pour l&apos;instant.</Text>;
+    return (
+      <Text style={styles.loading} testID="daily-missions-unavailable">
+        Missions indisponibles pour l&apos;instant.
+      </Text>
+    );
   }
 
   const accept = (c: DailyQuestCard) =>
@@ -323,14 +402,32 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
       return (await abandonRenewableQuest(db, c.instanceId)).message;
     });
 
+  const compactSorted = compact ? sortDailyCardsForCompactGroup(renderableCards) : [];
+  const terminées = compact
+    ? renderableCards.filter((c) => c.state === 'claimed').length
+    : 0;
+  const compactDenom = compact
+    ? renderableCards.filter((c) => !['expired', 'failed'].includes(c.state)).length
+    : 0;
+
   return (
-    <View style={styles.block}>
-      <Text style={styles.heading}>Missions du jour</Text>
-      <Text style={styles.caption}>
-        {block.acceptedCount}/{block.maxAccepted} acceptées · encore{' '}
-        {block.dailyGoldRemaining} {LIFESTYLE_PRODUCT ? 'pts' : 'or'} aujourd&apos;hui
-      </Text>
-      {LIFESTYLE_PRODUCT ? (
+    <View style={styles.block} testID="daily-missions-block">
+      {!compact ? <Text style={styles.heading}>Missions du jour</Text> : null}
+      {compact ? (
+        <Text style={styles.caption}>
+          <Text style={{ color: styles.caption.color, fontWeight: '600' }}>
+            {terminées} / {compactDenom || renderableCards.length} terminées
+          </Text>
+          {' · '}
+          encore {block.dailyGoldRemaining} pts aujourd&apos;hui
+        </Text>
+      ) : (
+        <Text style={styles.caption}>
+          {block.acceptedCount}/{block.maxAccepted} acceptées · encore{' '}
+          {block.dailyGoldRemaining} {LIFESTYLE_PRODUCT ? 'pts' : 'or'} aujourd&apos;hui
+        </Text>
+      )}
+      {LIFESTYLE_PRODUCT && !compact ? (
         <MasterpieceProgressStrip
           progress={block.maxAccepted > 0 ? block.acceptedCount / block.maxAccepted : 0}
           testID="daily-missions-accept-progress"
@@ -338,14 +435,33 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
       ) : null}
       {msg ? <Text style={styles.msg}>{msg}</Text> : null}
 
-      {block.cards.length === 0 ? (
+      {renderableCards.length === 0 ? (
         <Body muted>Aucune mission proposée aujourd&apos;hui — reviens demain ou vérifie tes habitudes actives.</Body>
       ) : null}
 
-      {block.cards.some((c) => c.state === 'ready') ? (
+      {compact && compactSorted.length > 0 ? (
+        <MasterpieceMissionListGroup>
+          {compactSorted.map((c, index) => (
+            <MasterpieceMissionCompactRow
+              key={c.offerId}
+              card={c}
+              busy={busy}
+              slotsFull={block.slotsFull}
+              showDivider={index > 0}
+              onAccept={() => void accept(c)}
+              onReplace={() => void replace(c)}
+              onClaim={() => void claim(c)}
+              onAbandon={() => void abandon(c)}
+              onOpen={() => onOpenActivity(resolveDailyOpenRoute(c))}
+            />
+          ))}
+        </MasterpieceMissionListGroup>
+      ) : null}
+
+      {!compact && renderableCards.some((c) => c.state === 'ready') ? (
         <>
           <Text style={[styles.heading, { fontSize: 14, marginTop: spacing.sm }]}>À réclamer</Text>
-          {block.cards
+          {renderableCards
             .filter((c) => c.state === 'ready')
             .map((c) => (
               <MissionCard
@@ -362,10 +478,10 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
             ))}
         </>
       ) : null}
-      {block.cards.some((c) => c.state === 'active') ? (
+      {!compact && renderableCards.some((c) => c.state === 'active') ? (
         <>
           <Text style={[styles.heading, { fontSize: 14, marginTop: spacing.sm }]}>En cours</Text>
-          {block.cards
+          {renderableCards
             .filter((c) => c.state === 'active')
             .map((c) => (
               <MissionCard
@@ -382,10 +498,10 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
             ))}
         </>
       ) : null}
-      {block.cards.some((c) => c.state === 'offered') ? (
+      {!compact && renderableCards.some((c) => c.state === 'offered') ? (
         <>
           <Text style={[styles.heading, { fontSize: 14, marginTop: spacing.sm }]}>Disponibles</Text>
-          {block.cards
+          {renderableCards
             .filter((c) => c.state === 'offered')
             .map((c) => (
               <MissionCard
@@ -402,9 +518,10 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
             ))}
         </>
       ) : null}
-      {block.cards
-        .filter((c) => !['ready', 'active', 'offered'].includes(c.state))
-        .map((c) => (
+      {!compact
+        ? renderableCards
+            .filter((c) => !['ready', 'active', 'offered'].includes(c.state))
+            .map((c) => (
           <MissionCard
             key={c.offerId}
             card={c}
@@ -416,7 +533,8 @@ export function DailyQuestsBlock({ onOpenActivity }: { onOpenActivity: (route: D
             onAbandon={() => void abandon(c)}
             onOpen={() => onOpenActivity(resolveDailyOpenRoute(c))}
           />
-        ))}
+            ))
+        : null}
 
       <CollapsibleSection title="Infos missions du jour" hint="Règles et historique" defaultOpen={false}>
         <Body muted>

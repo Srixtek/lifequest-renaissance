@@ -9,6 +9,7 @@ import * as profileRepo from '../data/db/repositories/profileRepo';
 import * as goalRepo from '../data/db/repositories/goalRepo';
 import { LIFESTYLE_PRODUCT } from '../config/lifestyleProduct';
 import { wasVoluntaryReset } from '../domain/services/lifestyleDataResetService';
+import { ensureBundledRedemptionFixture } from './bundledRedemptionGateFixture';
 import { GOAL_TEMPLATES } from '../data/content/goalTemplates';
 import { createId } from '../utils/id';
 import type { ClassId, GoalDefinition, GoalVersion } from '../domain/models/types';
@@ -104,6 +105,13 @@ export async function ensureAndroidInternalQaSeed(classId: ClassId = 'rodeur', c
     const db = conn ?? (await getDb());
     await requireInternalQaDatabase(db);
     if (await wasVoluntaryReset(db)) return;
+    if (await ensureBundledRedemptionFixture(db)) {
+      if (LIFESTYLE_PRODUCT) {
+        const { getDailyQuestBlock } = await import('../domain/services/dailyQuestService');
+        await getDailyQuestBlock(db);
+      }
+      return;
+    }
     const profile = await profileRepo.getProfile(db);
     const mark = profile?.pseudo === INTERNAL_QA_PROFILE_PSEUDO;
     const maySeedProfile = !profile || mark;
@@ -120,6 +128,10 @@ export async function ensureAndroidInternalQaSeed(classId: ClassId = 'rodeur', c
       });
     }
     await seedSevenHabits(db);
+    if (LIFESTYLE_PRODUCT) {
+      const { getDailyQuestBlock } = await import('../domain/services/dailyQuestService');
+      await getDailyQuestBlock(db);
+    }
     if (!LIFESTYLE_PRODUCT) {
       const { seedRpgProgression } = await import('./androidInternalQaSeedRpgLegacy');
       await seedRpgProgression(db, classId);

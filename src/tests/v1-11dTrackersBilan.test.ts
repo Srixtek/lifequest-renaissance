@@ -9,6 +9,7 @@ import { formatDuration } from '../domain/rules/pornMain';
 import { confirmDiversActivity } from '../domain/services/diversTrackerService';
 import { loadTrackerDayDetail } from '../domain/services/trackerDayDetailService';
 import { getCategoryKpis } from '../domain/services/bilanAnalyticsService';
+import { loadBilanHautesTerresSynth } from '../domain/services/bilanHautesTerresSynthService';
 import { getEvolutionSeries, getBilanPeriodOverviewKpis } from '../domain/services/bilanAdvancedService';
 import { nodeSqliteAvailable, openNodeSqliteDb } from './helpers/nodeSqliteDb';
 import * as rpgRepo from '../data/db/repositories/rpgRepo';
@@ -80,6 +81,17 @@ suite('V1-11D — trackers & bilan (services)', () => {
     expect(overview.some((o) => o.categoryId === 'alcool')).toBe(true);
     const series = await getEvolutionSeries(t.db, 'alcool_grams', '30d', anchor);
     expect(series.length).toBeGreaterThan(0);
+    t.close();
+  });
+
+  test('bilan Hautes Terres — synthèse 90j', async () => {
+    const t = await openNodeSqliteDb();
+    await migrate(t.db);
+    const anchor = '2026-06-15';
+    const synth = await loadBilanHautesTerresSynth(t.db, '90d', anchor);
+    expect(synth.activeDays).toBeGreaterThanOrEqual(0);
+    expect(synth.histogram.length).toBeGreaterThan(0);
+    expect(synth.regularity.length).toBe(7);
     t.close();
   });
 });

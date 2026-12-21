@@ -198,26 +198,34 @@ export interface DiversDashboard {
 }
 
 export async function getDiversDashboard(db: Db, opts: DiversOpts = {}): Promise<DiversDashboard> {
-  let dash: DiversDashboard | null = null;
+  // Slots du jour : courte transaction exclusive ; lectures dashboard hors lock (smoke CI / trackers enchaînés).
   await db.withExclusiveTransactionAsync(async (tx) => {
     const ctx = await resolveCtx(tx, opts);
-    const slots = await ensureDaySlots(tx, ctx);
-    const suggestions: DiversSuggestionSlot[] = [];
-    suggestions.push(...suggestionsFromSlots(slots));
-    const todayCompletions = await diversRepo.listCompletionsForDay(tx, ctx.today, true);
-    const recentHistory = await diversRepo.listRecentCompletions(tx, 12, true);
-    dash = {
-      nowIso: ctx.now.toISOString(),
-      timeZone: ctx.timeZone,
-      dayStartHour: ctx.dayStartHour,
-      today: ctx.today,
-      suggestions,
-      replacementsRemaining: 999,
-      todayCompletions,
-      recentHistory,
-    };
+    await ensureDaySlots(tx, ctx);
   });
-  return dash!;
+  const ctx = await resolveCtx(db, opts);
+  let slots = await diversRepo.getDaySlots(db, ctx.today);
+  if (!slots) {
+    await db.withExclusiveTransactionAsync(async (tx) => {
+      const txCtx = await resolveCtx(tx, opts);
+      slots = await ensureDaySlots(tx, txCtx);
+    });
+    slots = (await diversRepo.getDaySlots(db, ctx.today)) ?? slots;
+  }
+  if (!slots) throw new Error('divers: day slots missing after ensure');
+  const suggestions = suggestionsFromSlots(slots);
+  const todayCompletions = await diversRepo.listCompletionsForDay(db, ctx.today, true);
+  const recentHistory = await diversRepo.listRecentCompletions(db, 12, true);
+  return {
+    nowIso: ctx.now.toISOString(),
+    timeZone: ctx.timeZone,
+    dayStartHour: ctx.dayStartHour,
+    today: ctx.today,
+    suggestions,
+    replacementsRemaining: 999,
+    todayCompletions,
+    recentHistory,
+  };
 }
 
 function pickReplacement(exclude: Set<string>, localDate: string, slotIndex: number): string {

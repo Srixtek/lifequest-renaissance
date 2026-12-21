@@ -23,7 +23,8 @@ describeIf('LIFESTYLE 05 redemption D — Lumière atelier', () => {
       'utf8',
     );
     expect(src).toMatch(/habit-hub-root/);
-    expect(src).toMatch(/width: '48%'/);
+    expect(src).toMatch(/useNarrowGridCellWidth\('48%'\)/);
+    expect(src).toMatch(/cell: \{ width: cellWidth \}/);
     expect(src).toMatch(/MasterpieceProgressStrip/);
     expect(src).toMatch(/categoryProgress/);
   });
