@@ -77,17 +77,21 @@ export function MasterpieceBilanHautesTerresSynth({ synth, periodDaysLabel }: Pr
         Période {periodDaysLabel} · {synth.prevActiveDays} j actifs période préc.
       </Text>
       <View style={[styles.card, { marginTop: spacing.xs }]}>
-        <Text style={styles.cardTitle}>Catégories actives / jour</Text>
-        <Text style={styles.cardSub} numberOfLines={1}>
-          Moyenne · trackers + journal
+        <Text style={styles.cardTitle}>Catégories renseignées / jour</Text>
+        <Text style={styles.cardSub} numberOfLines={2}>
+          Moyenne par créneau · 0 à 7 catégories avec saisie
         </Text>
         <View testID="bilan-hautes-terres-histogram">
-          <MasterpieceBarChart points={chartPoints} accent={semantic.accent.reward} />
+          <MasterpieceBarChart
+            points={chartPoints}
+            accent={semantic.accent.reward}
+            accessibilityLabel={`Histogramme catégories par jour, moyennes de 0 à 7 sur ${chartPoints.length} créneaux.`}
+          />
         </View>
       </View>
       <View style={[styles.card, { marginTop: spacing.sm }]}>
         <Text style={styles.cardTitle}>Régularité 7 habitudes</Text>
-        <Text style={styles.cardSub}>Jours renseignés sur la période</Text>
+        <Text style={styles.cardSub}>Jours avec saisie tracker par catégorie (unité : jour)</Text>
         {synth.regularity.map((line, index) => (
           <View
             key={line.categoryId}
@@ -109,7 +113,12 @@ export function MasterpieceBilanHautesTerresSynth({ synth, periodDaysLabel }: Pr
                 testID={`bilan-regularity-${line.categoryId}`}
               />
             </View>
-            <Text style={{ fontWeight: '700', color: semantic.text.primary }}>{line.days} j</Text>
+            <Text
+              style={{ fontWeight: '700', color: semantic.text.primary }}
+              accessibilityLabel={`${line.label} : ${line.days} jours renseignés sur ${line.periodDays}`}
+            >
+              {line.days}/{line.periodDays} j
+            </Text>
           </View>
         ))}
       </View>

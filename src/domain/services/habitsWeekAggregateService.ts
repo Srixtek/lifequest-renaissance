@@ -5,6 +5,10 @@ import { listTrackingInRange } from '../../data/db/repositories/goalRepo';
 import { formatShortWeekRangeFr, weekBoundsMondaySunday } from '../rules/weeklyTracking';
 import { addDays } from '../rules/dates';
 import { countActiveDaysBetween } from './bilanPeriodService';
+import {
+  categoryAbstinenceDaySet,
+  categoryDocumentedDaySet,
+} from './habitCategoryDocumentedDaysService';
 
 export type HabitWeekCategoryRow = {
   categoryId: HabitCategoryId;
@@ -40,31 +44,46 @@ function formatMinutesHm(totalMinutes: number): string {
 function formatHabitWeekSummaryLine(
   categoryId: HabitCategoryId,
   weekTotal: number,
-  activeDays: number,
+  documentedDays: number,
+  abstinenceDays: number,
 ): string {
-  const active = `${activeDays} j. actifs`;
-  if (activeDays === 0 && weekTotal <= 0) return active;
+  const active = `${documentedDays} j. renseignés`;
+  if (documentedDays === 0 && weekTotal <= 0) return active;
   switch (categoryId) {
     case 'vape':
-      return weekTotal > 0 || activeDays > 0 ? `${activeDays} j. sans vape` : active;
+      return abstinenceDays > 0
+        ? `${abstinenceDays} j. sans vape`
+        : documentedDays > 0
+          ? `${documentedDays} j. renseignés`
+          : active;
     case 'alcool':
     case 'porn':
-      return activeDays > 0 ? `${activeDays} j. sobres` : active;
+      return abstinenceDays > 0
+        ? `${abstinenceDays} j. sobres`
+        : documentedDays > 0
+          ? `${documentedDays} j. renseignés`
+          : active;
     case 'sport':
     case 'sans_ecran':
       return weekTotal > 0
-        ? `${formatMinutesHm(weekTotal)} · ${activeDays} j. actifs`
-        : active;
+        ? `${formatMinutesHm(weekTotal)} · ${documentedDays} j. actifs`
+        : documentedDays > 0
+          ? `${documentedDays} j. actifs`
+          : active;
     case 'proches':
       return weekTotal > 0
-        ? `${Math.round(weekTotal)} appel${Math.round(weekTotal) > 1 ? 's' : ''} · ${activeDays} j. actifs`
-        : active;
+        ? `${Math.round(weekTotal)} appel${Math.round(weekTotal) > 1 ? 's' : ''} · ${documentedDays} j. actifs`
+        : documentedDays > 0
+          ? `${documentedDays} j. actifs`
+          : active;
     case 'divers':
       return weekTotal > 0
         ? `${Math.round(weekTotal)} activité${Math.round(weekTotal) > 1 ? 's' : ''}`
-        : active;
+        : documentedDays > 0
+          ? `${documentedDays} j. renseignés`
+          : active;
     default:
-      return weekTotal > 0 ? `${Math.round(weekTotal)} · ${activeDays} j. actifs` : active;
+      return weekTotal > 0 ? `${Math.round(weekTotal)} · ${documentedDays} j. actifs` : active;
   }
 }
 
@@ -89,6 +108,18 @@ export async function loadHabitsWeekOverview(
 
   const perDayCategorySets: Set<HabitCategoryId>[] = useDates.map(() => new Set());
   const rows: HabitWeekCategoryRow[] = [];
+  const documentedByCat = new Map<HabitCategoryId, Set<string>>();
+  const abstinenceByCat = new Map<HabitCategoryId, Set<string>>();
+  for (const cat of DAILY_HABIT_NAV_CATEGORIES) {
+    documentedByCat.set(
+      cat.id,
+      await categoryDocumentedDaySet(db, cat.id, useDates[0]!, useDates[useDates.length - 1]!),
+    );
+    abstinenceByCat.set(
+      cat.id,
+      await categoryAbstinenceDaySet(db, cat.id, useDates[0]!, useDates[useDates.length - 1]!),
+    );
+  }
 
   for (const cat of DAILY_HABIT_NAV_CATEGORIES) {
     const goals = goalsByCategory[cat.id] ?? [];
@@ -102,17 +133,24 @@ export async function loadHabitsWeekOverview(
         byDate.set(e.localDate, (byDate.get(e.localDate) ?? 0) + sc);
       }
     }
-    const sparkValues = useDates.map((d) => byDate.get(d) ?? 0);
-    const activeDays = sparkValues.filter((v) => v > 0).length;
+    const documented = documentedByCat.get(cat.id) ?? new Set();
+    const abstinence = abstinenceByCat.get(cat.id) ?? new Set();
+    const sparkValues = useDates.map((d) => {
+      const intensity = byDate.get(d) ?? 0;
+      if (intensity > 0) return intensity;
+      return documented.has(d) ? 1 : 0;
+    });
+    const documentedDays = useDates.filter((d) => documented.has(d)).length;
+    const abstinenceDays = useDates.filter((d) => abstinence.has(d)).length;
     const weekTotal = sparkValues.reduce((a, b) => a + b, 0);
     useDates.forEach((d, i) => {
-      if (sparkValues[i]! > 0) perDayCategorySets[i]!.add(cat.id);
+      if (documented.has(d) || sparkValues[i]! > 0) perDayCategorySets[i]!.add(cat.id);
     });
-    const summaryLine = formatHabitWeekSummaryLine(cat.id, weekTotal, activeDays);
+    const summaryLine = formatHabitWeekSummaryLine(cat.id, weekTotal, documentedDays, abstinenceDays);
     rows.push({
       categoryId: cat.id,
       sparkValues,
-      activeDays,
+      activeDays: documentedDays,
       weekTotal,
       summaryLine,
     });

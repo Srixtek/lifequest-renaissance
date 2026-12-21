@@ -133,13 +133,13 @@ function ChronoPair({ chronoSingleCol }: { chronoSingleCol: boolean }) {
         cardStyle={cardStyle}
       />
       <MasterpieceCampChronoCard
-        testID="ht-capture-chrono-alcool"
-        label="Alcool"
-        category="alcool"
-        tickLabel="5 j 04:12"
-        timeFormat="alcohol"
+        testID="ht-capture-chrono-sans-ecran"
+        label="Sans écran"
+        category="sans_ecran"
+        tickLabel="01:42:00"
+        timeFormat="vape"
         active
-        pendingClaims={1}
+        pendingClaims={0}
         projection={null}
         busy={false}
         msg={null}

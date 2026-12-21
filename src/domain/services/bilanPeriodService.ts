@@ -3,6 +3,7 @@ import { addDays, rangeDates } from '../rules/dates';
 import { datesInMonth, parseYearMonth } from '../rules/bilanCalendar';
 import type { BilanOpts, BilanPeriod } from './bilanAnalyticsService';
 import { periodRange } from './bilanAnalyticsService';
+import { unionAllDocumentedDaysBetween } from './habitCategoryDocumentedDaysService';
 import * as profileRepo from '../../data/db/repositories/profileRepo';
 import { alcoholLogicalDate } from '../rules/alcohol';
 
@@ -88,34 +89,15 @@ export function formatBilanPeriodLabel(period: BilanPeriod, from: string, to: st
   return `${fr(from)} → ${fr(to)}`;
 }
 
-/** Jours avec au moins une trace tracker / routine / alcool / journal. */
-export async function countActiveDaysBetween(db: Db, from: string, to: string): Promise<number> {
-  const r = await db.getFirstAsync<{ c: number }>(
-    `SELECT COUNT(DISTINCT local_date) AS c FROM (
-       SELECT local_date FROM sport_sessions WHERE status = 'active' AND local_date BETWEEN ? AND ?
-       UNION SELECT local_date FROM proches_calls WHERE status = 'active' AND local_date BETWEEN ? AND ?
-       UNION SELECT local_date FROM divers_completions WHERE status = 'active' AND local_date BETWEEN ? AND ?
-       UNION SELECT local_date FROM lifestyle_routine_runs WHERE status = 'completed' AND local_date BETWEEN ? AND ?
-       UNION SELECT local_date FROM alcohol_zero_days WHERE local_date BETWEEN ? AND ?
-       UNION SELECT local_date FROM alcohol_consumptions WHERE local_date BETWEEN ? AND ?
-       UNION SELECT local_date FROM journal_entries WHERE local_date BETWEEN ? AND ?
-     )`,
-    from,
-    to,
-    from,
-    to,
-    from,
-    to,
-    from,
-    to,
-    from,
-    to,
-    from,
-    to,
-    from,
-    to,
-  );
-  return Number(r?.c ?? 0);
+/** Jours avec au moins une saisie tracker (7 catégories), journal ou routine. */
+export async function countActiveDaysBetween(
+  db: Db,
+  from: string,
+  to: string,
+  opts: BilanOpts = {},
+): Promise<number> {
+  const union = await unionAllDocumentedDaysBetween(db, from, to, opts);
+  return union.size;
 }
 
 export type LedgerPeriodBreakdown = {
