@@ -21,7 +21,7 @@ function abstinenceTrackingDay(status: string, goal: GoalDefinition): boolean {
   if (status === 'unknown') return false;
   if (status === 'miss') return false;
   if (goal.templateId === 'alcohol_limit') {
-    return status === 'success' && (goal.kind === 'abstinence' || goal.kind === 'boolean' || goal.kind === 'habit');
+    return status === 'success' && (goal.kind === 'abstinence' || goal.kind === 'habit');
   }
   if (goal.templateId === 'vape_sessions') {
     if (goal.kind === 'limit' || goal.kind === 'quantity' || goal.kind === 'reduce') return false;
@@ -54,7 +54,7 @@ async function datesFromTracking(
 ): Promise<Set<string>> {
   const out = new Set<string>();
   for (const g of goals) {
-    const events = await goalRepo.listTrackingInRange(db, g.id, from, to);
+    const events = await goalRepo.listTrackingInRange(db as Db, g.id, from, to);
     for (const e of events) {
       if (pick(e.status, g)) out.add(e.localDate);
     }
